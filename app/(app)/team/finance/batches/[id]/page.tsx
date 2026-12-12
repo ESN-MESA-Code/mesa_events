@@ -10,6 +10,8 @@ import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/c
 import { ActionButton } from "@/components/ActionButton";
 import { payBatch } from "@/app/actions/handin";
 
+const METHOD: Record<string, string> = { bank: "Bank transfer", paypal: "PayPal" };
+
 export const metadata: Metadata = { title: "Payout batch" };
 
 // One month's payouts with the bank / PayPal details Finance transfers to
@@ -33,7 +35,9 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
   for (const c of claims ?? []) {
     const p = c.profiles as { full_name: string; email: string } | null;
     const d = c.payout_details as { account_holder: string | null; iban: string | null; paypal_email: string | null } | null;
-    const to = d?.iban ? `${d.account_holder ?? ""} · ${d.iban}` : (d?.paypal_email ?? "—");
+    // The IBAN in groups of four, as banking apps show it – easier to type and check (review 2026-12-12).
+    const iban = d?.iban ? d.iban.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim() : null;
+    const to = iban ? `${d?.account_holder ?? ""} · ${iban}` : (d?.paypal_email ?? "—");
     const key = `${p?.email}|${to}`;
     const cur = people.get(key) ?? { name: p?.full_name ?? "?", method: c.payout_method ?? "?", to, total: 0, claims: 0 };
     cur.total += c.approved_cents ?? 0;
@@ -76,7 +80,7 @@ export default async function BatchPage({ params }: { params: Promise<{ id: stri
               {[...people.values()].map((p) => (
                 <tr key={`${p.name}${p.to}`}>
                   <td className="py-1.5">{p.name}</td>
-                  <td>{p.method}</td>
+                  <td>{METHOD[p.method] ?? p.method}</td>
                   <td className="font-mono text-xs">{batch.status === "paid" ? "deleted after payout" : canAct ? p.to : "Finance only"}</td>
                   <td className="text-right tabular-nums">{p.claims}</td>
                   <td className="text-right tabular-nums">{formatCents(p.total)}</td>

@@ -104,7 +104,7 @@ export function LinkActions({
       <span className="flex flex-wrap items-center gap-1.5">
         <Input aria-label="Title" className="h-8 w-44" value={title} onChange={(e) => setTitle(e.target.value)} />
         <Input aria-label="Amount (€)" className="h-8 w-20" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="open" />
-        <Select aria-label="Category" className="h-8 w-40" value={category} onChange={(e) => setCategory(e.target.value)}>
+        <Select aria-label="Category" className="h-8 py-1 w-40" value={category} onChange={(e) => setCategory(e.target.value)}>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}

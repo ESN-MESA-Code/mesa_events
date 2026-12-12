@@ -142,7 +142,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
             </CardContent>
           </Card>
 
-          <Card>
+          <Card id="preapprovals" className="scroll-mt-4">
             <CardHeader>
               <CardTitle>Pre-approvals</CardTitle>
               <Badge>{preapprovals?.length ?? 0}</Badge>

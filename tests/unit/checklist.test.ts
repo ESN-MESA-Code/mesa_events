@@ -144,3 +144,27 @@ describe("under-staffed banner (review 2026-10-29 B6)", () => {
     expect(understaffedNote(false, "oc")).not.toContain("As OC");
   });
 });
+
+describe("review 2026-12-12", () => {
+  const after = { now: Date.parse("2026-11-21T10:00:00Z"), description: "published" as const, listSignedOff: true };
+
+  it("an event cash box shows on the checklist only when one was used", () => {
+    expect(state(after).cash).toBeUndefined();
+    expect(state({ ...after, cashBox: "none" }).cash).toBeUndefined();
+    expect(state({ ...after, cashBox: "open" }).cash).toBe("todo");
+    expect(state({ ...after, cashBox: "closed" }).cash).toBe("done");
+  });
+
+  it("an open cash box is the OC's next step after the attendance list", () => {
+    expect(nextStep({ ...base, ...after, cashBox: "open" }, "oc")).toMatchObject({ label: "Count and sign off the cash box", tab: "cash", anchor: "cash-box", kind: "action" });
+    expect(nextStep({ ...base, ...after, listSignedOff: false, cashBox: "open" }, "oc").label).toBe("Sign off the attendance list");
+    expect(nextStep({ ...base, ...after, cashBox: "closed" }, "oc").label).not.toContain("cash box");
+    expect(stepLink("e1", { tab: "cash", anchor: "cash-box" }, "/events/e1")).toEqual({ href: "/events/e1/cash#cash-box", label: "Cash →" });
+  });
+
+  it("a helper is not sent to a Chat space that does not exist yet", () => {
+    expect(nextStep({ ...base, chatSpace: "none" }, "helper")).toMatchObject({ anchor: "chat-space", kind: "waiting" });
+    expect(nextStep({ ...base, chatSpace: "none" }, "helper").label).toContain("opens when the roster is confirmed");
+    expect(nextStep({ ...base, chatSpace: "created" }, "helper")).toMatchObject({ anchor: "chat-space", label: "Help at the event – meeting point and plans are in the Chat space" });
+  });
+});

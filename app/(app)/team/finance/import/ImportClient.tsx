@@ -380,7 +380,7 @@ export function LinkSlug({ slug, events }: { slug: string; events: Array<{ id: s
   const [eventId, setEventId] = useState("");
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <Select aria-label={`Event of pretix “${slug}”`} className="h-8 w-72" value={eventId} onChange={(e) => setEventId(e.target.value)}>
+      <Select aria-label={`Event of pretix “${slug}”`} className="h-8 py-1 w-72" value={eventId} onChange={(e) => setEventId(e.target.value)}>
         <option value="">Which event is it?</option>
         {events
           .filter((e) => !e.slug)

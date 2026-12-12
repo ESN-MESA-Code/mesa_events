@@ -17,7 +17,7 @@ export interface EventForStatus {
 
 /** With `viewerId`, the member's own missing Belege are counted apart (usability review #5). */
 export async function checklistInput(supabase: Db, event: EventForStatus, descriptionDeadline: string | null, viewerId?: string): Promise<ChecklistInput> {
-  const [{ data: assignments }, { data: description }, { data: list }, { data: photos }, { data: report }, { data: claims }, { count: mine }] = await Promise.all([
+  const [{ data: assignments }, { data: description }, { data: list }, { data: photos }, { data: report }, { data: claims }, { count: mine }, { data: cash }] = await Promise.all([
     supabase.from("assignments").select("role").eq("event_id", event.id).eq("status", "active"),
     supabase.from("descriptions").select("status").eq("event_id", event.id).maybeSingle(),
     supabase.from("attendance_lists").select("signed_off_at").eq("event_id", event.id).maybeSingle(),
@@ -27,6 +27,7 @@ export async function checklistInput(supabase: Db, event: EventForStatus, descri
     viewerId
       ? supabase.from("reimbursements").select("id", { count: "exact", head: true }).eq("event_id", event.id).eq("claimant_id", viewerId).eq("status", "not_submitted")
       : Promise.resolve({ count: null }),
+    supabase.from("cash_reports").select("opening_counted_at, closed_at").eq("event_id", event.id).maybeSingle(),
   ]);
   const c = (claims ?? {}) as { receipts?: number; belege_missing?: number };
   return {
@@ -47,6 +48,7 @@ export async function checklistInput(supabase: Db, event: EventForStatus, descri
     receipts: c.receipts ?? 0,
     belegeMissing: c.belege_missing ?? 0,
     myBelegeMissing: mine ?? c.belege_missing ?? 0,
+    cashBox: cash?.closed_at ? "closed" : cash?.opening_counted_at ? "open" : "none",
   };
 }
 

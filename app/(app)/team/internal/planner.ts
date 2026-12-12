@@ -142,7 +142,10 @@ export async function loadPlanner(sp: PlannerParams, page: string) {
       total: events.filter((e) => !e.cancelled).length,
       next: coming[0] ?? null,
       noOc: staffing.filter((s) => s === "no_oc").length,
-      short: staffing.filter((s) => s === "short").length,
+      /** Duties not fully staffed (each counted once). */
+      open: staffing.filter((s) => s !== "staffed").length,
+      // Helpers missing whether or not there is an OC (review 2026-12-12): a date without an OC can lack helpers too.
+      short: duties.filter((e) => e.people.filter((p) => p.role === "helper").length < e.helpersNeeded).length,
     },
     href: (path: string, extra?: Record<string, string>) => plannerHref(path, view, semester.key, month, extra),
   };

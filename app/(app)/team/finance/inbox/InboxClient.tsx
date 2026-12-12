@@ -265,7 +265,7 @@ function BulkBar({ ids, rows, categories, events, internals, onDone }: { ids: st
       )}
       {dir ? (
         <span className="flex flex-wrap items-center gap-1.5">
-          <Select aria-label="Category for the selected" className="h-8 w-48" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Select aria-label="Category for the selected" className="h-8 py-1 w-48" value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Category…</option>
             {choices.map((c) => (
               <option key={c.id} value={c.id}>

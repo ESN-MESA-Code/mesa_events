@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, Inbox, Receipt, Upload, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Inbox, Receipt, ShieldCheck, Upload, Wallet } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { berlinDate, berlinInputToIso, formatCents, formatDate, nowMs } from "@/lib/dates";
@@ -49,6 +49,9 @@ export default async function FinanceOverview({ searchParams }: { searchParams: 
   ]);
   const { count: toCheck } = await supabase.from("reimbursements").select("id", { count: "exact", head: true }).eq("status", "beleg_received");
   const { count: noBeleg } = await supabase.from("reimbursements").select("id", { count: "exact", head: true }).eq("status", "not_submitted");
+  // Pre-approvals are the Treasurer's to decide (review 2026-12-12): shown first on their overview, not only under Claims.
+  const isTreasurer = viewer.roles.includes("treasurer");
+  const { count: preapprovals } = isTreasurer ? await supabase.from("preapprovals").select("id", { count: "exact", head: true }).eq("status", "requested") : { count: 0 };
 
   const cats = new Map((catsQ.data ?? []).map((c) => [c.id, c]));
   const entries = entriesQ.data ?? [];
@@ -95,6 +98,7 @@ export default async function FinanceOverview({ searchParams }: { searchParams: 
   const importStale = !lastImport || lastImport < addDays(today, -21);
 
   const todos = [
+    { show: (preapprovals ?? 0) > 0, icon: ShieldCheck, href: "/team/finance/claims#preapprovals", text: `${plural(preapprovals ?? 0, "pre-approval")} waiting for you`, sub: "Approve or decline before the purchase", tone: "amber" },
     { show: openPayments > 0, icon: Inbox, href: "/team/finance/inbox", text: `${plural(openPayments, "payment")} to label`, sub: suggested ? `${suggested} with a suggestion – confirm with one click` : "Pick a category and event", tone: "amber" },
     { show: (toCheck ?? 0) > 0, icon: Receipt, href: "/team/finance/claims?status=beleg_received#claims", text: `${plural(toCheck ?? 0, "claim")} to check`, sub: "Paper receipt is in", tone: "amber" },
     { show: (noBeleg ?? 0) > 0, icon: Receipt, href: "/team/finance/claims?status=not_submitted#claims", text: `${plural(noBeleg ?? 0, "claim")} without paper receipt`, sub: "Waiting for the Beleg", tone: "gray" },
@@ -166,7 +170,10 @@ export default async function FinanceOverview({ searchParams }: { searchParams: 
             </CardHeader>
             <CardContent>
               {lines.length ? <BalanceLine points={shown} /> : <EmptyState>Nothing booked yet.</EmptyState>}
-              <p className="mt-1 text-xs text-gray-500">Income minus spending and paid claims, added up month by month from the start of {semester.name}.</p>
+              <p className="mt-1 text-xs text-gray-500">
+                Income minus spending and paid claims, added up month by month from the start of {semester.name}. Claims count in the month they were paid, so the end can differ from
+                the Result above, which counts the claims of this semester&apos;s events, paid or due.
+              </p>
             </CardContent>
           </Card>
         </div>

@@ -99,12 +99,17 @@ export function daysSpanned(startIso: string, endIso: string | null): number {
   return Math.max(1, Math.round((b - a) / 86_400_000) + 1);
 }
 
-/** Money: integer cents → "€ 12.50". */
+/**
+ * Money: integer cents → "€ 12.50", "€ 10,604.00". The space after "€" is a
+ * no-break space, so an amount never wraps between sign and number in a
+ * narrow column; thousands get a comma (review 2026-12-12).
+ */
 export function formatCents(cents: number | null | undefined): string {
   if (cents === null || cents === undefined) return "–";
   const sign = cents < 0 ? "-" : "";
   const abs = Math.abs(cents);
-  return `${sign}€ ${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+  const euros = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return `${sign}€\u00a0${euros}.${String(abs % 100).padStart(2, "0")}`;
 }
 
 /** "12,50" / "12.5" / "€ 12" → 1250 cents; null if not a valid amount. */

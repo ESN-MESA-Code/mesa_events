@@ -6,6 +6,7 @@ import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, type EventStatus } from "@/lib
 import { STATUS_LABELS, type ClaimStatus } from "@/lib/reimbursement";
 import { cn } from "@/lib/utils";
 import { dueUrgency, formatDue } from "@/lib/dates";
+import { DEADLINE_CANCELS, DEADLINE_PASSED } from "@/lib/checklist";
 
 export function EventStatusBadge({ status, className }: { status: EventStatus; className?: string }) {
   return (
@@ -158,6 +159,8 @@ export function Stepper({ steps, label, compact = false, testId }: { steps: Step
  */
 export function DueLabel({ iso, now, note, className }: { iso: string; now: number; note?: string; className?: string }) {
   const urgency = dueUrgency(iso, now);
+  // Past the deadline but the event still stands: "after that it is cancelled" would read as if it was (review 2026-12-12).
+  const shown = note === DEADLINE_CANCELS && Date.parse(iso) < now ? DEADLINE_PASSED : note;
   return (
     <span
       className={cn(urgency === "urgent" ? "font-semibold text-red-700" : urgency === "soon" ? "font-semibold text-amber-700" : "opacity-80", className)}
@@ -165,7 +168,7 @@ export function DueLabel({ iso, now, note, className }: { iso: string; now: numb
       data-testid="due"
     >
       {formatDue(iso, now)}
-      {note && ` – ${note}`}
+      {shown && ` – ${shown}`}
     </span>
   );
 }

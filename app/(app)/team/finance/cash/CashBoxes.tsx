@@ -133,7 +133,7 @@ function BoxCard({ box, canAct }: { box: ManagedBox; canAct: boolean }) {
             Default for
             <Select
               aria-label={`${box.name} is the default for`}
-              className="h-7 w-36 text-xs"
+              className="h-7 w-36 py-0 text-xs"
               value={box.defaultFor ?? ""}
               disabled={pending}
               onChange={(e) => e.target.value && run(setCashBoxDefault, { box_id: box.id, kind: e.target.value as "office_hour" | "event" })}

@@ -76,7 +76,7 @@ export function PlannerTop({ data, tab, path }: { data: PlannerData; tab: "calen
       <PlannerTabs
         tab={tab}
         links={{ calendar: data.href(calendar), roster: data.href(roster), activity: `/team/internal/activity?semester=${semester.key}` }}
-        open={summary.noOc + summary.short}
+        open={summary.open}
         readOnly={!data.canEdit}
         description={
           tab === "calendar"

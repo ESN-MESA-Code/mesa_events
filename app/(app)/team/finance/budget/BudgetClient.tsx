@@ -127,7 +127,7 @@ export function BalanceForm({ today }: { today: string }) {
       }}
     >
       <Field label="Account" htmlFor="bal-acc">
-        <Select id="bal-acc" className="w-36" value={f.account} onChange={(e) => setF({ ...f, account: e.target.value as typeof f.account })}>
+        <Select id="bal-acc" className="w-44" value={f.account} onChange={(e) => setF({ ...f, account: e.target.value as typeof f.account })}>
           <option value="bank">Bank account</option>
           <option value="paypal">PayPal</option>
           <option value="other">Other</option>

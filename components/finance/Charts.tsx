@@ -244,6 +244,15 @@ export function PlanBar({ planned, actual, direction }: { planned: number; actua
   const scale = Math.max(planned, actual, 1);
   const over = actual > planned && planned > 0;
   const color = direction === "income" ? INCOME : SPENDING;
+  // Without a plan a full bar would read as "100 % of the budget" (review 2026-12-12): just the amount booked.
+  if (planned <= 0) {
+    return (
+      <div className="w-full" title={`${formatCents(actual)} booked, nothing planned`}>
+        <div className="h-2 rounded-full border border-dashed border-gray-200" aria-hidden="true" />
+        <p className="mt-1 text-xs tabular-nums text-gray-500">{formatCents(actual)} booked · no plan</p>
+      </div>
+    );
+  }
   return (
     <div className="w-full" title={`${formatCents(actual)} of ${formatCents(planned)} planned`}>
       <div className="relative h-2 rounded-full bg-gray-100">

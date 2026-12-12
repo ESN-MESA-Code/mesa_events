@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
-import { berlinDate, berlinInputToIso, formatCents, formatDate, nowMs } from "@/lib/dates";
+import { berlinDate, berlinInputToIso, formatCents, formatDate, formatShortDate, nowMs } from "@/lib/dates";
 import { addDays } from "@/lib/month";
 import { hasRole } from "@/lib/roles";
 import { parseSemesterKey, semesterFor } from "@/lib/internal";
@@ -11,6 +11,7 @@ import { METHOD_LABELS, byCategory, perEvent, totals, type CashRow, type ClaimRo
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 import { Categories, EntryActions, EntryForm, type Category, type EntryValues } from "./LedgerClient";
 import { FoldCard } from "@/components/Fold";
 
@@ -85,6 +86,12 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
   const categoriesSum = byCategory(ledger);
   const eventTotals = perEvent(ledger, claimRows, cash);
   const eventList = events ?? [];
+  const moved = (id: string) => {
+    const et = eventTotals.get(id);
+    return !!et && (et.income || et.expenses || et.reimbursementsPaid || et.reimbursementsDue || et.reimbursementsOpen || et.cashUnbooked || et.net) !== 0;
+  };
+  const withMoney = eventList.filter((e) => moved(e.id));
+  const withoutMoney = eventList.filter((e) => !moved(e.id));
   const eventOptions = eventList.map((e) => ({ id: e.id, label: `${formatDate(e.starts_at)} · ${e.title}` }));
   const cats = (categories ?? []) as Category[];
 
@@ -199,7 +206,9 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                   const about = (e.events as { title: string } | null)?.title ?? (e.internal_events as { title: string } | null)?.title;
                   return (
                     <li key={e.id} className="grid gap-x-3 gap-y-1 px-4 py-2 md:grid-cols-[6.5rem_minmax(0,1fr)_8rem_auto]">
-                      <span className="tabular-nums text-gray-600">{e.booked_on}</span>
+                      <time dateTime={e.booked_on} title={formatDate(e.booked_on)} className="tabular-nums text-gray-600">
+                        {formatShortDate(e.booked_on)}
+                      </time>
                       <span className="min-w-0">
                         <span className="font-medium">{e.description}</span>
                         <span className="block text-xs text-gray-500">
@@ -242,6 +251,8 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
             <CardContent className="overflow-x-auto p-0">
               {!eventList.length ? (
                 <EmptyState>No events in {semester.name}.</EmptyState>
+              ) : !withMoney.length ? (
+                <EmptyState>Nothing booked for an event in {semester.name} yet.</EmptyState>
               ) : (
                 <table className="w-full text-sm" data-testid="per-event">
                   <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -254,7 +265,7 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {eventList.map((e) => {
+                    {withMoney.map((e) => {
                       const et = eventTotals.get(e.id);
                       return (
                         <tr key={e.id}>
@@ -279,6 +290,24 @@ export default async function LedgerPage({ searchParams }: { searchParams: Promi
                     })}
                   </tbody>
                 </table>
+              )}
+              {/* Events with nothing booked yet fold away (review 2026-12-12): the table shows where money moved. */}
+              {withoutMoney.length > 0 && (
+                <details className="border-t border-gray-100 px-3 py-2 text-sm" data-testid="per-event-empty">
+                  <summary className="cursor-pointer text-gray-600 hover:text-esn">
+                    {withMoney.length ? `${plural(withoutMoney.length, "more event")} with nothing booked` : `${plural(withoutMoney.length, "event")}, nothing booked yet`}
+                  </summary>
+                  <ul className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                    {withoutMoney.map((e) => (
+                      <li key={e.id} className="min-w-0 truncate">
+                        <Link href={`/events/${e.id}`} className="text-gray-900 hover:text-esn">
+                          {e.title}
+                        </Link>
+                        <span className="text-xs text-gray-500"> · {formatDate(e.starts_at)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </CardContent>
           </Card>

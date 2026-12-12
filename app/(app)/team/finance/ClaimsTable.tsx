@@ -225,8 +225,11 @@ export function ClaimsTable({ rows, readOnly = false, initialStatus }: { rows: C
               <tr key={hg.id} className="text-left text-xs uppercase text-gray-500">
                 {hg.headers.map((h) => (
                   <th key={h.id} className="py-2 pr-3 whitespace-nowrap">
-                    {h.isPlaceholder ? null : (
-                      <button type="button" className="uppercase" onClick={h.column.getToggleSortingHandler()} disabled={!h.column.getCanSort()}>
+                    {h.isPlaceholder ? null : !h.column.getCanSort() ? (
+                      // Columns that do not sort are plain headings, not disabled buttons (review 2026-12-12).
+                      <span className="uppercase">{flexRender(h.column.columnDef.header, h.getContext())}</span>
+                    ) : (
+                      <button type="button" className="uppercase" onClick={h.column.getToggleSortingHandler()}>
                         {flexRender(h.column.columnDef.header, h.getContext())}
                         {{ asc: " ▲", desc: " ▼" }[h.column.getIsSorted() as string] ?? ""}
                       </button>

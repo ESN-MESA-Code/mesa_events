@@ -59,6 +59,7 @@ function stepIcon(step: Pick<NextStep, "tab" | "anchor">): LucideIcon {
   if (step.tab === "description") return FileText;
   if (step.tab === "attendance") return ClipboardCheck;
   if (step.tab === "hand-in") return Upload;
+  if (step.tab === "cash") return Wallet;
   if (step.anchor === "chat-space") return MessagesSquare;
   if (step.anchor === "decide") return CircleHelp;
   return CalendarDays;
@@ -510,7 +511,8 @@ async function InternalQueue() {
     return internalStaffing(list.some((p) => p.role === "oc"), list.filter((p) => p.role === "helper").length, e.helpers_needed);
   });
   const noOc = staffing.filter((s) => s === "no_oc").length;
-  const short = staffing.filter((s) => s === "short").length;
+  // Helpers missing whether or not there is an OC (review 2026-12-12).
+  const short = (soon ?? []).filter((e) => (people.get(e.id) ?? []).filter((p) => p.role === "helper").length < e.helpers_needed).length;
   const empty = !planned;
   return (
     <QueueCard title="Internal" dot="bg-esn-accent" href="/team/internal" testId="queue-internal" clear={!noOc && !short && !empty}>

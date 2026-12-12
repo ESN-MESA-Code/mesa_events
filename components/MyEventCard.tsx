@@ -128,9 +128,10 @@ export function HomeEventCard({ item, now }: { item: MyEvent; now: number }) {
         <div className="flex gap-3">
           <DateTile iso={event.starts_at} tone={off ? "muted" : "default"} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-medium tabular-nums text-gray-600">
+            {/* Wraps instead of cutting the status off ("Under-s…") on narrow cards (review 2026-12-12). */}
+            <p className="text-xs font-medium tabular-nums text-gray-600">
               {berlinTime(event.starts_at)} · <span className="font-semibold text-esn">{role === "oc" ? "OC" : "Helper"}</span>
-              {statusText && <span className={cn("font-semibold", statusText)}> · {EVENT_STATUS_LABELS[event.status]}</span>}
+              {statusText && <span className={cn("whitespace-nowrap font-semibold", statusText)}> · {EVENT_STATUS_LABELS[event.status]}</span>}
             </p>
             <Link
               href={`/events/${event.id}?from=home`}

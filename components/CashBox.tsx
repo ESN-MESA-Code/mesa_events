@@ -250,7 +250,7 @@ function BookForm({ reportId, finance }: { reportId: string; finance: CashFinanc
   const [category, setCategory] = useState(finance.categories.find((c) => c.name === finance.suggested)?.id ?? finance.categories[0]?.id ?? "");
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <Select aria-label="Book as" className="h-8 w-48" value={category} onChange={(e) => setCategory(e.target.value)}>
+      <Select aria-label="Book as" className="h-8 py-1 w-48" value={category} onChange={(e) => setCategory(e.target.value)}>
         {finance.categories.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}

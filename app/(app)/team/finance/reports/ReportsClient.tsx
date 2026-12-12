@@ -9,7 +9,7 @@ export function SphereSelect({ id, name, sphere }: { id: string; name: string; s
   const { run, pending, error } = useAction();
   return (
     <span className="inline-flex w-full items-center gap-1 sm:w-auto">
-      <Select aria-label={`Sphere of ${name}`} className="h-8 w-full text-xs sm:w-56" value={sphere} disabled={pending} onChange={(e) => run(setCategorySphere, { id, sphere: e.target.value }, undefined, "Sphere changed.")}>
+      <Select aria-label={`Sphere of ${name}`} className="h-8 w-full py-1 text-xs sm:w-64" value={sphere} disabled={pending} onChange={(e) => run(setCategorySphere, { id, sphere: e.target.value }, undefined, "Sphere changed.")}>
         {SPHERES.map((s) => (
           <option key={s} value={s}>
             {SPHERE_LABELS[s].de}

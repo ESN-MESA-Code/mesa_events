@@ -5,10 +5,10 @@
 import { plural } from "@/lib/plural";
 
 /** The event's tabs: "" is the overview. */
-export type EventTab = "" | "description" | "attendance" | "hand-in";
+export type EventTab = "" | "description" | "attendance" | "hand-in" | "cash";
 
 /** Ids of the sections the next step points to (review 2026-10-29 B4). */
-export type StepAnchor = "decide" | "chat-space" | "description" | "sign-off" | "hand-in-status" | "register-receipt" | "your-receipts" | "event";
+export type StepAnchor = "decide" | "chat-space" | "description" | "sign-off" | "hand-in-status" | "register-receipt" | "your-receipts" | "event" | "cash-box";
 
 export interface ChecklistInput {
   status: string;
@@ -34,6 +34,11 @@ export interface ChecklistInput {
   belegeMissing: number;
   /** Of those, the ones of the member the next step is for (usability review #5). */
   myBelegeMissing: number;
+  /**
+   * The event's cash box (review 2026-12-12): none used, counted but not
+   * signed off by the OC yet, or signed off. Optional for older callers.
+   */
+  cashBox?: "none" | "open" | "closed";
 }
 
 export interface ChecklistItem {
@@ -102,6 +107,10 @@ export function eventChecklist(i: ChecklistInput): ChecklistItem[] {
       detail: i.receipts ? `${plural(i.receipts, "receipt")}${i.belegeMissing ? `, ${plural(i.belegeMissing, "paper receipt")} missing` : ""}` : "none registered",
       tab: "hand-in",
     },
+    // Only when a cash box was used (review 2026-12-12): Finance waits for the OC's sign-off.
+    ...(i.cashBox && i.cashBox !== "none"
+      ? [{ key: "cash", label: "Cash box signed off", state: i.cashBox === "closed" ? ("done" as const) : ("todo" as const), detail: i.cashBox === "open" ? "count at the end, then the OC signs it off" : undefined, tab: "cash" as const }]
+      : []),
   ];
   // Cancelled or dropped events only need the money sorted out.
   if (i.status === "cancelled" || i.status === "dropped") return items.filter((x) => x.key === "receipts" && i.receipts > 0);
@@ -132,6 +141,9 @@ export interface NextStep {
  */
 export const DEADLINE_CANCELS = "after that the event is cancelled";
 
+/** The same note once the deadline has passed and the event still stands (review 2026-12-12). */
+export const DEADLINE_PASSED = "the event can be cancelled any moment – send it now";
+
 /**
  * The one thing the OC (or a helper) should do next for this event, in the
  * order the event needs it.
@@ -153,6 +165,8 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
     return { label: "Event cancelled – nothing left to do", tab: "", anchor: "event", kind: "done" };
   }
   if (role === "helper") {
+    // No Chat space yet (review 2026-12-12): don't send the helper looking for one.
+    if (!started && i.chatSpace !== "created") return { label: "Help at the event – the Chat space with the meeting point opens when the roster is confirmed", tab: "", anchor: "chat-space", kind: "waiting" };
     if (!started) return { label: "Help at the event – meeting point and plans are in the Chat space", tab: "", anchor: "chat-space", kind: "waiting" };
     if (mine > 0) return { label: "Hand the paper receipts to Finance", tab: "hand-in", anchor: "your-receipts", kind: "action" };
     return { label: "Paid for something? Register the receipt", tab: "hand-in", anchor: "register-receipt", kind: "done" };
@@ -176,6 +190,8 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
     return { label: "All set – the attendance list opens on the day", tab: "attendance", anchor: "sign-off", kind: "done" };
   }
   if (!i.listSignedOff) return { label: "Sign off the attendance list", tab: "attendance", anchor: "sign-off", kind: "action" };
+  // A cash box left open keeps Finance waiting (review 2026-12-12).
+  if (i.cashBox === "open") return { label: "Count and sign off the cash box", tab: "cash", anchor: "cash-box", kind: "action" };
   if (!i.photosIn || !i.reportIn || mine > 0) return { label: handInLabel(i, mine), tab: "hand-in", anchor: "hand-in-status", kind: "action" };
   if (others > 0) return othersWaiting;
   return { label: "Hand-in complete", tab: "hand-in", anchor: "hand-in-status", kind: "done" };
@@ -188,7 +204,7 @@ function handInLabel(i: ChecklistInput, mine: number): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export const TAB_LABEL: Record<EventTab, string> = { "": "Overview", description: "Description", attendance: "Attendance", "hand-in": "Hand-in" };
+export const TAB_LABEL: Record<EventTab, string> = { "": "Overview", description: "Description", attendance: "Attendance", "hand-in": "Hand-in", cash: "Cash" };
 
 /**
  * Where the next-step banner leads (review 2026-10-29 B4): to the step's tab

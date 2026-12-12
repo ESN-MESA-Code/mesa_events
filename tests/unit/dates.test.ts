@@ -94,8 +94,10 @@ describe("money", () => {
   });
 
   it("formats cents", () => {
-    expect(formatCents(1250)).toBe("€ 12.50");
-    expect(formatCents(5)).toBe("€ 0.05");
+    expect(formatCents(1250)).toBe("€\u00a012.50");
+    expect(formatCents(5)).toBe("€\u00a00.05");
+    expect(formatCents(1060400)).toBe("€\u00a010,604.00");
+    expect(formatCents(-123456789)).toBe("-€\u00a01,234,567.89");
     expect(formatCents(null)).toBe("–");
   });
 });

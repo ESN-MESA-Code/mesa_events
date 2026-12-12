@@ -213,7 +213,7 @@ export function Categories({ categories }: { categories: Category[] }) {
           run(addCategory, { direction, name }, () => setName(""));
         }}
       >
-        <Select aria-label="Direction" className="h-8 w-32" value={direction} onChange={(e) => setDirection(e.target.value as "income" | "expense")}>
+        <Select aria-label="Direction" className="h-8 py-1 w-32" value={direction} onChange={(e) => setDirection(e.target.value as "income" | "expense")}>
           <option value="expense">Spending</option>
           <option value="income">Income</option>
         </Select>

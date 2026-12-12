@@ -29,7 +29,8 @@ describe("UI texts", () => {
     for (const f of [...files("app"), ...files("components"), ...files("lib")].filter((f) => !/plural.ts$/.test(f))) {
       const src = readFileSync(f, "utf8");
       src.split("\n").forEach((line, i) => {
-        if (/[A-Za-z]\((s|e|es)\)(?![\w(])/.test(line.replace(/\b(paragraph|oneLine|String|isTbaPrice|add|test)\(s\)/g, "")) || /=== 1 \? "" : "s"/.test(line)) {
+        // Method and camelCase function calls with a one-letter argument (`field.onChange(e)`, `staffingOf(e)`) are code, not texts.
+        if (/[A-Za-z]\((s|e|es)\)(?![\w(])/.test(line.replace(/\b(paragraph|oneLine|String|isTbaPrice|add|test)\(s\)/g, "").replace(/(\.\w+|\b[a-z]+[A-Z]\w*)\((e|s)\)/g, "")) || /=== 1 \? "" : "s"/.test(line)) {
           offenders.push(`${f}:${i + 1}: ${line.trim()}`);
         }
       });
