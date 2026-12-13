@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Constellation map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9FE3FB}a:hover{color:#FFFFFF}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: #0B0A24; color: #FFFFFF; font-family: Inter, sans-serif; padding: 36px 48px; display: flex; flex-direction: column; gap: 16px; position: relative; overflow: hidden">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #9FE3FB">ESN MESA · Winter semester 2026/27</div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 700; line-height: 1.1">Our sky this semester</h1>
+      <div style="font-size: 15px; color: #B9B5CC">Every star is one of us. Every event draws lines between the people who made it happen, and the stardust is everyone who came.</div>
+    </div>
+    <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #DCD9EA; justify-content: flex-end; max-width: 460px">
+      <sc-for list="{{ legend }}" as="l" hint-placeholder-count="5">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="{{ l.sw }}"></span>{{ l.name }}</span>
+      </sc-for>
+      <span style="display: flex; align-items: center; gap: 6px"><span style="width: 4px; height: 4px; border-radius: 50%; background: #CFE9FF"></span>Stardust: people who came</span>
+    </div>
+  </div>
+
+  <div style="position: relative; flex: 1; min-height: 0">
+    <svg width="1344" height="610" viewBox="0 0 1344 610" role="img" aria-label="Constellation map of members connected by shared events" style="display: block">
+      <sc-for list="{{ dust }}" as="d" hint-placeholder-count="20">
+        <circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ d.r }}" fill="#FFFFFF" opacity="{{ d.o }}"></circle>
+      </sc-for>
+      <sc-for list="{{ crowd }}" as="c" hint-placeholder-count="40">
+        <circle cx="{{ c.x }}" cy="{{ c.y }}" r="1.7" fill="#CFE9FF" opacity="{{ c.o }}"></circle>
+      </sc-for>
+      <sc-for list="{{ lines }}" as="l" hint-placeholder-count="30">
+        <line x1="{{ l.x1 }}" y1="{{ l.y1 }}" x2="{{ l.x2 }}" y2="{{ l.y2 }}" stroke="{{ l.c }}" stroke-width="{{ l.w }}" opacity="{{ l.o }}" stroke-linecap="round"></line>
+      </sc-for>
+      <sc-for list="{{ stars }}" as="s" hint-placeholder-count="20">
+        <g onClick="{{ s.pick }}" style="cursor: pointer" opacity="{{ s.o }}">
+          <circle cx="{{ s.x }}" cy="{{ s.y }}" r="16" fill="#FFFFFF" opacity="0.07"></circle>
+          <circle cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.r }}" fill="{{ s.fill }}"></circle>
+          <text x="{{ s.x }}" y="{{ s.ty }}" text-anchor="middle" font-size="13" font-family="Inter, sans-serif" fill="#DCD9EA">{{ s.name }}</text>
+        </g>
+      </sc-for>
+    </svg>
+
+    <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+      <div style="position: absolute; right: 0; top: 0; width: 300px; background: #FFFFFF; color: #1D1B3A; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box">
+        <div style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72">Constellation of</div>
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700">{{ sel.name }}</h2>
+        <div style="font-size: 14px; color: #1D1B3A; font-weight: 600">Events they worked on welcomed {{ sel.welcomed }} people</div>
+        <div style="font-size: 14px; color: #5E5A72; line-height: 1.4">Connected to {{ sel.peers }} people through:</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ sel.events }}" as="e" hint-placeholder-count="3">
+            <span style="{{ e.style }}">{{ e.name }}</span>
+          </sc-for>
+        </div>
+        <button onClick="{{ reset }}" style="align-self: flex-start; margin-top: 4px; border: 1px solid #DDD8E5; background: #FFFFFF; color: #1D1B3A; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600; min-height: 40px">Show whole sky</button>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 16px; background: #17153A; border-radius: 16px; padding: 12px 16px">
+    <button onClick="{{ play }}" aria-label="Play the semester" style="width: 44px; height: 44px; border-radius: 50%; border: none; background: #EC008C; color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+    </button>
+    <label for="wk" style="font-size: 14px; font-weight: 600; white-space: nowrap; width: 150px">{{ weekLabel }}</label>
+    <input id="wk" type="range" min="1" max="11" step="1" value="{{ week }}" onChange="{{ setWeek }}" style="flex: 1; accent-color: #00AEEF; height: 24px">
+    <div style="font-size: 13px; color: #B9B5CC; white-space: nowrap">{{ summary }}</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"autoplay":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { week: 11, person: null }; }
+  componentDidMount() { if (this.props.autoplay) this.startPlay(); }
+  componentWillUnmount() { clearInterval(this.timer); }
+  startPlay() {
+    clearInterval(this.timer);
+    this.setState({ week: 1, person: null });
+    this.timer = setInterval(() => {
+      if (this.state.week >= 11) { clearInterval(this.timer); return; }
+      this.setState({ week: this.state.week + 1 });
+    }, this.props.autoplay ? 1500 : 700);
+  }
+  renderVals() {
+    const cats = {
+      party: { name: 'Party', c: '#FF4FB3' }, trip: { name: 'Trip', c: '#3CC8FF' },
+      culture: { name: 'Culture', c: '#FF9A4D' }, sport: { name: 'Sports', c: '#9BE35F' }, social: { name: 'Social', c: '#B9B6FF' }
+    };
+    const P = ['Lena','Jonas','Paul','Mia','Ana','Tom','Sofia','Luca','Emre','Noor','Kai','Ida','Max','Elif','Ben','Zoe','Ravi','Clara','Finn','Yuki'];
+    const E = [
+      [1,'party','Welcome Party',3,7],[1,'culture','City Rally',2,4],[2,'social','Tandem Night',1,2],[2,'party','Oktoberfest Revival',2,5],
+      [3,'sport','Alps Hike',2,3],[4,'trip','Neuschwanstein',3,4],[4,'social','Tandem Night',1,2],[5,'culture','Museum Sunday',1,2],
+      [6,'sport','Ice Skating',2,3],[6,'culture','International Dinner',3,8],[7,'social','Tandem Night',1,3],[7,'party','Pub Crawl',2,4],
+      [8,'trip','Salzburg Trip',3,5],[9,'sport','Bowling',1,2],[9,'party','Christmas Dinner',4,9],[10,'culture','Christmas Market Tour',2,3],
+      [11,'social','Glühwein & Games',1,4]
+    ];
+    let k = 0;
+    const ATT = [120, 45, 30, 80, 25, 50, 28, 35, 40, 90, 32, 70, 48, 22, 110, 55, 38];
+    const evs = E.map(([wk, cat, name, nOc, nH], ei) => {
+      const m = [];
+      for (let i = 0; i < nOc + nH; i++) { const n = (k++ * 7 + (i >= nOc ? 3 : 0)) % P.length; if (!m.includes(n)) m.push(n); }
+      return { wk, cat, name, m, att: ATT.at(ei), ei };
+    });
+    const pos = P.map((_, i) => {
+      const r = Math.sqrt((i + 0.6) / P.length), t = i * 2.39996 + 0.4;
+      return { x: Math.round(672 + r * 600 * Math.cos(t)), y: Math.round(300 + r * 255 * Math.sin(t)) };
+    });
+    const week = this.state.week, sel = this.state.person;
+    const live = evs.filter((e) => e.wk <= week);
+    const lines = [];
+    live.forEach((e) => {
+      const hub = e.m[0], col = cats[e.cat].c;
+      const touches = sel !== null && e.m.includes(sel);
+      e.m.slice(1).forEach((n, j) => {
+        const a = j % 2 === 0 ? hub : e.m[j];
+        const on = sel === null || touches;
+        lines.push({ x1: pos[a].x, y1: pos[a].y, x2: pos[n].x, y2: pos[n].y, c: col,
+          w: touches ? 2.2 : 1.4, o: sel === null ? (e.wk === week ? 0.85 : 0.4) : (on ? 0.9 : 0.06) });
+      });
+    });
+    const active = new Set(); live.forEach((e) => e.m.forEach((n) => active.add(n)));
+    const peers = new Set(); const myEv = [];
+    if (sel !== null) live.forEach((e) => { if (e.m.includes(sel)) { myEv.push(e); e.m.forEach((n) => n !== sel && peers.add(n)); } });
+    const crowd = [];
+    live.forEach((e) => {
+      const cx = e.m.reduce((a, n) => a + pos.at(n).x, 0) / e.m.length, cy = e.m.reduce((a, n) => a + pos.at(n).y, 0) / e.m.length;
+      let sd = 31 + e.ei * 977; const rr = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+      const dim = sel !== null && !e.m.includes(sel);
+      for (let j = 0; j < e.att; j++) {
+        const a = rr() * Math.PI * 2, d = 14 + Math.sqrt(rr()) * 70, back = rr() < 0.3;
+        crowd.push({ x: Math.round(cx + Math.cos(a) * d * 1.4), y: Math.round(cy + Math.sin(a) * d), o: dim ? 0.05 : (back ? 0.55 : 0.22) });
+      }
+    });
+    const checkins = live.reduce((a, e) => a + e.att, 0);
+    const countries = Math.min(38, Math.round(6 + 32 * Math.sqrt(checkins / 1038)));
+    const stars = P.map((name, i) => {
+      const lit = active.has(i);
+      const dim = sel !== null && i !== sel && !peers.has(i);
+      return { name, x: pos[i].x, y: pos[i].y, ty: pos[i].y + 26, r: i === sel ? 7 : 4.5,
+        fill: i === sel ? '#FFE27A' : '#FFFFFF', o: !lit ? 0.25 : (dim ? 0.3 : 1),
+        pick: () => this.setState({ person: i }) };
+    });
+    let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const dust = Array.from({ length: 140 }, () => ({ x: Math.round(rnd() * 1344), y: Math.round(rnd() * 610), r: (rnd() * 1.1 + 0.3).toFixed(1), o: (rnd() * 0.35 + 0.1).toFixed(2) }));
+    const months = ['Oct','Oct','Oct','Oct','Nov','Nov','Nov','Nov','Dec','Dec','Dec'];
+    return {
+      dust, lines, stars, week,
+      legend: Object.values(cats).map((c) => ({ name: c.name, sw: 'width:18px;height:3px;border-radius:2px;background:' + c.c })),
+      weekLabel: 'Week ' + week + ' · ' + months[week - 1],
+      summary: live.length + ' events · ' + checkins + ' check-ins · people from ' + countries + ' countries',
+      crowd,
+      hasSel: sel !== null,
+      sel: sel === null ? { name: '', peers: 0, welcomed: 0, events: [] } : {
+        name: P[sel], peers: peers.size, welcomed: myEv.reduce((a, e) => a + e.att, 0),
+        events: myEv.map((e) => ({ name: e.name, style: 'font-size:12px;font-weight:600;border-radius:999px;padding:5px 10px;color:#1D1B3A;background:' + cats[e.cat].c }))
+      },
+      reset: () => this.setState({ person: null }),
+      setWeek: (e) => this.setState({ week: Number(e.target.value) }),
+      play: () => this.startPlay()
+    };
+  }
+}
+</script>
+</body>
+</html>

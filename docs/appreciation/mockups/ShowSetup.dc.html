@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Show mode setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2E3192}a:hover{color:#1D1B3A}
+button,input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; background: #F6F3EE; font-family: Inter, sans-serif; color: #1D1B3A; padding: 40px 56px; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <a href="Quilt.dc.html" style="font-size: 14px; text-decoration: none; color: #5E5A72">← Together</a>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700">Show mode</h1>
+      <div style="font-size: 15px; color: #5E5A72">A looping slideshow for the projector. Set it up, press Start, and let it run.</div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; flex: 1; min-height: 0">
+    <div style="display: flex; flex-direction: column; gap: 22px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72">Audience</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #E8E4EE; border-radius: 12px; padding: 4px; gap: 4px">
+          <button style="border: none; border-radius: 9px; padding: 11px; font-size: 14px; font-weight: 500; background: transparent; color: #5E5A72">Members only</button>
+          <button style="border: none; border-radius: 9px; padding: 11px; font-size: 14px; font-weight: 600; background: #FFFFFF; color: #1D1B3A; box-shadow: 0 1px 2px rgba(29,27,58,.12)">Public (open event)</button>
+        </div>
+        <div style="font-size: 13px; color: #5E5A72; line-height: 1.45">Everyone's visibility settings apply. People set to "Members only" appear without names, and notes are shown only if the recipient allows screens.</div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72">Slides · drag to reorder</div>
+        <div style="background: #FFFFFF; border-radius: 14px; border: 1px solid #E2DDE8; display: flex; flex-direction: column">
+          <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #EEEAF2; font-size: 14px"><span aria-hidden="true" style="color: #A39FB5">⋮⋮</span><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #EC008C"><span style="flex: 1">Title</span><span style="color: #5E5A72">5 s</span></label>
+          <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #EEEAF2; font-size: 14px"><span aria-hidden="true" style="color: #A39FB5">⋮⋮</span><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #EC008C"><span style="flex: 1">Numbers</span><span style="color: #5E5A72">6 s</span></label>
+          <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #EEEAF2; font-size: 14px"><span aria-hidden="true" style="color: #A39FB5">⋮⋮</span><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #EC008C"><span style="flex: 1">Semester Quilt</span><span style="color: #5E5A72">15 s</span></label>
+          <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #EEEAF2; font-size: 14px"><span aria-hidden="true" style="color: #A39FB5">⋮⋮</span><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #EC008C"><span style="flex: 1">Sugar notes (5)</span><span style="color: #5E5A72">8 s each</span></label>
+          <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #EEEAF2; font-size: 14px"><span aria-hidden="true" style="color: #A39FB5">⋮⋮</span><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #EC008C"><span style="flex: 1">Event spotlight (2)</span><span style="color: #5E5A72">10 s each</span></label>
+          <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #EEEAF2; font-size: 14px"><span aria-hidden="true" style="color: #A39FB5">⋮⋮</span><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #EC008C"><span style="flex: 1">Constellation</span><span style="color: #5E5A72">20 s</span></label>
+          <label style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; font-size: 14px"><span aria-hidden="true" style="color: #A39FB5">⋮⋮</span><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #EC008C"><span style="flex: 1">Coming up + QR codes</span><span style="color: #5E5A72">8 s</span></label>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 22px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72">Preview</div>
+        <div style="aspect-ratio: 16 / 9; background: #16143A; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; justify-content: center; gap: 8px; color: #FFFFFF; box-sizing: border-box">
+          <div style="display: flex; gap: 5px" aria-hidden="true"><span style="width: 16px; height: 16px; border-radius: 4px; background: #EC008C"></span><span style="width: 16px; height: 16px; border-radius: 4px; background: #00AEEF"></span><span style="width: 16px; height: 16px; border-radius: 4px; background: #7AC143"></span><span style="width: 16px; height: 16px; border-radius: 4px; background: #F47B20"></span></div>
+          <div style="font-size: 10px; font-weight: 600; letter-spacing: .12em; color: #9FE3FB">ESN MESA · WINTER SEMESTER 2026/27</div>
+          <div style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; line-height: 1">Made together.</div>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <label for="speed" style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72"><span>Time per slide</span><span style="text-transform: none; letter-spacing: 0; color: #1D1B3A">1× · about 3½ min per loop</span></label>
+        <input id="speed" type="range" min="0.5" max="2" step="0.25" value="1" style="accent-color: #EC008C">
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72">Time window</div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #E8E4EE; border-radius: 12px; padding: 4px; gap: 4px">
+          <button style="border: none; border-radius: 9px; padding: 10px; font-size: 14px; background: transparent; color: #5E5A72">Last 2 weeks</button>
+          <button style="border: none; border-radius: 9px; padding: 10px; font-size: 14px; font-weight: 600; background: #FFFFFF; color: #1D1B3A; box-shadow: 0 1px 2px rgba(29,27,58,.12)">Last 4 weeks</button>
+          <button style="border: none; border-radius: 9px; padding: 10px; font-size: 14px; background: transparent; color: #5E5A72">Whole semester</button>
+        </div>
+      </div>
+      <div style="display: flex; gap: 12px; margin-top: auto">
+        <a href="Show.dc.html" style="flex: 1; text-decoration: none; background: #EC008C; color: #FFFFFF; border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Start fullscreen
+        </a>
+        <button style="border: 1px solid #DDD8E5; background: #FFFFFF; color: #1D1B3A; border-radius: 14px; padding: 15px 20px; font-size: 16px; font-weight: 600">Copy link</button>
+      </div>
+      <div style="font-size: 12px; color: #5E5A72">Public links work without login and expire after 24 hours.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

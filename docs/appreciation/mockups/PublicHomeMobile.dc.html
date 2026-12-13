@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ESN MESA public homepage, mobile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2E3192}a:hover{color:#000000}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; font-family: Lato, sans-serif; color: #000000; background: #FFFFFF; overflow: hidden">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid #ECECF4">
+    <div data-picture-slot="contain" style="width: 150px; height: 40px; background: #F1F1F8; border-radius: 8px; font-size: 11px; color: #4A4A6A; display: flex; align-items: center; justify-content: center">Section logo</div>
+    <button aria-label="Open menu" style="width: 48px; height: 48px; border: none; background: #2E3192; border-radius: 14px; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </header>
+
+  <section style="position: relative; height: 620px; overflow: hidden; display: flex; align-items: flex-end">
+    <div data-picture-slot style="position: absolute; inset: 0; background: #0094CC; color: #E6F7FD; font-size: 12px; display: flex; align-items: flex-start; justify-content: flex-end; padding: 14px">Event photo, cyan overlay</div>
+    <div style="position: relative; padding: 0 20px 36px; display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-weight: 900; font-size: 44px; line-height: 1.02; color: #FFFFFF">Your exchange in Munich starts here.</h1>
+      <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #FFFFFF">Events every week, a buddy, and people from all over the world.</p>
+      <a href="#ev" style="background: #EC008C; color: #FFFFFF; text-decoration: none; font-weight: 900; font-size: 19px; padding: 16px; border-radius: 999px; text-align: center">See upcoming events</a>
+      <a href="#ev" style="border: 2px solid #FFFFFF; color: #FFFFFF; text-decoration: none; font-weight: 700; font-size: 18px; padding: 14px; border-radius: 999px; text-align: center">Get your ESNcard</a>
+    </div>
+  </section>
+
+  <section id="ev" style="padding: 48px 0 40px; display: flex; flex-direction: column; gap: 20px">
+    <div style="padding: 0 20px; display: flex; justify-content: space-between; align-items: flex-end">
+      <h2 style="margin: 0; font-weight: 900; font-size: 32px; color: #2E3192">Upcoming events</h2>
+      <a href="#ev" style="font-size: 16px; font-weight: 700">All →</a>
+    </div>
+    <div style="display: flex; gap: 14px; padding: 0 20px; overflow-x: auto; scroll-snap-type: x mandatory">
+      <article style="flex: 0 0 300px; scroll-snap-align: start; border-radius: 20px; overflow: hidden; background: #F6F6FB">
+        <div style="height: 150px; background: #D9D9E8; display: flex; align-items: flex-end; padding: 14px">
+          <div style="width: 64px; height: 64px; border-radius: 14px; background: #F47B20; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-size: 26px; font-weight: 900; line-height: 1">17</span><span style="font-size: 12px; font-weight: 900">DEC</span></div>
+        </div>
+        <div style="padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 21px; font-weight: 900">Christmas Market Tour</h3>
+          <div style="font-size: 15px; color: #3A3A55">Altstadt · evening</div>
+          <a href="#ev" style="font-weight: 700; font-size: 16px">Tickets →</a>
+        </div>
+      </article>
+      <article style="flex: 0 0 300px; scroll-snap-align: start; border-radius: 20px; overflow: hidden; background: #F6F6FB">
+        <div style="height: 150px; background: #D9D9E8; display: flex; align-items: flex-end; padding: 14px">
+          <div style="width: 64px; height: 64px; border-radius: 14px; background: #7AC143; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-size: 26px; font-weight: 900; line-height: 1">10</span><span style="font-size: 12px; font-weight: 900">JAN</span></div>
+        </div>
+        <div style="padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 21px; font-weight: 900">Ski Day Garmisch</h3>
+          <div style="font-size: 15px; color: #3A3A55">Day trip · bus from Hbf</div>
+          <a href="#ev" style="font-weight: 700; font-size: 16px">Tickets →</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section style="padding: 0 20px 48px; display: flex; flex-direction: column; gap: 14px">
+    <h2 style="margin: 0 0 6px; font-weight: 900; font-size: 28px; color: #2E3192">New in Munich?</h2>
+    <a href="#ev" style="text-decoration: none; background: #F47B20; color: #000000; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 23px; font-weight: 900">ESNcard</span><span style="font-size: 16px; line-height: 1.45">Discounts across Europe and priority at our events.</span></a>
+    <a href="#ev" style="text-decoration: none; background: #7AC143; color: #000000; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 23px; font-weight: 900">Buddy match</span><span style="font-size: 16px; line-height: 1.45">A local student who helps you from day one.</span></a>
+    <a href="#ev" style="text-decoration: none; background: #2E3192; color: #FFFFFF; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 23px; font-weight: 900">Get involved</span><span style="font-size: 16px; line-height: 1.45">Join the team that makes it all happen.</span></a>
+  </section>
+
+  <section style="background: #EC008C; color: #FFFFFF; padding: 48px 20px; display: flex; flex-direction: column; gap: 22px">
+    <div style="font-size: 13px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase">Made together</div>
+    <h2 style="margin: 0; font-weight: 900; font-size: 32px; line-height: 1.1">Every event is made by volunteers.</h2>
+    <div style="display: flex; gap: 36px"><div><div style="font-size: 48px; font-weight: 900; line-height: 1">17</div><div style="font-size: 17px; font-weight: 700">events</div></div><div><div style="font-size: 48px; font-weight: 900; line-height: 1">48</div><div style="font-size: 17px; font-weight: 700">volunteers</div></div></div>
+    <blockquote style="margin: 0; background: #FFFFFF; color: #000000; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 19px; line-height: 1.45; font-weight: 700">“Best weekend of my whole exchange. Thank you for every tiny detail!”</p>
+      <footer style="font-size: 14px; color: #3A3A55">A participant → Salzburg Trip team</footer>
+    </blockquote>
+    <div style="display: flex; gap: 6px; justify-content: center" aria-hidden="true"><span style="width: 20px; height: 6px; border-radius: 3px; background: #FFFFFF"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: #F7A6D5"></span><span style="width: 6px; height: 6px; border-radius: 3px; background: #F7A6D5"></span></div>
+  </section>
+
+  <footer style="background: #2E3192; color: #FFFFFF; padding: 36px 20px 28px; display: flex; flex-direction: column; gap: 4px">
+    <div data-picture-slot="contain" style="width: 160px; height: 44px; background: rgba(255,255,255,.12); border-radius: 8px; font-size: 11px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px">White section logo</div>
+    <div style="display: flex; justify-content: space-between; padding: 14px 0; border-top: 1px solid #4A4DAA; font-weight: 700; font-size: 17px"><span>Visit us</span><span aria-hidden="true">+</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 14px 0; border-top: 1px solid #4A4DAA; font-weight: 700; font-size: 17px"><span>Explore</span><span aria-hidden="true">+</span></div>
+    <div style="display: flex; justify-content: space-between; padding: 14px 0; border-top: 1px solid #4A4DAA; border-bottom: 1px solid #4A4DAA; font-weight: 700; font-size: 17px"><span>ESN</span><span aria-hidden="true">+</span></div>
+    <div style="display: flex; gap: 20px; font-size: 14px; padding-top: 16px"><a href="#ev" style="color: #DADBF7">Impressum</a><a href="#ev" style="color: #DADBF7">Datenschutz</a><a href="#ev" style="color: #DADBF7">Members login</a></div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

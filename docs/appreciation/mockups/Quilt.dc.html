@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Semester Quilt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9FE3FB}a:hover{color:#FFFFFF}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; background: #16143A; color: #FFFFFF; font-family: Inter, sans-serif; padding: 40px 48px; display: flex; flex-direction: column; gap: 24px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #9FE3FB">ESN MESA · Winter semester 2026/27</div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 700; line-height: 1.1">Stitched together this semester</h1>
+      <div style="font-size: 15px; color: #B9B5CC">Every patch is an event. Every dot is someone who made it happen; the stitches are the people who came.</div>
+    </div>
+    <div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #DCD9EA; justify-content: flex-end; max-width: 520px">
+      <sc-for list="{{ legend }}" as="l" hint-placeholder-count="5">
+        <span style="display: flex; align-items: center; gap: 6px"><span style="{{ l.sw }}"></span>{{ l.name }}</span>
+      </sc-for>
+      <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #FFFFFF"></span>OC</span>
+      <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #FFFFFF; box-sizing: border-box"></span>Helper</span>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 28px; flex: 1; min-height: 0">
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 8px; flex: 1; align-items: start">
+        <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="15">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{ w.patches }}" as="p" hint-placeholder-count="2">
+              <button onClick="{{ p.pick }}" aria-label="{{ p.name }}" style="{{ p.style }}">
+                <span aria-hidden="true" style="position: absolute; inset: 5px; display: flex; flex-wrap: wrap; gap: 3px; align-content: flex-start; pointer-events: none">
+                  <sc-for list="{{ p.stitches }}" as="st" hint-placeholder-count="20"><span style="{{ st }}"></span></sc-for>
+                </span>
+                <span style="position: relative; font-size: 10px; font-weight: 600; line-height: 1.2; text-align: left">{{ p.name }}</span>
+                <span style="position: relative; display: flex; flex-wrap: wrap; gap: 3px">
+                  <sc-for list="{{ p.dots }}" as="d" hint-placeholder-count="5">
+                    <span style="{{ d }}"></span>
+                  </sc-for>
+                </span>
+              </button>
+            </sc-for>
+            <sc-if value="{{ w.future }}" hint-placeholder-val="{{ false }}">
+              <div style="height: 70px; border-radius: 10px; border: 1.5px dashed #4A4778"></div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 8px; border-top: 1px solid #3A3760; padding-top: 8px; font-size: 12px; color: #B9B5CC">
+        <sc-for list="{{ axis }}" as="a" hint-placeholder-count="15">
+          <span style="{{ a.style }}">{{ a.label }}</span>
+        </sc-for>
+      </div>
+    </div>
+
+    <aside style="width: 330px; flex-shrink: 0; background: #FFFFFF; color: #1D1B3A; border-radius: 22px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="{{ sel.badge }}">{{ sel.cat }}</span>
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; line-height: 1.15">{{ sel.name }}</h2>
+        <div style="font-size: 14px; color: #5E5A72">{{ sel.date }}</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72">Organised by</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ sel.oc }}" as="n" hint-placeholder-count="2">
+            <span style="background: #1D1B3A; color: #FFFFFF; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600">{{ n }}</span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5E5A72">Helped by</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <sc-for list="{{ sel.helpers }}" as="n" hint-placeholder-count="4">
+            <span style="background: #F1EEF6; border-radius: 999px; padding: 6px 12px; font-size: 13px">{{ n }}</span>
+          </sc-for>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #1D1B3A; background: #F1EEF6; border-radius: 12px; padding: 10px 12px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>{{ sel.came }}
+      </div>
+      <div style="background: #FBE3F1; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 12px; font-weight: 600; color: #B0006A">From the sugar board</div>
+        <div style="font-size: 14px; line-height: 1.45">“Best weekend of my whole exchange. Thank you for every tiny detail!”</div>
+      </div>
+      <div style="margin-top: auto; font-size: 12px; line-height: 1.5; color: #5E5A72">Built automatically from check-ins and event roles. Ordered by time, never by count.</div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: 'salz' }; }
+  renderVals() {
+    const cats = {
+      party: { name: 'Party', bg: '#EC008C', fg: '#FFFFFF' },
+      trip: { name: 'Trip', bg: '#00AEEF', fg: '#1D1B3A' },
+      culture: { name: 'Culture', bg: '#F47B20', fg: '#1D1B3A' },
+      sport: { name: 'Sports', bg: '#7AC143', fg: '#1D1B3A' },
+      social: { name: 'Social', bg: '#A9A6F5', fg: '#1D1B3A' }
+    };
+    const P = ['Lena','Jonas','Paul','Mia','Ana','Tom','Sofia','Luca','Emre','Noor','Kai','Ida','Max','Elif','Ben','Zoe','Ravi','Clara','Finn','Yuki'];
+    const E = [
+      ['wel', 1, 'party', 'Welcome Party', '9 Oct', 3, 7, 120, 34], ['city', 1, 'culture', 'City Rally', '11 Oct', 2, 4, 45, 18],
+      ['tan1', 2, 'social', 'Tandem Night', '16 Oct', 1, 2, 30, 14], ['okt', 2, 'party', 'Oktoberfest Revival', '18 Oct', 2, 5, 80, 27],
+      ['hike', 3, 'sport', 'Alps Hike', '25 Oct', 2, 3, 25, 11], ['neu', 4, 'trip', 'Neuschwanstein', '1 Nov', 3, 4, 50, 19],
+      ['tan2', 4, 'social', 'Tandem Night', '30 Oct', 1, 2, 28, 12], ['muse', 5, 'culture', 'Museum Sunday', '8 Nov', 1, 2, 35, 15],
+      ['ice', 6, 'sport', 'Ice Skating', '14 Nov', 2, 3, 40, 16], ['intd', 6, 'culture', 'International Dinner', '15 Nov', 3, 8, 90, 29],
+      ['tan3', 7, 'social', 'Tandem Night', '20 Nov', 1, 3, 32, 13], ['pub', 7, 'party', 'Pub Crawl', '22 Nov', 2, 4, 70, 24],
+      ['salz', 8, 'trip', 'Salzburg Trip', '29–30 Nov', 3, 5, 48, 20], ['bowl', 9, 'sport', 'Bowling', '4 Dec', 1, 2, 22, 10],
+      ['xdin', 9, 'party', 'Christmas Dinner', '6 Dec', 4, 9, 110, 31], ['xmk', 10, 'culture', 'Christmas Market Tour', '11 Dec', 2, 3, 55, 21],
+      ['gl', 11, 'social', 'Glühwein & Games', '13 Dec', 1, 4, 38, 16]
+    ];
+    let k = 0;
+    const evs = E.map(([id, wk, cat, name, date, nOc, nH, att, cty]) => {
+      const oc = [], helpers = [];
+      for (let i = 0; i < nOc; i++) oc.push(P[(k++ * 7) % P.length]);
+      for (let i = 0; i < nH; i++) helpers.push(P[(k++ * 7 + 3) % P.length]);
+      return { id, wk, cat, name, date, oc, helpers, att, cty };
+    });
+    const sel = evs.find((e) => e.id === this.state.sel) || evs[0];
+    const weeks = [];
+    for (let w = 1; w <= 15; w++) {
+      const c = cats;
+      const patches = evs.filter((e) => e.wk === w).map((e) => {
+        const ct = c[e.cat];
+        const isSel = e.id === sel.id;
+        const dots = e.oc.map(() => 'width:9px;height:9px;border-radius:50%;background:' + ct.fg)
+          .concat(e.helpers.map(() => 'width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:1.5px solid ' + ct.fg));
+        return {
+          name: e.name, dots,
+          stitches: Array.from({ length: Math.min(e.att, 150) }, () => 'width:3px;height:1.5px;border-radius:1px;background:' + (ct.fg === '#FFFFFF' ? 'rgba(255,255,255,.4)' : 'rgba(29,27,58,.22)')),
+          pick: () => this.setState({ sel: e.id }),
+          style: 'position:relative;overflow:hidden;border:none;cursor:pointer;width:100%;border-radius:10px;padding:8px 7px;display:flex;flex-direction:column;gap:6px;background:' + ct.bg + ';color:' + ct.fg +
+            ';outline:' + (isSel ? '3px solid #FFFFFF' : 'none') + ';outline-offset:2px;min-height:44px'
+        };
+      });
+      weeks.push({ patches, future: w > 11 });
+    }
+    const months = { 1: 'Oct', 5: 'Nov', 9: 'Dec', 13: 'Jan' };
+    const axis = [];
+    for (let w = 1; w <= 15; w++) {
+      const now = w === 11;
+      axis.push({ label: now ? 'Today' : (months[w] || ''), style: now ? 'color:#9FE3FB;font-weight:600' : '' });
+    }
+    const sc = cats[sel.cat];
+    return {
+      weeks, axis,
+      legend: Object.values(cats).map((c) => ({ name: c.name, sw: 'width:12px;height:12px;border-radius:3px;background:' + c.bg })),
+      sel: {
+        name: sel.name, date: sel.date, cat: sc.name, oc: sel.oc, helpers: sel.helpers, came: sel.att + ' came · from ' + sel.cty + ' countries',
+        badge: 'align-self:flex-start;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;background:' + sc.bg + ';color:' + sc.fg
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

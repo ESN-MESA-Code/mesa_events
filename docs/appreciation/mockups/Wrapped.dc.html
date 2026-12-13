@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Semester Wrapped card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2E3192}a:hover{color:#1D1B3A}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 700px; box-sizing: border-box; background: #00AEEF; font-family: Inter, sans-serif; color: #1D1B3A; padding: 28px 24px; display: flex; flex-direction: column; gap: 18px; position: relative; overflow: hidden">
+  <div style="position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: #EC008C" aria-hidden="true"></div>
+  <div style="position: absolute; right: 50px; top: 100px; width: 60px; height: 60px; border-radius: 14px; background: #F47B20; transform: rotate(14deg)" aria-hidden="true"></div>
+  <div style="font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; position: relative">Winter 26/27 · Wrapped</div>
+  <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1.05; font-weight: 700; position: relative; max-width: 240px">Lena's semester</h1>
+
+  <div style="background: #FFFFFF; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; position: relative">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+      <div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700">5</div><div style="font-size: 13px; color: #5E5A72">events you helped make</div></div>
+      <div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700">19</div><div style="font-size: 13px; color: #5E5A72">people you worked with</div></div>
+    </div>
+    <div style="height: 1px; background: #ECE8F1"></div>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 12px; font-weight: 600; color: #5E5A72; text-transform: uppercase; letter-spacing: .06em">Your first time as OC</div>
+      <div style="font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700">Salzburg Trip</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; font-weight: 600; color: #5E5A72; text-transform: uppercase; letter-spacing: .06em">Your patches</div>
+      <div style="display: flex; gap: 6px" aria-hidden="true">
+        <span style="flex: 1; height: 34px; border-radius: 8px; background: #EC008C"></span>
+        <span style="flex: 1; height: 34px; border-radius: 8px; background: #A9A6F5"></span>
+        <span style="flex: 1; height: 34px; border-radius: 8px; background: #00AEEF"></span>
+        <span style="flex: 1; height: 34px; border-radius: 8px; background: #EC008C"></span>
+        <span style="flex: 1; height: 34px; border-radius: 8px; background: #F47B20"></span>
+      </div>
+    </div>
+  </div>
+
+  <div style="background: #1D1B3A; color: #FFFFFF; border-radius: 20px; padding: 16px 18px; display: flex; align-items: center; gap: 12px; position: relative">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="#EC008C" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
+    <div style="font-size: 15px; line-height: 1.35"><b>12 sugar notes</b> landed on your board, 3 of them from event participants.</div>
+  </div>
+
+  <div style="display: flex; gap: 10px; margin-top: auto; position: relative">
+    <button style="flex: 1; border: none; background: #1D1B3A; color: #FFFFFF; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 600">Share as image</button>
+    <button style="flex: 1; border: none; background: #FFFFFF; color: #1D1B3A; border-radius: 14px; padding: 14px; font-size: 15px; font-weight: 600">Keep private</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Personal Sugar Board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2E3192}a:hover{color:#1D1B3A}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F3EE; font-family: Inter, sans-serif; color: #1D1B3A; position: relative; overflow: hidden">
+  <div style="padding: 20px 16px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <a href="Main.dc.html" aria-label="Back" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFFFFF; color: #1D1B3A"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+      <div style="display: flex; flex-direction: column">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Lena's Sugar Board</h1>
+        <span style="font-size: 13px; color: #5E5A72">Also on: IT Team board</span>
+      </div>
+    </div>
+
+    <div role="tablist" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #E8E4EE; border-radius: 12px; padding: 4px; gap: 4px">
+      <button role="tab" onClick="{{ showPublic }}" style="{{ pubTabStyle }}">Public</button>
+      <button role="tab" onClick="{{ showPrivate }}" style="{{ privTabStyle }}">Private · only you</button>
+    </div>
+
+    <div style="display: flex; gap: 10px; align-items: flex-start">
+      <sc-for list="{{ columns }}" as="col" hint-placeholder-count="2">
+        <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{ col.notes }}" as="n" hint-placeholder-count="2">
+            <article style="{{ n.cardStyle }}">
+              <div style="font-size: 12px; color: #5E5A72; line-height: 1.3">{{ n.from }}</div>
+              <sc-if value="{{ n.participant }}" hint-placeholder-val="{{ false }}">
+                <span style="align-self: flex-start; font-size: 11px; font-weight: 600; color: #006C94; background: #FFFFFF; border-radius: 999px; padding: 3px 8px">Event participant</span>
+              </sc-if>
+              <p style="margin: 0; font-size: 14px; line-height: 1.4">{{ n.text }}</p>
+              <sc-if value="{{ n.doodle }}" hint-placeholder-val="{{ false }}">
+                <svg width="100%" height="54" viewBox="0 0 140 54" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20 40c-10-8-14-16-8-22 5-5 11-2 13 3 2-5 8-8 13-3 6 6 2 14-8 22l-5 4z" stroke="#EC008C" stroke-width="2.5"/>
+                  <path d="M60 30c10-14 24-14 34 0s24 14 34 0" stroke="#00AEEF" stroke-width="2.5"/>
+                  <circle cx="112" cy="12" r="5" stroke="#F47B20" stroke-width="2.5"/>
+                </svg>
+              </sc-if>
+              <sc-if value="{{ n.isPublic }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                  <button aria-label="Heart" style="display: flex; align-items: center; gap: 4px; border: none; background: #FFFFFF; border-radius: 999px; padding: 5px 9px; font-size: 12px; font-weight: 600; color: #1D1B3A; min-height: 28px">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#EC008C" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>{{ n.hearts }}
+                  </button>
+                  <button aria-label="Clap" style="display: flex; align-items: center; gap: 4px; border: none; background: #FFFFFF; border-radius: 999px; padding: 5px 9px; font-size: 12px; font-weight: 600; color: #1D1B3A; min-height: 28px">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F47B20" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 2v4M4.9 4.9l2.8 2.8M2 12h4M19.1 4.9l-2.8 2.8M22 12h-4"/><circle cx="12" cy="15" r="5"/></svg>{{ n.claps }}
+                  </button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ n.isPrivate }}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; align-items: center; gap: 5px; font-size: 12px; color: #5E5A72">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Only you can see this
+                </div>
+              </sc-if>
+            </article>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <a href="Compose.dc.html" style="position: absolute; left: 16px; right: 16px; bottom: 20px; background: #1D1B3A; color: #FFFFFF; text-decoration: none; border-radius: 16px; padding: 16px; font-weight: 600; font-size: 15px; display: flex; gap: 8px; align-items: center; justify-content: center">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Pass some sugar on
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'public' }; }
+  renderVals() {
+    const tints = ['#FFF1E3', '#E3F5FC', '#FBE3F1', '#EEF6E2'];
+    const pub = [
+      { from: 'Jonas → you', text: 'You stayed until 2am cleaning up after the Welcome Party and still smiled the whole time. Legend.', hearts: 9, claps: 4 },
+      { from: 'A participant of Salzburg Trip → you', participant: true, text: 'Thank you for finding my lost passport at the hostel!! You saved my semester.', hearts: 11, claps: 3, doodle: true },
+      { from: 'Anonymous → you', text: 'Your tandem table idea made me finally speak German without panicking.', hearts: 6, claps: 2 },
+      { from: 'Mia → IT Team', text: 'The new check-in app made the Christmas dinner entry so smooth. No queue at all!', hearts: 8, claps: 5 }
+    ];
+    const priv = [
+      { from: 'Mia (Board) → you', text: 'Thanks for jumping in as OC last minute. I know it was a lot on top of exams.' },
+      { from: 'Anonymous → you', text: 'You were the first person who talked to me at my first ESN meeting. I almost didn’t come back, but I did because of you.', doodle: true },
+      { from: 'Paul → you', text: 'Best co-OC I could have asked for. Let’s do the ski trip together?' }
+    ];
+    const isPub = this.state.tab === 'public';
+    const list = (isPub ? pub : priv).map((n, i) => ({
+      ...n,
+      isPublic: isPub,
+      isPrivate: !isPub,
+      participant: !!n.participant,
+      doodle: !!n.doodle,
+      cardStyle: 'background:' + tints[i % 4] + ';border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;margin:0'
+    }));
+    const left = list.filter((_, i) => i % 2 === 0);
+    const right = list.filter((_, i) => i % 2 === 1);
+    const on = 'border:none;border-radius:9px;padding:10px;font-size:14px;font-weight:600;background:#FFFFFF;color:#1D1B3A;box-shadow:0 1px 2px rgba(29,27,58,.12);min-height:40px';
+    const off = 'border:none;border-radius:9px;padding:10px;font-size:14px;font-weight:500;background:transparent;color:#5E5A72;min-height:40px';
+    return {
+      columns: [{ notes: left }, { notes: right }],
+      pubTabStyle: isPub ? on : off,
+      privTabStyle: isPub ? off : on,
+      showPublic: () => this.setState({ tab: 'public' }),
+      showPrivate: () => this.setState({ tab: 'private' })
+    };
+  }
+}
+</script>
+</body>
+</html>

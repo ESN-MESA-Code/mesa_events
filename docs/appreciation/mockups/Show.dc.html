@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Show mode player</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9FE3FB}a:hover{color:#FFFFFF}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; background: #16143A; color: #FFFFFF; font-family: Inter, sans-serif; position: relative; overflow: hidden">
+
+  <sc-if value="{{ isTitle }}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; padding: 140px 160px; display: flex; flex-direction: column; justify-content: center; gap: 28px">
+      <div style="display: flex; gap: 14px" aria-hidden="true">
+        <span style="width: 64px; height: 64px; border-radius: 14px; background: #EC008C"></span>
+        <span style="width: 64px; height: 64px; border-radius: 14px; background: #00AEEF"></span>
+        <span style="width: 64px; height: 64px; border-radius: 14px; background: #7AC143"></span>
+        <span style="width: 64px; height: 64px; border-radius: 14px; background: #F47B20"></span>
+        <span style="width: 64px; height: 64px; border-radius: 14px; background: #A9A6F5"></span>
+      </div>
+      <div style="font-size: 36px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #9FE3FB">ESN MESA · Winter semester 2026/27</div>
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 176px; font-weight: 700; line-height: 1">Made together.</h1>
+      <div style="font-size: 40px; color: #DCD9EA">Everyone who organised, helped and said thank you.</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isNumbers }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; padding: 110px 160px 200px; display: flex; flex-direction: column; justify-content: center; gap: 56px">
+      <div style="font-size: 44px; font-weight: 600; color: #DCD9EA">This semester, so far</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 80px">
+        <div style="display: flex; align-items: baseline; gap: 28px; border-top: 8px solid #EC008C; padding-top: 24px">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-size: 150px; font-weight: 700; line-height: 1">17</div>
+          <div style="font-size: 40px; color: #DCD9EA">events</div>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 28px; border-top: 8px solid #00AEEF; padding-top: 24px">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-size: 150px; font-weight: 700; line-height: 1">48</div>
+          <div style="font-size: 40px; color: #DCD9EA">volunteers</div>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 28px; border-top: 8px solid #7AC143; padding-top: 24px">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-size: 150px; font-weight: 700; line-height: 1">1,240</div>
+          <div style="font-size: 40px; color: #DCD9EA">check-ins</div>
+        </div>
+        <div style="display: flex; align-items: baseline; gap: 28px; border-top: 8px solid #F47B20; padding-top: 24px">
+          <div style="font-family: 'Space Grotesk', sans-serif; font-size: 150px; font-weight: 700; line-height: 1">38</div>
+          <div style="font-size: 40px; color: #DCD9EA">countries</div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isCountries }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; padding: 110px 160px 200px; display: flex; flex-direction: column; justify-content: center; gap: 56px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 110px; font-weight: 700; line-height: 1.02">People from <span style="color: #00AEEF">38 countries</span> came to our events.</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 18px">
+        <sc-for list="{{ countries }}" as="c" hint-placeholder-count="12">
+          <span style="display: flex; align-items: baseline; gap: 14px; background: #211E4D; border-radius: 999px; padding: 14px 28px; font-size: 34px; font-weight: 600">{{ c.name }}<span style="font-size: 28px; font-weight: 500; color: #9FE3FB">{{ c.n }}</span></span>
+        </sc-for>
+        <span style="display: flex; align-items: center; border: 2px dashed #4A4778; border-radius: 999px; padding: 14px 28px; font-size: 34px; color: #DCD9EA">and 26 more countries</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isQuilt }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 204px; top: 10px; width: 1440px; height: 900px; transform: scale(1.05); transform-origin: top left">
+      <dc-import name="Quilt" hint-size="1440px,900px"></dc-import>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isConstellation }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 204px; top: 10px; width: 1440px; height: 900px; transform: scale(1.05); transform-origin: top left">
+      <dc-import name="Constellation" autoplay="{{ true }}" hint-size="1440px,900px"></dc-import>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isNote }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; padding: 120px 160px 180px; display: flex; align-items: center; gap: 96px">
+      <div style="{{ note.cardStyle }}">
+        <div style="font-size: 32px; font-weight: 600; color: #5E5A72">{{ note.from }}</div>
+        <p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 64px; font-weight: 500; line-height: 1.25; color: #1D1B3A">“{{ note.text }}”</p>
+        <div style="display: flex; align-items: center; gap: 24px">
+          <span style="font-size: 28px; font-weight: 600; background: #FFFFFF; color: #1D1B3A; border-radius: 999px; padding: 10px 24px">{{ note.event }}</span>
+          <span style="display: flex; align-items: center; gap: 10px; font-size: 32px; font-weight: 600; color: #1D1B3A">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="#EC008C" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>{{ note.hearts }}
+          </span>
+        </div>
+      </div>
+      <div style="width: 420px; flex-shrink: 0; display: flex; flex-direction: column; gap: 24px; align-items: center">
+        <svg width="420" height="300" viewBox="0 0 140 100" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="{{ note.doodleA }}" stroke="#EC008C" stroke-width="3"/>
+          <path d="{{ note.doodleB }}" stroke="#00AEEF" stroke-width="3"/>
+          <circle cx="112" cy="22" r="8" stroke="#F47B20" stroke-width="3"/>
+        </svg>
+        <div style="font-size: 28px; color: #B9B5CC">Drawn by the author</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSpotlight }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; padding: 120px 160px 180px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 96px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 32px">
+        <span style="align-self: flex-start; font-size: 30px; font-weight: 600; background: #00AEEF; color: #1D1B3A; border-radius: 999px; padding: 10px 26px">Trip · 29–30 Nov</span>
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 120px; font-weight: 700; line-height: 1.02">Salzburg Trip</h2>
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="font-size: 28px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #9FE3FB">Organised by</div>
+          <div style="display: flex; gap: 14px; flex-wrap: wrap">
+            <span style="font-size: 36px; font-weight: 600; background: #FFFFFF; color: #1D1B3A; border-radius: 999px; padding: 12px 28px">Lena</span>
+            <span style="font-size: 36px; font-weight: 600; background: #FFFFFF; color: #1D1B3A; border-radius: 999px; padding: 12px 28px">Paul</span>
+            <span style="font-size: 36px; font-weight: 600; background: #FFFFFF; color: #1D1B3A; border-radius: 999px; padding: 12px 28px">Noor</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="font-size: 28px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #9FE3FB">Helped by</div>
+          <div style="display: flex; gap: 14px; flex-wrap: wrap">
+            <span style="font-size: 32px; border: 2px solid #4A4778; border-radius: 999px; padding: 10px 24px">Kai</span>
+            <span style="font-size: 32px; border: 2px solid #4A4778; border-radius: 999px; padding: 10px 24px">Elif</span>
+            <span style="font-size: 32px; border: 2px solid #4A4778; border-radius: 999px; padding: 10px 24px">Tom</span>
+            <span style="font-size: 32px; border: 2px solid #4A4778; border-radius: 999px; padding: 10px 24px">Sofia</span>
+            <span style="font-size: 32px; border: 2px solid #4A4778; border-radius: 999px; padding: 10px 24px">+1 more</span>
+          </div>
+        </div>
+      </div>
+      <div style="background: #FBE3F1; color: #1D1B3A; border-radius: 40px; padding: 56px; display: flex; flex-direction: column; gap: 24px">
+        <div style="font-size: 28px; font-weight: 600; color: #B0006A">A participant said</div>
+        <p style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 52px; font-weight: 500; line-height: 1.25">“Best weekend of my whole exchange. Thank you for every tiny detail!”</p>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isClosing }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; padding: 120px 160px 180px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 96px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 36px">
+        <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 96px; font-weight: 700">Coming up</h2>
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <div style="display: flex; align-items: center; gap: 28px; background: #211E4D; border-radius: 24px; padding: 24px 28px">
+            <div style="width: 104px; height: 104px; border-radius: 20px; background: #EC008C; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 44px; font-weight: 700; line-height: 1">17<span style="font-size: 22px; font-weight: 600; margin-top: 4px">DEC</span></div>
+            <div style="font-size: 44px; font-weight: 600">Christmas Market Tour</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 28px; background: #211E4D; border-radius: 24px; padding: 24px 28px">
+            <div style="width: 104px; height: 104px; border-radius: 20px; background: #7AC143; color: #1D1B3A; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 44px; font-weight: 700; line-height: 1">10<span style="font-size: 22px; font-weight: 600; margin-top: 4px">JAN</span></div>
+            <div style="font-size: 44px; font-weight: 600">Ski Day Garmisch</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 28px; background: #211E4D; border-radius: 24px; padding: 24px 28px">
+            <div style="width: 104px; height: 104px; border-radius: 20px; background: #A9A6F5; color: #1D1B3A; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 44px; font-weight: 700; line-height: 1">15<span style="font-size: 22px; font-weight: 600; margin-top: 4px">JAN</span></div>
+            <div style="font-size: 44px; font-weight: 600">Tandem Night</div>
+          </div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px">
+        <div style="display: flex; flex-direction: column; gap: 20px; align-items: center">
+          <div style="width: 100%; aspect-ratio: 1; background: #FFFFFF; border-radius: 28px; display: flex; align-items: center; justify-content: center; color: #5E5A72; font-size: 28px; font-weight: 600">QR code</div>
+          <div style="font-size: 32px; font-weight: 600; text-align: center; line-height: 1.3">How was your last event?</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 20px; align-items: center">
+          <div style="width: 100%; aspect-ratio: 1; background: #FFFFFF; border-radius: 28px; display: flex; align-items: center; justify-content: center; color: #5E5A72; font-size: 28px; font-weight: 600">QR code</div>
+          <div style="font-size: 32px; font-weight: 600; text-align: center; line-height: 1.3">Sign up for the next one</div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <div style="position: absolute; left: 160px; right: 160px; bottom: 56px; display: flex; align-items: center; gap: 28px">
+    <button onClick="{{ toggle }}" aria-label="{{ toggleLabel }}" style="width: 64px; height: 64px; border-radius: 50%; border: none; background: #2B2860; color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer">
+      <sc-if value="{{ paused }}" hint-placeholder-val="{{ false }}">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+      </sc-if>
+      <sc-if value="{{ playing }}" hint-placeholder-val="{{ true }}">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+      </sc-if>
+    </button>
+    <div style="flex: 1; display: flex; gap: 10px">
+      <sc-for list="{{ segs }}" as="s" hint-placeholder-count="8">
+        <button onClick="{{ s.go }}" aria-label="{{ s.label }}" style="flex: 1; height: 28px; border: none; background: transparent; padding: 11px 0; cursor: pointer">
+          <span style="display: block; height: 6px; border-radius: 3px; background: #3A3760; overflow: hidden"><span style="{{ s.fill }}"></span></span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="font-size: 26px; color: #B9B5CC; white-space: nowrap">{{ label }}</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 0, t: 0, paused: false }; }
+  componentDidMount() {
+    this.timer = setInterval(() => {
+      if (this.state.paused) return;
+      const d = this.slides()[this.state.i].d;
+      if (this.state.t + 0.25 >= d) this.setState({ i: (this.state.i + 1) % this.slides().length, t: 0 });
+      else this.setState({ t: this.state.t + 0.25 });
+    }, 250);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  slides() {
+    return [
+      { k: 'title', d: 5, label: 'Title' },
+      { k: 'numbers', d: 6, label: 'This semester' },
+      { k: 'countries', d: 10, label: 'Countries' },
+      { k: 'quilt', d: 15, label: 'Semester Quilt' },
+      { k: 'note', d: 8, n: 0, label: 'Sugar note' },
+      { k: 'note', d: 8, n: 1, label: 'Sugar note' },
+      { k: 'note', d: 8, n: 2, label: 'Sugar note' },
+      { k: 'spotlight', d: 10, label: 'Event spotlight' },
+      { k: 'constellation', d: 20, label: 'Constellation' },
+      { k: 'closing', d: 8, label: 'Coming up' }
+    ];
+  }
+  renderVals() {
+    const sl = this.slides();
+    const cur = sl[this.state.i];
+    const notes = [
+      { from: 'Jonas → Lena', text: 'You stayed until 2am cleaning up after the Welcome Party and still smiled the whole time. Legend.', event: 'Welcome Party', hearts: 9, tint: '#FFF1E3',
+        doodleA: 'M30 80c-16-12-22-26-12-35 8-7 17-2 20 5 3-7 12-12 20-5 10 9 4 23-12 35l-8 6z', doodleB: 'M70 70q12-24 24 0t24 0' },
+      { from: 'A participant of Salzburg Trip → OC', text: 'Thank you for finding my lost passport at the hostel. You saved my semester!', event: 'Salzburg Trip', hearts: 11, tint: '#E3F5FC',
+        doodleA: 'M10 88 L40 30 L58 60 L76 26 L110 88 Z', doodleB: 'M6 92 Q70 80 134 92' },
+      { from: 'Anonymous → Events Team', text: 'The International Dinner felt like a family dinner with 80 people. Thank you all.', event: 'International Dinner', hearts: 14, tint: '#FBE3F1',
+        doodleA: 'M20 70 h100 M30 70 v-30 h80 v30', doodleB: 'M50 30 q10 -20 20 0 q10 -20 20 0' }
+    ];
+    const n = notes[cur.n || 0];
+    return {
+      isTitle: cur.k === 'title', isNumbers: cur.k === 'numbers', isNote: cur.k === 'note',
+      isSpotlight: cur.k === 'spotlight', isClosing: cur.k === 'closing',
+      isCountries: cur.k === 'countries',
+      countries: [['Italy', 186], ['Spain', 171], ['France', 128], ['Turkey', 97], ['India', 84], ['Poland', 66], ['Brazil', 58], ['Portugal', 51], ['China', 47], ['Netherlands', 39], ['Mexico', 33], ['Greece', 31]].map(([name, n]) => ({ name, n })),
+      isQuilt: cur.k === 'quilt', isConstellation: cur.k === 'constellation',
+      note: { ...n, cardStyle: 'flex:1;min-width:0;background:' + n.tint + ';border-radius:40px;padding:64px 72px;display:flex;flex-direction:column;gap:36px' },
+      paused: this.state.paused, playing: !this.state.paused,
+      toggleLabel: this.state.paused ? 'Play' : 'Pause',
+      toggle: () => this.setState({ paused: !this.state.paused }),
+      label: cur.label + ' · ' + (this.state.i + 1) + ' / ' + sl.length,
+      segs: sl.map((s, j) => ({
+        label: 'Go to slide ' + (j + 1) + ': ' + s.label,
+        go: () => this.setState({ i: j, t: 0 }),
+        fill: 'display:block;height:100%;background:#FFFFFF;width:' + (j < this.state.i ? 100 : j > this.state.i ? 0 : Math.min(100, this.state.t / s.d * 100)) + '%'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>
