@@ -1,0 +1,277 @@
+/* The public website's styles (ESN visual identity, docs/website/02-public-website-design.md).
+   Separate from the internal app's app/globals.css; Tailwind scans only the website's files. */
+@import "tailwindcss" source(none);
+@source "./";
+@source "../../components/site";
+@source "../../content/site";
+
+/* ── ESN colours – exact values from the Visual Identity Manual ───────────────
+   Note: app/globals.css (internal app) has orange #F47920; the VIM value is
+   #F47B20, used here. Text: black on cyan/green/orange; white only on dark
+   blue, or on magenta in bold ≥ 19 px. */
+@theme {
+  --color-cyan: #00AEEF;
+  --color-magenta: #EC008C;
+  --color-green: #7AC143;
+  --color-orange: #F47B20;
+  --color-blue: #2E3192;
+  --color-ink: #000000;
+  --color-paper: #FFFFFF;
+  /* Neutral surfaces (not brand colours): card backgrounds and quiet text */
+  --color-mist: #F4F4F9;
+  --color-line: #DCDCE8;
+  --color-quiet: #3A3A55;
+
+  --font-sans: var(--font-site-body), Lato, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-site-display), var(--font-site-body), Lato, "Helvetica Neue", Arial, sans-serif;
+
+  --radius-card: 20px;
+  --radius-tile: 24px;
+
+  --ease-out-site: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+@media (width >= 64rem) {
+  body {
+    font-size: 1.125rem;
+  }
+}
+
+/* Visible Dark Blue focus, with a white halo so it also shows on dark blue and magenta. */
+:where(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-paper);
+  border-radius: 6px;
+}
+
+/* ── Layout: 4 / 8 / 12 columns, max 1200 px ────────────────────────────── */
+@utility site-container {
+  width: 100%;
+  max-width: calc(1200px + 2 * 20px);
+  margin-inline: auto;
+  padding-inline: 20px;
+  @media (width >= 40rem) {
+    max-width: calc(1200px + 2 * 32px);
+    padding-inline: 32px;
+  }
+  @media (width >= 64rem) {
+    max-width: calc(1200px + 2 * 80px);
+    padding-inline: 80px;
+  }
+}
+@utility site-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 16px;
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
+
+/* ── Type ───────────────────────────────────────────────────────────────── */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: var(--site-display-weight, 900);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+@utility eyebrow {
+  font-size: 0.875rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Markdown texts (copy from the current site, legal texts) */
+.site-prose {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+.site-prose > * + * {
+  margin-top: 1em;
+}
+.site-prose h2,
+.site-prose h3,
+.site-prose h4 {
+  font-family: var(--font-display);
+  font-weight: var(--site-display-weight, 900);
+  color: var(--color-blue);
+  line-height: 1.2;
+  margin-top: 1.6em;
+}
+.site-prose h2 {
+  font-size: 1.75rem;
+}
+.site-prose h3 {
+  font-size: 1.375rem;
+}
+.site-prose h4 {
+  font-size: 1.125rem;
+}
+.site-prose > :first-child {
+  margin-top: 0;
+}
+.site-prose ul {
+  list-style: disc;
+  padding-left: 1.25em;
+}
+.site-prose ol {
+  list-style: decimal;
+  padding-left: 1.25em;
+}
+.site-prose li + li {
+  margin-top: 0.35em;
+}
+.site-prose a {
+  color: var(--color-blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.site-prose a:hover {
+  color: var(--color-ink);
+}
+.site-prose table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.site-prose th,
+.site-prose td {
+  text-align: left;
+  padding: 0.5em 0.75em 0.5em 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* ── Hero: desaturated photo under one ESN colour (VIM colour overlay) ──── */
+.hero-photo {
+  filter: grayscale(1) contrast(1.05);
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+}
+
+/* The star: flat, full opacity, cut by the viewport edge to exactly a half,
+   turning a few degrees with the page's scroll (within the VIM's 20°). */
+@keyframes site-star-turn {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+.hero-star {
+  rotate: -4deg;
+}
+@supports (animation-timeline: scroll()) {
+  .hero-star {
+    animation: site-star-turn linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 100vh;
+  }
+}
+
+/* The Quilt stitches itself in as it scrolls into view. */
+@keyframes site-stitch {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@supports (animation-timeline: view()) {
+  .quilt-patch {
+    animation: site-stitch var(--ease-out-site) both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+}
+
+/* Partner names: greyscale, colour on hover */
+.partner-mark {
+  filter: grayscale(1);
+  opacity: 0.75;
+  transition: filter 300ms var(--ease-out-site), opacity 300ms var(--ease-out-site);
+}
+.partner-mark:hover,
+.partner-mark:focus-visible {
+  filter: none;
+  opacity: 1;
+}
+
+/* Footer groups: accordions on phones (components/site/SiteFooter.tsx). */
+.footer-group > summary {
+  list-style: none;
+}
+.footer-group > summary::-webkit-details-marker {
+  display: none;
+}
+.footer-group[open] .footer-plus {
+  rotate: 45deg;
+}
+
+/* Header: compact once the page scrolls (scroll-driven, no JavaScript). */
+@keyframes site-header-compact {
+  to {
+    padding-block: 8px;
+  }
+}
+@keyframes site-logo-compact {
+  to {
+    height: 40px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .site-header-bar {
+    animation: site-header-compact linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 120px;
+  }
+  .site-header-logo {
+    animation: site-logo-compact linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 120px;
+  }
+}
+
+/* Motion off for those who ask for it. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .hero-star,
+  .quilt-patch,
+  .site-header-bar,
+  .site-header-logo {
+    animation: none !important;
+  }
+}
