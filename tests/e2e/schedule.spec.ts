@@ -9,7 +9,7 @@ import { TEST_TAG, USERS, admin, createEvent, setAsideTypePictures } from "../he
 import { answerConfirm, expect, freshMonth, runJobs, test } from "./fixtures";
 import { addMonths } from "@/lib/dates";
 import { dayDiff } from "@/lib/month";
-import { mondayOf } from "@/app/(app)/team/comms/schedule/boardModel";
+import { mondayOf } from "@/app/(internal)/(app)/team/comms/schedule/boardModel";
 
 const fields = (title: string) => ({ title, dateIso: "2045-01-10", time: "19:00", venue: "Shamrock", price: "5", hook: "a test", intro: "A test event.", program: "Testing", bring: "Nothing", closing: "see you" });
 

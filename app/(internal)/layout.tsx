@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import "./globals.css";
+import "../globals.css";
 import LegalFooter from "@/components/LegalFooter";
 import { StagingBanner } from "@/components/StagingBanner";
 import { FeedbackProvider } from "@/components/Feedback";
