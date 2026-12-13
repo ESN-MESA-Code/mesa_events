@@ -17,12 +17,12 @@ type Row = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : 0);
 
-/** Only http(s) links leave the site (never javascript: or data: in an href). */
+/** Only http and https links leave the site (never javascript: or data: in an href). */
 export function safeHttpUrl(v: unknown): string | null {
-  const s = str(v);
-  if (!s) return null;
+  const raw = str(v);
+  if (!raw) return null;
   try {
-    const u = new URL(s);
+    const u = new URL(raw);
     return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null;
   } catch {
     return null;
@@ -35,11 +35,11 @@ export function safeHttpUrl(v: unknown): string | null {
  * nothing from third parties.
  */
 export function safeImageUrl(v: unknown, supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL): string | null {
-  const s = str(v);
-  if (!s) return null;
-  if (s.startsWith("/") && !s.startsWith("//")) return s;
+  const raw = str(v);
+  if (!raw) return null;
+  if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
   try {
-    const u = new URL(s);
+    const u = new URL(raw);
     const allowed = supabaseUrl ? new URL(supabaseUrl).origin : null;
     return (u.protocol === "https:" || u.protocol === "http:") && u.origin === allowed ? u.toString() : null;
   } catch {
@@ -172,8 +172,8 @@ async function read<T>(what: string, query: (db: Db) => PromiseLike<Result>, map
       return [];
     }
     return (Array.isArray(data) ? (data as Row[]) : []).map(map).filter((x): x is T => x !== null);
-  } catch (e) {
-    console.warn(`[public-data] ${what}: ${e instanceof Error ? e.message : String(e)}`);
+  } catch (err) {
+    console.warn(`[public-data] ${what}: ${err instanceof Error ? err.message : String(err)}`);
     return [];
   }
 }
