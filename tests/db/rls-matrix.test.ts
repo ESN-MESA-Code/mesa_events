@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { USERS, admin } from "../helpers/local";
 import { MEMBERS, NOBODY, ROLES, TEAM, buildWorld, clientFor, destroyWorld, type Role, type World } from "./world";
-import { SPECS_EXTRA, cleanupExtra, cleanupPublishing } from "./rls-specs";
+import { SPECS_EXTRA, cleanupAppreciation, cleanupExtra, cleanupPublishing } from "./rls-specs";
 import { SPECS_INTERNAL, cleanupInternal } from "./rls-specs-internal";
 import type { Database } from "@/types/database";
 
@@ -234,6 +234,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanupExtra();
   await cleanupPublishing();
+  await cleanupAppreciation();
   await cleanupInternal(world);
   await admin.from("role_members").delete().like("email", "rlstest-%");
   await admin.from("activity_log").delete().in("action", ["test", "t", "changed", "forged"]);

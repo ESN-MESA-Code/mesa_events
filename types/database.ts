@@ -397,14 +397,14 @@ isOneToOne: true
                   ]
                 },"event_categories": {
                   Row: {
-                    "active": boolean,"created_at": string,"emoji": string,"esn_type": string | null,"id": string,"keywords": string,"name": string,"sort": number
+                    "active": boolean,"created_at": string,"emoji": string,"esn_type": string | null,"family": string,"id": string,"keywords": string,"name": string,"sort": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"emoji"?: string,"esn_type"?: string | null,"id"?: string,"keywords"?: string,"name": string,"sort"?: number
+                    "active"?: boolean,"created_at"?: string,"emoji"?: string,"esn_type"?: string | null,"family"?: string,"id"?: string,"keywords"?: string,"name": string,"sort"?: number
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"emoji"?: string,"esn_type"?: string | null,"id"?: string,"keywords"?: string,"name"?: string,"sort"?: number
+                    "active"?: boolean,"created_at"?: string,"emoji"?: string,"esn_type"?: string | null,"family"?: string,"id"?: string,"keywords"?: string,"name"?: string,"sort"?: number
                   }
                   Relationships: [
                     
@@ -426,6 +426,32 @@ isOneToOne: true
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_feedback": {
+                  Row: {
+                    "anonymised_at": string | null,"attendee_key": string | null,"created_at": string,"event_id": string,"id": string,"improve_text": string | null,"participant_id": string | null,"rating": number,"updated_at": string,"verified": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anonymised_at"?: string | null,"attendee_key"?: string | null,"created_at"?: string,"event_id": string,"id"?: string,"improve_text"?: string | null,"participant_id"?: string | null,"rating": number,"updated_at"?: string,"verified"?: boolean
+                  }
+                  Update: {
+                    "anonymised_at"?: string | null,"attendee_key"?: string | null,"created_at"?: string,"event_id"?: string,"id"?: string,"improve_text"?: string | null,"participant_id"?: string | null,"rating"?: number,"updated_at"?: string,"verified"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_feedback_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_feedback_participant_id_fkey"
+      columns: ["participant_id"]
+isOneToOne: false
+      referencedRelation: "participants"
       referencedColumns: ["id"]
     }
                   ]
@@ -559,18 +585,24 @@ isOneToOne: true
 isOneToOne: false
       referencedRelation: "attendance_lists"
       referencedColumns: ["event_id"]
+    },{
+      foreignKeyName: "event_stats_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "event_attendance_stats"
+      referencedColumns: ["event_id"]
     }
                   ]
                 },"events": {
                   Row: {
-                    "address_city": string | null,"address_country": string,"address_postal_code": string | null,"address_street": string | null,"archive_ref": string | null,"big": boolean | null,"cancel_reason": string | null,"cancellation_noted_at": string | null,"cancellation_noted_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"capacity": number | null,"category_id": string | null,"chat_space_name": string | null,"chat_space_requested_at": string | null,"chat_space_url": string | null,"created_at": string,"created_by": string | null,"cycle_id": string | null,"ends_at": string | null,"format_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_city": string | null,"meeting_country": string,"meeting_point": string | null,"meeting_postal_code": string | null,"meeting_street": string | null,"meeting_time": string | null,"non_crucial": boolean,"ocs_needed": number,"pretix_slug": string | null,"price_cents": number | null,"proposed_by": string | null,"series_id": string | null,"source": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"type": Database["public"]['Enums']["event_type"],"understaffed_decided_at": string | null,"understaffed_decided_by": string | null,"understaffed_decision": string | null,"updated_at": string,"visibility": string
+                    "address_city": string | null,"address_country": string,"address_postal_code": string | null,"address_street": string | null,"archive_ref": string | null,"big": boolean | null,"cancel_reason": string | null,"cancellation_noted_at": string | null,"cancellation_noted_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"capacity": number | null,"category_id": string | null,"chat_space_name": string | null,"chat_space_requested_at": string | null,"chat_space_url": string | null,"created_at": string,"created_by": string | null,"cycle_id": string | null,"ends_at": string | null,"format_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_city": string | null,"meeting_country": string,"meeting_point": string | null,"meeting_postal_code": string | null,"meeting_street": string | null,"meeting_time": string | null,"non_crucial": boolean,"ocs_needed": number,"pretix_slug": string | null,"price_cents": number | null,"proposed_by": string | null,"public_hidden": boolean,"series_id": string | null,"slug": string,"source": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"type": Database["public"]['Enums']["event_type"],"understaffed_decided_at": string | null,"understaffed_decided_by": string | null,"understaffed_decision": string | null,"updated_at": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_slug"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"series_id"?: string | null,"source"?: string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_slug"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_slug"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"series_id"?: string | null,"source"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_slug"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -711,6 +743,20 @@ isOneToOne: false
                   }
                   Update: {
                     "chat_id"?: string,"created_at"?: string,"deleted"?: boolean,"edits"?: number,"id"?: never,"kind"?: string,"message_id"?: number,"photo"?: string | null,"text"?: string,"thread_id"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"feedback_throttle": {
+                  Row: {
+                    "at": string,"bucket": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"bucket": string
+                  }
+                  Update: {
+                    "at"?: string,"bucket"?: string
                   }
                   Relationships: [
                     
@@ -915,14 +961,14 @@ isOneToOne: false
                   ]
                 },"participants": {
                   Row: {
-                    "created_at": string,"entry_method": string,"event_id": string,"first_name": string,"id": string,"last_name": string,"notice_version": string,"recorded_by": string | null,"terms_version": string
+                    "attendee_key": string | null,"created_at": string,"entry_method": string,"event_id": string,"first_name": string,"id": string,"last_name": string,"notice_version": string,"recorded_by": string | null,"terms_version": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"entry_method"?: string,"event_id": string,"first_name": string,"id"?: string,"last_name": string,"notice_version": string,"recorded_by"?: string | null,"terms_version": string
+                    "attendee_key"?: string | null,"created_at"?: string,"entry_method"?: string,"event_id": string,"first_name": string,"id"?: string,"last_name": string,"notice_version": string,"recorded_by"?: string | null,"terms_version": string
                   }
                   Update: {
-                    "created_at"?: string,"entry_method"?: string,"event_id"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"notice_version"?: string,"recorded_by"?: string | null,"terms_version"?: string
+                    "attendee_key"?: string | null,"created_at"?: string,"entry_method"?: string,"event_id"?: string,"first_name"?: string,"id"?: string,"last_name"?: string,"notice_version"?: string,"recorded_by"?: string | null,"terms_version"?: string
                   }
                   Relationships: [
                     {
@@ -930,6 +976,12 @@ isOneToOne: false
       columns: ["event_id"]
 isOneToOne: false
       referencedRelation: "attendance_lists"
+      referencedColumns: ["event_id"]
+    },{
+      foreignKeyName: "participants_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "event_attendance_stats"
       referencedColumns: ["event_id"]
     }
                   ]
@@ -1163,14 +1215,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"id": string
+                    "created_at": string,"email": string,"full_name": string,"id": string,"onboarding_completed_at": string | null,"visibility_constellation": Database["public"]['Enums']["visibility_level"],"visibility_quilt": Database["public"]['Enums']["visibility_level"],"visibility_screens": Database["public"]['Enums']["visibility_level"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name"?: string,"id": string
+                    "created_at"?: string,"email": string,"full_name"?: string,"id": string,"onboarding_completed_at"?: string | null,"visibility_constellation"?: Database["public"]['Enums']["visibility_level"],"visibility_quilt"?: Database["public"]['Enums']["visibility_level"],"visibility_screens"?: Database["public"]['Enums']["visibility_level"]
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string
+                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"onboarding_completed_at"?: string | null,"visibility_constellation"?: Database["public"]['Enums']["visibility_level"],"visibility_quilt"?: Database["public"]['Enums']["visibility_level"],"visibility_screens"?: Database["public"]['Enums']["visibility_level"]
                   }
                   Relationships: [
                     
@@ -1385,6 +1437,122 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"sugar_notes": {
+                  Row: {
+                    "author_display_name": string | null,"author_member_id": string | null,"author_participant_id": string | null,"batch_id": string | null,"body": string,"created_at": string,"drawing_alt": string | null,"drawing_svg": string | null,"event_id": string | null,"id": string,"is_anonymous": boolean,"recipient_member_id": string | null,"recipient_team": Database["public"]['Enums']["app_role"] | null,"semester": string,"source": Database["public"]['Enums']["sugar_source"],"status": Database["public"]['Enums']["sugar_status"],"status_before_report": Database["public"]['Enums']["sugar_status"] | null,"updated_at": string,"visibility": Database["public"]['Enums']["sugar_visibility"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_display_name"?: string | null,"author_member_id"?: string | null,"author_participant_id"?: string | null,"batch_id"?: string | null,"body": string,"created_at"?: string,"drawing_alt"?: string | null,"drawing_svg"?: string | null,"event_id"?: string | null,"id"?: string,"is_anonymous"?: boolean,"recipient_member_id"?: string | null,"recipient_team"?: Database["public"]['Enums']["app_role"] | null,"semester": string,"source"?: Database["public"]['Enums']["sugar_source"],"status": Database["public"]['Enums']["sugar_status"],"status_before_report"?: Database["public"]['Enums']["sugar_status"] | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["sugar_visibility"]
+                  }
+                  Update: {
+                    "author_display_name"?: string | null,"author_member_id"?: string | null,"author_participant_id"?: string | null,"batch_id"?: string | null,"body"?: string,"created_at"?: string,"drawing_alt"?: string | null,"drawing_svg"?: string | null,"event_id"?: string | null,"id"?: string,"is_anonymous"?: boolean,"recipient_member_id"?: string | null,"recipient_team"?: Database["public"]['Enums']["app_role"] | null,"semester"?: string,"source"?: Database["public"]['Enums']["sugar_source"],"status"?: Database["public"]['Enums']["sugar_status"],"status_before_report"?: Database["public"]['Enums']["sugar_status"] | null,"updated_at"?: string,"visibility"?: Database["public"]['Enums']["sugar_visibility"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sugar_notes_author_member_id_fkey"
+      columns: ["author_member_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sugar_notes_author_participant_id_fkey"
+      columns: ["author_participant_id"]
+isOneToOne: false
+      referencedRelation: "participants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sugar_notes_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sugar_notes_recipient_member_id_fkey"
+      columns: ["recipient_member_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sugar_reactions": {
+                  Row: {
+                    "created_at": string,"kind": Database["public"]['Enums']["sugar_reaction_kind"],"member_id": string,"note_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"kind": Database["public"]['Enums']["sugar_reaction_kind"],"member_id": string,"note_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"kind"?: Database["public"]['Enums']["sugar_reaction_kind"],"member_id"?: string,"note_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sugar_reactions_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sugar_reactions_note_id_fkey"
+      columns: ["note_id"]
+isOneToOne: false
+      referencedRelation: "sugar_notes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sugar_reports": {
+                  Row: {
+                    "created_at": string,"id": string,"note_id": string,"reason": string,"reporter_member_id": string | null,"resolution": string | null,"resolved_at": string | null,"resolved_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"note_id": string,"reason"?: string,"reporter_member_id"?: string | null,"resolution"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"note_id"?: string,"reason"?: string,"reporter_member_id"?: string | null,"resolution"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sugar_reports_note_id_fkey"
+      columns: ["note_id"]
+isOneToOne: false
+      referencedRelation: "sugar_notes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sugar_reports_reporter_member_id_fkey"
+      columns: ["reporter_member_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sugar_reports_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sugar_seen": {
+                  Row: {
+                    "board": string,"profile_id": string,"seen_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "board": string,"profile_id": string,"seen_at"?: string
+                  }
+                  Update: {
+                    "board"?: string,"profile_id"?: string,"seen_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sugar_seen_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trip_budgets": {
                   Row: {
                     "amount_cents": number,"event_id": string,"note": string,"set_at": string,"set_by": string | null
@@ -1480,7 +1648,93 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "event_attendance_stats": {
+                  Row: {
+                    "checkins": number | null,"countries": Json | null,"event_id": string | null,"keyed_attendees": number | null,"returning_attendees": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "checkins"?: never,"countries"?: never,"event_id"?: string | null,"keyed_attendees"?: never,"returning_attendees"?: never
+                         }
+                        Update: {
+                           "checkins"?: never,"countries"?: never,"event_id"?: string | null,"keyed_attendees"?: never,"returning_attendees"?: never
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "attendance_lists_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_contribution": {
+                  Row: {
+                    "category": string | null,"category_id": string | null,"event_id": string | null,"family": string | null,"profile_id": string | null,"role": string | null,"semester": string | null,"starts_at": string | null,"week": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "assignments_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "assignments_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "events_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "event_categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"semester_attendance_stats": {
+                  Row: {
+                    "attendees_approx": number | null,"checkins": number | null,"countries": Json | null,"country_count": number | null,"returning_attendees": number | null,"semester": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"site_events": {
+                  Row: {
+                    "category": string | null,"cover_image_url": string | null,"description": string | null,"ends_at": string | null,"family": string | null,"id": string | null,"location": string | null,"meeting_point": string | null,"meeting_time": string | null,"organisers": (string)[] | null,"price_cents": number | null,"price_tba": boolean | null,"slug": string | null,"starts_at": string | null,"status": string | null,"ticket_url": string | null,"title": string | null,"updated_at": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"site_notes": {
+                  Row: {
+                    "author_label": string | null,"created_at": string | null,"drawing_alt": string | null,"drawing_svg": string | null,"event_slug": string | null,"event_title": string | null,"hearts": number | null,"id": string | null,"recipient_label": string | null,"text": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"site_quilt": {
+                  Row: {
+                    "checkins": number | null,"contributors": Json | null,"event_id": string | null,"family": string | null,"semester_id": string | null,"slug": string | null,"starts_at": string | null,"title": string | null,"week": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                },"site_semester_stats": {
+                  Row: {
+                    "attendees_approx": number | null,"checkins": number | null,"countries": number | null,"country_totals": Json | null,"ends_on": string | null,"events": number | null,"label": string | null,"notes": number | null,"semester_id": string | null,"starts_on": string | null,"volunteers": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
+                }
           }
           Functions: {
             "accept_idea":
@@ -1614,6 +1868,9 @@ isOneToOne: false
 "complete_job":
 { Args: { "job_id": number,"job_result"?: Json }; Returns: undefined
                            },
+"complete_onboarding":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "complete_past_events":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1726,6 +1983,9 @@ isOneToOne: false
 "event_claims_summary":
 { Args: { "event": string }; Returns: Json
                            },
+"event_feedback_summary":
+{ Args: { "event": string }; Returns: Json
+                           },
 "event_fixed_people":
 { Args: { "cycle": string }; Returns: {
               "event_id": string,"full_name": string,"profile_id": string,"role": string,"source": string
@@ -1752,6 +2012,33 @@ isOneToOne: false
                            },
 "fail_job":
 { Args: { "error": string,"job_id": number }; Returns: undefined
+                           },
+"feature_enabled":
+{ Args: { "feature": string }; Returns: boolean
+                           },
+"feedback_anonymise":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"feedback_claim":
+{ Args: { "attendee": string,"event": string,"ip_hash": string,"participant": string }; Returns: string
+                           },
+"feedback_event_names":
+{ Args: { "attendee": string,"event": string,"ip_hash": string,"prefix": string }; Returns: {
+              "label": string,"participant_id": string
+            }[]
+                           },
+"feedback_open_events":
+{ Args: { "attendee": string,"include_rated"?: boolean }; Returns: {
+              "category": string,"closes_at": string,"ends_at": string,"event_id": string,"family": string,"my_rating": number,"oc": Json,"slug": string,"starts_at": string,"title": string
+            }[]
+                           },
+"feedback_recent_events":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "category": string,"event_id": string,"family": string,"oc": Json,"slug": string,"starts_at": string,"title": string
+            }[]
+                           },
+"feedback_submit":
+{ Args: { "attendee": string,"event": string,"honeypot"?: string,"improve"?: string,"ip_hash": string,"participant"?: string,"rating"?: number,"sign_as"?: string,"thanks"?: string,"thanks_public"?: boolean,"thanks_to"?: (string)[] }; Returns: Json
                            },
 "get_public_event":
 { Args: { "token": string }; Returns: {
@@ -1857,6 +2144,11 @@ isOneToOne: false
                            },
 "my_roles":
 { Args: Record<PropertyKey, never>; Returns: (Database["public"]['Enums']["app_role"])[]
+                           },
+"my_visibility":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "onboarding_completed_at": string,"visibility_constellation": Database["public"]['Enums']["visibility_level"],"visibility_quilt": Database["public"]['Enums']["visibility_level"],"visibility_screens": Database["public"]['Enums']["visibility_level"]
+            }[]
                            },
 "note_cancellation":
 { Args: { "event": string }; Returns: undefined
@@ -1981,8 +2273,26 @@ isOneToOne: false
 "sees_board_meetings":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"semester_bounds":
+{ Args: { "semester": string }; Returns: Record<string, unknown>
+                           },
+"semester_label":
+{ Args: { "semester": string }; Returns: string
+                           },
+"semester_of":
+{ Args: { "at_time": string }; Returns: string
+                           },
+"semester_week":
+{ Args: { "day": string,"semester": string }; Returns: number
+                           },
+"semester_weeks":
+{ Args: { "semester": string }; Returns: number
+                           },
 "send_oc_reminders":
 { Args: { "at"?: string }; Returns: number
+                           },
+"send_sugar":
+{ Args: { "anonymous"?: boolean,"drawing"?: string,"drawing_alt"?: string,"event"?: string,"is_public"?: boolean,"message": string,"recipient_member"?: string,"recipient_team"?: Database["public"]['Enums']["app_role"] }; Returns: string
                            },
 "set_cash_box_default":
 { Args: { "box": string,"kind": string }; Returns: undefined
@@ -2008,6 +2318,9 @@ isOneToOne: false
 "set_my_payout_details":
 { Args: { "account_holder"?: string,"iban"?: string,"method": string,"paypal_email"?: string }; Returns: number
                            },
+"set_my_visibility":
+{ Args: { "constellation"?: Database["public"]['Enums']["visibility_level"],"quilt"?: Database["public"]['Enums']["visibility_level"],"screens"?: Database["public"]['Enums']["visibility_level"] }; Returns: undefined
+                           },
 "set_payment_link_active":
 { Args: { "link": string,"on_off": boolean }; Returns: undefined
                            },
@@ -2026,8 +2339,11 @@ isOneToOne: false
 "set_trip_budget":
 { Args: { "amount": number,"event": string,"note"?: string }; Returns: undefined
                            },
+"show_data":
+{ Args: { "audience"?: string,"time_window"?: string }; Returns: Json
+                           },
 "sign_in":
-{ Args: { "esn_card"?: boolean,"event": string,"exchange_program"?: string,"first_name": string,"kiosk"?: boolean,"last_name": string,"nationality"?: string,"notice_version": string,"terms_version": string,"university"?: string }; Returns: undefined
+{ Args: { "attendee_key"?: string,"esn_card"?: boolean,"event": string,"exchange_program"?: string,"first_name": string,"kiosk"?: boolean,"last_name": string,"nationality"?: string,"notice_version": string,"terms_version": string,"university"?: string }; Returns: undefined
                            },
 "sign_up_internal":
 { Args: { "internal_event": string }; Returns: string
@@ -2061,6 +2377,60 @@ isOneToOne: false
 "submit_volunteer_form":
 { Args: { "choices": Json,"cycle": string,"max_events"?: number,"max_oc"?: number,"note"?: string }; Returns: string
                            },
+"sugar_admin_queue":
+{ Args: Record<PropertyKey, never>; Returns: Json[]
+                           },
+"sugar_approve":
+{ Args: { "note": string }; Returns: undefined
+                           },
+"sugar_board":
+{ Args: { "before_at"?: string,"before_id"?: string,"board_id": string,"board_kind": string,"max_rows"?: number,"tab"?: string }; Returns: Json[]
+                           },
+"sugar_decline":
+{ Args: { "note": string }; Returns: undefined
+                           },
+"sugar_delete_own":
+{ Args: { "note": string }; Returns: undefined
+                           },
+"sugar_hide":
+{ Args: { "note": string }; Returns: undefined
+                           },
+"sugar_latest":
+{ Args: { "max_rows"?: number }; Returns: Json[]
+                           },
+"sugar_mark_seen":
+{ Args: { "board_name"?: string }; Returns: undefined
+                           },
+"sugar_note_reactors":
+{ Args: { "note": string }; Returns: {
+              "kind": Database["public"]['Enums']["sugar_reaction_kind"],"member_id": string,"name": string
+            }[]
+                           },
+"sugar_pending_for_me":
+{ Args: Record<PropertyKey, never>; Returns: Json[]
+                           },
+"sugar_react_toggle":
+{ Args: { "kind": Database["public"]['Enums']["sugar_reaction_kind"],"note": string }; Returns: boolean
+                           },
+"sugar_report":
+{ Args: { "note": string,"reason"?: string }; Returns: undefined
+                           },
+"sugar_resolve_report":
+{ Args: { "decision": string,"note": string }; Returns: undefined
+                           },
+"sugar_team_label":
+{ Args: { "team": Database["public"]['Enums']["app_role"] }; Returns: string
+                           },
+"sugar_teams":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "label": string,"mine": boolean,"team": Database["public"]['Enums']["app_role"]
+            }[]
+                           },
+"sugar_unread_count":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "pending": number,"unread": number
+            }[]
+                           },
 "suggest_reimbursement":
 { Args: { "amount_cents": number,"budget_left_cents"?: number,"claim_role": string,"days"?: number,"preapproved"?: boolean,"rule": string }; Returns: {
               "flags": (string)[],"suggested_cents": number
@@ -2076,6 +2446,9 @@ isOneToOne: false
                            },
 "test_invoke_job_runner":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"together_data":
+{ Args: { "semester"?: string }; Returns: Json
                            },
 "unbook_payment":
 { Args: { "payment": string }; Returns: undefined
@@ -2094,10 +2467,13 @@ isOneToOne: false
                            },
 "workspace_domain":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"wrapped_me":
+{ Args: { "semester"?: string }; Returns: Json
                            }
           }
           Enums: {
-            "app_role": "events"|"comms"|"finance"|"treasurer"|"executive"|"admin"|"hr"|"vice_president"|"newbie","cycle_status": "planning"|"form_open"|"form_closed"|"allocated"|"confirmed","event_status": "draft"|"scheduled"|"understaffed"|"confirmed"|"cancelled"|"dropped"|"completed","event_type": "standard"|"special"|"day_trip"|"weekend_trip","internal_kind": "internal"|"stammtisch"|"tuesday_talk"|"board_meeting"|"office_hour"
+            "app_role": "events"|"comms"|"finance"|"treasurer"|"executive"|"admin"|"hr"|"vice_president"|"newbie","cycle_status": "planning"|"form_open"|"form_closed"|"allocated"|"confirmed","event_status": "draft"|"scheduled"|"understaffed"|"confirmed"|"cancelled"|"dropped"|"completed","event_type": "standard"|"special"|"day_trip"|"weekend_trip","internal_kind": "internal"|"stammtisch"|"tuesday_talk"|"board_meeting"|"office_hour","sugar_reaction_kind": "heart"|"clap"|"laugh"|"sparkle","sugar_source": "member"|"participant","sugar_status": "pending"|"visible"|"hidden"|"reported"|"removed","sugar_visibility": "public"|"private","visibility_level": "public"|"members"|"hidden"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2213,7 +2589,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["events", "comms", "finance", "treasurer", "executive", "admin", "hr", "vice_president", "newbie"],"cycle_status": ["planning", "form_open", "form_closed", "allocated", "confirmed"],"event_status": ["draft", "scheduled", "understaffed", "confirmed", "cancelled", "dropped", "completed"],"event_type": ["standard", "special", "day_trip", "weekend_trip"],"internal_kind": ["internal", "stammtisch", "tuesday_talk", "board_meeting", "office_hour"]
+            "app_role": ["events", "comms", "finance", "treasurer", "executive", "admin", "hr", "vice_president", "newbie"],"cycle_status": ["planning", "form_open", "form_closed", "allocated", "confirmed"],"event_status": ["draft", "scheduled", "understaffed", "confirmed", "cancelled", "dropped", "completed"],"event_type": ["standard", "special", "day_trip", "weekend_trip"],"internal_kind": ["internal", "stammtisch", "tuesday_talk", "board_meeting", "office_hour"],"sugar_reaction_kind": ["heart", "clap", "laugh", "sparkle"],"sugar_source": ["member", "participant"],"sugar_status": ["pending", "visible", "hidden", "reported", "removed"],"sugar_visibility": ["public", "private"],"visibility_level": ["public", "members", "hidden"]
           }
         }
 } as const

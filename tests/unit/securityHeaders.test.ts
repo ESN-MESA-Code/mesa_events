@@ -48,11 +48,11 @@ describe("security headers", () => {
 });
 
 describe("public paths (no login)", () => {
-  it.each(["/login", "/auth/callback", "/event/abc", "/impressum", "/privacy", "/datenschutz", "/terms", "/api/jobs/run", "/api/esn/events/x", "/api/calendar/mesa_cal_x.ics"])("%s is public", (p) => {
+  it.each(["/login", "/auth/callback", "/event/abc", "/impressum", "/privacy", "/datenschutz", "/terms", "/api/jobs/run", "/api/esn/events/x", "/api/calendar/mesa_cal_x.ics", "/feedback", "/feedback/abc", "/api/feedback", "/show", "/show/public"])("%s is public", (p) => {
     expect(isPublicPath(p)).toBe(true);
   });
 
-  it.each(["/", "/calendar", "/events/1", "/eventsx", "/loginx", "/admin", "/team/finance", "/kiosk/1", "/api/other", "/api/jobsx", "/api/esnx", "/api/calendarx"])(
+  it.each(["/", "/calendar", "/events/1", "/eventsx", "/loginx", "/admin", "/team/finance", "/kiosk/1", "/api/other", "/api/jobsx", "/api/esnx", "/api/calendarx", "/feedbackx", "/showx", "/sugar", "/together"])(
     "%s needs a member",
     (p) => {
       expect(isPublicPath(p)).toBe(false);

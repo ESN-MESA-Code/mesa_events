@@ -1,5 +1,21 @@
 # Progress – Phase 1 (local only)
 
+## Round 2026-12-13: Appreciation foundation (database, privacy, public site views)
+
+Status: **implemented and tested locally; no UI yet** (behind the `appreciation` flag). Decisions:
+`docs/DECISIONS.md` ("2026-12-13 – Appreciation foundation"). Migrations
+`20261213000100_appreciation_foundation` … `20261213000600_appreciation_staging`.
+
+| Item | What changed | Tests |
+|---|---|---|
+| Feature flag | `app_settings.appreciation` (off), `feature_enabled()` for anyone, `lib/features.ts` with `FEATURE_APPRECIATION` override | DB: appreciation; Unit: appreciation |
+| Visibility | Quilt / Constellation / screens levels and the onboarding step on `profiles`; `set_my_visibility()`, `complete_onboarding()`, `my_visibility()`; actions in `lib/actions/visibility.ts` | DB: appreciation |
+| Sugar notes | Tables without direct access; board, latest, pending, unread, reactors, teams, admin queue; send, hide, approve/decline, delete own (24 h), react, report, resolve; rate limits; canonical SVG drawings (`lib/sugar/svg.ts` + check constraint); actions in `lib/actions/sugar.ts`; loaders `lib/sugar/load.ts` | DB: appreciation, RLS matrix; Unit: sugarSvg |
+| Participant feedback | `participants.attendee_key` (new optional `sign_in` argument), `event_feedback`; open/recent events, names (First L.), claim, submit with thank-yous to the OC, summary (from 3 responses), anonymising after the semester; `/api/feedback`, `lib/feedback/*` | DB: appreciation |
+| Together | Views `event_contribution`, `event_attendance_stats`, `semester_attendance_stats`; `together_data()`, `wrapped_me()`; loaders `lib/together/load.ts`; semesters and family colours (`lib/appreciation/*`) | DB: appreciation; Unit: appreciation |
+| Public site | `site_events`, `site_notes`, `site_semester_stats`, `site_quilt` for anon; `show_data()`; event slugs and the Events team's `public_hidden`; `/feedback`, `/api/feedback`, `/show` public paths | DB: appreciation; Unit: securityHeaders |
+| Demo data | Flag on, visibility mix, notes (drawings, private, teams, anonymous pending, reported), reactions, participant thank-yous, ratings, browser keys | DB: staging |
+
 ## Round 2026-11-03 (2): Home, My events, Reimbursements, office hours as duties, attendance, the planning timeline
 
 Status: **implemented and tested locally.** Decisions: `docs/DECISIONS.md` ("2026-11-03 (2) –

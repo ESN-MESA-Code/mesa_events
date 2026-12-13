@@ -47,6 +47,7 @@ import { regularPosts } from "@/lib/publishing";
 import { EVENTS, FIRST_NAMES, LAST_NAMES, NATIONALITIES, PROGRAMS, UNIVERSITIES, type EventKey, type EventType } from "@/lib/staging/content";
 import { removeInternalStaging, seedInternalStaging, type InternalSummary } from "@/lib/staging/internal";
 import { removeMockPictures, seedMockPictures } from "@/lib/staging/pictures";
+import { removeAppreciationStaging, seedAppreciationStaging, type AppreciationSummary } from "@/lib/staging/appreciation";
 
 type Db = SupabaseClient<Database>;
 type EventStatus = Database["public"]["Enums"]["event_status"];
@@ -77,6 +78,8 @@ export interface SeedSummary {
   ideaStatuses: Record<string, number>;
   /** Internal events, cash reports and the ledger (lib/staging/internal.ts). */
   internal: InternalSummary;
+  /** Sugar notes, reactions, feedback, visibility (lib/staging/appreciation.ts). */
+  appreciation: AppreciationSummary;
   removed: number;
 }
 
@@ -892,6 +895,8 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   const uploads: Database["public"]["Tables"]["esn_uploads"]["Insert"][] = [];
   const root = opts.driveRoot || FAKE_DRIVE_ROOT;
   const semesterIds = new Map<string, string>();
+  // The browser key of self check-ins (feedback, 2026-12-13): its own sequence, so the rest of the demo stays as it was.
+  const keyRng = new Rng(SEED + 1);
   const existingSemesters = check(await db.from("fake_drive_folders").select("id, name").eq("parent_id", root), "semester folders");
   for (const b of built) {
     const s = b.spec;
@@ -904,6 +909,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
         participants.push({
           event_id: b.id, first_name: rng.pick(FIRST_NAMES), last_name: rng.pick(LAST_NAMES), entry_method: kiosk ? "kiosk" : "self",
           recorded_by: kiosk ? rng.pick(listOrganisers) : null, notice_version: NOTICE_VERSION, terms_version: TERMS_VERSION, created_at: iso(signedIn),
+          attendee_key: !kiosk && keyRng.next() < 0.8 ? keyRng.uuid() : null,
         });
         const answers: Array<[string, string]> = [
           ["nationality", rng.next() < 0.9 ? rng.pick(NATIONALITIES) : "not_given"],
@@ -1214,6 +1220,13 @@ We can’t wait to ${plan.closing}! ✨`;
     },
   });
 
+  // 15b. Appreciation (2026-12-13): the feature on, visibility choices, Sugar notes, reactions, feedback.
+  const appreciation = await seedAppreciationStaging(db, {
+    rng: new Rng(SEED + 2), now,
+    events: built.map((b) => ({ id: b.id, title: b.title, startsAt: b.startsAt, status: b.status, oc: b.oc, helpers: b.helpers })),
+  });
+  log(`Appreciation: ${appreciation.notes} Sugar notes, ${appreciation.participantNotes} from participants, ${appreciation.reactions} reactions, ${appreciation.feedback} ratings.`);
+
   // 16. The activity log, as the people did it (the triggers wrote "now" and no one).
   await writeActivity(db, { built, cycleRows, ideaRows, descRows, reviews, claims, events, comms: comms[0]!, finance, email, keyOf, eventIds: built.map((b) => b.id), cycleIds: cycleRows.map((c) => c.id), now });
 
@@ -1228,6 +1241,7 @@ We can’t wait to ${plan.closing}! ✨`;
     claimStatuses: count(claims, (c) => c.status!),
     ideaStatuses: count(ideaRows, (i) => i.status!),
     internal,
+    appreciation,
     removed,
   };
   log(`Staging demo: ${summary.people} members, ${summary.events} events in ${Object.keys(summary.cycles).length} cycles (replaced ${removed} earlier events).`);
@@ -1374,6 +1388,8 @@ export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise
   check(await db.from("finance_entries").delete().in("created_by", tags), "old ledger entries");
   // Cash box history, extra boxes, saved payout details, calendar links.
   await removeInternalStaging(db, demoEmails, demoIds, tags);
+  // Sugar notes by and to demo members (ratings went with their events).
+  await removeAppreciationStaging(db, demoIds);
   // The mock default pictures (lib/staging/pictures.ts); the ones Comms chose stay.
   await removeMockPictures(db);
   // The seed's messages in the fake Telegram channel.

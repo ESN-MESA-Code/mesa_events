@@ -248,6 +248,23 @@ describe("seed:staging", () => {
     const noor = demoEmail(person("noor"), "esnmesa.org");
     expect((await rows(admin.from("organiser_acknowledgements").select("email").eq("email", noor))).length).toBe(0);
   });
+
+  it("has appreciation: the flag on, visibility choices, Sugar notes in every state, reactions, participants' thanks and ratings (2026-12-13)", async () => {
+    expect((await rows(admin.from("app_settings").select("value").eq("key", "appreciation")))[0]?.value).toBe(true);
+    const ids = DEMO_PEOPLE.map((p) => p.id);
+    const profiles = await rows(admin.from("profiles").select("visibility_quilt, visibility_screens, onboarding_completed_at").in("id", ids));
+    expect(profiles.some((p) => p.onboarding_completed_at) && profiles.some((p) => !p.onboarding_completed_at)).toBe(true);
+    expect(new Set(profiles.map((p) => p.visibility_quilt))).toEqual(new Set(["public", "members", "hidden"]));
+    const notes = await rows(admin.from("sugar_notes").select("source, status, visibility, is_anonymous, drawing_svg, recipient_team").in("event_id", eventIds));
+    const all = [...notes, ...(await rows(admin.from("sugar_notes").select("source, status, visibility, is_anonymous, drawing_svg, recipient_team").is("event_id", null).in("author_member_id", ids)))];
+    expect(new Set(all.map((n) => n.status))).toEqual(new Set(["visible", "pending", "reported"]));
+    expect(all.some((n) => n.visibility === "private") && all.some((n) => n.drawing_svg) && all.some((n) => n.recipient_team) && all.some((n) => n.is_anonymous)).toBe(true);
+    expect(all.some((n) => n.source === "participant")).toBe(true);
+    expect(first.appreciation.reactions).toBeGreaterThan(20);
+    const feedback = await rows(admin.from("event_feedback").select("verified, rating").in("event_id", eventIds));
+    expect(feedback.some((f) => f.verified) && feedback.some((f) => !f.verified)).toBe(true);
+    expect((await rows(admin.from("participants").select("id").in("event_id", eventIds).not("attendee_key", "is", null))).length).toBeGreaterThan(100);
+  });
 });
 
 describe("demo members", () => {

@@ -1662,3 +1662,84 @@ and what it was for, the plan for the semester, and everything the tax return ne
 - **MESA's PayPal account is the default**: the migration sets the PayPal.me name to `mesamunich`
   (account name "ESN MESA e.V.") unless Finance set one already; the demo data uses it too.
   Finance can type it as `@mesamunich`, `paypal.me/mesamunich` or the whole link.
+
+
+## 2026-12-13 – Appreciation foundation
+
+The database and privacy layer of `docs/appreciation/01-appreciation-features-spec.md` (Sugar
+Board, participant feedback, Semester Quilt / Constellation, Wrapped, show mode) and the public
+site's views (`docs/website/02-public-website-design.md`). Migrations `20261213000100`–`000600`;
+rollback `supabase/rollback/20261213_appreciation.down.sql`. UI comes separately.
+
+- **Feature flag `appreciation`** (`app_settings`, default off; `lib/features.ts`,
+  `FEATURE_APPRECIATION=true|false` overrides it per deployment). Anyone may ask
+  `public.feature_enabled('appreciation')` (only that key). Off: no notes, Quilt or organiser
+  names on the site, no public show mode, the feedback RPCs refuse; members' functions still
+  answer (the UI hides them). The staging seed switches it on.
+- **Everything through functions.** `sugar_notes`, `sugar_reactions`, `sugar_reports`,
+  `sugar_seen`, `event_feedback`, `feedback_throttle` have RLS on, no policies and no grants
+  (RLS matrix: nobody, every operation). The three stats views are `security_invoker` and for
+  the service role only. Each RPC builds its answer with `private.sugar_view()` (notes) or
+  `private.contributors()` (people), the only places that decide what is shown.
+- **Anonymous means anonymous.** The author of an anonymous note is in no response except
+  Board/HR's admin queue of a *reported* note (`sugar_admin_queue`, `revealed_author_*`). The
+  author sees only `is_mine` and may delete it for 24 h. Public + anonymous notes wait for the
+  recipient (`pending`); private notes are never pending.
+- **Teams are roles.** A team board is an `app_role`: executive = Board, events, comms,
+  finance (Treasurer counts as Finance), hr, admin = IT team, vice_president. Newbie and
+  treasurer are no recipients. A team note is private to all current holders of the role.
+- **Rate limits** count the author's notes of the last 24 h (10) and per recipient (3); a
+  deleted note frees its slot. Errors `MS429` / `MS430` carry a friendly message.
+- **Drawings** are stored only in one canonical SVG form (`lib/sugar/svg.ts` rebuilds every
+  drawing from path data and the five palette colours; `private.is_canonical_svg()` enforces
+  the same grammar as a check constraint, so a member calling the RPC directly cannot store
+  markup). ≤ 300 paths, ≤ 100 KB.
+- **Public names need the visibility step.** A name appears on a public surface (the site,
+  public show mode) only if the setting is Public
+  *and* `onboarding_completed_at` is set: nobody is named publicly before they have seen the
+  choice. Inside the app, "Members only" and "Public" are named, "Not at all" is an unnamed
+  dot on the Quilt and absent from the Constellation. Changes apply at once (nothing cached).
+- **Screens.** A note shows on screens / the site only if *every* recipient's screens setting
+  allows the audience; an author who is not Public there becomes "A member", an author who chose
+  "Not at all" keeps their notes off screens entirely.
+- **Participant thank-yous** become one note per chosen OC member (all active OCs if none
+  chosen) sharing a `batch_id`; screens show the batch once, "→ OC". Public ones wait for an
+  OC's (or Board/HR's) approval, which decides the whole batch. Participants are never
+  anonymous; they sign with a chosen name or "A participant".
+- **Feedback writes go through the server.** `feedback_event_names`, `feedback_claim` and
+  `feedback_submit` are service-role only and called by `/api/feedback`, which adds a daily
+  HMAC of the IP (`FEEDBACK_IP_SECRET`, else the service key) – an anon caller could otherwise
+  forge the IP bucket of the rate limits. `feedback_open_events` / `feedback_recent_events`
+  are anon-callable (no names but OC first names). A rating's link to the check-in goes after the
+  semester (`feedback_anonymise()`, daily cron); averages show from 3 verified responses.
+- **Names-picking exposure (accepted).** An unrecognised browser may pick its name from an
+  event of the last 7 days: typing ≥ 2 letters of a first name returns up to 10 "First L."
+  labels. Someone at the venue could so learn first names and initials of fellow attendees.
+  Bounded by 30 lookups per hour per IP and per browser key, no last names, no ids before
+  the claim; claiming a row another browser holds only gives an *unverified* rating.
+- **The public-event rule** (`private.is_site_event()`): a platform event (not internal, not an
+  office hour, not archive history), not `public_hidden` (Events team's escape hatch; OCs cannot
+  set it), confirmed / understaffed / completed / cancelled, with an approved or published
+  description. Organisers on the site are OC first names under the naming rule above.
+- **Slugs.** `events.slug` = title + Berlin date ("pub-quiz-2026-12-04", "-2" on a clash), set
+  by a trigger, renewed on a title/date change only until the description is approved, so links
+  stay. Only the Events team changes it. The new column made the local variable `slug` of `set_pretix_ready()`
+  ambiguous; the migration re-creates that function with the variable renamed (no other change).
+  `events.slug` defaults to `''` ("make one") so inserts need not give one.
+- **Category families** (`event_categories.family`): party = Party & Nightlife; trip = Trips &
+  Excursions, Hiking & Outdoors; culture = Museums & Culture, City tours & Visits, Festivals &
+  Traditions, Creative workshops, Movies & Watch parties, Karaoke & Music; sport = Sports, Dance &
+  Yoga; social = everything else (Language & Meet-ups, Social impact, Rally & Scavenger hunt, Food
+  & Drinks, Games & Quiz, new categories). Colours in `lib/appreciation/colors.ts`.
+- **Semesters** "2026-1" = summer (1 Apr – 30 Sep), "2026-2" = winter (1 Oct – 31 Mar), Berlin
+  dates; week 1 is the Monday-based week holding the first day. SQL and `lib/appreciation/semester.ts`
+  agree (unit tests). Wrapped opens two weeks before the end.
+- **Site views** `site_events`, `site_notes`, `site_semester_stats`, `site_quilt` are not
+  `security_invoker`; they belong to `appreciation_site` (no login, nothing but EXECUTE on four
+  private row functions). Postgres checks EXECUTE on functions a view calls against the *caller*,
+  so anon/authenticated also hold EXECUTE on those four functions – harmless: they cannot name
+  them (no USAGE on `private`) and they return exactly what the views show.
+  `cover_image_url` is always null (the picture buckets are private).
+- **Known gap:** members can read each other's visibility columns through the existing
+  `profiles` select policy (levels only, no content). Acceptable; a column grant would break
+  the generic profile reads.

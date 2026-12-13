@@ -391,3 +391,96 @@ SPECS_EXTRA.push(
 export async function cleanupPublishing() {
   await admin.from("publication_posts").delete().eq("note", "RLS");
 }
+
+// Appreciation (2026-12-13): sugar notes, their reactions, reports and
+// unread marks, participant feedback and its throttle are read and written
+// only through security-definer functions (tests/db/appreciation.test.ts):
+// no role reaches the tables themselves, not even the recipient.
+const RLS_SUGAR = "RLS sugar note";
+const sugarNote = () =>
+  insertRow("sugar_notes", { author_member_id: USERS.member.id, recipient_member_id: USERS.oc.id, body: RLS_SUGAR, status: "visible", visibility: "public", semester: "2026-2" });
+const sugarReaction = async (): Promise<Match> => {
+  const note = (await sugarNote()).id as string;
+  await insertRow("sugar_reactions", { note_id: note, member_id: USERS.helper.id, kind: "heart" }, "note_id");
+  return { note_id: note, member_id: USERS.helper.id, kind: "heart" };
+};
+const sugarReport = async (): Promise<Match> => insertRow("sugar_reports", { note_id: (await sugarNote()).id, reporter_member_id: USERS.helper.id, reason: "RLS" });
+const sugarSeen = async (): Promise<Match> => {
+  await admin.from("sugar_seen").upsert({ profile_id: USERS.oc.id, board: "me", seen_at: new Date().toISOString() });
+  return { profile_id: USERS.oc.id, board: "me" };
+};
+const feedbackRow = async (w: World): Promise<Match> => insertRow("event_feedback", { event_id: w.eventA.id, attendee_key: uid(), rating: 4 });
+const throttleRow = async (): Promise<Match> => {
+  const bucket = `rls:${uid()}`;
+  await insertRow("feedback_throttle", { bucket }, "bucket");
+  return { bucket };
+};
+
+SPECS_EXTRA.push(
+  {
+    table: "sugar_notes",
+    select: [{ name: "a public note to the OC", make: sugarNote, allowed: NOBODY }],
+    insert: [
+      {
+        payload: (_w, role) => ({ id: uid(), author_member_id: userOf(role).id, recipient_member_id: USERS.oc.id, body: RLS_SUGAR, status: "visible", semester: "2026-2" }),
+        allowed: NOBODY,
+        match: (p) => ({ id: p.id as string }),
+      },
+    ],
+    update: [{ name: "a public note to the OC", make: sugarNote, patch: () => ({ status: "hidden" }), allowed: NOBODY }],
+    delete: [{ name: "a public note to the OC", make: sugarNote, allowed: NOBODY }],
+  },
+  {
+    table: "sugar_reactions",
+    select: [{ name: "a heart", make: sugarReaction, allowed: NOBODY }],
+    insert: [
+      {
+        payload: async (_w, role) => ({ note_id: (await sugarNote()).id, member_id: userOf(role).id, kind: "clap" }),
+        allowed: NOBODY,
+        match: (p) => ({ note_id: p.note_id as string }),
+      },
+    ],
+    update: [{ name: "a heart", make: sugarReaction, patch: () => ({ kind: "laugh" }), allowed: NOBODY }],
+    delete: [{ name: "a heart", make: sugarReaction, allowed: NOBODY }],
+  },
+  {
+    table: "sugar_reports",
+    select: [{ name: "a report", make: sugarReport, allowed: NOBODY }],
+    insert: [
+      {
+        payload: async (_w, role) => ({ id: uid(), note_id: (await sugarNote()).id, reporter_member_id: userOf(role).id, reason: "RLS" }),
+        allowed: NOBODY,
+        match: (p) => ({ id: p.id as string }),
+      },
+    ],
+    update: [{ name: "a report", make: sugarReport, patch: () => ({ resolution: "kept", resolved_at: new Date().toISOString() }), allowed: NOBODY }],
+    delete: [{ name: "a report", make: sugarReport, allowed: NOBODY }],
+  },
+  {
+    table: "sugar_seen",
+    select: [{ name: "the OC's mark", make: sugarSeen, allowed: NOBODY }],
+    insert: [{ payload: (_w, role) => ({ profile_id: userOf(role).id, board: "comms" }), allowed: NOBODY, match: (p) => ({ profile_id: p.profile_id as string, board: "comms" }) }],
+    update: [{ name: "the OC's mark", make: sugarSeen, patch: () => ({ seen_at: "2000-01-01T00:00:00Z" }), allowed: NOBODY }],
+    delete: [{ name: "the OC's mark", make: sugarSeen, allowed: NOBODY }],
+  },
+  {
+    table: "event_feedback",
+    select: [{ name: "a rating of A", make: feedbackRow, allowed: NOBODY }],
+    insert: [{ payload: (w) => ({ id: uid(), event_id: w.eventA.id, attendee_key: uid(), rating: 5 }), allowed: NOBODY, match: (p) => ({ id: p.id as string }) }],
+    update: [{ name: "a rating of A", make: feedbackRow, patch: () => ({ rating: 1 }), allowed: NOBODY }],
+    delete: [{ name: "a rating of A", make: feedbackRow, allowed: NOBODY }],
+  },
+  {
+    table: "feedback_throttle",
+    select: [{ name: "a request", make: throttleRow, allowed: NOBODY }],
+    insert: [{ payload: () => ({ bucket: `rls:${uid()}` }), allowed: NOBODY, match: (p) => ({ bucket: p.bucket as string }) }],
+    update: [{ name: "a request", make: throttleRow, patch: () => ({ at: "2000-01-01T00:00:00Z" }), allowed: NOBODY }],
+    delete: [{ name: "a request", make: throttleRow, allowed: NOBODY }],
+  }
+);
+
+export async function cleanupAppreciation() {
+  await admin.from("sugar_notes").delete().eq("body", RLS_SUGAR);
+  await admin.from("sugar_seen").delete().eq("profile_id", USERS.oc.id);
+  await admin.from("feedback_throttle").delete().like("bucket", "rls:%");
+}
