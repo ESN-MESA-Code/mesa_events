@@ -1662,3 +1662,49 @@ and what it was for, the plan for the semester, and everything the tax return ne
 - **MESA's PayPal account is the default**: the migration sets the PayPal.me name to `mesamunich`
   (account name "ESN MESA e.V.") unless Finance set one already; the demo data uses it too.
   Finance can type it as `@mesamunich`, `paypal.me/mesamunich` or the whole link.
+
+## 2026-12-13 – Public website
+
+- **Part of the same deploy, chosen by Host.** `PUBLIC_SITE_HOSTS` lists the website's hostnames;
+  `proxy.ts` asks the pure `routeRequest()` (`lib/site/hostRouting.ts`, unit-tested) first. On a
+  public host only an allowlist of paths is rewritten to `/site/<page>`; everything else is a 404
+  (no `/login`, no `/api`, no internal page), other methods than GET/HEAD a 405, and no Supabase
+  session is touched. `/site/…` on the app host is a `noindex` preview (off in production unless
+  `PUBLIC_SITE_PREVIEW=on`). Docs: `docs/website/DEPLOY.md`.
+- **Two root layouts.** The internal app moved unchanged into the route group `app/(internal)/`;
+  the website has its own root layout in `app/(public)/` that reads no request data, so its
+  pages are static with ISR (600–900 s). New top-level app routes belong in `app/(internal)/`.
+- **Own CSP for the website.** A nonce CSP makes every page dynamic, so the static pages get a
+  policy with `script-src 'self' 'unsafe-inline'` and otherwise strict directives
+  (`connect-src 'self'`, `frame-ancestors 'none'`, `form-action 'self'`, no third parties). Safe
+  enough because nothing user-written is rendered as HTML (drawings are `data:` images) and the
+  host has no cookies; reasoning in DEPLOY.md.
+- **One data door.** Public pages read only through `lib/public-data/` (anon key, no cookies,
+  fetch cached with tag `public-site`), only the `site_*` views, and return `[]` / `null` on
+  errors. An ESLint `no-restricted-imports` block keeps `@supabase/ssr`, `next/headers`, the
+  app's `lib/`, actions and components out of the website's folders.
+- **Filters without JavaScript, still static.** `/events?family=…&free=1` is mapped by the proxy
+  to 12 prebuilt pages (`/site/events-filter/<key>`, `noindex`, canonical `/events`).
+- **OG images:** one stable default (`/site/og.png`, a route, because generated file names get a
+  hash and a child's `openGraph` replaces the parent's file images) and one per event
+  (`opengraph-image.tsx`, in the event's segment). next/og needs WOFF, so Lato's `.woff` files
+  are traced into the build. Organiser names are on the page, never in metadata.
+- **Visual identity:** ESN colours as given (orange `#F47B20`; the app's `globals.css` has
+  `#F47920` – left as it is), one colour per section, white text only on Dark Blue or bold
+  ≥ 19 px on magenta (black on magenta otherwise: 4.94 : 1 vs 4.25 : 1), Lato self-hosted with a
+  one-line swap to Kelson Sans, the star once per page as a half cut by the viewport, turning on
+  scroll (CSS scroll timeline, off with reduced motion).
+- **Photo-led.** Every page leads with a photo: full-bleed hero (desaturated photo multiplied
+  onto Dark Blue – the VIM overlay as CSS), photo banners on the inner pages, photo-first event
+  cards (4:5) and event pages (4:5 / 16:9), the "Life at ESN MESA" bento gallery. Slots live in
+  `content/site/photos.ts` (alt text required by the type and a test, consent note, credit, focal
+  point); files go into `public/site/photos/`. Missing photos are flat ESN colour fields of the
+  right shape (labelled "photo · file" in dev only). Event covers without a photo show the
+  category colour with the **whole** star on a white disc: a mark, not the decorative cut star,
+  so the "once per page" rule applies to the latter only. next/image serves AVIF/WebP with blur
+  placeholders; only the LCP photo is preloaded; the optimiser accepts only the site's photo,
+  partner and logo paths and the Supabase storage's public objects.
+- **Content:** copy from the current site (`docs/website/content-inventory.md`), English as it
+  is, Impressum / Datenschutz / Satzung verbatim in German; nothing invented – gaps are visible
+  placeholders and `TODO(content)`. Mailboxes are written as `name[at]esnmesa.org`.
+- **No analytics, no embeds** at launch (maps are links; the cookieless option is in DEPLOY.md).

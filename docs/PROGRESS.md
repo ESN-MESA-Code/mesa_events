@@ -1,5 +1,34 @@
 # Progress – Phase 1 (local only)
 
+## Round 2026-12-13: Public website (branch `feature/public-site`)
+
+Status: **implemented and checked locally; e2e spec written, not run** (shared database being
+migrated). Decisions: `docs/DECISIONS.md` ("2026-12-13 – Public website"). Deployment:
+`docs/website/DEPLOY.md`. Design: `docs/website/02-public-website-design.md`.
+
+| Item | What changed | Tests |
+|---|---|---|
+| Host routing | `PUBLIC_SITE_HOSTS` → allowlisted pages rewritten to `/site/…`, rest 404, 405 for other methods, no session; `/site/…` preview on the app host | Unit: siteRouting (allowlist, deny list, methods, preview, CSP) |
+| Layouts | Internal app moved into `app/(internal)/`; website root layout in `app/(public)/` (static, own CSP and headers) | typecheck, lint |
+| Data | `lib/public-data/`: anon, cookieless reads of `site_events`, `site_notes`, `site_semester_stats`, `site_quilt`; `[]` / `null` on errors | ESLint boundary rule |
+| Pages | Home, Events (week groups, no-JS filters, past folded), event pages (.ics, share, OG image, How was it?), Together (`noindex`), ESNcard with partners and deals, Get involved, About, Contact, FAQ, Code of Conduct (placeholder), Satzung, Impressum, Datenschutz (review note), 404, sitemap, robots | E2E: public-site.spec.ts (not run) |
+| Photos | Photo slots with required alt text, drop-in folder, next/image AVIF/WebP + blur, colour-field placeholders, star fallback for event covers, bento gallery, photo banners | Unit: sitePhotos |
+| Screenshots | Every page at 375 / 768 / 1440 px | `docs/website/screenshots/` |
+
+### Checks (this round)
+
+| Check | Result |
+|---|---|
+| `npm test` (unit) | **746 passed** (49 files) |
+| `npm run lint`, `npm run typecheck` | clean |
+| `npm run test:e2e` | not run (the local database is shared and was being migrated) |
+| Public host by hand (`Host: site.localhost:3102`) | all pages 200; `/login`, `/api/jobs/run`, `/calendar`, `/site/events` 404; website CSP present; AVIF from the optimiser; optimiser refuses other paths (400) |
+
+Not done / limits: `feature/appreciation` (the `site_*` views) is not merged yet; at times the
+local views answered, at times anon got `permission denied` or the views were missing, so the
+pages were checked with and without data. Photos, partner logos, the Code of Conduct text and
+some copy are placeholders (`TODO(content)`).
+
 ## Round 2026-11-03 (2): Home, My events, Reimbursements, office hours as duties, attendance, the planning timeline
 
 Status: **implemented and tested locally.** Decisions: `docs/DECISIONS.md` ("2026-11-03 (2) –
