@@ -93,8 +93,13 @@ describe("public host: deny by default", () => {
     expect(route(PUBLIC, "/site/opengraph-image").route.kind).toBe("pass");
     expect(route(PUBLIC, "/site/opengraph-image-1a2b3c").route.kind).toBe("pass");
     expect(route(PUBLIC, "/site/events/ski-day/opengraph-image-9f8e7d").route.kind).toBe("pass");
-    expect(route(PUBLIC, "/site/hero.jpg").route.kind).toBe("pass");
-    expect(route(PUBLIC, "/site/partners/backstage.svg").route.kind).toBe("not-found");
+    expect(route(PUBLIC, "/site/photos/hero.jpg").route.kind).toBe("pass");
+    expect(route(PUBLIC, "/site/photos/README.md").route.kind).toBe("not-found");
+    expect(route(PUBLIC, "/site/hero.jpg").route.kind).toBe("not-found");
+    expect(route(PUBLIC, "/_next/image").route.kind).toBe("pass");
+    expect(route(PUBLIC, "/site/partners/backstage.svg").route.kind).toBe("pass");
+    expect(route(PUBLIC, "/site/partners/a/b.svg").route.kind).toBe("not-found");
+    expect(route(PUBLIC, "/site/photos/x.svg").route.kind).toBe("not-found");
     expect(route(PUBLIC, "/site/events/ski-day").route.kind).toBe("not-found");
   });
 

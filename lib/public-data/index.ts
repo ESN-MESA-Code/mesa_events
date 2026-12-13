@@ -30,7 +30,7 @@ export function safeHttpUrl(v: unknown): string | null {
 }
 
 /**
- * Cover images only from this site (/…) or the Supabase storage origin – the
+ * Cover images only from this site (/…) or the Supabase storage's public objects – the
  * Content Security Policy allows no other image host, and the website loads
  * nothing from third parties.
  */
@@ -41,7 +41,8 @@ export function safeImageUrl(v: unknown, supabaseUrl = process.env.NEXT_PUBLIC_S
   try {
     const u = new URL(raw);
     const allowed = supabaseUrl ? new URL(supabaseUrl).origin : null;
-    return (u.protocol === "https:" || u.protocol === "http:") && u.origin === allowed ? u.toString() : null;
+    // Public storage objects only: the same pattern next.config.ts lets next/image optimise.
+    return (u.protocol === "https:" || u.protocol === "http:") && u.origin === allowed && u.pathname.startsWith("/storage/v1/object/public/") ? u.toString() : null;
   } catch {
     return null;
   }
@@ -189,7 +190,9 @@ function readEvents(what: string, build: (cols: string) => (db: Db) => PromiseLi
 
 /** Upcoming (and cancelled, still to come) events, soonest first. */
 export async function getUpcomingEvents(limit = 60): Promise<SiteEvent[]> {
-  return readEvents("site_events upcoming", (cols) => (db) => db.from("site_events").select(cols).in("status", ["upcoming", "cancelled"]).order("starts_at", { ascending: true }).limit(limit));
+  // Cancelled events stay "cancelled" after their date: only the ones still ahead are listed.
+  const today = new Date(Date.now() - 12 * 3600_000).toISOString();
+  return readEvents("site_events upcoming", (cols) => (db) => db.from("site_events").select(cols).or(`status.eq.upcoming,and(status.eq.cancelled,starts_at.gte."${today}")`).order("starts_at", { ascending: true }).limit(limit));
 }
 
 /** Past events, most recent first (the events list shows this semester's). */

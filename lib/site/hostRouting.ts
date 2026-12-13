@@ -60,8 +60,8 @@ const EVENT_PAGE = new RegExp(`^/events/(${SLUG})$`);
 const EVENT_ICS = new RegExp(`^/events/(${SLUG})/calendar\\.ics$`);
 // Next.js names generated metadata images opengraph-image-<hash> / twitter-image-<hash>.
 const GENERATED_IMAGE = new RegExp(`^${SITE_PREFIX}(?:/events/${SLUG})?/(?:opengraph|twitter)-image(?:-[a-z0-9]+)?$`);
-// Photos and other files dropped into public/site/ (e.g. public/site/hero.jpg).
-const SITE_FILE = new RegExp(`^${SITE_PREFIX}/[a-z0-9][a-z0-9._-]*\\.(?:jpe?g|png|webp|avif|svg)$`, "i");
+// Photos dropped into public/site/photos/ (content/site/photos.ts) and partner logos in public/site/partners/.
+const SITE_FILE = new RegExp(`^${SITE_PREFIX}/(?:photos/[a-z0-9][a-z0-9._-]*\\.(?:jpe?g|png|webp|avif)|partners/[a-z0-9][a-z0-9._-]*\\.(?:png|webp|svg))$`, "i");
 
 /** Hostname without port, lowercase. */
 export function hostnameOf(host: string | null | undefined): string {
