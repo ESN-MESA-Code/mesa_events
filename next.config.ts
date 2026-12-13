@@ -11,11 +11,28 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV || (process.env.NODE_ENV === "production" ? "production" : "development"),
   },
   poweredByHeader: false,
+  // The public website's photos: AVIF first, WebP otherwise; event covers
+  // from the project's Supabase storage are optimised here too (the browser
+  // never loads them from storage itself).
+  images: {
+    formats: ["image/avif", "image/webp"],
+    // The optimiser only resizes the website's photos, partner logos and the
+    // section logo (the star, an SVG, is served as it is) – no other path.
+    localPatterns: [
+      { pathname: "/site/photos/**", search: "" },
+      { pathname: "/site/partners/**", search: "" },
+      { pathname: "/esn-mesa-logo-white.png", search: "" },
+      { pathname: "/pretzel.svg", search: "" },
+    ],
+    remotePatterns: supabaseStoragePattern(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  },
   // Files read from disk at runtime must be in the standalone bundle: pages
   // rendered on request read their legal texts from legal/*.md, the ESN
   // Activities page the browser script from tools/esn-activities/.
   outputFileTracingIncludes: {
     "/**": ["./legal/*.md", "./tools/esn-activities/*.js"],
+    // The website's Open Graph images (lib/site/og.tsx) and its photo slots (content/site/photos.ts).
+    "/site/**": ["./node_modules/@fontsource/lato/files/lato-latin-{400,900}-normal.woff", "./public/esn-mesa-logo.png", "./public/site/photos/**"],
   },
   experimental: {
     serverActions: {
@@ -39,5 +56,14 @@ const nextConfig: NextConfig = {
     ];
   },
 };
+
+function supabaseStoragePattern(url: string | undefined) {
+  try {
+    const u = new URL(url ?? "");
+    return [{ protocol: u.protocol.replace(":", "") as "http" | "https", hostname: u.hostname, port: u.port, pathname: "/storage/v1/object/public/**" }];
+  } catch {
+    return [];
+  }
+}
 
 export default nextConfig;

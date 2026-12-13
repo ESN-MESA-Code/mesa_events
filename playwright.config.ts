@@ -30,6 +30,7 @@ export default defineConfig({
     url: `${BASE}/login`,
     reuseExistingServer: !process.env.CI,
     timeout: 600_000,
-    env: { PORT: String(PORT), HOSTNAME: "localhost", APP_BASE_URL: BASE },
+    // The public website answers on site.localhost (tests/e2e/public-site.spec.ts).
+    env: { PORT: String(PORT), HOSTNAME: "localhost", APP_BASE_URL: BASE, PUBLIC_SITE_HOSTS: "site.localhost", PUBLIC_SITE_URL: `http://site.localhost:${PORT}` },
   },
 });
