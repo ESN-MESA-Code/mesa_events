@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   // Activities page the browser script from tools/esn-activities/.
   outputFileTracingIncludes: {
     "/**": ["./legal/*.md", "./tools/esn-activities/*.js"],
+    // The website's Open Graph images (lib/site/og.tsx) and its hero photo slot (components/site/Hero.tsx).
+    "/site/**": ["./node_modules/@fontsource/lato/files/lato-latin-{400,900}-normal.woff", "./public/esn-mesa-logo.png", "./public/site/**"],
   },
   experimental: {
     serverActions: {

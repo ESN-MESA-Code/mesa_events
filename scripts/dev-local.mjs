@@ -11,10 +11,18 @@ import { LOCAL_ENV } from "./local-supabase.mjs";
 rmSync(".next/standalone", { recursive: true, force: true });
 
 const args = ["next", "dev", ...process.argv.slice(2)];
+// The public website answers on http://site.localhost:<port> (docs/website/DEPLOY.md).
+const portArg = process.argv.slice(2).find((a, i, all) => /^\d+$/.test(a) && ["-p", "--port"].includes(all[i - 1]));
+const port = portArg || process.env.PORT || "3000";
+const siteEnv = {
+  PUBLIC_SITE_HOSTS: process.env.PUBLIC_SITE_HOSTS || "site.localhost",
+  PUBLIC_SITE_URL: process.env.PUBLIC_SITE_URL || `http://site.localhost:${port}`,
+  APP_BASE_URL: process.env.APP_BASE_URL || `http://localhost:${port}`,
+};
 const child = spawn("npx", args, {
   stdio: "inherit",
   shell: process.platform === "win32",
   // Real address suggestions from Photon (OpenStreetMap) while trying the app; ADDRESS_LOOKUP=fake works offline.
-  env: { ...process.env, ...LOCAL_ENV, ADDRESS_LOOKUP: process.env.ADDRESS_LOOKUP || "photon", NEXT_PUBLIC_LOCAL_LOGIN: "true" },
+  env: { ...siteEnv, ...process.env, ...LOCAL_ENV, ...siteEnv, ADDRESS_LOOKUP: process.env.ADDRESS_LOOKUP || "photon", NEXT_PUBLIC_LOCAL_LOGIN: "true" },
 });
 child.on("exit", (code) => process.exit(code ?? 0));

@@ -45,6 +45,60 @@ export function contentSecurityPolicy(nonce: string, opts: { supabaseUrl?: strin
     .join("; ");
 }
 
+/**
+ * The public website's policy (docs/DECISIONS.md, 2026-12-13). Its pages are
+ * statically generated (ISR), so there is no per-request nonce to put on
+ * Next.js's inline scripts: script-src allows inline scripts but nothing from
+ * another origin, no eval in production, no plugins, no framing, no foreign
+ * form targets, and connect-src only to this site. Safe because the site has
+ * no session (cookies stay on the app host), renders no HTML from users
+ * (React escapes text, drawings are data: images) and loads nothing from
+ * third parties. Images: this site, data: (drawings) and the Supabase
+ * storage origin (event covers).
+ */
+export function publicSiteContentSecurityPolicy(opts: { supabaseUrl?: string; dev?: boolean; https?: boolean } = {}): string {
+  let supabase = "";
+  try {
+    supabase = new URL(opts.supabaseUrl ?? "").origin;
+  } catch {
+    // No Supabase URL configured: images from this site only.
+  }
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", ...(opts.dev ? ["'unsafe-eval'"] : [])],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:", "blob:", supabase].filter(Boolean),
+    "font-src": ["'self'"],
+    "connect-src": ["'self'", ...(opts.dev ? ["ws://localhost:*", "ws://127.0.0.1:*", "ws://*.localhost:*"] : [])],
+    "frame-ancestors": ["'none'"],
+    "frame-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "object-src": ["'none'"],
+    "manifest-src": ["'self'"],
+    "worker-src": ["'none'"],
+  };
+  const policy = Object.entries(directives)
+    .map(([k, v]) => `${k} ${v.join(" ")}`)
+    .join("; ");
+  return opts.https ? `${policy}; upgrade-insecure-requests` : policy;
+}
+
+/** Headers of every public website response (proxy.ts). */
+export function publicSiteHeaders(opts: { supabaseUrl?: string; dev?: boolean; https?: boolean; noindex?: boolean } = {}) {
+  return {
+    "Content-Security-Policy": publicSiteContentSecurityPolicy(opts),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    // Visitors arrive from and leave to other sites (tickets, partners): the origin is enough.
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    ...(opts.https ? { "Strict-Transport-Security": "max-age=63072000; includeSubDomains" } : {}),
+    ...(opts.noindex ? { "X-Robots-Tag": "noindex, nofollow" } : {}),
+  } as Record<string, string>;
+}
+
 export function securityHeaders(nonce: string, opts: { supabaseUrl?: string; dev?: boolean; https?: boolean; noindex?: boolean } = {}) {
   return {
     "Content-Security-Policy": contentSecurityPolicy(nonce, opts),
