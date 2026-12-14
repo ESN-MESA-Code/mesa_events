@@ -79,3 +79,31 @@
   .patch, .lineFade, .starFade { transition: none; }
   .patch:hover, .patch:focus-visible { transform: none; }
 }
+
+/* The /together page: shooting stars and a slowly breathing nebula behind the sky. */
+@keyframes shoot {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-18deg) scaleX(0.2); }
+  2% { opacity: 1; }
+  8% { opacity: 0; transform: translate(-460px, 150px) rotate(-18deg) scaleX(1); }
+  100% { opacity: 0; transform: translate(-460px, 150px) rotate(-18deg) scaleX(1); }
+}
+@keyframes breathe {
+  from { opacity: 0.75; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+.shoot {
+  position: absolute;
+  height: 1.5px;
+  width: 150px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fff, rgba(207, 233, 255, 0.5) 30%, transparent);
+  transform-origin: left center;
+  opacity: 0;
+  animation: shoot var(--sd, 12s) ease-out var(--sdl, 3s) infinite;
+}
+.nebula { animation: breathe 14s ease-in-out infinite alternate; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shoot { display: none; }
+  .nebula { animation: none; }
+}

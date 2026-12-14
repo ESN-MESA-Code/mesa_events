@@ -235,3 +235,9 @@ body {
     transform: translateY(-4px);
   }
 }
+
+/* Full-width pages inside the app shell (the /together sky) reach past the
+   container: no sideways scrolling for the scrollbar's few pixels. */
+body:has([data-fullbleed]) {
+  overflow-x: clip;
+}

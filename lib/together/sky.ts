@@ -173,6 +173,23 @@ export function buildSky(events: SkyEventInput[], width = SKY_WIDTH, height = SK
   return { width, height, stars, events: skyEvents };
 }
 
+/**
+ * The same sky drawn into the middle of its canvas, `mx` / `my` from the
+ * edges: the page's full-width Constellation fades out at its edges, and the
+ * stars stay clear of the fade (stardust still drifts into it).
+ */
+export function insetSky(sky: Sky, mx: number, my: number): Sky {
+  const fx = (sky.width - 2 * mx) / sky.width;
+  const fy = (sky.height - 2 * my) / sky.height;
+  const x = (v: number) => Math.round((mx + v * fx) * 10) / 10;
+  const y = (v: number) => Math.round((my + v * fy) * 10) / 10;
+  return {
+    ...sky,
+    stars: sky.stars.map((s) => ({ ...s, x: x(s.x), y: y(s.y) })),
+    events: sky.events.map((e) => ({ ...e, cx: x(e.cx), cy: y(e.cy) })),
+  };
+}
+
 export interface Dust {
   x: number;
   y: number;

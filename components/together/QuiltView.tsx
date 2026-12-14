@@ -12,9 +12,10 @@
 // patch lifts on hover/focus with a small preview card; the selection
 // outline and the panel's content fade in. The stitch texture is one SVG
 // path per patch (crisp at any zoom). With prefers-reduced-motion
-// everything shows in its final state.
+// everything shows in its final state. `big`: the /together page's version –
+// large patches, edges fading into the page, arrows to move by a month.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { familyStyle } from "@/lib/appreciation/colors";
 import { cameLabel, type QuiltLayout, type QuiltPatch } from "@/lib/together/quilt";
 import { PatchDetail } from "@/components/together/PatchDetail";
@@ -70,8 +71,10 @@ export function Patch({
   onPeek,
   className,
   style,
+  big = false,
 }: {
   patch: QuiltPatch;
+  big?: boolean;
   selected?: boolean;
   onPick?: (p: QuiltPatch) => void;
   onPeek?: (p: QuiltPatch | null, el?: HTMLElement) => void;
@@ -95,7 +98,8 @@ export function Patch({
       data-oc={patch.oc.length}
       data-helpers={patch.helpers.length}
       className={cn(
-        "relative flex min-h-11 w-full cursor-pointer flex-col gap-1.5 overflow-hidden rounded-[10px] px-[7px] py-2 text-left outline-3 outline-offset-2 outline-transparent focus-visible:outline-[#9FE3FB]",
+        "relative flex w-full cursor-pointer flex-col overflow-hidden text-left outline-3 outline-offset-2 outline-transparent focus-visible:outline-[#9FE3FB]",
+        big ? "min-h-[112px] gap-2 rounded-[14px] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_6px_18px_rgba(0,0,0,.25)]" : "min-h-11 gap-1.5 rounded-[10px] px-[7px] py-2",
         css.patch,
         selected && "outline-white",
         className
@@ -103,20 +107,22 @@ export function Patch({
       style={{ background: st.color, color: st.text, ...style }}
     >
       <Stitches n={patch.stitches} color={st.stitch} />
-      <span className="relative line-clamp-2 hyphens-auto break-words text-[11px] font-semibold leading-[1.2]">{patch.title}</span>
-      <span className="relative flex flex-wrap gap-[3px]" aria-hidden>
+      <span className={cn("relative hyphens-auto break-words font-semibold", big ? "line-clamp-3 text-[13.5px] leading-[1.2]" : "line-clamp-2 text-[11px] leading-[1.2]")}>{patch.title}</span>
+      <span className={cn("relative flex flex-wrap", big ? "mt-auto gap-1" : "gap-[3px]")} aria-hidden>
         {patch.oc.map((_, i) => (
-          <span key={`o${i}`} data-dot="oc" className="size-[9px] rounded-full" style={{ background: st.text }} />
+          <span key={`o${i}`} data-dot="oc" className={cn("rounded-full", big ? "size-[11px]" : "size-[9px]")} style={{ background: st.text }} />
         ))}
         {patch.helpers.map((_, i) => (
-          <span key={`h${i}`} data-dot="helper" className="size-[9px] rounded-full border-[1.5px]" style={{ borderColor: st.text }} />
+          <span key={`h${i}`} data-dot="helper" className={cn("rounded-full border-[1.5px]", big ? "size-[11px]" : "size-[9px]")} style={{ borderColor: st.text }} />
         ))}
       </span>
     </button>
   );
 }
 
-export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: string }) {
+const EDGE_FADE = "linear-gradient(to right, transparent 0, #000 2.5rem, #000 calc(100% - 2.5rem), transparent 100%)";
+
+export function QuiltView({ layout, empty, big = false }: { layout: QuiltLayout; empty?: string; big?: boolean }) {
   const [selected, setSelected] = useState<QuiltPatch | null>(layout.latest);
   const [sheet, setSheet] = useState(false);
   const [seen, setSeen] = useState<Set<number>>(() => new Set());
@@ -173,6 +179,14 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
     setPeek({ patch: p, x: r.left + r.width / 2 - w.left, y: r.top - w.top });
   }, []);
 
+  /** Move the grid by about a month. */
+  function slide(dir: 1 | -1) {
+    const box = scroller.current;
+    if (!box) return;
+    const col = box.querySelector<HTMLElement>("[data-week-col]");
+    box.scrollBy({ left: dir * (col ? (col.offsetWidth + 10) * 4 : 400), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+
   // The order in which visible weeks were first seen sets the stagger.
   const order = [...seen].sort((a, b) => a - b);
 
@@ -181,13 +195,17 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
       <div ref={wrap} className="relative min-w-0 flex-1">
         <div
           ref={scroller}
-          className="-mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 pt-1 [scrollbar-color:#4A4778_transparent] sm:mx-0 sm:snap-none sm:px-1"
+          className={cn(
+            "-mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 pt-1 [scrollbar-color:#4A4778_transparent] sm:mx-0 sm:snap-none",
+            big ? "pb-4 pt-3 sm:px-10 [scrollbar-width:thin]" : "sm:px-1"
+          )}
+          style={big ? { maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE } : undefined}
           role="region"
           aria-label="Semester Quilt, one column per week"
           tabIndex={0}
           onScroll={() => setPeek(null)}
         >
-          <ol className="flex w-max gap-2 pt-1" data-testid="quilt-grid">
+          <ol className={cn("flex w-max pt-1", big ? "gap-2.5" : "gap-2")} data-testid="quilt-grid">
             {layout.weeks.map((w) => {
               const visible = seen.has(w.week);
               const rank = Math.max(0, order.indexOf(w.week));
@@ -196,14 +214,15 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
                   key={w.week}
                   data-week-col={w.week}
                   data-current={w.current || undefined}
-                  className={cn("flex w-16 shrink-0 flex-col gap-2 sm:w-[76px]", w.monthLabel && "snap-start")}
+                  className={cn("flex shrink-0 flex-col", big ? "w-[104px] gap-2.5 sm:w-[118px] lg:w-[128px]" : "w-16 gap-2 sm:w-[76px]", w.monthLabel && "snap-start")}
                   aria-label={`Week ${w.week}${w.monthLabel ? `, ${w.monthLabel}` : ""}${w.current ? ", this week" : ""}`}
                 >
-                  <ul className="flex min-h-[70px] flex-col gap-2">
+                  <ul className={cn("flex flex-col", big ? "min-h-[112px] gap-2.5" : "min-h-[70px] gap-2")}>
                     {w.patches.map((p, i) => (
                       <li key={p.id}>
                         <Patch
                           patch={p}
+                          big={big}
                           selected={selected?.id === p.id}
                           onPick={pick}
                           onPeek={onPeek}
@@ -212,7 +231,7 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
                         />
                       </li>
                     ))}
-                    {w.future && <li aria-hidden className="h-[70px] rounded-[10px] border-[1.5px] border-dashed border-[#4A4778]" data-testid="quilt-future" />}
+                    {w.future && <li aria-hidden className={cn("border-[1.5px] border-dashed border-[#4A4778]", big ? "h-[112px] rounded-[14px] bg-white/[0.02]" : "h-[70px] rounded-[10px]")} data-testid="quilt-future" />}
                   </ul>
                   <div className={cn("mt-auto border-t pt-2 text-xs leading-tight", w.current ? "border-[#9FE3FB] font-semibold text-[#9FE3FB]" : "border-[#3A3760] text-[#B9B5CC]")}>
                     <span className="block h-4">{w.monthLabel ?? ""}</span>
@@ -223,6 +242,17 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
             })}
           </ol>
         </div>
+
+        {big && (
+          <>
+            <button type="button" onClick={() => slide(-1)} aria-label="Earlier weeks" className="absolute left-0 top-[calc(50%-1.5rem)] z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur hover:bg-white/20 sm:flex">
+              <ChevronLeft className="size-5" aria-hidden />
+            </button>
+            <button type="button" onClick={() => slide(1)} aria-label="Later weeks" className="absolute right-0 top-[calc(50%-1.5rem)] z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur hover:bg-white/20 sm:flex">
+              <ChevronRight className="size-5" aria-hidden />
+            </button>
+          </>
+        )}
 
         {peek && (
           <div
@@ -254,7 +284,7 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
       </div>
 
       {/* Tablet: below the grid; desktop: the 330 px panel. Phones use the sheet. */}
-      <aside className="hidden w-full flex-col gap-4 rounded-[22px] bg-white p-6 text-[#1D1B3A] sm:flex lg:sticky lg:top-4 lg:w-[330px] lg:shrink-0" aria-label="Selected event" aria-live="polite">
+      <aside className={cn("hidden w-full flex-col gap-4 bg-white p-6", big ? "rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,.45)]" : "rounded-[22px]", " text-[#1D1B3A] sm:flex lg:sticky lg:top-4 lg:w-[330px] lg:shrink-0")} aria-label="Selected event" aria-live="polite">
         {selected ? (
           <div key={selected.id} className={css.fadeUp}>
             <PatchDetail patch={selected} />

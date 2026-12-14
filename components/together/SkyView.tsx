@@ -18,8 +18,10 @@
 // 60 fps. Stars twinkle, dust drifts slightly – none of it with
 // prefers-reduced-motion. The layout is precomputed and stable
 // (lib/together/sky.ts). `stage`: show mode's projector version (plays once
-// from week 1, no interaction, bigger names).
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+// from week 1, no interaction, bigger names). `hero`: the /together page's
+// full-width sky – no box, edges fading into the page, the controls as a
+// glass bar; with `intro` it plays the semester once, quickly, on arrival.
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Maximize2, Pause, Play, ZoomIn, ZoomOut } from "lucide-react";
 import { weekStart } from "@/lib/appreciation/semester";
 import { NAMES_UP_TO, SKY_COLORS, countriesUpTo, eventDust, starConnections, type Sky, type SkyEvent } from "@/lib/together/sky";
@@ -29,6 +31,11 @@ import css from "@/components/together/together.module.css";
 import { cn } from "@/lib/utils";
 
 const STEP_MS = 700;
+/** The arrival play-through takes about this long, whatever the week. */
+const INTRO_MS = 7000;
+/** The hero's edges fade into the page (on the SVG only, not the controls). */
+const HERO_MASK =
+  "linear-gradient(to bottom, transparent 0, #000 14%, #000 84%, transparent 100%), linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%)";
 const MIN_K = 1;
 const MAX_K = 4;
 const NAME_ZOOM = 1.6;
@@ -75,6 +82,8 @@ export function SkyView({
   countryNames = {},
   stage = false,
   playFor,
+  hero = false,
+  intro = false,
 }: {
   sky: Sky;
   /** "2026-2" (week labels). */
@@ -86,16 +95,22 @@ export function SkyView({
   /** Show mode: plays once from week 1 within `playFor` ms. */
   stage?: boolean;
   playFor?: number;
+  /** The page's full-width sky: no box, fading edges, glass controls. */
+  hero?: boolean;
+  /** Play the semester once on arrival (not with reduced motion). */
+  intro?: boolean;
 }) {
   const reduced = useReducedMotion();
   const end = Math.max(1, lastWeek);
-  const [week, setWeek] = useState(stage ? 1 : end);
+  const [week, setWeek] = useState(stage || intro ? 1 : end);
   const [playing, setPlaying] = useState(stage);
+  const [fast, setFast] = useState(false);
+  const glow = `glow${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [selected, setSelected] = useState<string | null>(null);
   const [tip, setTip] = useState<{ id: string; x: number; y: number } | null>(null);
   const [zoomedIn, setZoomedIn] = useState(false);
   const [k, setK] = useState(1);
-  const step = stage && playFor ? Math.min(STEP_MS, (playFor * 0.7) / end) : STEP_MS;
+  const step = stage && playFor ? Math.min(STEP_MS, (playFor * 0.7) / end) : fast ? Math.min(STEP_MS, INTRO_MS / end) : STEP_MS;
 
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -175,18 +190,31 @@ export function SkyView({
     [apply, toSky]
   );
 
-  // Wheel zoom (a non-passive listener, so the page does not scroll).
+  // Wheel zoom (a non-passive listener, so the page does not scroll). The
+  // full-width hero lets the page scroll: it zooms with Ctrl / ⌘ (and a
+  // trackpad pinch, which arrives as Ctrl + wheel) and says so once tried.
+  const [wheelHint, setWheelHint] = useState(false);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const el = box.current;
     if (!el || stage) return;
     const onWheel = (e: WheelEvent) => {
+      if (hero && !e.ctrlKey && !e.metaKey) {
+        setWheelHint(true);
+        if (hintTimer.current) clearTimeout(hintTimer.current);
+        hintTimer.current = setTimeout(() => setWheelHint(false), 1400);
+        return;
+      }
       e.preventDefault();
       if (anim.current) cancelAnimationFrame(anim.current);
       zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt, stage]);
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+    };
+  }, [zoomAt, stage, hero]);
 
   function onPointerDown(e: React.PointerEvent) {
     if (stage) return;
@@ -277,7 +305,19 @@ export function SkyView({
     return () => clearInterval(id);
   }, [playing, reduced, end, step]);
 
+  // The arrival play-through (once; reduced motion shows the end at once).
+  const introDone = useRef(false);
+  useEffect(() => {
+    if (!intro || stage || introDone.current) return;
+    introDone.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once on arrival.
+    if (reduced) return setWeek(end);
+    setFast(true);
+    setPlaying(true);
+  }, [intro, stage, reduced, end]);
+
   function play() {
+    setFast(false);
     if (playing) return setPlaying(false);
     reset();
     if (reduced) return setWeek(end);
@@ -330,7 +370,7 @@ export function SkyView({
     <div className={cn("flex flex-col gap-4", stage && "h-full")} data-testid="sky">
       <div
         ref={box}
-        className={cn("relative touch-none select-none overflow-hidden rounded-2xl bg-[#0B0A24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9FE3FB]", !stage && "cursor-grab active:cursor-grabbing", stage && "flex-1")}
+        className={cn("relative select-none overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9FE3FB]", !hero && "rounded-2xl bg-[#0B0A24]", !stage && "cursor-grab active:cursor-grabbing", stage ? "flex-1" : hero ? "touch-pan-y" : "touch-none")}
         tabIndex={stage ? -1 : 0}
         role={stage ? undefined : "application"}
         aria-roledescription={stage ? undefined : "map"}
@@ -346,11 +386,23 @@ export function SkyView({
           ref={svg}
           viewBox={`0 0 ${sky.width} ${sky.height}`}
           className="block h-auto w-full"
-          style={{ "--k": 1 } as React.CSSProperties}
+          style={{ "--k": 1, ...(hero ? { maskImage: HERO_MASK, WebkitMaskImage: HERO_MASK, maskComposite: "intersect", WebkitMaskComposite: "source-in" } : {}) } as React.CSSProperties}
           aria-hidden={stage || undefined}
         >
           <title>Constellation map of members connected by shared events</title>
-          <rect width={sky.width} height={sky.height} fill="#0B0A24" />
+          <defs>
+            <radialGradient id={glow}>
+              <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
+              <stop offset="0.3" stopColor="#CFE9FF" stopOpacity={0.16} />
+              <stop offset="1" stopColor="#CFE9FF" stopOpacity={0} />
+            </radialGradient>
+            <radialGradient id={`${glow}-sel`}>
+              <stop offset="0" stopColor="#FFE27A" stopOpacity={0.7} />
+              <stop offset="0.35" stopColor="#FFE27A" stopOpacity={0.22} />
+              <stop offset="1" stopColor="#FFE27A" stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          {!hero && <rect width={sky.width} height={sky.height} fill="#0B0A24" />}
           {background.map((d, i) => (
             <circle key={`b${i}`} cx={d.x} cy={d.y} r={d.r} fill="#FFFFFF" opacity={d.o} className={css.twinkle} style={{ "--tw": `${d.tw}s`, "--twd": `${d.d}s` } as React.CSSProperties} />
           ))}
@@ -369,7 +421,19 @@ export function SkyView({
                 .join("");
               const touches = conn ? e.stars.includes(selected!) : false;
               const opacity = conn ? (touches ? 0.95 : 0.06) : e.week === week ? 0.9 : 0.42;
-              return (
+              return [
+                <path
+                  key={`${e.id}-glow`}
+                  d={d}
+                  pathLength={1}
+                  fill="none"
+                  stroke={SKY_COLORS[e.family]}
+                  strokeWidth={touches ? 10 : e.week === week ? 8 : 6}
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                  opacity={opacity * 0.16}
+                  className={cn(css.lineFade, css.draw)}
+                />,
                 <path
                   key={`${e.id}-lines`}
                   d={d}
@@ -381,8 +445,8 @@ export function SkyView({
                   vectorEffect="non-scaling-stroke"
                   opacity={opacity}
                   className={cn(css.lineFade, css.draw)}
-                />
-              );
+                />,
+              ];
             })}
             {sky.stars.map((s) => {
               const lit = active.has(s.id);
@@ -418,7 +482,7 @@ export function SkyView({
                   onBlur={() => setTip((t) => (t?.id === s.id ? null : t))}
                 >
                   <circle cx={s.x} cy={s.y} r={14} fill="#FFFFFF" fillOpacity={0.05} stroke="transparent" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-                  <circle cx={s.x} cy={s.y} r={isSel ? 9 : 6.5} fill={isSel ? "#FFE27A" : "#FFFFFF"} opacity={0.16} />
+                  <circle cx={s.x} cy={s.y} r={isSel ? 30 : 20} fill={`url(#${isSel ? `${glow}-sel` : glow})`} />
                   <circle
                     cx={s.x}
                     cy={s.y}
@@ -427,7 +491,7 @@ export function SkyView({
                     className={isSel ? undefined : css.twinkle}
                     style={{ "--tw": `${2.6 + (h % 20) / 10}s`, "--twd": `${(h % 30) / 10}s` } as React.CSSProperties}
                   />
-                  {nameVisible && (
+                  {nameVisible && !(stage && hero) && (
                     <text
                       x={s.x}
                       y={s.y + 22 / Math.max(1, k)}
@@ -445,6 +509,18 @@ export function SkyView({
           </g>
         </svg>
 
+        {hero && !stage && (
+          <p
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/60 px-4 py-2 text-sm font-semibold text-white backdrop-blur transition-opacity duration-300",
+              wheelHint ? "opacity-100" : "opacity-0"
+            )}
+          >
+            Hold Ctrl or ⌘ and scroll to zoom
+          </p>
+        )}
+
         {tip && tipStar && !stage && (
           <div className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full rounded-lg bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1D1B3A] shadow-lg" style={{ left: tip.x, top: tip.y - 6 }} role="tooltip">
             {tipStar.name ?? "A member"}
@@ -453,7 +529,7 @@ export function SkyView({
         )}
 
         {!stage && (
-          <div className="absolute bottom-3 left-3 flex gap-1.5">
+          <div className={cn("absolute flex gap-1.5", hero ? "bottom-24 left-[max(1rem,calc(50%-35rem))]" : "bottom-3 left-3")}>
             <button type="button" aria-label="Zoom in" disabled={k >= MAX_K} onClick={() => animateTo({ ...cam.current, k: cam.current.k * 1.4 }, 250)} className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20 disabled:opacity-40">
               <ZoomIn className="size-4" aria-hidden />
             </button>
@@ -469,7 +545,7 @@ export function SkyView({
         {conn && selStar && !stage && (
           <div
             key={selStar.id}
-            className={cn("absolute right-3 top-3 flex w-[300px] max-w-[calc(100%-1.5rem)] flex-col gap-2.5 rounded-[20px] bg-white p-5 text-[#1D1B3A] shadow-xl", css.fadeUp)}
+            className={cn("absolute flex w-[300px]", hero ? "right-[max(1rem,calc(50%-35rem))] top-16" : "right-3 top-3", " max-w-[calc(100%-1.5rem)] flex-col gap-2.5 rounded-[20px] bg-white p-5 text-[#1D1B3A] shadow-xl", css.fadeUp)}
             data-testid="sky-card"
             role="status"
             onPointerDown={(e) => e.stopPropagation()}
@@ -492,7 +568,14 @@ export function SkyView({
         )}
       </div>
 
-      <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-[#17153A] px-4 py-3 text-white", stage && "text-[26px]")}>
+      {!(stage && hero) && (
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3 text-white",
+          hero ? "relative z-10 mx-4 -mt-16 bg-white/[0.06] shadow-[0_10px_40px_rgba(0,0,0,.35)] ring-1 ring-white/10 backdrop-blur-md sm:mx-auto sm:w-[min(100%-2rem,72rem)]" : "bg-[#17153A]",
+          stage && "text-[26px]"
+        )}
+      >
         {!stage && (
           <button
             type="button"
@@ -535,9 +618,10 @@ export function SkyView({
           {live.length} events · {checkins} check-ins{countries.length > 0 && ` · people from ${countries.length} countries`}
         </p>
       </div>
+      )}
 
       {!stage && (
-        <section aria-label="Countries" className="flex flex-col gap-2">
+        <section aria-label="Countries" className={cn("flex flex-col gap-2", hero && "mx-4 sm:mx-auto sm:w-[min(100%-2rem,72rem)]")}>
           <h2 className="text-sm font-semibold text-white">People from {countries.length} countries</h2>
           <ul className="flex flex-wrap gap-1.5" data-testid="sky-countries">
             {countries.map((c) => (

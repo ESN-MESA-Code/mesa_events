@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildQuilt, cameLabel, dateRangeLabel, moreLabel, monthLabelOf, nameChips, thumbnailLine, thumbnailWeeks, MAX_STITCHES } from "@/lib/together/quilt";
-import { buildSky, eventDust, eventTree, layoutStars, starConnections, countriesUpTo } from "@/lib/together/sky";
+import { buildSky, eventDust, eventTree, insetSky, layoutStars, starConnections, countriesUpTo } from "@/lib/together/sky";
 import { buildPlaylist, countrySlide, DEFAULT_SHOW, loopLabel, loopSeconds, parseShowSettings, pickNotes, showQuery, NOTES_MAX_LENGTH } from "@/lib/together/show";
 import { signShowLink, verifyShowLink, showLinkSecret, SHOW_LINK_HOURS } from "@/lib/together/showLink";
 import { isUnreachable, participantNotesMessage, sugarDigestMessage, thankNudgeMessage, wrappedReadyMessage } from "@/lib/together/notifications";
@@ -89,6 +89,24 @@ describe("the Quilt", () => {
 });
 
 describe("the Constellation", () => {
+  it("draws the stars inside the inset box, keeping the canvas and the events' people", () => {
+    const people = (ids: string[]) => ids.map((id) => ({ role: "helper" as const, star_id: id, star_name: id }));
+    const sky = buildSky([
+      { id: "e1", title: "A", week: 1, family: "party", checkins: 3, contributors: people(["a", "b", "c"]) },
+      { id: "e2", title: "B", week: 2, family: "trip", checkins: 0, contributors: people(["c", "d"]) },
+    ], 1600, 720);
+    const inset = insetSky(sky, 200, 90);
+    expect([inset.width, inset.height]).toEqual([1600, 720]);
+    for (const s of inset.stars) {
+      expect(s.x).toBeGreaterThanOrEqual(200);
+      expect(s.x).toBeLessThanOrEqual(1400);
+      expect(s.y).toBeGreaterThanOrEqual(90);
+      expect(s.y).toBeLessThanOrEqual(630);
+    }
+    expect(inset.events.map((e) => e.stars)).toEqual(sky.events.map((e) => e.stars));
+    expect(inset.stars.map((s) => s.id)).toEqual(sky.stars.map((s) => s.id));
+  });
+
   const p = (role: "oc" | "helper", id: string | null) => ({ role, star_id: id, star_name: id });
 
   it("spans each event with a tree around the first OC (no hairball)", () => {
