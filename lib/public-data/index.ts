@@ -37,6 +37,12 @@ export function safeHttpUrl(v: unknown): string | null {
 export function safeImageUrl(v: unknown, supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL): string | null {
   const raw = str(v);
   if (!raw) return null;
+  // Event covers come as the public object's path (the database does not know
+  // its own address – migration 20261213002000): on the Supabase host.
+  if (raw.startsWith("/storage/v1/object/public/")) {
+    if (!supabaseUrl) return null;
+    return safeImageUrl(new URL(raw, supabaseUrl).toString(), supabaseUrl);
+  }
   if (raw.startsWith("/") && !raw.startsWith("//")) return raw;
   try {
     const u = new URL(raw);
