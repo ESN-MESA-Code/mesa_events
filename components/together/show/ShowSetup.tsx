@@ -171,11 +171,11 @@ export function ShowSetup({ semesterLabel }: { semesterLabel: string }) {
                   index={i}
                   count={order.length}
                   on={on.has(k)}
-                  toggle={() => setOn((s) => {
-                    const n = new Set(s);
-                    if (n.has(k)) n.delete(k);
-                    else n.add(k);
-                    return n;
+                  toggle={() => setOn((current) => {
+                    const picked = new Set(current);
+                    if (picked.has(k)) picked.delete(k);
+                    else picked.add(k);
+                    return picked;
                   })}
                   move={(to) => move(i, to)}
                 />

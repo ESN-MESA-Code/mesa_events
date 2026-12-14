@@ -1789,3 +1789,44 @@ rollback `supabase/rollback/20261213_appreciation.down.sql`. UI comes separately
   is, Impressum / Datenschutz / Satzung verbatim in German; nothing invented – gaps are visible
   placeholders and `TODO(content)`. Mailboxes are written as `name[at]esnmesa.org`.
 - **No analytics, no embeds** at launch (maps are links; the cookieless option is in DEPLOY.md).
+
+## 2026-12-14 – Appreciation: Together (Quilt, Constellation, show mode, Wrapped)
+
+M3/M4 of `docs/appreciation/01-appreciation-features-spec.md`, behind the `appreciation` flag
+(every page 404s while it is off). Migration `20261213003000_appreciation_together_ui`.
+
+- **Quilt columns have a fixed width** (64 px on phones, 76 px from `sm`) and scroll
+  sideways: a semester has 26–27 weeks, which does not fit as flexible columns. The view
+  starts at the current week; on phones it snaps per month.
+- **Country flags are text codes** ("IT", with the name for screen readers): the app has no
+  flag images or emoji convention, and emoji flags render as letters on Windows anyway.
+- **`together_details()`** adds what `together_data()` lacks for the detail panel and the
+  sky (end time, returning people, country codes) – members only, no names.
+- **The Constellation stays SVG**, also above 80 stars: lines and stardust are one path per
+  event, the camera moves a single transform from a ref in `requestAnimationFrame` (no React
+  render per frame), names scale with a CSS variable. Canvas was not needed for 60 fps.
+  Layout: d3-force with a seeded random source and seeded start positions, cached by
+  ids + edges, so the same semester always looks the same.
+- **Show mode keeps its last good data in memory**, not in a service worker: the app's CSP
+  (`script-src` with `'strict-dynamic'`) does not allow registering one, and a reload needs
+  the network anyway. Refreshed data starts with the next loop.
+- **Public show links** are `/show?audience=public&…&exp=…&sig=…`, HMAC-SHA256 over the
+  canonical settings and the expiry (24 hours), checked before any data is read; the data
+  then comes with the anon key only (`show_data('public')`), even for a signed-in member.
+  Repeated or extra parameters fail. Secret: `SHOW_LINK_SECRET`, else derived from the
+  service role key, else (development only) a fixed key. Rotating it ends all links.
+- **Members-only shows** need a session (login redirect) – they are not shareable links.
+- **Wrapped image** is rendered by `next/og` on the server from `wrapped_me()` (own data
+  only, `private, no-store`), with Lato from `@fontsource/lato` (woff). The share dialog says
+  "Names are shown as each member has chosen right now."; nothing is stored or posted.
+- **Notifications** run from one pg_cron job every 15 minutes
+  (`send_appreciation_notifications()`), idempotent through the jobs' keys (no new
+  tables): `chat.thank_nudge:<member>:<day>` (10:00–20:00 Berlin, the day after an event,
+  one per member and day, never twice per event), `chat.sugar_digest:<member>:<day>`
+  (Sundays from 18:00, counts only – never note text), `chat.wrapped_ready:<member>:<semester>`
+  (from two weeks before the semester ends), `chat.participant_notes:<event>:<day>` (only
+  when new participant notes came in since the last message). Members Chat cannot reach
+  (403/404, Chat not configured) are recorded as `unreachable`, not retried.
+- **Locally the cron job was unscheduled** after applying the migration
+  (`select cron.unschedule('appreciation-notifications')`), so the shared database does not
+  enqueue DMs for other branches' tests; deployments keep it.

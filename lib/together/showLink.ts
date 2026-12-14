@@ -39,6 +39,8 @@ const get = (p: Params, k: string) => {
   const v = p[k];
   return Array.isArray(v) ? v[0] : v;
 };
+/** A parameter given more than once (a link with an extra "&audience=…" is not the signed one). */
+const repeated = (p: Params, k: string) => (p instanceof URLSearchParams ? p.getAll(k).length > 1 : Array.isArray(p[k]) && (p[k] as string[]).length > 1);
 
 /**
  * Checks a public link: the signature over exactly these settings (any
@@ -50,6 +52,7 @@ export function verifyShowLink(p: Params, now = Date.now(), secret = showLinkSec
   const expRaw = get(p, "exp");
   if (!sig || !expRaw) return { ok: false, reason: "missing" };
   if (!/^\d{1,12}$/.test(expRaw)) return { ok: false, reason: "invalid" };
+  if (["audience", "slides", "speed", "window", "exp", "sig"].some((k) => repeated(p, k))) return { ok: false, reason: "invalid" };
   const exp = Number(expRaw);
   const settings = parseShowSettings(p);
   if (settings.audience !== "public" || get(p, "audience") !== "public") return { ok: false, reason: "invalid" };
