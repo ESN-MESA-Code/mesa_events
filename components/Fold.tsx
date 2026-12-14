@@ -2,7 +2,7 @@
 
 // Folding sections (round 2026-11-03 (2)): forms and steps used now and then
 // stay folded until needed, instead of filling the page every visit.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * A <details> that starts open or folded, then stays as the member left it –
@@ -10,15 +10,8 @@ import { useEffect, useRef, useState } from "react";
  */
 export function Fold({ defaultOpen, children, ...props }: Omit<React.DetailsHTMLAttributes<HTMLDetailsElement>, "open" | "onToggle"> & { defaultOpen: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
-  const ref = useRef<HTMLDetailsElement>(null);
-  // A section that comes to life after RevealOnHash ran (streamed in later)
-  // unfolds itself; the toggle event then updates `open`.
-  useEffect(() => {
-    const target = window.location.hash.length > 1 ? document.getElementById(decodeURIComponent(window.location.hash.slice(1))) : null;
-    if (target && ref.current?.contains(target)) ref.current.open = true;
-  }, []);
   return (
-    <details {...props} ref={ref} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details {...props} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       {children}
     </details>
   );
