@@ -40,6 +40,23 @@ Checks: `npm test` **792 passed** (53 files; new: sugarUi, sugarDrawing, onboard
 updated – 24 tests in these four), `npm run typecheck` and `npm run lint` clean.
 `tests/e2e/sugar.spec.ts` (8 tests) written, not run.
 
+## Round 2026-12-14: Appreciation M3/M4 – Together (branch `feature/appreciation-together`)
+
+Status: **implemented and checked locally; e2e spec written, not run** (behind the `appreciation`
+flag). Decisions: `docs/DECISIONS.md` ("2026-12-14 – Appreciation: Together"). Migration
+`20261213003000_appreciation_together_ui`. Screenshots and clips: `docs/appreciation/screenshots/together/`
+(`node scripts/together-screenshots.mjs` against a dev server).
+
+| Item | What changed | Tests |
+|---|---|---|
+| Quilt `/together` | One column per week, patches by date (family colours, OC dots / helper rings, stitches per check-in up to 150, dashed future weeks), month axis + Today, detail panel (desktop side panel, tablet below, phone bottom sheet), View as list, semester switcher, legend popover on phones; stitch-in on scroll, hover/focus lift with preview | Unit: together (layout, weeks, labels); E2E: together.spec.ts |
+| Constellation `/together?view=sky` | Seeded d3-force layout, a spanning tree per event (OC hub), category lines, week slider + Play (0.7 s/week), newest week brighter, star card ("Connected to N people through"), stardust (brighter for returning people), countries strip; pan/zoom (wheel, pinch, drag, keys), animated camera, twinkle; phones get the Quilt | Unit: together (tree, layout stability, dust, connections) |
+| Thumbnail | `components/together/QuiltThumbnail.tsx` (server): last 10 weeks, 2 squares/week + "+n", line "N events so far, made by M helpers and OCs" | Unit: together |
+| Show mode | `/show/setup` (audience, reorderable slides, speed, window, Start fullscreen, Copy link); `/show` player (1920×1080 stage, crossfade, count-ups, Quilt stitching in with Ken Burns, notes with drawings replayed, spotlights, Constellation playing, closing with QR codes; Wake Lock, cursor hide, keys, 5-minute refresh kept in memory); `/show/data`; public links HMAC-signed, 24 hours (`SHOW_LINK_SECRET`) | Unit: together (settings, playlist, notes, signed links); E2E: together.spec.ts |
+| Semester Wrapped `/wrapped` | Story pages on phones (tap through), card with stat reveal, archive (`?semester=`), "opens on" before the last two weeks; Share as image → `/wrapped/image` (1080×1920 PNG, next/og), Web Share on phones, download on desktop | Unit: together (texts) |
+| Notifications | `send_appreciation_notifications()` every 15 min (pg_cron): thank-you nudge the day after (one per member and day), Sunday digest (counts only), "Your Semester Wrapped is here." once per semester, participants' notes waiting → OC; handlers in `lib/jobs/appreciation.ts`; unreachable members skipped | DB: together |
+| Data | `together_details()` (end time, returning people, country codes per event; members only) | DB: together |
+
 ## Round 2026-12-13: Appreciation foundation (database, privacy, public site views)
 
 Status: **implemented and tested locally; no UI yet** (behind the `appreciation` flag). Decisions:

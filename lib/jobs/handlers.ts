@@ -7,6 +7,7 @@ import { publishDescription } from "@/lib/jobs/descriptions";
 import { countPhotos, ensureFolder, photoReminder } from "@/lib/jobs/photos";
 import { esnUploaded } from "@/lib/jobs/esn";
 import { channelPublished, publishTelegramPost } from "@/lib/jobs/publishing";
+import { participantNotes, sugarDigest, thankNudge, wrappedReady } from "@/lib/jobs/appreciation";
 
 /** Mirrors the configured Google groups into public.role_members ('group' rows). */
 export const syncRoles: JobHandler = async (_job, { admin, google, env }) => {
@@ -41,4 +42,9 @@ export const HANDLERS: Record<string, JobHandler> = {
   "chat.cancellation": cancellation,
   "telegram.publish_post": publishTelegramPost,
   "chat.channel_published": channelPublished,
+  // Appreciation direct messages (migration 20261213003000).
+  "chat.thank_nudge": thankNudge,
+  "chat.sugar_digest": sugarDigest,
+  "chat.wrapped_ready": wrappedReady,
+  "chat.participant_notes": participantNotes,
 };

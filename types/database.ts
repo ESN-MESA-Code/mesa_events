@@ -2291,6 +2291,9 @@ isOneToOne: false
 "semester_weeks":
 { Args: { "semester": string }; Returns: number
                            },
+"send_appreciation_notifications":
+{ Args: { "at"?: string,"members"?: (string)[] }; Returns: Json
+                           },
 "send_oc_reminders":
 { Args: { "at"?: string }; Returns: number
                            },
@@ -2462,6 +2465,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "together_data":
+{ Args: { "semester"?: string }; Returns: Json
+                           },
+"together_details":
 { Args: { "semester"?: string }; Returns: Json
                            },
 "unbook_payment":
