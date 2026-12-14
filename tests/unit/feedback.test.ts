@@ -7,6 +7,7 @@ import {
   ATTENDEE_KEY_MAX_AGE_S,
   ATTENDEE_KEY_STORAGE,
   ensureAttendeeKey,
+  visitKey,
   forgetAttendeeKey,
   keyCookie,
   keyFromCookie,
@@ -66,6 +67,15 @@ describe("attendee key", () => {
     expect(ATTENDEE_KEY_MAX_AGE_S).toBe(400 * 86_400);
     expect(keyCookie(A, false)).toBe(`${ATTENDEE_KEY_COOKIE}=${A}; Max-Age=34560000; Path=/; SameSite=Lax`);
     expect(keyCookie(A, true)).toMatch(/; SameSite=Lax; Secure$/);
+  });
+
+  it("a visit key is never stored, and the stored key wins", () => {
+    const { env, store, jar } = fakeEnv({ secure: true });
+    expect(visitKey(env)).toBe(A);
+    expect(store!.get(ATTENDEE_KEY_STORAGE)).toBeUndefined();
+    expect(jar.writes).toEqual([]);
+    ensureAttendeeKey({ ...env, randomUUID: () => B });
+    expect(visitKey(env)).toBe(B);
   });
 
   it("is made on first use and kept in localStorage and the cookie", () => {
@@ -222,12 +232,13 @@ describe("the check-in notice with the attendee key", () => {
     expect(noticeVersion(false)).toBe(LEGAL.notice_version_without_key);
   });
 
-  it("says that the browser stores a random ID – only when it does", () => {
+  it("explains the optional browser ID – only where it is offered", () => {
     const withKey = attendanceFormTexts({ attendeeKey: true });
     const without = attendanceFormTexts();
     expect(withKey.attendeeKey).toBe(true);
     expect(without.attendeeKey).toBe(false);
-    expect(withKey.dataProcessing).toContain("This browser stores a random ID to link your check-ins and feedback");
+    expect(withKey.dataProcessing).toContain("this browser keeps a random ID");
+    expect(withKey.dataProcessing).toContain("Without the tick nothing is stored on your device");
     expect(without.dataProcessing).not.toContain("random ID");
     // Before the right to object, which stays in both.
     expect(withKey.dataProcessing.indexOf("random ID")).toBeLessThan(withKey.dataProcessing.indexOf("You can object"));

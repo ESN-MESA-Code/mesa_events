@@ -1884,3 +1884,15 @@ pages 404 (`/leaderboard` goes to `/`) and no nav item, card, pill or button is 
   (`role_members` is not exposed), so no team list there.
 - **Help texts** are the spec's, with straight apostrophes.
 - **Notifications:** in-app only (badge on Sugar, the Home pill); no email or chat message.
+
+## 2026-12-14 – The attendee key: opt-in
+
+**Decision:** the attendee key (participant feedback, M2) is stored on the participant's device only with their consent: an optional, unticked checkbox "Recognise me on the feedback page" at a self check-in, and "Remember this browser" on `/feedback`. It is not bundled with "Save my details", which has a different purpose. It stays ticked at later check-ins only where a key is already stored (an earlier yes); unticking or "Not you?" deletes it.
+
+**Why:** § 25(1) TDDDG requires consent for storing anything on the end user's device unless § 25(2) No. 2 applies: the storage must be *strictly necessary* for a service the user *explicitly asked for*. At check-in the requested service is the sign-in, which works without the key; feedback is a later, separate service the participant has not asked for at that moment. Supervisory authorities read "strictly necessary" narrowly (DSK Orientierungshilfe Telemedien), so a silent key at check-in would not be covered. The key is pseudonymous personal data linked to a named sign-in, so its GDPR basis is the same consent (Art. 6(1)(a)); ratings, comments and notes stay on legitimate interest.
+
+**Without consent:** `/feedback` still works for one visit: an unrecognised browser gets a key held in memory only (`visitKey()`), nothing is written to the device, and the participant picks the event and their name. Known limit: that visit's key is linked to the sign-in by `feedback_claim`, so changing the rating from the same browser on a later visit counts as unverified.
+
+**Retention:** device – up to 400 days after the last opted-in check-in, or until withdrawn; server – `feedback_anonymise()` now also deletes the key from the sign-ins of earlier semesters' events once feedback is closed (migration `20261213004000_attendee_key_retention`). Past semesters' "about N different people" then counts sign-ins; acceptable, the public site shows the current semester.
+
+**Texts:** `legal/form-attendee-key.en.md`, privacy section 3a (EN/DE) and `legal/DATA_PROTECTION.md` 2.2a / open point 15 updated. The notice version stays `2026-12-13` (not released yet).

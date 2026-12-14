@@ -751,6 +751,8 @@ describe("participant feedback", () => {
     await admin.from("event_feedback").insert({ event_id: past.id, participant_id: p!.id, attendee_key: p!.attendee_key, rating: 4 });
     await ok(admin, "feedback_anonymise");
     expect((await sql<Json>("event_feedback", (q) => q.eq("event_id", past.id)))[0]).toMatchObject({ participant_id: null, attendee_key: null, rating: 4, anonymised_at: expect.any(String) });
+    // The key is deleted from the check-in too (opt-in key, kept only for the semester); the name stays.
+    expect((await sql<Json>("participants", (q) => q.eq("id", p!.id)))[0]).toMatchObject({ attendee_key: null, first_name: "Past" });
     // This semester's feedback keeps its link.
     expect((await sql<Json>("event_feedback", (q) => q.eq("event_id", event.id).not("participant_id", "is", null))).length).toBeGreaterThan(0);
   });

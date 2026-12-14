@@ -22,12 +22,16 @@ async function openList(title: string) {
   return { id: ev.id, token: data!.public_token };
 }
 
-async function checkIn(page: Page, token: string, first: string, last: string) {
+async function checkIn(page: Page, token: string, first: string, last: string, remember = true) {
   await page.goto(`/event/${token}`);
-  await expect(page.getByText("This browser stores a random ID to link your check-ins and feedback")).toBeVisible();
+  await expect(page.getByText(/this browser keeps a random ID/)).toBeVisible();
   await page.locator('input[name="first_name"]').fill(first);
   await page.locator('input[name="last_name"]').fill(last);
   await page.getByRole("checkbox", { name: /I accept the participation terms/ }).check();
+  // Opt-in (§ 25 TDDDG): unticked by default.
+  const optIn = page.getByRole("checkbox", { name: /Recognise me on the feedback page/ });
+  await expect(optIn).not.toBeChecked();
+  if (remember) await optIn.check();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "You're checked in!" })).toBeVisible();
 }
@@ -103,6 +107,16 @@ test("check in, rate in one tap the next day, thank the OC; another browser pick
   // 6. Back in the first browser: nothing left to rate.
   await page.reload();
   await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
+});
+
+test("without the opt-in nothing is stored on the device and the hint says to pick the event", async ({ page }) => {
+  const ev = await openList(`Feedback No Key ${Date.now()}`);
+  await checkIn(page, ev.token, `Nora${Date.now() % 100000}`, "Nokey", false);
+  await expect(page.getByText(/Tomorrow, open the feedback page/)).toBeVisible();
+  expect((await page.context().cookies()).find((c) => c.name === "mesa_attendee_key")).toBeUndefined();
+  expect(await page.evaluate(() => localStorage.getItem("mesa_attendee_key"))).toBeNull();
+  const { data } = await admin.from("participants").select("attendee_key").eq("event_id", ev.id).single();
+  expect(data).toEqual({ attendee_key: null });
 });
 
 test("the face scale works with the keyboard", async ({ page }) => {
