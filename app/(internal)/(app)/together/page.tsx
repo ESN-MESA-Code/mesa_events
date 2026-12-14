@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, ChevronRight, MonitorPlay } from "lucide-react";
+import { ChevronLeft, ChevronRight, MonitorPlay, Sparkles } from "lucide-react";
 import { appreciationEnabled } from "@/lib/features";
 import { createSessionClient } from "@/lib/supabase/session";
 import { isSemesterId, nextSemester, previousSemester, semesterIdOf, semesterLabel } from "@/lib/appreciation/semester";
@@ -113,6 +113,11 @@ export default async function TogetherPage({ searchParams }: { searchParams: Pro
             <Link href="/show/setup" className="hidden min-h-10 items-center gap-1.5 rounded-full border border-white/30 px-4 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">
               <MonitorPlay className="size-4" aria-hidden />
               Show mode
+            </Link>
+            {/* Wrapped explains itself before it opens (the last two weeks of the semester). */}
+            <Link href="/wrapped" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/30 px-4 text-sm font-semibold text-white hover:bg-white/10">
+              <Sparkles className="size-4" aria-hidden />
+              Your Wrapped
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-3">

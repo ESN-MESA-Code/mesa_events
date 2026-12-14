@@ -38,6 +38,7 @@ import { isAre, plural } from "@/lib/plural";
 import { OrientationCard } from "@/components/Orientation";
 import { HomeDutyCard, HomeEventCard, dutyHref, stepHref } from "@/components/MyEventCard";
 import { ComingUpCard } from "@/components/ComingUpCard";
+import { QuiltThumbnail } from "@/components/together/QuiltThumbnail";
 import { LiveCard, SectionHeader, SlotCard, TodoRow } from "@/components/home";
 import { byUrgency, eventGroup, needsYou } from "@/lib/myEvents";
 import { itemTimed, loadMyDuties, loadMyEvents, myItems } from "@/lib/myEventsLoad";
@@ -385,7 +386,7 @@ export default async function HomePage() {
           {appreciation && (
             <div className={cn("space-y-6", todo > 0 ? ORDER[1] : ORDER[0])}>
               <LatestSugarCard notes={latestSugar} viewerId={viewer.id} />
-              {/* QUILT_THUMBNAIL_SLOT */}
+              <QuiltThumbnail />
             </div>
           )}
           <aside className={cn("min-w-0", appreciation && ORDER[4])}>
