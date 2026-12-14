@@ -35,6 +35,8 @@ export async function proxy(request: NextRequest) {
   // Next.js reads the nonce from the request's CSP header for its own scripts.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  // Where the member was going, for the first-start visibility step (app/(internal)/(app)/layout.tsx).
+  requestHeaders.set("x-pathname", request.nextUrl.pathname + request.nextUrl.search);
   requestHeaders.set("Content-Security-Policy", headers["Content-Security-Policy"]);
 
   let response = NextResponse.next({ request: { headers: requestHeaders } });
