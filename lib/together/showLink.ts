@@ -23,12 +23,12 @@ function signature(query: string, exp: number, secret: string): string {
   return crypto.createHmac("sha256", secret).update(`show:v1|${query}|${exp}`).digest("base64url");
 }
 
-/** "audience=public&slides=…&speed=1&window=…&exp=…&sig=…" for a public audience, valid for 24 hours. */
-export function signShowLink(settings: ShowSettings, now = Date.now(), secret = showLinkSecret()): string {
+/** The query "audience=public&slides=…&speed=1&window=…&exp=…&sig=…" for a public audience, valid for 24 hours. */
+export function signShowLink(settings: ShowSettings, now = Date.now(), secret = showLinkSecret()): { url: string; expiresAt: number } {
   const s = { ...settings, audience: "public" as const };
   const query = showQuery(s);
   const exp = Math.floor(now / 1000) + SHOW_LINK_HOURS * 3600;
-  return `${query}&exp=${exp}&sig=${signature(query, exp, secret)}`;
+  return { url: `${query}&exp=${exp}&sig=${signature(query, exp, secret)}`, expiresAt: exp * 1000 };
 }
 
 export type ShowLinkCheck = { ok: true; settings: ShowSettings; expiresAt: number } | { ok: false; reason: "missing" | "invalid" | "expired" };
