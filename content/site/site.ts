@@ -28,8 +28,11 @@ export const NAV = [
   { href: "/events", label: "Events" },
   { href: "/together", label: "Together" },
   { href: "/esncard", label: "ESNcard" },
+  // The partners section of the ESNcard page.
+  { href: "/esncard#partners", label: "Partners" },
   { href: "/get-involved", label: "Get involved" },
   { href: "/about", label: "About us" },
+  { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ] as const;
 

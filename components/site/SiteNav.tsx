@@ -19,7 +19,7 @@ const isCurrent = (path: string, href: string) => path === href || path.startsWi
 export function NavLinks({ items }: { items: readonly Item[] }) {
   const path = usePublicPath();
   return (
-    <ul className="flex items-center gap-1 xl:gap-2">
+    <ul className="flex items-center gap-0.5 2xl:gap-1">
       {items.map((item) => {
         const current = isCurrent(path, item.href);
         return (
@@ -28,7 +28,7 @@ export function NavLinks({ items }: { items: readonly Item[] }) {
               href={item.href}
               aria-current={current ? "page" : undefined}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-full px-3 text-[17px] font-bold transition-colors xl:px-4",
+                "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-[17px] font-bold transition-colors 2xl:px-4",
                 current ? "bg-paper text-blue" : "text-paper hover:bg-paper/15"
               )}
             >
@@ -53,7 +53,7 @@ export function MobileMenu({ items }: { items: readonly Item[] }) {
   }, [path]);
 
   return (
-    <div className="lg:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         aria-haspopup="dialog"
@@ -96,7 +96,7 @@ export function MobileMenu({ items }: { items: readonly Item[] }) {
                     href={item.href}
                     onClick={() => ref.current?.close()}
                     aria-current={isCurrent(path, item.href) ? "page" : undefined}
-                    className="display flex min-h-14 items-center text-[36px] leading-tight aria-[current=page]:underline aria-[current=page]:decoration-cyan aria-[current=page]:decoration-4 aria-[current=page]:underline-offset-8 sm:text-[44px]"
+                    className="display flex min-h-12 items-center text-[32px] leading-tight aria-[current=page]:underline aria-[current=page]:decoration-cyan aria-[current=page]:decoration-4 aria-[current=page]:underline-offset-8 sm:text-[44px]"
                   >
                     {item.label}
                   </Link>

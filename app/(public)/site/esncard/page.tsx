@@ -73,7 +73,7 @@ export default function EsncardPage() {
         </aside>
       </div>
 
-      <section aria-labelledby="partners-title" className="bg-mist py-16 sm:py-20">
+      <section id="partners" aria-labelledby="partners-title" className="scroll-mt-16 bg-mist py-16 sm:py-20">
         <div className="site-container flex flex-col gap-10">
           <SectionHeading id="partners-title" eyebrow="With your ESNcard" title="Our partners" accent="orange" />
           <PartnerList title="Local partners in Munich" partners={LOCAL_PARTNERS} />

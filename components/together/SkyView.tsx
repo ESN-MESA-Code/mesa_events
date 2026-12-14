@@ -20,7 +20,8 @@
 // (lib/together/sky.ts). `stage`: show mode's projector version (plays once
 // from week 1, no interaction, bigger names). `hero`: the website's Together page's
 // full-width sky – no box, edges fading into the page, the controls as a
-// glass bar; with `intro` it plays the semester once, quickly, on arrival.
+// glass bar; with `intro` it plays the semester once, quickly, when it
+// comes into view.
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Maximize2, Pause, Play, ZoomIn, ZoomOut } from "lucide-react";
 import type { Family } from "@/lib/appreciation/colors";
@@ -99,7 +100,7 @@ export function SkyView({
   playFor?: number;
   /** The page's full-width sky: no box, fading edges, glass controls. */
   hero?: boolean;
-  /** Play the semester once on arrival (not with reduced motion). */
+  /** Play the semester once when the sky comes into view (not with reduced motion). */
   intro?: boolean;
   /** The lines' colour per category (the website has its own palette). */
   colors?: Record<Family, string>;
@@ -107,7 +108,7 @@ export function SkyView({
   const reduced = useReducedMotion();
   const end = Math.max(1, lastWeek);
   const [week, setWeek] = useState(stage || intro ? 1 : end);
-  const [playing, setPlaying] = useState(stage);
+  const [playing, setPlaying] = useState(stage && !hero);
   const [fast, setFast] = useState(false);
   const glow = `glow${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const [selected, setSelected] = useState<string | null>(null);
@@ -309,16 +310,29 @@ export function SkyView({
     return () => clearInterval(id);
   }, [playing, reduced, end, step]);
 
-  // The arrival play-through (once; reduced motion shows the end at once).
+  // The play-through once the sky comes into view (reduced motion shows the end at once).
   const introDone = useRef(false);
   useEffect(() => {
-    if (!intro || stage || introDone.current) return;
-    introDone.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once on arrival.
-    if (reduced) return setWeek(end);
-    setFast(true);
-    setPlaying(true);
-  }, [intro, stage, reduced, end]);
+    const el = box.current;
+    if (!hero || !(intro || stage) || introDone.current || !el) return;
+    const start = () => {
+      introDone.current = true;
+      if (reduced) return setWeek(end);
+      setFast(!stage);
+      setPlaying(true);
+    };
+    if (reduced || typeof IntersectionObserver === "undefined") return start();
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        start();
+      },
+      { threshold: 0.35 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hero, intro, stage, reduced, end]);
 
   function play() {
     setFast(false);

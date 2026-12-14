@@ -4,7 +4,7 @@ import { NAV } from "@/content/site/site";
 import { MobileMenu, NavLinks } from "./SiteNav";
 import { buttonClass } from "./ui";
 
-// Dark Blue header: the white section logo (unchanged), the six sections, the
+// Dark Blue header: the white section logo (unchanged), the sections, the
 // magenta "See events" button. Compact once the page scrolls (CSS, site.css).
 // Phones and tablets: logo + menu button; the full-screen menu holds the links
 // and the button at the bottom.
@@ -22,10 +22,10 @@ export function SiteHeader() {
           {/* The logo file carries its own clear space. */}
           <Image src="/esn-mesa-logo-white.png" alt="" width={600} height={334} loading="eager" className="site-header-logo h-14 w-auto lg:h-16" />
         </Link>
-        <nav aria-label="Main" className="hidden lg:block">
+        <nav aria-label="Main" className="hidden xl:block">
           <NavLinks items={NAV} />
         </nav>
-        <Link href="/events" className={buttonClass("primary", "hidden lg:inline-flex")}>
+        <Link href="/events" className={buttonClass("primary", "hidden shrink-0 xl:inline-flex")}>
           See events
         </Link>
         <MobileMenu items={NAV} />
