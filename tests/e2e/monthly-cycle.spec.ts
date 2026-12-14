@@ -241,10 +241,10 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.goto("/team/finance/claims");
     const row = page.getByTestId(`claim-${vendor}`);
     await row.getByRole("button", { name: "Paper receipt received" }).click();
-    await expect(row).toContainText("Paper receipt received");
+    await expect(page.getByTestId("claims-to-check").getByTestId(`claim-${vendor}`)).toBeVisible();
     // One click at the suggested amount (usability review #22).
     await row.getByRole("button", { name: "Approve € 10.00" }).click();
-    await expect(row).toContainText("Checked – waiting for payout");
+    await expect(page.getByTestId("claims-to-pay").getByTestId(`claim-${vendor}`)).toBeVisible();
 
     const { data: claim } = await admin.from("reimbursements").select("batch_id").eq("event_id", quizId).single();
     await page.goto(`/team/finance/batches/${claim!.batch_id}`);

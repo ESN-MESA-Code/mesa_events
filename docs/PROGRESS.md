@@ -115,6 +115,18 @@ local views answered, at times anon got `permission denied` or the views were mi
 pages were checked with and without data. Photos, partner logos, the Code of Conduct text and
 some copy are placeholders (`TODO(content)`).
 
+## Round 2026-12-14: Finance – bank statements, planned balance, calmer pages
+
+Status: **implemented and tested locally.** Decisions: `docs/DECISIONS.md` ("2026-12-14 – Finance:
+bank statements …"). Migration `20261214000100_bank_import`.
+
+| Item | What changed | Tests |
+|---|---|---|
+| Bank import | CSV export of Sparkasse online banking: preview, overlapping exports, no IBANs stored; payouts of claims and transfers from PayPal set aside | Unit: bank; DB: payments |
+| Planned balance | Actual money − already promised = planned balance, on the Overview and its own page with every item in it; budget lines can be set aside | Unit: financeMoney |
+| Finance pages | Five groups; payments and claims by what has to be done; ledger one view at a time; settings folded | E2E: monthly-cycle, review |
+| Demo data | A bank import; no "Stammtisch float" box | – |
+
 ## Round 2026-11-03 (2): Home, My events, Reimbursements, office hours as duties, attendance, the planning timeline
 
 Status: **implemented and tested locally.** Decisions: `docs/DECISIONS.md` ("2026-11-03 (2) –

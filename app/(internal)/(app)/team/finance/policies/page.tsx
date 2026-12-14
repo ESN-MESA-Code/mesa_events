@@ -6,6 +6,8 @@ import { EVENT_TYPE_LABELS, type EventType } from "@/lib/labels";
 import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui";
 import { PolicyEditor } from "./PolicyEditor";
 import { FoldCard } from "@/components/Fold";
+import { FinanceTabs } from "@/components/FinanceTabs";
+import { hasRole } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Reimbursement rules" };
 
@@ -21,10 +23,13 @@ export default async function PoliciesPage() {
   const { data: policies } = await supabase.from("reimbursement_policies").select("*, reimbursement_rules(*)").order("version", { ascending: false });
   const latest = policies?.[0];
   const isTreasurer = viewer.roles.includes("treasurer");
+  // Every member reads the rules; the Finance pages are for those who may open them.
+  const isFinance = hasRole(viewer.roles, "finance") || viewer.roles.includes("executive");
 
   return (
     <>
-      <PageHeader title="Reimbursement rules" description="Suggested amount = min(amount × rate, cap) – per day where noted. Finance confirms or overrides." />
+      <PageHeader title="Reimbursement rules" description="What MESA pays back: the rate of the amount up to the cap, per day where noted. Finance confirms or overrides." />
+      {isFinance && <FinanceTabs current="rules" />}
       <div className="space-y-6">
         {(policies ?? []).map((p, i) => (
           <Card key={p.id}>

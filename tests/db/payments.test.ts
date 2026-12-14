@@ -9,6 +9,7 @@ import { actionContext } from "./actionContext";
 import * as A from "@/lib/actions/payments";
 import * as P from "@/lib/actions/publishing";
 import { parsePaypalCsv } from "@/lib/payments/paypal";
+import { parseBankCsv } from "@/lib/payments/bank";
 
 const tag = crypto.randomUUID().slice(0, 6).toUpperCase();
 const txn = (n: number) => `T${tag}${n}`;
@@ -128,6 +129,78 @@ describe("PayPal import", () => {
     expect((await (await as(USERS.member)).from("payments").select("id").eq("id", await id(4))).data).toEqual([]);
     expect((await (await as(USERS.events)).from("payments").select("id").eq("id", await id(4))).data).toEqual([]);
     expect((await (await as(USERS.executive)).from("payments").select("id").eq("id", await id(4))).data).toHaveLength(1);
+  });
+});
+
+describe("bank import (round 2026-12-14)", () => {
+  // Invented columns and people, the way Sparkasse's CSV-CAMT export looks.
+  const header = '"Auftragskonto";"Buchungstag";"Valutadatum";"Buchungstext";"Verwendungszweck";"Kundenreferenz (End-to-End)";"Beguenstigter/Zahlungspflichtiger";"Kontonummer/IBAN";"BIC (SWIFT-Code)";"Betrag";"Waehrung";"Info"';
+  const line = (day: string, type: string, text: string, name: string, amount: string, info = "Umsatz gebucht") => `"DE02120300000000202051";"${day}";"${day}";"${type}";"${text}";"";"${name}";"DE89370400440532013000";"COBADEFFXXX";"${amount}";"EUR";"${info}"`;
+  const shop = `Shop ${tag} GmbH`;
+  const grant = `Grant ${tag} e.V.`;
+  const payment = async (name: string) => (await admin.from("payments").select("id, status, source, suggested_ignore, reimbursement_id, ignore_reason, subject").eq("source", "bank").eq("name", name).single()).data!;
+
+  afterAll(async () => {
+    await admin.from("payments").delete().eq("source", "bank").ilike("name", `%${tag}%`);
+    await admin.from("payment_imports").delete().eq("source", "bank_csv").like("filename", `%${tag}%`);
+  });
+
+  const load = async (lines: string[]) => {
+    const ctx = await actionContext(USERS.finance);
+    const parsed = parseBankCsv([header, ...lines].join("\r\n"));
+    expect(parsed.missing).toEqual([]);
+    const s = await A.startImport(ctx, { source: "bank_csv", filename: `umsaetze ${tag}.csv` });
+    const id = s.ok ? s.data.id : "";
+    const added = await A.addBankRows(ctx, { import_id: id, rows: parsed.rows });
+    expect((await A.matchPayments(ctx, { import_id: id })).ok).toBe(true);
+    return added;
+  };
+
+  it("imports each booking once, also from exports that overlap; bank details are not stored", async () => {
+    const first = [line("05.11.26", "FOLGELASTSCHRIFT", "Rechnung 12 DE89370400440532013000", shop, "-119,00"), line("04.11.26", "GUTSCHR. UEBERWEISUNG", "Grant", grant, "450,00")];
+    expect(await load(first)).toMatchObject({ ok: true, data: { added: 2, known: 0 } });
+    expect(await load([line("06.11.26", "GUTSCHR. UEBERWEISUNG", "More", `Late ${tag}`, "1.200,50"), ...first])).toMatchObject({ ok: true, data: { added: 1, known: 2 } });
+    const { data } = await admin.from("payments").select("*").eq("source", "bank").ilike("name", `%${tag}%`);
+    expect(data!.map((p) => p.gross_cents).sort((a, b) => a - b)).toEqual([-11900, 45000, 120050]);
+    expect(JSON.stringify(data)).not.toContain("DE89370400440532013000");
+    expect(await A.addBankRows(await actionContext(USERS.events), { import_id: crypto.randomUUID(), rows: [{ id: "x", day: "2026-11-01", type: "", name: "x", amount: 1, purpose: "", reference: "" }] })).toMatchObject({ ok: false, error: "forbidden" });
+  });
+
+  it("books as paid from the bank account, with the statement as reference", async () => {
+    const ctx = await actionContext(USERS.finance);
+    const p = await payment(shop);
+    expect(p.status).toBe("open");
+    expect(await A.bookPayment(ctx, { id: p.id, category_id: await cat("expense", "Event costs"), event_id: eventId })).toMatchObject({ ok: true });
+    expect((await admin.from("finance_entries").select("payment_method, beleg_ref, beleg_received, amount_cents").eq("payment_id", p.id)).data).toEqual([{ payment_method: "bank", beleg_ref: "Bank statement 05.11.2026", beleg_received: false, amount_cents: 11900 }]);
+  });
+
+  it("the payout of a claim is recognised and not spent twice; opening it again takes the claim off", async () => {
+    const ctx = await actionContext(USERS.finance);
+    const { data: person } = await admin.from("profiles").select("full_name").eq("id", USERS.volunteer1.id).single();
+    const { data: receipt } = await admin.from("receipts").insert({ event_id: eventId, claimant_id: USERS.volunteer1.id, expense_kind: "ancillary", vendor: `Vendor ${tag}`, amount_cents: 4321, purchased_on: "2026-11-01" }).select("id").single();
+    const { data: rule } = await admin.from("reimbursement_rules").select("id, policy_id, category, reimbursement_policies(version)").eq("expense_kind", "ancillary").limit(1).single();
+    const { data: claim, error } = await admin
+      .from("reimbursements")
+      .insert({ receipt_id: receipt!.id, event_id: eventId, claimant_id: USERS.volunteer1.id, claimant_role: "helper", category: rule!.category, rule_id: rule!.id, policy_id: rule!.policy_id, policy_version: rule!.reimbursement_policies.version, suggested_cents: 4321, approved_cents: 4321, status: "paid", payout_method: "bank", paid_at: "2026-11-09T10:00:00Z" })
+      .select("id")
+      .single();
+    expect(error).toBeNull();
+    try {
+      const s = await A.startImport(ctx, { source: "bank_csv", filename: `payout ${tag}.csv` });
+      const parsed = parseBankCsv([header, line("10.11.26", "FOLGEUEBERWEISUNG", `Reimbursement ${tag}`, person!.full_name, "-43,21")].join("\n"));
+      expect(await A.addBankRows(ctx, { import_id: s.ok ? s.data.id : "", rows: parsed.rows })).toMatchObject({ ok: true, data: { added: 1 } });
+      expect((await A.matchPayments(ctx, { import_id: s.ok ? s.data.id : "" })).ok).toBe(true);
+      const found = async () => (await admin.from("payments").select("id, status, reimbursement_id").eq("subject", `Reimbursement ${tag}`).single()).data!;
+      const p = await found();
+      expect(p).toMatchObject({ status: "ignored", reimbursement_id: claim!.id });
+      expect((await admin.from("finance_entries").select("id").eq("payment_id", p.id)).data).toEqual([]);
+      expect(await A.unbookPayment(ctx, { id: p.id })).toMatchObject({ ok: true });
+      expect(await found()).toMatchObject({ status: "open", reimbursement_id: null });
+    } finally {
+      await admin.from("payments").delete().eq("subject", `Reimbursement ${tag}`);
+      await admin.from("reimbursements").delete().eq("id", claim!.id);
+      await admin.from("receipts").delete().eq("id", receipt!.id);
+    }
   });
 });
 

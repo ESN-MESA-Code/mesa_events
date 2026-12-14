@@ -28,6 +28,10 @@ export async function addPaypalRows(input: unknown) {
   return run(A.addPaypalRows, input);
 }
 
+export async function addBankRows(input: unknown) {
+  return run(A.addBankRows, input);
+}
+
 export async function finishImport(input: unknown) {
   return run(A.finishImport, input);
 }

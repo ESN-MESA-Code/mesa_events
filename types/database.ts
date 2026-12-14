@@ -179,14 +179,14 @@ isOneToOne: false
                   ]
                 },"budget_lines": {
                   Row: {
-                    "category_id": string,"created_at": string,"created_by": string | null,"event_id": string | null,"id": string,"label": string,"note": string,"planned_cents": number,"semester": string,"updated_at": string,"updated_by": string | null
+                    "category_id": string,"created_at": string,"created_by": string | null,"event_id": string | null,"id": string,"label": string,"note": string,"planned_cents": number,"semester": string,"set_aside": boolean,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"label"?: string,"note"?: string,"planned_cents": number,"semester": string,"updated_at"?: string,"updated_by"?: string | null
+                    "category_id": string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"label"?: string,"note"?: string,"planned_cents": number,"semester": string,"set_aside"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "category_id"?: string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"label"?: string,"note"?: string,"planned_cents"?: number,"semester"?: string,"updated_at"?: string,"updated_by"?: string | null
+                    "category_id"?: string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"label"?: string,"note"?: string,"planned_cents"?: number,"semester"?: string,"set_aside"?: boolean,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1033,14 +1033,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "booked_on": string,"checked_at": string | null,"created_at": string,"currency": string,"decided_at": string | null,"decided_by": string | null,"email": string,"external_id": string,"fee_cents": number,"gross_cents": number,"id": string,"ignore_reason": string,"import_id": string | null,"invoice": string,"link_id": string | null,"matched_by": string | null,"name": string,"note": string,"occurred_at": string,"reference_txn": string,"source": string,"status": string,"subject": string,"suggested_category_id": string | null,"suggested_event_id": string | null,"suggested_internal_event_id": string | null,"suggested_link_id": string | null,"suggestion": string,"type": string
+                    "booked_on": string,"checked_at": string | null,"created_at": string,"currency": string,"decided_at": string | null,"decided_by": string | null,"email": string,"external_id": string,"fee_cents": number,"gross_cents": number,"id": string,"ignore_reason": string,"import_id": string | null,"invoice": string,"link_id": string | null,"matched_by": string | null,"name": string,"note": string,"occurred_at": string,"reference_txn": string,"reimbursement_id": string | null,"source": string,"status": string,"subject": string,"suggested_category_id": string | null,"suggested_event_id": string | null,"suggested_ignore": string,"suggested_internal_event_id": string | null,"suggested_link_id": string | null,"suggestion": string,"type": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booked_on": string,"checked_at"?: string | null,"created_at"?: string,"currency"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"external_id": string,"fee_cents"?: number,"gross_cents": number,"id"?: string,"ignore_reason"?: string,"import_id"?: string | null,"invoice"?: string,"link_id"?: string | null,"matched_by"?: string | null,"name"?: string,"note"?: string,"occurred_at": string,"reference_txn"?: string,"source"?: string,"status"?: string,"subject"?: string,"suggested_category_id"?: string | null,"suggested_event_id"?: string | null,"suggested_internal_event_id"?: string | null,"suggested_link_id"?: string | null,"suggestion"?: string,"type"?: string
+                    "booked_on": string,"checked_at"?: string | null,"created_at"?: string,"currency"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"external_id": string,"fee_cents"?: number,"gross_cents": number,"id"?: string,"ignore_reason"?: string,"import_id"?: string | null,"invoice"?: string,"link_id"?: string | null,"matched_by"?: string | null,"name"?: string,"note"?: string,"occurred_at": string,"reference_txn"?: string,"reimbursement_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"suggested_category_id"?: string | null,"suggested_event_id"?: string | null,"suggested_ignore"?: string,"suggested_internal_event_id"?: string | null,"suggested_link_id"?: string | null,"suggestion"?: string,"type"?: string
                   }
                   Update: {
-                    "booked_on"?: string,"checked_at"?: string | null,"created_at"?: string,"currency"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"external_id"?: string,"fee_cents"?: number,"gross_cents"?: number,"id"?: string,"ignore_reason"?: string,"import_id"?: string | null,"invoice"?: string,"link_id"?: string | null,"matched_by"?: string | null,"name"?: string,"note"?: string,"occurred_at"?: string,"reference_txn"?: string,"source"?: string,"status"?: string,"subject"?: string,"suggested_category_id"?: string | null,"suggested_event_id"?: string | null,"suggested_internal_event_id"?: string | null,"suggested_link_id"?: string | null,"suggestion"?: string,"type"?: string
+                    "booked_on"?: string,"checked_at"?: string | null,"created_at"?: string,"currency"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"external_id"?: string,"fee_cents"?: number,"gross_cents"?: number,"id"?: string,"ignore_reason"?: string,"import_id"?: string | null,"invoice"?: string,"link_id"?: string | null,"matched_by"?: string | null,"name"?: string,"note"?: string,"occurred_at"?: string,"reference_txn"?: string,"reimbursement_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"suggested_category_id"?: string | null,"suggested_event_id"?: string | null,"suggested_ignore"?: string,"suggested_internal_event_id"?: string | null,"suggested_link_id"?: string | null,"suggestion"?: string,"type"?: string
                   }
                   Relationships: [
                     {
@@ -1054,6 +1054,12 @@ isOneToOne: false
       columns: ["link_id"]
 isOneToOne: false
       referencedRelation: "payment_links"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_reimbursement_id_fkey"
+      columns: ["reimbursement_id"]
+isOneToOne: false
+      referencedRelation: "reimbursements"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payments_suggested_category_id_fkey"

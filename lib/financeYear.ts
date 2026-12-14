@@ -8,6 +8,7 @@ import type { Database } from "@/types/database";
 import { berlinDate, berlinInputToIso } from "@/lib/dates";
 import type { Sphere } from "@/lib/financeReport";
 import { METHOD_LABELS } from "@/lib/finance";
+import { allRows } from "@/lib/supabase/allRows";
 
 export interface YearLine {
   day: string;
@@ -23,29 +24,31 @@ export interface YearLine {
   receiptRef: string;
   receiptFiled: boolean;
   note: string;
-  source: "ledger" | "paypal" | "pretix" | "cash box" | "claim";
+  source: "ledger" | "bank" | "paypal" | "pretix" | "cash box" | "claim";
 }
 
 export async function loadYear(db: SupabaseClient<Database>, year: number): Promise<YearLine[]> {
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
-  const [{ data: entries }, { data: claims }] = await Promise.all([
-    db
+  const [entries, claims] = await Promise.all([
+    allRows((a, b) => db
       .from("finance_entries")
-      .select("direction, amount_cents, booked_on, description, counterparty, payment_method, beleg_ref, beleg_received, note, payment_id, cash_report_id, is_fee, category_id, finance_categories(name, sphere), events(title, starts_at), internal_events(title, starts_at)")
+      .select("direction, amount_cents, booked_on, description, counterparty, payment_method, beleg_ref, beleg_received, note, payment_id, cash_report_id, is_fee, category_id, finance_categories(name, sphere), events(title, starts_at), internal_events(title, starts_at), payments(source)")
       .gte("booked_on", from)
       .lte("booked_on", to)
       .order("booked_on")
-      .limit(20000),
-    db
+      .order("id")
+      .range(a, b)),
+    allRows((a, b) => db
       .from("reimbursements")
       .select("approved_cents, paid_at, payout_method, category, profiles:claimant_id(full_name), events(title, starts_at), receipts(vendor, expense_kind)")
       .eq("status", "paid")
       .gte("paid_at", berlinInputToIso(`${from}T00:00`))
       .lt("paid_at", berlinInputToIso(`${year + 1}-01-01T00:00`))
-      .limit(20000),
+      .order("id")
+      .range(a, b)),
   ]);
-  const lines: YearLine[] = (entries ?? []).map((e) => {
+  const lines: YearLine[] = entries.map((e) => {
     const cat = e.finance_categories as { name: string; sphere: string } | null;
     const ev = (e.events ?? e.internal_events) as { title: string; starts_at: string } | null;
     return {
@@ -62,10 +65,10 @@ export async function loadYear(db: SupabaseClient<Database>, year: number): Prom
       receiptRef: e.beleg_ref,
       receiptFiled: e.beleg_received,
       note: e.note,
-      source: e.payment_id ? "paypal" : e.cash_report_id ? "cash box" : e.counterparty === "pretix" ? "pretix" : "ledger",
+      source: e.payment_id ? ((e.payments as { source: string } | null)?.source === "bank" ? "bank" : "paypal") : e.cash_report_id ? "cash box" : e.counterparty === "pretix" ? "pretix" : "ledger",
     };
   });
-  for (const c of claims ?? []) {
+  for (const c of claims) {
     const ev = c.events as { title: string; starts_at: string } | null;
     const r = c.receipts as { vendor: string; expense_kind: string } | null;
     lines.push({

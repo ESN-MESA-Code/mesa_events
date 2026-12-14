@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Button, Field, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
-import { addBalance, copyBudget, deleteBalance, deleteBudgetLine, saveBudgetLine } from "@/app/actions/payments";
+import { copyBudget, deleteBudgetLine, saveBudgetLine } from "@/app/actions/payments";
 import { formatCents, parseEuroToCents } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 interface Cat {
   id: string;
@@ -12,7 +13,8 @@ interface Cat {
   direction: "income" | "expense";
 }
 
-export function BudgetLineForm({ semester, categories, events, presetEvent }: { semester: string; categories: Cat[]; events: Array<{ id: string; label: string }>; presetEvent?: boolean }) {
+/** One planned amount: for the whole semester, or for an event. */
+export function BudgetLineForm({ semester, categories, events }: { semester: string; categories: Cat[]; events: Array<{ id: string; label: string }> }) {
   const { run, pending, error, setError } = useAction();
   const [direction, setDirection] = useState<"income" | "expense">("expense");
   const choices = categories.filter((c) => c.direction === direction);
@@ -20,51 +22,74 @@ export function BudgetLineForm({ semester, categories, events, presetEvent }: { 
   const [eventId, setEventId] = useState("");
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState("");
+  const [aside, setAside] = useState(false);
   const cat = choices.some((c) => c.id === category) ? category : (choices[0]?.id ?? "");
   return (
     <form
-      className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1fr_1fr_7rem_auto] lg:items-end"
-      data-testid={presetEvent ? "event-budget-form" : "budget-form"}
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      data-testid="budget-form"
       onSubmit={(e) => {
         e.preventDefault();
         const cents = parseEuroToCents(amount);
         if (cents === null) return setError("Enter the planned amount.");
-        run(saveBudgetLine, { semester, category_id: cat, event_id: eventId || null, label, planned_cents: cents }, () => {
+        run(saveBudgetLine, { semester, category_id: cat, event_id: eventId || null, label, planned_cents: cents, set_aside: direction === "expense" && !eventId && aside }, () => {
           setAmount("");
           setLabel("");
         }, "Added to the plan.");
       }}
     >
-      <Select aria-label="Income or spending" value={direction} onChange={(e) => setDirection(e.target.value as "income" | "expense")}>
-        <option value="expense">Spending</option>
-        <option value="income">Income</option>
-      </Select>
-      <Select aria-label="Category" value={cat} onChange={(e) => setCategory(e.target.value)}>
-        {choices.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </Select>
-      <Select aria-label="Event (optional)" value={eventId} onChange={(e) => setEventId(e.target.value)}>
-        <option value="">{presetEvent ? "Choose the event…" : "– whole semester –"}</option>
-        {events.map((ev) => (
-          <option key={ev.id} value={ev.id}>
-            {ev.label}
-          </option>
-        ))}
-      </Select>
-      <Input aria-label="Label (optional)" placeholder="e.g. Welcome week" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} />
-      <Input aria-label="Planned (€)" inputMode="decimal" placeholder="€" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      <Button size="sm" disabled={pending || !cat || (presetEvent && !eventId)}>
-        Add
-      </Button>
+      <Field label="Kind" htmlFor="bl-kind">
+        <Select id="bl-kind" value={direction} onChange={(e) => setDirection(e.target.value as "income" | "expense")}>
+          <option value="expense">Spending</option>
+          <option value="income">Income</option>
+        </Select>
+      </Field>
+      <Field label="Category" htmlFor="bl-cat">
+        <Select id="bl-cat" value={cat} onChange={(e) => setCategory(e.target.value)}>
+          {choices.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="For" htmlFor="bl-event">
+        <Select id="bl-event" value={eventId} onChange={(e) => setEventId(e.target.value)}>
+          <option value="">The whole semester</option>
+          {events.map((ev) => (
+            <option key={ev.id} value={ev.id}>
+              {ev.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label="What (optional)" htmlFor="bl-label">
+        <Input id="bl-label" placeholder="e.g. Hoodies" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} />
+      </Field>
+      <Field label="Amount (€)" htmlFor="bl-amount">
+        <Input id="bl-amount" inputMode="decimal" placeholder="400.00" value={amount} onChange={(e) => setAmount(e.target.value)} autoComplete="off" />
+      </Field>
+      <div className="flex items-end">
+        <Button disabled={pending || !cat}>Add to the plan</Button>
+      </div>
+      {direction === "expense" && (
+        <p className="text-sm text-gray-600 sm:col-span-full">
+          {eventId ? (
+            "Planned spending of an event always comes off the planned balance."
+          ) : (
+            <label className="inline-flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={aside} onChange={(e) => setAside(e.target.checked)} />
+              Set aside: take it off the planned balance now
+            </label>
+          )}
+        </p>
+      )}
       {error && <p className="text-xs text-red-600 sm:col-span-full">{error}</p>}
     </form>
   );
 }
 
-export function BudgetLineActions({ line }: { line: { id: string; semester: string; category_id: string; event_id: string | null; label: string; planned_cents: number; note: string } }) {
+export function BudgetLineActions({ line, canSetAside }: { line: { id: string; semester: string; category_id: string; event_id: string | null; label: string; planned_cents: number; note: string; set_aside: boolean }; canSetAside?: boolean }) {
   const { run, pending, error, setError } = useAction();
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState((line.planned_cents / 100).toFixed(2));
@@ -91,6 +116,18 @@ export function BudgetLineActions({ line }: { line: { id: string; semester: stri
       <button type="button" className="text-xs text-esn hover:underline" onClick={() => setEditing(true)}>
         {formatCents(line.planned_cents)}
       </button>
+      {canSetAside && (
+        <button
+          type="button"
+          aria-pressed={line.set_aside}
+          disabled={pending}
+          title={line.set_aside ? "Taken off the planned balance – click to undo" : "Take it off the planned balance"}
+          onClick={() => run(saveBudgetLine, { ...line, set_aside: !line.set_aside }, undefined, line.set_aside ? "No longer set aside." : "Set aside – taken off the planned balance.")}
+          className={cn("rounded-full border px-2 py-0.5 text-xs", line.set_aside ? "border-esn bg-esn/10 text-esn" : "border-gray-200 text-gray-500 hover:border-esn hover:text-esn")}
+        >
+          {line.set_aside ? "✓ set aside" : "set aside"}
+        </button>
+      )}
       <button type="button" className="text-xs text-gray-400 hover:text-red-600" disabled={pending} onClick={() => run(deleteBudgetLine, { id: line.id }, undefined, "Removed from the plan.")} aria-label="Remove from the plan">
         ✕
       </button>
@@ -108,53 +145,5 @@ export function CopyBudget({ from, fromName, to }: { from: string; fromName: str
       </Button>
       {error && <span className="text-xs text-red-600">{error}</span>}
     </span>
-  );
-}
-
-export function BalanceForm({ today }: { today: string }) {
-  const { run, pending, error, setError } = useAction();
-  const [f, setF] = useState({ account: "bank" as "bank" | "paypal" | "other", as_of: today, amount: "", note: "" });
-  return (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      data-testid="balance-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const neg = f.amount.trim().startsWith("-");
-        const cents = parseEuroToCents(f.amount.replace(/^-/, ""));
-        if (cents === null) return setError("Enter the balance.");
-        run(addBalance, { account: f.account, as_of: f.as_of, cents: neg ? -cents : cents, note: f.note }, () => setF({ ...f, amount: "", note: "" }), "Balance noted.");
-      }}
-    >
-      <Field label="Account" htmlFor="bal-acc">
-        <Select id="bal-acc" className="w-44" value={f.account} onChange={(e) => setF({ ...f, account: e.target.value as typeof f.account })}>
-          <option value="bank">Bank account</option>
-          <option value="paypal">PayPal</option>
-          <option value="other">Other</option>
-        </Select>
-      </Field>
-      <Field label="On" htmlFor="bal-day">
-        <Input id="bal-day" type="date" value={f.as_of} onChange={(e) => setF({ ...f, as_of: e.target.value })} />
-      </Field>
-      <Field label="Balance (€)" htmlFor="bal-amount">
-        <Input id="bal-amount" className="w-32" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="4250.00" />
-      </Field>
-      <Field label="Note" htmlFor="bal-note">
-        <Input id="bal-note" className="w-44" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={300} placeholder="statement no. …" />
-      </Field>
-      <Button size="sm" disabled={pending}>
-        Note balance
-      </Button>
-      {error && <p className="w-full text-xs text-red-600">{error}</p>}
-    </form>
-  );
-}
-
-export function DeleteBalance({ id }: { id: string }) {
-  const { run, pending } = useAction();
-  return (
-    <button type="button" className="text-xs text-gray-400 hover:text-red-600" disabled={pending} onClick={() => run(deleteBalance, { id }, undefined, "Removed.")} aria-label="Remove this balance">
-      ✕
-    </button>
   );
 }

@@ -1,5 +1,5 @@
-// Payments (round 2026-11-11): PayPal.me links with references, PayPal and
-// pretix imports, the "To label" queue, budget lines, balances and tax
+// Payments (round 2026-11-11): PayPal.me links with references, PayPal, bank
+// and pretix imports, the "To label" queue, budget lines, balances and tax
 // spheres. Finance only; RLS and the database functions check again.
 import { z } from "zod";
 import { dbError, defineAction, forbidden, notFound, PAGES, requireRole, uuid } from "@/lib/actions/core";
@@ -90,10 +90,10 @@ export const deleteLink = defineAction(
   { revalidate: [...FINANCE, PAGES.officeHours, PAGES.event] }
 );
 
-// ── PayPal import ──────────────────────────────────────────────────────────
+// ── PayPal and bank imports ────────────────────────────────────────────────
 
 export const startImport = defineAction(
-  z.object({ source: z.enum(["paypal", "pretix_csv", "pretix_api"]), filename: z.string().trim().max(200).default("") }),
+  z.object({ source: z.enum(["paypal", "bank_csv", "pretix_csv", "pretix_api"]), filename: z.string().trim().max(200).default("") }),
   async (ctx, i) => {
     requireRole(ctx, "finance");
     const { data, error } = await ctx.supabase.from("payment_imports").insert(i).select("id").single();
@@ -152,6 +152,47 @@ export const addPaypalRows = defineAction(
       dbError(error);
     }
     return { added: fresh.length, known: have.size };
+  },
+  { revalidate: [] }
+);
+
+const bankRow = z.object({
+  id: z.string().trim().min(1).max(60),
+  day,
+  type: z.string().max(120),
+  name: z.string().max(200),
+  amount: z.number().int().min(-100_000_000).max(100_000_000).refine((n) => n !== 0),
+  purpose: z.string().max(500),
+  reference: z.string().max(200),
+});
+
+/** One chunk of a bank statement (bookings already imported are left alone). */
+export const addBankRows = defineAction(
+  z.object({ import_id: uuid, rows: z.array(bankRow).min(1).max(300) }),
+  async (ctx, i) => {
+    requireRole(ctx, "finance");
+    const { data, error } = await ctx.supabase
+      .from("payments")
+      .upsert(
+        i.rows.map((r) => ({
+          import_id: i.import_id,
+          source: "bank",
+          external_id: r.id,
+          // Statements have no time of day.
+          occurred_at: berlinIso(r.day, "12:00"),
+          booked_on: r.day,
+          type: r.type,
+          name: r.name,
+          gross_cents: r.amount,
+          subject: r.purpose,
+          invoice: r.reference,
+        })),
+        { onConflict: "source,external_id", ignoreDuplicates: true }
+      )
+      .select("id");
+    dbError(error);
+    const added = data?.length ?? 0;
+    return { added, known: i.rows.length - added };
   },
   { revalidate: [] }
 );
@@ -249,20 +290,27 @@ export const bookPayments = defineAction(
   { revalidate: FINANCE }
 );
 
-/** Books every listed payment as its suggestion says (those without a category stay). */
+/** Books or sets aside every listed payment as its suggestion says (those without one stay). */
 export const acceptSuggestions = defineAction(
   z.object({ ids: z.array(uuid).min(1).max(200) }),
   async (ctx, i) => {
     requireRole(ctx, "finance");
     const { data, error } = await ctx.supabase
       .from("payments")
-      .select("id, suggested_category_id, suggested_event_id, suggested_internal_event_id, suggested_link_id, payment_links:suggested_link_id(title, reference)")
+      .select("id, suggested_ignore, suggested_category_id, suggested_event_id, suggested_internal_event_id, suggested_link_id, payment_links:suggested_link_id(title, reference)")
       .in("id", i.ids)
       .eq("status", "open");
     dbError(error);
     let booked = 0;
+    let aside = 0;
     const errors: string[] = [];
     for (const p of data ?? []) {
+      if (p.suggested_ignore) {
+        const { error: e } = await ctx.supabase.rpc("ignore_payment", { payment: p.id, reason: p.suggested_ignore });
+        if (e) errors.push(e.message);
+        else aside++;
+        continue;
+      }
       if (!p.suggested_category_id) continue;
       const l = p.payment_links as { title: string; reference: string } | null;
       const { error: e } = await ctx.supabase.rpc("book_payment", {
@@ -277,7 +325,7 @@ export const acceptSuggestions = defineAction(
       if (e) errors.push(e.message);
       else booked++;
     }
-    return { booked, errors: [...new Set(errors)] };
+    return { booked, aside, errors: [...new Set(errors)] };
   },
   { revalidate: FINANCE }
 );
@@ -437,6 +485,8 @@ const budgetLine = {
   event_id: optionalId,
   label: z.string().trim().max(120).default(""),
   planned_cents: z.number().int().min(0).max(100_000_000),
+  /** Planned spending that the planned balance takes off the money MESA has. */
+  set_aside: z.boolean().default(false),
   note: z.string().trim().max(500).default(""),
 };
 
@@ -472,7 +522,7 @@ export const copyBudget = defineAction(
     if (i.from === i.to) throw forbidden("Pick another semester.");
     const { count: existing } = await ctx.supabase.from("budget_lines").select("id", { count: "exact", head: true }).eq("semester", i.to);
     if (existing) throw forbidden("This semester has a plan already.");
-    const { data, error } = await ctx.supabase.from("budget_lines").select("category_id, label, planned_cents, note").eq("semester", i.from).is("event_id", null);
+    const { data, error } = await ctx.supabase.from("budget_lines").select("category_id, label, planned_cents, note, set_aside").eq("semester", i.from).is("event_id", null);
     dbError(error);
     if (!data?.length) throw forbidden("Nothing to copy.");
     dbError((await ctx.supabase.from("budget_lines").insert(data.map((l) => ({ ...l, semester: i.to })))).error);

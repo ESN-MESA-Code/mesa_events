@@ -98,9 +98,9 @@ function BoxCard({ box, canAct }: { box: ManagedBox; canAct: boolean }) {
       {mode && <AdjustForm key={mode} box={box} mode={mode} onDone={() => setMode(null)} />}
 
       {box.changes.length > 0 && (
-        <div className="border-t border-gray-100 pt-2">
-          <p className="mb-1 text-xs font-semibold uppercase text-gray-500">History</p>
-          <ul className="space-y-1 text-xs" data-testid="box-history">
+        <details className="border-t border-gray-100 pt-2">
+          <summary className="cursor-pointer text-xs text-gray-600 hover:text-esn">History ({box.changes.length})</summary>
+          <ul className="mt-2 space-y-1 text-xs" data-testid="box-history">
             {changes.map((c) => {
               const delta = c.centsAfter - c.centsBefore;
               return (
@@ -124,7 +124,7 @@ function BoxCard({ box, canAct }: { box: ManagedBox; canAct: boolean }) {
               {showAll ? "Less" : `All ${box.changes.length}`}
             </button>
           )}
-        </div>
+        </details>
       )}
 
       {canAct && (

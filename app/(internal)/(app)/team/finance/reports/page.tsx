@@ -6,11 +6,11 @@ import { createSessionClient } from "@/lib/supabase/session";
 import { berlinDate, formatCents, nowMs } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
 import { loadYear } from "@/lib/financeYear";
-import { bySphere, commercialLimit, monthly, SPHERE_LABELS, SPHERES } from "@/lib/financeReport";
+import { bySphere, commercialLimit, SPHERE_LABELS, SPHERES } from "@/lib/financeReport";
 import { plural } from "@/lib/plural";
 import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, buttonVariants } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
-import { MonthlyBars } from "@/components/finance/Charts";
+import { FoldCard } from "@/components/Fold";
 import { cn } from "@/lib/utils";
 import { SphereSelect } from "./ReportsClient";
 
@@ -57,14 +57,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     }
     return [...m.entries()].sort((a, b) => b[1].in + b[1].out - (a[1].in + a[1].out));
   };
-  const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
-  const points = monthly(
-    lines.map((l) => ({ direction: l.direction, amount_cents: l.cents, booked_on: l.day, category_id: l.category })),
-    months
-  ).filter((p) => p.month <= today.slice(0, 7) || p.income || p.expenses);
-
   const checks = [
-    { ok: !openPayments, text: openPayments ? `${plural(openPayments, "PayPal payment")} not labelled` : "Every imported PayPal payment is labelled", href: "/team/finance/inbox" },
+    { ok: !openPayments, text: openPayments ? `${plural(openPayments, "imported payment")} not labelled` : "Every imported payment is labelled", href: "/team/finance/inbox" },
     { ok: !noReceipt, text: noReceipt ? `${plural(noReceipt, "spending line")} without a filed receipt` : "Every spending line has its receipt", href: `/team/finance/ledger?year=${year}&beleg=missing` },
     { ok: !openClaims, text: openClaims ? `${plural(openClaims, "claim")} of the year not paid or rejected yet` : "Every claim is settled", href: "/team/finance/claims" },
     { ok: !unbookedBoxes, text: unbookedBoxes ? `${plural(unbookedBoxes, "cash box", "cash boxes")} signed off but not booked` : "Every cash box is booked", href: "/team/finance/cash" },
@@ -73,7 +67,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Finance" description="Everything the tax return needs: the EÜR by sphere, the limit for commercial activities, what is still open, and the exports for the tax adviser.">
+      <PageHeader title="Finance" description="One calendar year for the tax return: what is still open, the EÜR and the downloads for the tax adviser.">
         <div className="flex flex-wrap items-center gap-2">
           {!canAct && <Badge>Read-only (executive)</Badge>}
           <nav aria-label="Year" className="flex items-center gap-1">
@@ -120,7 +114,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 [
                   ["journal", "Journal", "every booking with receipt no., category and sphere"],
                   ["euer", "EÜR by sphere", "income, spending and result per sphere and category"],
-                  ["paypal", "PayPal transactions", "as imported, with fees and how each was matched"],
+                  ["paypal", "Imported payments", "bank and PayPal, with fees and how each was matched"],
                   ["events", "Events", "result of every event"],
                 ] as const
               ).map(([kind, label, hint]) => (
@@ -185,37 +179,25 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Commercial activities (§ 64 (3) AO)</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <p>
-                Gross income of the wirtschaftlicher Geschäftsbetrieb: <strong className="tabular-nums">{formatCents(commercial.income)}</strong> of the {formatCents(limit)} limit.
-              </p>
-              <div className="h-2 rounded-full bg-gray-100" aria-hidden="true">
-                <div className={cn("h-2 rounded-full", commercial.income > limit ? "bg-red-600" : commercial.income > limit * 0.8 ? "bg-amber-500" : "bg-emerald-600")} style={{ width: `${Math.min((commercial.income / limit) * 100, 100)}%` }} />
-              </div>
-              <p className="text-xs text-gray-500">
-                Up to this limit (incl. VAT), a non-profit pays no corporate or trade tax on its commercial activities; above it, they are taxed. VAT is a separate question (small business rule). Ask the tax adviser
-                – this page sorts the numbers, it does not give tax advice.
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Income and spending {year}</CardTitle>
-            </CardHeader>
-            <CardContent>{lines.length ? <MonthlyBars points={points} height={200} /> : <p className="text-sm text-gray-500">Nothing booked in {year}.</p>}</CardContent>
-          </Card>
-        </div>
-
         <Card>
           <CardHeader>
-            <CardTitle>Spheres of the categories</CardTitle>
+            <CardTitle>Commercial activities (§ 64 (3) AO)</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-2 text-sm">
+            <p>
+              Gross income of the wirtschaftlicher Geschäftsbetrieb: <strong className="tabular-nums">{formatCents(commercial.income)}</strong> of the {formatCents(limit)} limit.
+            </p>
+            <div className="h-2 rounded-full bg-gray-100" aria-hidden="true">
+              <div className={cn("h-2 rounded-full", commercial.income > limit ? "bg-red-600" : commercial.income > limit * 0.8 ? "bg-amber-500" : "bg-emerald-600")} style={{ width: `${Math.min((commercial.income / limit) * 100, 100)}%` }} />
+            </div>
+            <p className="text-xs text-gray-500">
+              Up to this limit (incl. VAT), a non-profit pays no corporate or trade tax on its commercial activities; above it, they are taxed. VAT is a separate question (small business rule). Ask the tax adviser
+              – this page sorts the numbers, it does not give tax advice.
+            </p>
+          </CardContent>
+        </Card>
+
+        <FoldCard title="Which category belongs to which sphere" testId="sphere-settings">
             <p className="mb-3 text-sm text-gray-600">Each category belongs to one sphere; the EÜR above follows it. Claims count as Zweckbetrieb (event costs). Check the defaults with the tax adviser once.</p>
             <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2" data-testid="spheres">
               {(cats ?? []).map((c) => (
@@ -230,8 +212,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 </li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
+        </FoldCard>
       </div>
     </>
   );
