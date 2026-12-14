@@ -61,11 +61,15 @@ in the form, or by deleting this site's data in your browser.
 
 ## 3a. Feedback after an event
 
-**The browser ID:** when you sign in on your own device, your browser creates a random ID
-and keeps it in its storage and in a cookie for 400 days. It is sent with each sign-in and
-stored with it, so our feedback page (`/feedback`) can show you the events you attended
-without asking for your name. The ID contains nothing about you. Sign-ins on an organiser's
-device get no ID. You can delete it at any time by deleting this site's data in your browser.
+**The browser ID (optional, only with your consent):** if you tick "Recognise me on the
+feedback page" when you sign in on your own device – or "Remember this browser" on the feedback
+page – your browser creates a random ID and keeps it in its storage and in a cookie for up to
+400 days. It is sent with each sign-in and stored with it, so our feedback page (`/feedback`)
+can show you the events you attended without asking for your name. The ID contains nothing
+about you. Without the tick nothing is stored on your device; the feedback page then works for
+one visit only. Sign-ins on an organiser's device get no ID. You can withdraw your consent at
+any time with effect for the future: untick the box at your next sign-in, tap "Not you?", or
+delete this site's data in your browser.
 
 **What you can tell us:** on the feedback page you can rate an event (1–5), write what could
 be better and thank the organisers. If your browser is not recognised, you can pick the event
@@ -79,11 +83,14 @@ organiser approves them.
 **Misuse protection:** we count requests per browser ID and per IP address. The IP address is
 only used as a keyed hash that changes every day and is deleted after one day.
 
-**How long:** at the end of the semester the link between your rating or note and your
-sign-in and browser ID is removed; the sign-in itself is deleted as described in section 2.
+**How long:** at the end of the semester the browser ID is deleted from your sign-ins, and
+the link between your rating or note and your sign-in is removed; the sign-in itself is deleted
+as described in section 2.
 
-**Legal basis:** our legitimate interest in improving our events and in letting participants
-thank the organisers (Art. 6(1)(f) GDPR). Storing the ID on your device: § 25(2) No. 2 TDDDG.
+**Legal basis:** for the browser ID, storing it on your device and linking your sign-ins with
+it: your consent (§ 25(1) TDDDG, Art. 6(1)(a) GDPR). For ratings, comments and thank-you notes
+you send: our legitimate interest in improving our events and in letting participants thank the
+organisers (Art. 6(1)(f) GDPR).
 
 ## 4. Organiser login
 

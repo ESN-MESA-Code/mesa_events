@@ -10,7 +10,7 @@ import { ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
 import { EventCard, type CardEvent } from "@/components/feedback/EventCard";
 import { claim, searchNames } from "@/components/feedback/api";
 import { shortDay } from "@/lib/feedback/faces";
-import { ensureAttendeeKey } from "@/lib/feedback/attendeeKey";
+import { persistKey, readAttendeeKey, visitKey } from "@/lib/feedback/attendeeKey";
 
 type Step = { kind: "events" } | { kind: "name"; event: CardEvent } | { kind: "card"; event: CardEvent; participant: string | null; unverified: boolean; linked: boolean };
 
@@ -67,7 +67,8 @@ export function EventPicker({ events, attendeeKey: known, signAs, now, onBack }:
             <button
               type="button"
               onClick={() => {
-                setAttendeeKey((k) => k ?? ensureAttendeeKey());
+                // A key for this visit only; stored only if they tick "Remember this browser" (opt-in, § 25 TDDDG).
+                setAttendeeKey((k) => k ?? visitKey());
                 setStep({ kind: "name", event: e });
               }}
               className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left shadow-sm ring-1 ring-black/5 transition-colors hover:ring-esn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-esn"
@@ -104,6 +105,9 @@ function NameSearch({
   const [searching, setSearching] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Opt-in: only a tick stores the key on this device. Already remembered: nothing to ask.
+  const [remembered] = useState(() => readAttendeeKey() !== null);
+  const [remember, setRemember] = useState(false);
   const typed = prefix.trim();
 
   // Searches a moment after typing stops (each search counts towards the rate limit).
@@ -135,6 +139,7 @@ function NameSearch({
     const r = await claim(event.event_id, participant, attendeeKey);
     setClaiming(null);
     if (!r.ok) return setError(r.message);
+    if (remember && !remembered) persistKey(attendeeKey);
     onPicked(participant, r.data);
   }
 
@@ -194,6 +199,15 @@ function NameSearch({
               </li>
             ))}
           </ul>
+        )}
+        {!remembered && (
+          <label className="mt-4 flex items-start gap-3 rounded-xl bg-gray-50 px-3 py-3 text-sm text-gray-800">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-esn" />
+            <span>
+              <span className="font-semibold">Remember this browser</span> so you don&apos;t have to look for your name next time.{" "}
+              <span className="text-gray-600">Stores a random ID (no name) on this device. Optional.</span>
+            </span>
+          </label>
         )}
         {error && (
           <p role="alert" className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">

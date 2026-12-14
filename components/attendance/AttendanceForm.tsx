@@ -17,7 +17,7 @@ import {
   type SavedDetails,
 } from "@/lib/savedDetails";
 import { TERMS_VERSION, noticeVersion } from "@/lib/legal";
-import { ensureAttendeeKey, forgetAttendeeKey } from "@/lib/feedback/attendeeKey";
+import { ensureAttendeeKey, forgetAttendeeKey, readAttendeeKey } from "@/lib/feedback/attendeeKey";
 import { formatDateTime } from "@/lib/attendance/window";
 import { nowMs } from "@/lib/dates";
 import type { FormTexts, PublicEvent } from "@/types/attendance";
@@ -118,6 +118,17 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
   // browser's attendee key and the success screen points to /feedback.
   // Never on the organiser's device.
   const withKey = !!texts.attendeeKey && !isKiosk;
+  // Opt-in (§ 25(1) TDDDG): the key is stored on the device only when the
+  // participant ticks the box; ticked by default only where they said yes
+  // before (a stored key), and unticking forgets it. See docs/DECISIONS.md
+  // ("2026-12-14 – The attendee key: opt-in").
+  const [remember, setRemember] = useState(false);
+  // Whether this check-in carried the key (the success screen words its hint accordingly).
+  const [keyed, setKeyed] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- once, after reading browser storage
+    if (withKey && readAttendeeKey()) setRemember(true);
+  }, [withKey]);
 
   const {
     register,
@@ -170,7 +181,10 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
   function handleForget() {
     forgetSavedDetails();
     // "Not you?": a shared device – the next person's check-ins must not join the last one's.
-    if (withKey) forgetAttendeeKey();
+    if (withKey) {
+      forgetAttendeeKey();
+      setRemember(false);
+    }
     setUsedSaved(false);
     reset({
       first_name: "",
@@ -196,6 +210,10 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
       esn_card: data.esn_card ?? "",
     };
 
+    // The key only with the participant's yes; a no withdraws an earlier yes.
+    const key = withKey && remember ? ensureAttendeeKey() : undefined;
+    if (withKey && !remember) forgetAttendeeKey();
+
     try {
       // public.sign_in() stores the name and counts the optional answers for
       // the event's statistics – they are never stored with the name.
@@ -213,8 +231,8 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
         esn_card: details.esn_card ? details.esn_card === "yes" : undefined,
         // Recorded under the signed-in organiser's email by the database.
         kiosk: isKiosk,
-        // Made at the first check-in, then the same every time (lib/feedback/attendeeKey.ts).
-        attendee_key: withKey ? ensureAttendeeKey() : undefined,
+        // Made at the first check-in they opted in to, then the same every time (lib/feedback/attendeeKey.ts).
+        attendee_key: key,
       });
 
       if (insertError) {
@@ -227,6 +245,7 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
         throw insertError;
       }
 
+      setKeyed(!!key);
       if (isKiosk) {
         // Shared device – never remember anyone's details.
         setStep("done");
@@ -296,9 +315,15 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
             <div className="mt-6 rounded-xl bg-esn/5 px-4 py-4 text-left" data-testid="feedback-prompt">
               <p className="flex items-start gap-2 text-sm text-gray-800">
                 <MessageCircleHeart className="mt-0.5 h-5 w-5 shrink-0 text-esn-magenta" aria-hidden="true" />
-                <span>
-                  <span className="font-semibold">Tomorrow, open this page again</span> to tell us how it was.
-                </span>
+                {keyed ? (
+                  <span>
+                    <span className="font-semibold">Tomorrow, open this page again</span> to tell us how it was.
+                  </span>
+                ) : (
+                  <span>
+                    <span className="font-semibold">Tomorrow, open the feedback page</span>, pick this event and your name, and tell us how it was.
+                  </span>
+                )}
               </p>
               <Link
                 href="/feedback"
@@ -527,6 +552,21 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                 <p className="text-red-500 text-xs mt-1">{errors.terms_accepted.message}</p>
               )}
             </div>
+
+            {withKey && (
+              <label className="flex items-start gap-3 cursor-pointer" data-testid="remember-for-feedback">
+                <input
+                  type="checkbox"
+                  checked={remember}
+                  onChange={(e) => setRemember(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-esn focus:ring-esn-accent shrink-0"
+                />
+                <span className="text-sm text-gray-700">
+                  Recognise me on the feedback page (optional). This browser keeps a random ID – no name – so you can rate the
+                  event tomorrow without looking for your name.
+                </span>
+              </label>
+            )}
 
             {/* Art. 13 GDPR: the essentials at the point of collection
                 (legal/form-data-processing.en.md); the full notice is linked in

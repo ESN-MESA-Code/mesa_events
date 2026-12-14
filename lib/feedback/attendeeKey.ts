@@ -114,6 +114,18 @@ export function ensureAttendeeKey(env: KeyEnv = browserEnv()): string {
   return key;
 }
 
+/**
+ * A key for this visit only, not stored anywhere: what /feedback uses for a
+ * browser whose owner did not ask to be remembered (§ 25 TDDDG – nothing is
+ * written to the device without consent; see docs/DECISIONS.md "attendee
+ * key: opt-in"). The stored key wins when there is one.
+ */
+export function visitKey(env: KeyEnv = browserEnv()): string {
+  const key = readAttendeeKey(env) ?? validKey(env.randomUUID());
+  if (!key) throw new Error("crypto.randomUUID() returned no UUID");
+  return key;
+}
+
 /** Forgets the key in both places. */
 export function forgetAttendeeKey(env: KeyEnv = browserEnv()): void {
   try {

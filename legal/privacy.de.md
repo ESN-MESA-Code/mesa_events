@@ -69,13 +69,17 @@ die Websitedaten dieser Seite in Ihrem Browser löschen.
 
 ## 3a. Feedback nach einer Veranstaltung
 
-**Die Browser-ID:** Wenn Sie sich auf Ihrem eigenen Gerät eintragen, erzeugt Ihr Browser eine
-zufällige ID und speichert sie in seinem Speicher und in einem Cookie für 400 Tage. Sie wird
-mit jedem Eintrag übertragen und mit ihm gespeichert, damit unsere Feedback-Seite
-(`/feedback`) Ihnen die Veranstaltungen zeigen kann, bei denen Sie waren, ohne nach Ihrem
-Namen zu fragen. Die ID enthält nichts über Sie. Einträge auf dem Gerät von
-Organisator*innen erhalten keine ID. Sie können sie jederzeit löschen, indem Sie die
-Websitedaten dieser Seite in Ihrem Browser löschen.
+**Die Browser-ID (freiwillig, nur mit Ihrer Einwilligung):** Wenn Sie beim Eintragen auf
+Ihrem eigenen Gerät „Recognise me on the feedback page" ankreuzen – oder auf der Feedback-Seite
+„Remember this browser" –, erzeugt Ihr Browser eine zufällige ID und speichert sie in seinem
+Speicher und in einem Cookie für bis zu 400 Tage. Sie wird mit jedem Eintrag übertragen und mit
+ihm gespeichert, damit unsere Feedback-Seite (`/feedback`) Ihnen die Veranstaltungen zeigen
+kann, bei denen Sie waren, ohne nach Ihrem Namen zu fragen. Die ID enthält nichts über Sie.
+Ohne Häkchen wird nichts auf Ihrem Gerät gespeichert; die Feedback-Seite funktioniert dann nur
+für einen Besuch. Einträge auf dem Gerät von Organisator*innen erhalten keine ID. Sie können
+Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen: beim nächsten Eintragen das
+Häkchen entfernen, „Not you?" tippen oder die Websitedaten dieser Seite in Ihrem Browser
+löschen.
 
 **Was Sie uns sagen können:** Auf der Feedback-Seite können Sie eine Veranstaltung bewerten
 (1–5), schreiben, was besser sein könnte, und den Organisator*innen danken. Erkennt die Seite
@@ -92,13 +96,15 @@ Organisator sie freigegeben hat.
 IP-Adresse wird nur als verschlüsselter Hashwert genutzt, der sich täglich ändert und nach
 einem Tag gelöscht wird.
 
-**Speicherdauer:** Am Ende des Semesters wird die Verbindung zwischen Ihrer Bewertung oder
-Notiz und Ihrem Eintrag und Ihrer Browser-ID entfernt; der Eintrag selbst wird wie in
-Abschnitt 2 beschrieben gelöscht.
+**Speicherdauer:** Am Ende des Semesters wird die Browser-ID aus Ihren Einträgen gelöscht und
+die Verbindung zwischen Ihrer Bewertung oder Notiz und Ihrem Eintrag entfernt; der Eintrag
+selbst wird wie in Abschnitt 2 beschrieben gelöscht.
 
-**Rechtsgrundlage:** unser berechtigtes Interesse, unsere Veranstaltungen zu verbessern und
-Teilnehmenden zu ermöglichen, sich bei den Organisator*innen zu bedanken (Art. 6 Abs. 1
-lit. f DSGVO). Speichern der ID auf Ihrem Gerät: § 25 Abs. 2 Nr. 2 TDDDG.
+**Rechtsgrundlage:** Für die Browser-ID – das Speichern auf Ihrem Gerät und das Verknüpfen
+Ihrer Einträge damit – Ihre Einwilligung (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Für
+Bewertungen, Kommentare und Dankesnotizen, die Sie senden: unser berechtigtes Interesse, unsere
+Veranstaltungen zu verbessern und Teilnehmenden zu ermöglichen, sich bei den
+Organisator*innen zu bedanken (Art. 6 Abs. 1 lit. f DSGVO).
 
 ## 4. Anmeldung der Organisator*innen
 
