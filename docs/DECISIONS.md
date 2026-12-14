@@ -1789,3 +1789,54 @@ rollback `supabase/rollback/20261213_appreciation.down.sql`. UI comes separately
   is, Impressum / Datenschutz / Satzung verbatim in German; nothing invented – gaps are visible
   placeholders and `TODO(content)`. Mailboxes are written as `name[at]esnmesa.org`.
 - **No analytics, no embeds** at launch (maps are links; the cookieless option is in DEPLOY.md).
+
+## 2026-12-13 – Participant feedback (M2) and event covers
+
+The participant side of the appreciation spec (milestone M2) and cover photos for the public
+website. Migration `20261213002000_appreciation_feedback_covers` (additive; its header lists the
+down steps).
+
+- **Attendee key**: made at the first self check-in with `crypto.randomUUID()`, kept in
+  localStorage *and* the first-party cookie `mesa_attendee_key` (SameSite=Lax, 400 days, Secure
+  on https) and written again at every check-in, so the 400 days run from the last one. A key
+  found in only one place is copied to the other. The kiosk never sends one; "Not you? Remove
+  saved details" also forgets it (shared device). It is not tied to the "Save my details"
+  consent – the spec asks for it on every check-in. Whether § 25(2) No. 2 TDDDG covers that is
+  open point 15 for the board (alternative: keep the key only after "Save my details").
+- **Notice versions**: the key line is a separate file (`legal/form-attendee-key.en.md`) shown
+  only when the browser gets a key. `notice_version` moved to `2026-12-13`; sign-ins without the
+  line (flag off, kiosk) keep recording `notice_version_without_key` (`2026-10-23`), so every
+  row names exactly the text it was shown (`noticeVersion()` in `lib/legal.ts`).
+- **Success screen**: with the flag on the heading is "You're checked in!" and the old "Thank
+  you!" moves into the sentence below (the public-form e2e still finds it).
+- **`/feedback` rendering**: the server reads the key from the cookie and loads the events
+  (rated ones included, so "all caught up" can be told apart from "unrecognised"); a key only in
+  localStorage is copied back to the cookie and the page re-rendered – the key goes in a URL
+  (`GET /api/feedback?key=`) only when cookies are off. No key is made by just opening the page;
+  only picking an event in the unrecognised flow makes one.
+- **Unrecognised flow**: after `claim` → `linked` / `already_yours` the card saves without a
+  participant id (the key's row); `unverified` sends the picked row with every save and says the
+  rating is counted separately. The honeypot travels with every save from that flow.
+- **Thanks**: "Whole OC" = an empty `thanksTo` (one note per OC, one batch); the form stays one
+  send per card (a second send would make more notes – the database caps it at 3).
+- **Event page**: a **Feedback** tab (OC and executives, flag on) rather than a section on the
+  overview; the tab gets the dot when participant notes wait. Notes come from the new
+  `sugar_event_pending(event)`: `sugar_pending_for_me()` leaves Board/HR out and
+  `sugar_admin_queue()` the OC; the new RPC returns exactly what the viewer may approve
+  (`private.sugar_can_approve`). Approve / decline use the existing sugar actions; the
+  ActionButton's refresh updates the page (sugar.ts is unchanged).
+- **Home hint** (owned by the Home agent): `loadParticipantNotesWaiting(supabase, eventIds)` in
+  `lib/feedback/notes.ts` → `[{ eventId, eventTitle, waiting }]`, link to
+  `/events/<id>/feedback#waiting`.
+- **Covers**: a public bucket, objects `<event id>/<uuid>.<ext>` (a new name per upload, so
+  caches never show an old photo). Storage policies and `set_event_cover()` use
+  `public.may_edit_event_cover(name)` (active OC of the folder's event, Events, Comms). The
+  column only changes through the function (trigger `events_guard_cover`), which checks the
+  file exists and returns the replaced path for the action to remove. Not behind the
+  `appreciation` flag – it belongs to the public website.
+- **Cover URL**: the database does not know its own public address, so `site_events` returns
+  the path `/storage/v1/object/public/event-covers/<path>`, and `safeImageUrl()` in
+  `lib/public-data` resolves that one prefix against `NEXT_PUBLIC_SUPABASE_URL` – the absolute
+  shape `next.config.ts` already allows (`remotePatterns`); no config change needed.
+- **Face scale**: lucide faces (Frown, Annoyed, Meh, Smile, Laugh) labelled Not great → Amazing,
+  a radiogroup with one tab stop; arrows wrap and choose, Home/End jump (`lib/feedback/faces.ts`).

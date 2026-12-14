@@ -1,5 +1,22 @@
 # Progress – Phase 1 (local only)
 
+## Round 2026-12-13: Appreciation M2 – participant feedback and event covers (branch `feature/appreciation-feedback`)
+
+Status: **implemented and checked locally; e2e spec written, not run** (behind the `appreciation`
+flag; covers are not behind it). Decisions: `docs/DECISIONS.md` ("2026-12-13 – Participant
+feedback (M2) and event covers"). Migration `20261213002000_appreciation_feedback_covers`.
+Screenshots: `docs/appreciation/screenshots/feedback/` (375 and 1440 px).
+
+| Item | What changed | Tests |
+|---|---|---|
+| Attendee key | Self check-ins make / reuse a random key (`lib/feedback/attendeeKey.ts`: localStorage + cookie `mesa_attendee_key`, SameSite=Lax, 400 days, Secure on https) and send it to `sign_in`; never on the kiosk; "Not you?" forgets it | Unit: feedback; E2E: feedback |
+| Notice | One line (`legal/form-attendee-key.en.md`) in the data processing box while the flag is on; `notice_version` 2026-12-13 (without the line: `notice_version_without_key` 2026-10-23); privacy notices EN/DE section 3a; `DATA_PROTECTION.md` 2.2a and open points 15–16 – **board review needed** | Unit: feedback, legal |
+| Success screen | "You're checked in!" + "Tomorrow, open this page again…" + button to `/feedback` | E2E: feedback, public-form |
+| `/feedback` | Public page under `app/(internal)/feedback` (no nav, 480 px column, tinted): recognised cards (face scale saves on tap, then "What could be better?", thanks to Whole OC / OC first names, Sign as, public checkbox, Send, done state), already-rated list with Change, all caught up + upcoming events link, unrecognised picker (event → name search → claim, honeypot, friendly rate limits) | Unit: feedback; E2E: feedback |
+| Event Feedback tab | `/events/[id]/feedback` for the OC and executives: average + distribution from 3 responses, unverified apart, comments, "Copy WhatsApp message", participant notes waiting for an OK (approve / decline); tab dot when notes wait | DB: feedbackCovers; E2E: feedback |
+| Loaders / RPCs | `sugar_event_pending(event)`, `sugar_participant_waiting(event_ids)`; `lib/feedback/notes.ts`: `loadEventParticipantNotes`, `loadParticipantNotesWaiting` (for Home) | DB: feedbackCovers |
+| Event covers | Public bucket `event-covers` (5 MB, JPEG/PNG/WebP/AVIF), `events.cover_image_path`, `set_event_cover()`, storage policies (OC, Events, Comms), `site_events.cover_image_url`; upload panel on the event overview; `lib/public-data` resolves the path against the Supabase URL | DB: feedbackCovers; Unit: feedback |
+
 ## Round 2026-12-13: Appreciation foundation (database, privacy, public site views)
 
 Status: **implemented and tested locally; no UI yet** (behind the `appreciation` flag). Decisions:
