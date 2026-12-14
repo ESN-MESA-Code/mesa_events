@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { MessageCircleHeart } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -14,7 +16,8 @@ import {
   saveDetails,
   type SavedDetails,
 } from "@/lib/savedDetails";
-import { NOTICE_VERSION, TERMS_VERSION } from "@/lib/legal";
+import { TERMS_VERSION, noticeVersion } from "@/lib/legal";
+import { ensureAttendeeKey, forgetAttendeeKey } from "@/lib/feedback/attendeeKey";
 import { formatDateTime } from "@/lib/attendance/window";
 import { nowMs } from "@/lib/dates";
 import type { FormTexts, PublicEvent } from "@/types/attendance";
@@ -111,6 +114,10 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
   const [notOpenYet, setNotOpenYet] = useState(() => Date.now() < new Date(event.opens_at).getTime());
   const isKiosk = kiosk !== undefined;
   const onNext = kiosk?.onNext;
+  // Participant feedback (`appreciation` on): self sign-ins carry this
+  // browser's attendee key and the success screen points to /feedback.
+  // Never on the organiser's device.
+  const withKey = !!texts.attendeeKey && !isKiosk;
 
   const {
     register,
@@ -162,6 +169,8 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
 
   function handleForget() {
     forgetSavedDetails();
+    // "Not you?": a shared device – the next person's check-ins must not join the last one's.
+    if (withKey) forgetAttendeeKey();
     setUsedSaved(false);
     reset({
       first_name: "",
@@ -195,7 +204,7 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
         first_name: details.first_name,
         last_name: details.last_name,
         // What this person was shown and accepted (Art. 5(2) GDPR, § 305(2) BGB).
-        notice_version: NOTICE_VERSION,
+        notice_version: noticeVersion(withKey),
         terms_version: TERMS_VERSION,
         // Optional answers: left out (null in the database) when not given.
         nationality: details.nationality || undefined,
@@ -204,6 +213,8 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
         esn_card: details.esn_card ? details.esn_card === "yes" : undefined,
         // Recorded under the signed-in organiser's email by the database.
         kiosk: isKiosk,
+        // Made at the first check-in, then the same every time (lib/feedback/attendeeKey.ts).
+        attendee_key: withKey ? ensureAttendeeKey() : undefined,
       });
 
       if (insertError) {
@@ -239,9 +250,9 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
       <main className="min-h-screen flex items-center justify-center px-4">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center max-w-sm w-full">
           <div className="text-4xl mb-3">✅</div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Thank you!</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">{withKey ? "You're checked in!" : "Thank you!"}</h2>
           <p className="text-gray-600 text-sm">
-            Your attendance for <span className="font-medium">{event.title}</span> has been recorded.
+            {withKey && "Thank you! "}Your attendance for <span className="font-medium">{event.title}</span> has been recorded.
           </p>
 
           {step === "save" && submittedDetails && (
@@ -278,6 +289,23 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                   No, thanks
                 </button>
               </div>
+            </div>
+          )}
+
+          {withKey && (
+            <div className="mt-6 rounded-xl bg-esn/5 px-4 py-4 text-left" data-testid="feedback-prompt">
+              <p className="flex items-start gap-2 text-sm text-gray-800">
+                <MessageCircleHeart className="mt-0.5 h-5 w-5 shrink-0 text-esn-magenta" aria-hidden="true" />
+                <span>
+                  <span className="font-semibold">Tomorrow, open this page again</span> to tell us how it was.
+                </span>
+              </p>
+              <Link
+                href="/feedback"
+                className="mt-3 flex min-h-11 w-full items-center justify-center rounded-md border border-esn bg-white px-3 text-sm font-semibold text-esn hover:bg-esn hover:text-white transition-colors"
+              >
+                Open the feedback page
+              </Link>
             </div>
           )}
 

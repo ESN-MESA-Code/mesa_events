@@ -35,10 +35,28 @@ function inNewTab(html: string): string {
   return html.replace(/<a href="\//g, '<a target="_blank" rel="noopener" href="/');
 }
 
-/** Everything the attendance form shows from legal/, rendered on the server. */
-export function attendanceFormTexts() {
+/**
+ * The data processing box, with the attendee key line (legal/form-attendee-key.en.md)
+ * before the right to object when the browser gets a key (participant feedback on).
+ */
+function dataProcessingHtml(attendeeKey: boolean): string {
+  const html = legalHtml("form-data-processing.en");
+  if (!attendeeKey) return html;
+  const line = legalHtml("form-attendee-key.en");
+  const at = html.indexOf("<p><strong>You can object");
+  return at < 0 ? html + line : html.slice(0, at) + line + html.slice(at);
+}
+
+/**
+ * Everything the attendance form shows from legal/, rendered on the server.
+ * `attendeeKey`: the form stores a browser key (self sign-ins while the
+ * `appreciation` feature is on) – the notice then says so, and the form
+ * records noticeVersion(true) (lib/legal.ts).
+ */
+export function attendanceFormTexts({ attendeeKey = false }: { attendeeKey?: boolean } = {}) {
   return {
     terms: inNewTab(legalHtml("form-terms.en")),
-    dataProcessing: inNewTab(legalHtml("form-data-processing.en")),
+    dataProcessing: inNewTab(dataProcessingHtml(attendeeKey)),
+    attendeeKey,
   };
 }

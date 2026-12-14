@@ -89,6 +89,18 @@ would delete exactly the proof the list exists for.
 | Withdrawal | "No, thanks", "Not you? Remove saved details" or "Remove them" deletes the details; or deleting the site data in the browser |
 | Kiosk | Never offered and never pre-filled on organiser devices (shared device) |
 
+### 2.2a Attendee key and participant feedback (participants; `appreciation` feature, 2026-12-13)
+
+| | |
+| --- | --- |
+| Data | A random UUID made by the participant's browser at the first self sign-in (`localStorage` key `mesa_attendee_key` and a first-party cookie of the same name, `SameSite=Lax`, 400 days; [`lib/feedback/attendeeKey.ts`](../lib/feedback/attendeeKey.ts)), stored as `participants.attendee_key`. Feedback: rating 1–5, optional "What could be better?" text, optional thank-you notes with a typed "Sign as" name; a daily-changing keyed hash of the IP address for rate limits (`feedback_throttle`, deleted after one day) |
+| Not collected | Email, phone or account; kiosk sign-ins get no key |
+| Purposes | Showing participants the events they attended on `/feedback` without asking for their name; event feedback for the OC and executives; thank-you notes to the OC |
+| Legal basis | Legitimate interest, Art. 6(1)(f) GDPR; storing the key on the device: § 25(2) No. 2 TDDDG (**to be confirmed by the board**, see open point 15) |
+| Information | One line in the form's data processing box ([`form-attendee-key.en.md`](form-attendee-key.en.md), notice version `2026-12-13`; sign-ins without a key keep `2026-10-23`) and section 3a of the privacy notice |
+| Recipients | Ratings and comments: the event's OC and executives (`event_feedback_summary()`, averages from 3 responses). Thank-you notes: the OC's boards; public ones after an OC's approval |
+| Retention | After the semester, `feedback_anonymise()` drops the link from feedback and notes to the sign-in and the key; the sign-in follows section 2.1 |
+
 ### 2.3 Organiser accounts, executives and actions
 
 | | |
@@ -388,3 +400,10 @@ info@esnmesa.org, named in the privacy notice and Impressum.
 14. **Old test data:** all sign-ins and events from before 23 October 2026 were test data and
     were deleted by the migration. Empty the old `signatures` storage bucket in the Supabase
     dashboard if anything is left in it.
+15. **Attendee key and feedback** (December 2026): review the new line in
+    [`form-attendee-key.en.md`](form-attendee-key.en.md) and section 3a of the privacy notices
+    (notice version `2026-12-13`). Decide whether storing the key without asking is covered by
+    § 25(2) No. 2 TDDDG, or whether it should be tied to the "Save my details" consent instead
+    (then the key would be kept only after "Save my details").
+16. **Event cover photos** on the public website: only photos everyone shown agreed to (the
+    upload says so); the files are in a public storage bucket.

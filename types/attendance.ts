@@ -75,4 +75,9 @@ export interface Participant {
 export interface FormTexts {
   terms: string;
   dataProcessing: string;
+  /**
+   * Self sign-ins send this browser's attendee key and the success screen
+   * points to /feedback (participant feedback, `appreciation` feature on).
+   */
+  attendeeKey?: boolean;
 }
