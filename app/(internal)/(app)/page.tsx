@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleHelp,
   ClipboardCheck,
+  Heart,
   FileText,
   Hand,
   Landmark,
@@ -44,6 +45,11 @@ import { dutyTimed } from "@/lib/myDuties";
 import { cycleTimeline, upcomingCycleMonth } from "@/lib/timeline";
 import { loadTimelineDays } from "@/lib/timelineLoad";
 import { loadStillToPlan } from "@/lib/publishingLoad";
+import { appreciationEnabled } from "@/lib/features";
+import { loadLatestSugar, loadSugarUnread } from "@/lib/sugar/load";
+import { unreadPill } from "@/lib/sugar/ui";
+import { LatestSugarCard } from "@/components/sugar/LatestSugarCard";
+import { TodoCap } from "@/components/TodoCap";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -52,6 +58,14 @@ const DAY = 86_400_000;
 const NEXT_UP = 3;
 /** Open slots shown on Home; the rest are on the Calendar. */
 const OPEN_SLOTS = 3;
+/**
+ * Home's order on phones with the appreciation features on (spec "Homepage
+ * order"): header, To do, Latest sugar (+ the Quilt), Help wanted, My
+ * events, Coming up – Latest sugar first when nothing is to do. From 1024 px
+ * two columns (about 2:1) whose wrappers are blocks again, so these only
+ * order the phone column (their wrappers are `display: contents` there).
+ */
+const ORDER = ["order-1", "order-2", "order-3", "order-4", "order-5"] as const;
 
 /** What a next step is about, as an icon. */
 function stepIcon(step: Pick<NextStep, "tab" | "anchor">): LucideIcon {
@@ -90,6 +104,7 @@ export default async function HomePage() {
   const viewer = (await getViewer())!;
   const supabase = await createSessionClient();
   const now = nowMs();
+  const appreciation = await appreciationEnabled();
   const isEvents = hasRole(viewer.roles, "events");
   const isComms = hasRole(viewer.roles, "comms");
   const isFinance = hasRole(viewer.roles, "finance");
@@ -110,6 +125,11 @@ export default async function HomePage() {
     supabase.from("profile_payout_details").select("profile_id").eq("profile_id", viewer.id).maybeSingle(),
     supabase.from("idea_partners").select("role, event_ideas(id, title, status, profiles:proposer_id(full_name))").eq("profile_id", viewer.id).eq("status", "invited"),
   ]);
+  // Latest sugar and the unread pill (appreciation M1).
+  const [latestSugar, sugarUnread] = appreciation
+    ? await Promise.all([loadLatestSugar(supabase, 3).catch(() => []), loadSugarUnread(supabase).catch(() => ({ unread: 0, pending: 0 }))])
+    : [[], { unread: 0, pending: 0 }];
+  const pill = appreciation ? unreadPill(sugarUnread.unread, sugarUnread.pending) : null;
   // Ideas still open (or accepted, before the roster) where someone named the member as partner.
   const partnerRequests = (asked ?? [])
     .map((a) => ({ role: a.role, idea: a.event_ideas as unknown as { id: string; title: string; status: string; profiles: { full_name: string } | null } | null }))
@@ -157,14 +177,119 @@ export default async function HomePage() {
   const isAdmin = hasRole(viewer.roles, "admin");
   const hasTeam = isEvents || isComms || isFinance || isExec || isPlanner || isAdmin;
 
+  // To do's rows (capped at 3 + "See all" with the appreciation features on).
+  const todoRows: React.ReactNode[] = [
+    ...todoEvents.map(({ event, step }) => (
+      <TodoRow
+        key={event.id}
+        testId="home-step"
+        linkTestId="next-step"
+        href={stepHref(event.id, step, "home")}
+        icon={stepIcon(step)}
+        title={step.label}
+        detail={
+          <>
+            {event.title} · {formatShortDate(event.starts_at)}
+            {step.due && (
+              <>
+                {" · "}
+                <DueLabel iso={step.due} now={now} note={step.dueNote} />
+              </>
+            )}
+          </>
+        }
+        due={step.due}
+        now={now}
+      />
+    )),
+    ...todoDuties.map((d) => (
+      <TodoRow
+        key={d.key}
+        testId="home-duty"
+        linkTestId="duty-step"
+        href={dutyHref(d)}
+        icon={d.step.cash ? Wallet : CalendarClock}
+        title={d.step.label}
+        detail={`${d.duty.title} · ${formatShortDate(d.duty.starts_at)}`}
+        now={now}
+      />
+    )),
+    ...openForms.map((f) => (
+      <TodoRow
+        key={f.id}
+        testId="home-volunteer"
+        href="/volunteer"
+        icon={Hand}
+        title={`The volunteer form for ${cycleLabel(f.month)} is open`}
+        detail={<>{f.form_closes_at ? <DueLabel iso={f.form_closes_at} now={now} /> : "Open now"} · say which events you can OC or help with</>}
+        due={f.form_closes_at}
+        now={now}
+        cta="Fill in the form"
+      />
+    )),
+    ...partnerRequests.map(({ role, idea }) => (
+      <TodoRow
+        key={idea!.id}
+        testId="home-partner-request"
+        href="/ideas"
+        icon={Lightbulb}
+        title={`${idea!.profiles?.full_name ?? "Someone"} asks you to run ${idea!.title} with them`}
+        detail={`As ${role === "oc" ? "co-OC" : "helper"} – say yes or no on the Ideas page`}
+        now={now}
+        cta="Answer"
+      />
+    )),
+    ...(noPayout > 0
+      ? [
+          <TodoRow
+            key="payout"
+            testId="home-claims"
+            href="/me/reimbursements#payout"
+            icon={Landmark}
+            title="Add your IBAN or PayPal"
+            detail={`Finance cannot pay ${plural(noPayout, "claim")} until you do.`}
+            now={now}
+            cta="Add payout details"
+          />,
+        ]
+      : []),
+    ...receipts.map((c) => {
+      const e = c.events as { id: string; title: string } | null;
+      const r = c.receipts as { vendor: string; amount_cents: number } | null;
+      return (
+        <TodoRow
+          key={c.id}
+          testId="home-claims"
+          href={`/events/${c.event_id}/hand-in?from=home#your-receipts`}
+          icon={Receipt}
+          title="Hand the paper receipt to Finance"
+          detail={`${r?.vendor} · ${formatCents(r?.amount_cents)}${e ? ` · ${e.title}` : ""}`}
+          now={now}
+        />
+      );
+    }),
+  ];
+
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-600">{format(new TZDate(now, TIME_ZONE), "EEEE, d MMMM")}</p>
-        <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight text-gray-900">Hi {viewer.name.split(" ")[0]}</h1>
-        <p className="mt-1 text-gray-700" data-testid="home-summary">
-          {summary(live, todo, claimable.length)}
-        </p>
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-600">{format(new TZDate(now, TIME_ZONE), "EEEE, d MMMM")}</p>
+          <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight text-gray-900">Hi {viewer.name.split(" ")[0]}</h1>
+          <p className="mt-1 text-gray-700" data-testid="home-summary">
+            {summary(live, todo, claimable.length)}
+          </p>
+        </div>
+        {pill && (
+          <Link
+            href="/sugar"
+            className="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1D1B3A] px-3.5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-transform hover:scale-[1.03] motion-reduce:transition-none"
+            data-testid="sugar-pill"
+          >
+            <Heart className="h-4 w-4 text-esn-magenta" strokeWidth={2.4} aria-hidden="true" />
+            {pill}
+          </Link>
+        )}
       </div>
 
       {!everAssigned && <OrientationCard hasPayout={!!payout} />}
@@ -195,111 +320,33 @@ export default async function HomePage() {
         />
       ))}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-6">
+      <div
+        className={cn(
+          appreciation
+            ? "flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start"
+            : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_22rem]"
+        )}
+      >
+        <div className={appreciation ? "contents lg:block lg:min-w-0 lg:space-y-6" : "min-w-0 space-y-6"}>
           {todo > 0 ? (
-            <section aria-labelledby="todo-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white" data-testid="home-needs-you">
+            <section aria-labelledby="todo-title" className={cn("overflow-hidden rounded-2xl border border-gray-200 bg-white", appreciation && ORDER[0])} data-testid="home-needs-you">
               <div className="px-4 pb-2 pt-4 sm:px-5">
                 <SectionHeader id="todo-title" title="To do" count={todo} note="Most urgent first" />
               </div>
-              <ul className="border-t border-gray-100">
-                {todoEvents.map(({ event, step }) => (
-                  <TodoRow
-                    key={event.id}
-                    testId="home-step"
-                    linkTestId="next-step"
-                    href={stepHref(event.id, step, "home")}
-                    icon={stepIcon(step)}
-                    title={step.label}
-                    detail={
-                      <>
-                        {event.title} · {formatShortDate(event.starts_at)}
-                        {step.due && (
-                          <>
-                            {" · "}
-                            <DueLabel iso={step.due} now={now} note={step.dueNote} />
-                          </>
-                        )}
-                      </>
-                    }
-                    due={step.due}
-                    now={now}
-                  />
-                ))}
-                {todoDuties.map((d) => (
-                  <TodoRow
-                    key={d.key}
-                    testId="home-duty"
-                    linkTestId="duty-step"
-                    href={dutyHref(d)}
-                    icon={d.step.cash ? Wallet : CalendarClock}
-                    title={d.step.label}
-                    detail={`${d.duty.title} · ${formatShortDate(d.duty.starts_at)}`}
-                    now={now}
-                  />
-                ))}
-                {openForms.map((f) => (
-                  <TodoRow
-                    key={f.id}
-                    testId="home-volunteer"
-                    href="/volunteer"
-                    icon={Hand}
-                    title={`The volunteer form for ${cycleLabel(f.month)} is open`}
-                    detail={<>{f.form_closes_at ? <DueLabel iso={f.form_closes_at} now={now} /> : "Open now"} · say which events you can OC or help with</>}
-                    due={f.form_closes_at}
-                    now={now}
-                    cta="Fill in the form"
-                  />
-                ))}
-                {partnerRequests.map(({ role, idea }) => (
-                  <TodoRow
-                    key={idea!.id}
-                    testId="home-partner-request"
-                    href="/ideas"
-                    icon={Lightbulb}
-                    title={`${idea!.profiles?.full_name ?? "Someone"} asks you to run ${idea!.title} with them`}
-                    detail={`As ${role === "oc" ? "co-OC" : "helper"} – say yes or no on the Ideas page`}
-                    now={now}
-                    cta="Answer"
-                  />
-                ))}
-                {noPayout > 0 && (
-                  <TodoRow
-                    testId="home-claims"
-                    href="/me/reimbursements#payout"
-                    icon={Landmark}
-                    title="Add your IBAN or PayPal"
-                    detail={`Finance cannot pay ${plural(noPayout, "claim")} until you do.`}
-                    now={now}
-                    cta="Add payout details"
-                  />
-                )}
-                {receipts.map((c) => {
-                  const e = c.events as { id: string; title: string } | null;
-                  const r = c.receipts as { vendor: string; amount_cents: number } | null;
-                  return (
-                    <TodoRow
-                      key={c.id}
-                      testId="home-claims"
-                      href={`/events/${c.event_id}/hand-in?from=home#your-receipts`}
-                      icon={Receipt}
-                      title="Hand the paper receipt to Finance"
-                      detail={`${r?.vendor} · ${formatCents(r?.amount_cents)}${e ? ` · ${e.title}` : ""}`}
-                      now={now}
-                    />
-                  );
-                })}
-              </ul>
+              {appreciation ? <TodoCap rows={todoRows} /> : <ul className="border-t border-gray-100">{todoRows}</ul>}
             </section>
           ) : (
-            <section className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 sm:px-5" data-testid="home-needs-you">
+            <section
+              className={cn("flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 sm:px-5", appreciation && ORDER[1])}
+              data-testid="home-needs-you"
+            >
               <CircleCheck className="h-5 w-5" aria-hidden="true" />
               {live ? "Nothing else waiting for you" : "Nothing waiting for you"}
             </section>
           )}
 
           {claimable.length > 0 && (
-            <section aria-labelledby="help-title" className="space-y-3" data-testid="home-open-slots">
+            <section aria-labelledby="help-title" className={cn("space-y-3", appreciation && ORDER[2])} data-testid="home-open-slots">
               <SectionHeader
                 id="help-title"
                 title="Help wanted"
@@ -315,7 +362,7 @@ export default async function HomePage() {
             </section>
           )}
 
-          <section aria-labelledby="mine-title" className="space-y-3">
+          <section aria-labelledby="mine-title" className={cn("space-y-3", appreciation && ORDER[3])}>
             <SectionHeader id="mine-title" title="My events" link={{ href: "/me", label: "All my events →" }} />
             {!nextUp.length ? (
               <div className="rounded-2xl border border-gray-200 bg-white">
@@ -334,9 +381,17 @@ export default async function HomePage() {
           </section>
         </div>
 
-        <aside className="min-w-0">
-          <ComingUpCard viewerId={viewer.id} now={now} />
-        </aside>
+        <div className={appreciation ? "contents lg:block lg:min-w-0 lg:space-y-6" : "min-w-0"}>
+          {appreciation && (
+            <div className={cn("space-y-6", todo > 0 ? ORDER[1] : ORDER[0])}>
+              <LatestSugarCard notes={latestSugar} viewerId={viewer.id} />
+              {/* QUILT_THUMBNAIL_SLOT */}
+            </div>
+          )}
+          <aside className={cn("min-w-0", appreciation && ORDER[4])}>
+            <ComingUpCard viewerId={viewer.id} now={now} />
+          </aside>
+        </div>
       </div>
 
       {hasTeam && (

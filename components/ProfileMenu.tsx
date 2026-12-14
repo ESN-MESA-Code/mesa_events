@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -7,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
  * signed in, sign out. Payout details are on the Expenses page, My
  * events in the navigation (round 2026-11-03 (2)).
  */
-export function ProfileMenu({ name, email, roles, initials }: { name: string; email: string; roles: string; initials: string }) {
+export function ProfileMenu({ name, email, roles, initials, profileHref }: { name: string; email: string; roles: string; initials: string; profileHref?: string }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   // Close on outside clicks and Escape (and when a link is followed).
@@ -49,6 +50,12 @@ export function ProfileMenu({ name, email, roles, initials }: { name: string; em
             <p className="truncate text-xs text-gray-500">{email}</p>
             <p className="mt-1.5 text-xs font-medium text-esn">{roles}</p>
           </div>
+          {/* The profile with "Appreciation & visibility" (appreciation features on). */}
+          {profileHref && (
+            <Link href={profileHref} role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2.5 hover:bg-gray-50" data-testid="profile-link">
+              Profile &amp; visibility
+            </Link>
+          )}
           <form action="/auth/signout" method="post" className="border-t border-gray-100">
             <button role="menuitem" className="block w-full px-4 py-2.5 text-left hover:bg-gray-50">
               Sign out

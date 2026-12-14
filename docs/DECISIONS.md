@@ -1840,3 +1840,47 @@ down steps).
   shape `next.config.ts` already allows (`remotePatterns`); no config change needed.
 - **Face scale**: lucide faces (Frown, Annoyed, Meh, Smile, Laugh) labelled Not great → Amazing,
   a radiogroup with one tab stop; arrows wrap and choose, Home/End jump (`lib/feedback/faces.ts`).
+
+## 2026-12-14 – Sugar notes (appreciation M1)
+
+The members' UI for the Sugar Board (`docs/appreciation/01-appreciation-features-spec.md`, M1),
+on the foundation's RPCs. No migrations. Everything is behind the `appreciation` flag: off, the
+pages 404 (`/leaderboard` goes to `/`) and no nav item, card, pill or button is rendered.
+
+- **Compose as a dialog on desktop: intercepting route.** `app/(internal)/(app)/@modal` with
+  `(.)sugar/new` and `default.tsx`; `/sugar/new` stays a full page (phones, reloads, links).
+  Next 16.4's strict route matching refuses a catch-all in the slot (it would have to match the
+  pages outside the member layout too), so the slot has none and keeps its last page after a
+  client-side link elsewhere – `ComposeModal` therefore renders only while the address is
+  `/sugar/new`. The dialog is a native `<dialog>` (focus trap, Esc), full screen below 1024 px.
+- **Mobile tab bar:** Home, My events, Calendar, Sugar, Menu – Sugar takes Ideas' place (Ideas is
+  in Menu). Together sits behind a "Sugar | Together" switch on the sugar pages (phones) and is a
+  normal nav item on desktop. The floating "Thank someone" is not shown on the boards, which have
+  their own sticky button.
+- **Ranking removed whatever the flag:** the nav item, `components/Leaderboard.tsx`,
+  `lib/leaderboard.ts` and its unit test are deleted; `/leaderboard` redirects to `/together`
+  (flag on) or `/`. The database function, its DB test and the data are untouched.
+- **Reaction icons:** Heart, PartyPopper (clap – lucide has no clapping hands), Laugh, Sparkles.
+  Cards show the heart and the reactions someone used; the rest are behind a "+".
+- **Drawings:** the pad builds stroked quadratic-midpoint paths (perfect-freehand streamlining,
+  `fill="none"`), so its output is canonical before it is sent. Boards rebuild a drawing as
+  inline SVG paths only when `isCanonicalSugarSvg` accepts the stored string (then the strokes
+  redraw with `stroke-dashoffset` when the card scrolls into view); anything else is an `<img>`
+  of a `data:` URL.
+- **Polish without libraries:** paper cards (4 tints, a fixed tilt of ±0.4–1.5° by position, a
+  faint grain, a lift on hover), reaction pop and count tick, the send moment (a note flies to
+  "Sugar", a burst in ESN colours), Latest sugar crossfade, skeletons and the empty-board
+  illustration are CSS in `app/globals.css` plus small client components; only
+  `perfect-freehand` (≈2 kB) was added. With `prefers-reduced-motion` everything that moves is
+  off; the static tilt stays.
+- **To do capped at 3** with "See all" in place (all rows stay in the page, hidden by CSS), only
+  with the flag on.
+- **Onboarding gate:** the member layout redirects to `/welcome?next=…` while
+  `onboarding_completed_at` is null; `/welcome` is outside that layout, so it cannot loop, and
+  `/login`, `/confidentiality`, `/api` are never gated. The layout reads the path from an
+  `x-pathname` request header that `proxy.ts` now sets. `tests/e2e/global-setup.ts` marks the
+  seeded test members as onboarded so the other specs are not redirected.
+- **Member board header:** name and initials only – the viewer cannot read other members' roles
+  (`role_members` is not exposed), so no team list there.
+- **Help texts** are the spec's, with straight apostrophes.
+- **Notifications:** in-app only (badge on Sugar, the Home pill); no email or chat message.

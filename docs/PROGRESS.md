@@ -17,6 +17,29 @@ Screenshots: `docs/appreciation/screenshots/feedback/` (375 and 1440 px).
 | Loaders / RPCs | `sugar_event_pending(event)`, `sugar_participant_waiting(event_ids)`; `lib/feedback/notes.ts`: `loadEventParticipantNotes`, `loadParticipantNotesWaiting` (for Home) | DB: feedbackCovers |
 | Event covers | Public bucket `event-covers` (5 MB, JPEG/PNG/WebP/AVIF), `events.cover_image_path`, `set_event_cover()`, storage policies (OC, Events, Comms), `site_events.cover_image_url`; upload panel on the event overview; `lib/public-data` resolves the path against the Supabase URL | DB: feedbackCovers; Unit: feedback |
 
+## Round 2026-12-14: Appreciation M1 – Sugar notes (branch `feature/appreciation-sugar`)
+
+Status: **implemented and checked locally at 375 and 1440 px; e2e spec written, not run**
+(shared database). Behind the `appreciation` flag. Decisions: `docs/DECISIONS.md`
+("2026-12-14 – Sugar notes (appreciation M1)"). No migrations. Screenshots:
+`docs/appreciation/screenshots/sugar/` (`scripts/sugar-screenshots.mjs`; `*-before.png` = the
+functional pass without the paper polish).
+
+| Item | What changed | Tests |
+|---|---|---|
+| Compose | `/sugar/new`: page on phones, 560 px dialog on desktop (intercepted into the `@modal` slot of the member layout); To combobox over members and teams, last 6 events as chips, message with counter from 400, drawing pad, visibility and signature switches with the spec's help texts, prefill `?to=member:…\|team:…&event=…`, friendly MS429/MS430 texts, unsaved-note confirm (app dialog) on Esc/backdrop/Cancel; "Sugar sent" toast, a paper note flies to Sugar with an ESN-colour burst | Unit: sugarUi; E2E: sugar.spec.ts |
+| Drawing pad | SVG 358×150, `touch-action:none`, perfect-freehand streamlining, quadratic-midpoint stroked paths that are already canonical (`sanitizeSugarSvg` leaves them unchanged), 5 colours, Undo, Clear, "Describe your drawing" (≤120) | Unit: sugarDrawing |
+| Boards | `/sugar` (Public / "Private · only you", "Also on" teams, "Waiting for your OK"), `/sugar/u/[memberId]`, `/sugar/t/[team]`; paper note cards (4 tints, ±1.5° tilt, grain, hover lift), drawings redraw their strokes when scrolled into view, open-note dialog, menu with Report (reason) / Hide / Delete own (24 h); masonry 2/3/4 columns, 20 a page, Load more + infinite scroll, skeletons, `#note-<id>` deep link, `markSugarSeen`, warm empty-state illustration | Unit: sugarUi; E2E |
+| Reactions | Heart, clap, laugh, sparkle (lucide); optimistic, `aria-pressed`, "Heart, 9", pop + count tick, who reacted on hover / long-press; unused ones behind a "+" | E2E |
+| Admin queue | `/admin/sugar` (Board, HR): reported notes with the author and reasons (Keep / Remove), participant notes awaiting approval; cards on phones, table on desktop; in the team nav | – |
+| Home | Unread pill, To do capped at 3 + "See all", "Latest sugar" card (8 s crossfade, pauses on hover/focus, none with reduced motion, `aria-live` off), `{/* QUILT_THUMBNAIL_SLOT */}`, 2:1 columns on desktop | E2E: review.spec.ts adjusted |
+| Navigation | Ranking and `/leaderboard` gone (redirects to `/together`; DB untouched); Sugar (heart, unread badge) and Together; "Thank someone" in the header (desktop) and floating (phones), not on `/sugar/new` | Unit: nav; E2E: internal.spec.ts |
+| Onboarding & profile | `/welcome` "How visible do you want to be?" once for members without `onboarding_completed_at` (three range sliders with preview); `/profile` with name, email, roles and `#visibility` (saves on change) | Unit: onboarding; E2E |
+
+Checks: `npm test` **792 passed** (53 files; new: sugarUi, sugarDrawing, onboarding, nav
+updated – 24 tests in these four), `npm run typecheck` and `npm run lint` clean.
+`tests/e2e/sugar.spec.ts` (8 tests) written, not run.
+
 ## Round 2026-12-13: Appreciation foundation (database, privacy, public site views)
 
 Status: **implemented and tested locally; no UI yet** (behind the `appreciation` flag). Decisions:

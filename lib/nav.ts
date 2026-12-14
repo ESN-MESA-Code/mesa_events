@@ -5,6 +5,8 @@ export interface NavItem {
   label: string;
   /** A small count or mark next to the label (e.g. the open volunteer form). */
   badge?: string;
+  /** What the badge means, for screen readers ("2 new notes"); default "needs your answer". */
+  badgeLabel?: string;
 }
 
 export interface Navigation {
@@ -17,14 +19,26 @@ export interface Navigation {
 /** The volunteer form as the navigation sees it. */
 export type VolunteerNav = { open: boolean; submitted: boolean };
 
+/** The appreciation features (lib/features.ts) when they are on: the Sugar badge. */
+export type AppreciationNav = { unread: number; pending: number };
+
+/** "2 new notes", "1 note waits for your OK", or both – the Sugar badge's meaning. */
+function sugarBadgeLabel({ unread, pending }: AppreciationNav): string {
+  const parts = [unread && `${unread} new ${unread === 1 ? "note" : "notes"}`, pending && `${pending} waiting for your OK`].filter(Boolean);
+  return parts.join(", ");
+}
+
 /**
  * The main navigation for a member with `roles` (pages check access again).
  * Volunteer appears only while a form is open, marked until they answered.
  * Executives see every team page (read-only where they cannot act).
  * Order (round 2026-11-03 (2)): the member's own things first – their events,
  * reimbursements, the open form – then the pages to browse.
+ * The ranking ("Ranking", /leaderboard) is gone (appreciation M1, 2026-12-13);
+ * with the appreciation features on, Sugar (unread badge) and Together take
+ * its place, and Board/HR get the Sugar queue among the team pages.
  */
-export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { open: false, submitted: false }): Navigation {
+export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { open: false, submitted: false }, appreciation: AppreciationNav | null = null): Navigation {
   const personal: NavItem[] = [
     { href: "/", label: "Home" },
     { href: "/me", label: "My events" },
@@ -33,8 +47,14 @@ export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { 
     ...(volunteer.open ? [{ href: "/volunteer", label: "Volunteer", badge: volunteer.submitted ? undefined : "1" }] : []),
     { href: "/ideas", label: "Ideas" },
     { href: "/calendar", label: "Calendar" },
-    { href: "/leaderboard", label: "Ranking" },
   ];
+  if (appreciation) {
+    const n = appreciation.unread + appreciation.pending;
+    personal.push(
+      { href: "/sugar", label: "Sugar", ...(n > 0 ? { badge: n > 9 ? "9+" : String(n), badgeLabel: sugarBadgeLabel(appreciation) } : {}) },
+      { href: "/together", label: "Together" }
+    );
+  }
   const exec = roles.includes("executive");
   const team: NavItem[] = [];
   if (hasRole(roles, "events") || exec) team.push({ href: "/team/events", label: "Events" });
@@ -46,6 +66,8 @@ export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { 
   if (hasRole(roles, "hr") || hasRole(roles, "events") || exec) team.push({ href: "/team/reliability", label: "Reliability" });
   // Uploading to ESN Activities is the executive board's (round 2026-10-30).
   if (exec) team.push({ href: "/team/esn-activities", label: "ESN Activities" });
+  // Reported sugar notes and participant notes awaiting approval: Board and HR (appreciation M1).
+  if (appreciation && (exec || roles.includes("hr"))) team.push({ href: "/admin/sugar", label: "Sugar queue" });
   if (hasRole(roles, "admin")) team.push({ href: "/admin", label: "Admin" });
   return { personal, team };
 }

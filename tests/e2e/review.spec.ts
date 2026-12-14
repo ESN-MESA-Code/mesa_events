@@ -42,6 +42,9 @@ test.describe("Home per role", () => {
     try {
       await signInAs(context, baseURL!, USERS.oc);
       await page.goto("/");
+      // With the appreciation features on, To do shows 3 rows and "See all" (appreciation M1).
+      const seeAll = page.getByTestId("todo-see-all");
+      if (await seeAll.count()) await seeAll.click();
       const card = page.getByTestId("home-needs-you").getByRole("listitem").filter({ hasText: ev.title });
       await expect(card.getByTestId("next-step")).toContainText("Write the description");
       await card.getByTestId("next-step").click();

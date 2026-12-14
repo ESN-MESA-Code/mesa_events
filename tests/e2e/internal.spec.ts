@@ -2,7 +2,7 @@
 // 2026-10-30): HR plans the calendar (a double-click on a day, a member
 // dragged onto the OC slot) and repeats a Tuesday Talk; the OC of an office hour counts
 // the cash box and the ESNcards and signs it off; a member signs up to an
-// internal event, sees the leaderboard and subscribes to the calendar.
+// internal event, finds no ranking (gone since appreciation M1) and subscribes to the calendar.
 import { TEST_TAG, USERS, admin, as as asDb } from "../helpers/local";
 import { answerConfirm, drag, expect, freshMonth, test } from "./fixtures";
 
@@ -112,7 +112,7 @@ test("the OC counts the office hour's cash box and signs it off", async ({ page,
   }
 });
 
-test("a member signs up, sees the leaderboard and subscribes to the calendar", async ({ page, as }) => {
+test("a member signs up, finds no ranking and subscribes to the calendar", async ({ page, as }) => {
   const { data: bowling } = await admin
     .from("internal_events")
     .insert({ kind: "internal", title: "E2E bowling", starts_at: new Date(Date.now() + 5 * 86_400_000).toISOString(), capacity: 5, created_by: TEST_TAG })
@@ -129,10 +129,10 @@ test("a member signs up, sees the leaderboard and subscribes to the calendar", a
     await page.goto("/");
     await expect(page.getByTestId("home-internal")).toContainText("E2E bowling");
     await expect(page.getByTestId("home-leaderboard")).toHaveCount(0);
-    await page.getByRole("link", { name: "Ranking" }).first().click();
-    await expect(page.getByTestId("leaderboard-office_hour_count")).toBeVisible();
-    await page.getByRole("link", { name: "Newbies" }).click();
-    await expect(page.getByTestId("leaderboard-newbies")).toBeVisible();
+    // The ranking is gone (appreciation M1): no nav link, old links lead to the Semester Quilt.
+    await expect(page.getByRole("link", { name: "Ranking" })).toHaveCount(0);
+    await page.goto("/leaderboard");
+    await expect(page).toHaveURL(/\/together$/);
 
     await page.goto("/calendar?show=internal");
     await page.getByRole("button", { name: "📅 Subscribe" }).click(); // a button in the top row (round 2026-11-03 (2))

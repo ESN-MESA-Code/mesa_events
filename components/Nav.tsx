@@ -4,19 +4,23 @@
 // Redesign"). Wide screens: one header bar – the personal pages, then the
 // team pages behind a "Team" menu. Phones and tablets: a tab bar at the
 // bottom (Home, My events, Calendar, Ideas) whose "Menu" opens every page,
-// the team pages as their own group.
+// the team pages as their own group. With the appreciation features on, Sugar
+// (heart, unread badge) takes Ideas' tab; Ideas stays in the Menu (2026-12-13).
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ChevronDown, House, Lightbulb, Menu, Ticket, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChevronDown, Heart, House, Lightbulb, Menu, Ticket, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isActive, type Navigation, type NavItem } from "@/lib/nav";
 
-function Badge({ text }: { text: string }) {
+function Badge({ text, label }: { text: string; label?: string }) {
   return (
-    <span className="rounded-full bg-esn-orange px-1.5 text-[11px] font-semibold leading-4 text-white" aria-label="needs your answer">
-      {text}
-    </span>
+    <>
+      <span className="rounded-full bg-esn-orange px-1.5 text-[11px] font-semibold leading-4 text-white" aria-hidden="true">
+        {text}
+      </span>
+      <span className="sr-only">({label ?? "needs your answer"})</span>
+    </>
   );
 }
 
@@ -51,7 +55,7 @@ function BarLink({ item, pathname }: { item: NavItem; pathname: string }) {
       )}
     >
       {item.label}
-      {item.badge && <Badge text={item.badge} />}
+      {item.badge && <Badge text={item.badge} label={item.badgeLabel} />}
     </Link>
   );
 }
@@ -112,12 +116,20 @@ export default function Nav({ nav }: { nav: Navigation }) {
   );
 }
 
-const TABS: { href: string; label: string; icon: LucideIcon }[] = [
+type Tab = { href: string; label: string; icon: LucideIcon };
+
+const TABS: Tab[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/me", label: "My events", icon: Ticket },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/ideas", label: "Ideas", icon: Lightbulb },
 ];
+
+/** The tabs: Sugar instead of Ideas when the navigation has it (appreciation on). */
+export function bottomTabs(nav: Navigation): Tab[] {
+  if (!nav.personal.some((i) => i.href === "/sugar")) return TABS;
+  return [...TABS.slice(0, 3), { href: "/sugar", label: "Sugar", icon: Heart }];
+}
 
 function SheetLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(pathname, item.href);
@@ -128,7 +140,7 @@ function SheetLink({ item, pathname }: { item: NavItem; pathname: string }) {
       className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium", active ? "bg-esn/10 font-semibold text-esn" : "text-gray-800 hover:bg-gray-50")}
     >
       {item.label}
-      {item.badge && <Badge text={item.badge} />}
+      {item.badge && <Badge text={item.badge} label={item.badgeLabel} />}
     </Link>
   );
 }
@@ -139,9 +151,12 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
   const ref = useDismiss(open, close);
-  const pending = nav.personal.some((i) => i.badge);
-  // Menu is "current" on the pages that have no tab of their own.
-  const onTab = TABS.some((t) => isActive(pathname, t.href));
+  const tabs = bottomTabs(nav);
+  // The Menu's dot: something behind it needs an answer (tabs show their own badge).
+  const pending = nav.personal.some((i) => i.badge && !tabs.some((t) => t.href === i.href));
+  const badgeOf = (href: string) => nav.personal.find((i) => i.href === href);
+  // Menu is "current" on the pages that have no tab of their own (Together counts as Sugar's).
+  const onTab = tabs.some((t) => isActive(pathname, t.href)) || (tabs.some((t) => t.href === "/sugar") && isActive(pathname, "/together"));
   const tab = "flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold";
   return (
     <div ref={ref} className="lg:hidden" id="bottom-tabs">
@@ -173,12 +188,21 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
         </div>
       )}
       <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
-        {TABS.map(({ href, label, icon: Icon }) => {
-          const active = !open && isActive(pathname, href);
+        {tabs.map(({ href, label, icon: Icon }) => {
+          const active = !open && (isActive(pathname, href) || (href === "/sugar" && isActive(pathname, "/together")));
+          const item = badgeOf(href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(tab, active ? "text-esn" : "text-gray-600")}>
+            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(tab, "relative", active ? "text-esn" : "text-gray-600")}>
               <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
               {label}
+              {item?.badge && (
+                <>
+                  <span className="absolute left-[calc(50%+4px)] top-1.5 min-w-4 rounded-full bg-esn-magenta px-1 text-center text-[10px] font-bold leading-4 text-white" aria-hidden="true">
+                    {item.badge}
+                  </span>
+                  <span className="sr-only">({item.badgeLabel ?? "needs your answer"})</span>
+                </>
+              )}
             </Link>
           );
         })}
