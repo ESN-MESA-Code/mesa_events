@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowLink, ButtonLink, PageHero, Prose, SectionHeading } from "@/components/site/ui";
+import { GlowField } from "@/components/site/GlowField";
 import { GET_INVOLVED, WHY_JOIN } from "@/content/site/pages";
 import { WHY_JOIN_TITLE } from "@/content/site/copy.generated";
 import { markdownHtml } from "@/lib/site/markdown";
@@ -17,7 +18,7 @@ export default function GetInvolvedPage() {
     <>
       <PageHero title={GET_INVOLVED.title} colour="green" lead={<p>{GET_INVOLVED.lead}</p>} photo={PHOTOS.getInvolved}>
         <div className="mt-2">
-          <ButtonLink href="#join" variant="dark">
+          <ButtonLink href="#join">
             How to join
           </ButtonLink>
         </div>
@@ -38,18 +39,18 @@ export default function GetInvolvedPage() {
         </ol>
       </section>
 
-      <section id="join" aria-labelledby="join-title" className="scroll-mt-28 bg-green py-16 text-ink sm:py-20">
-        <div className="site-container flex max-w-[900px] flex-col gap-5">
-          <h2 id="join-title" className="display text-[32px] leading-tight sm:text-[44px]">
+      <GlowField id="join" aria-labelledby="join-title" tone="green" className="scroll-mt-20 py-16 sm:py-24">
+        <div className="site-container flex flex-col gap-5">
+          <h2 id="join-title" className="display text-[32px] leading-tight text-blue sm:text-[44px]">
             {GET_INVOLVED.apply.title}
           </h2>
           <p className="max-w-[60ch] text-[19px] leading-relaxed">{GET_INVOLVED.apply.text}</p>
           {/* TODO(content): application button once it is decided where applications go (form in the app or an external form). */}
-          <ArrowLink href="/contact" tone="ink" className="text-[18px]">
+          <ArrowLink href="/contact" className="text-[18px]">
             All contacts
           </ArrowLink>
         </div>
-      </section>
+      </GlowField>
 
       <section aria-labelledby="abroad-title" className="site-container flex flex-col gap-4 py-16 sm:py-20">
         <h2 id="abroad-title" className="display text-[28px] leading-tight text-blue sm:text-[32px]">

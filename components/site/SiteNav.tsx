@@ -29,7 +29,7 @@ export function NavLinks({ items }: { items: readonly Item[] }) {
               aria-current={current ? "page" : undefined}
               className={cn(
                 "inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-[17px] font-bold transition-colors 2xl:px-4",
-                current ? "bg-paper text-blue" : "text-paper hover:bg-paper/15"
+                current ? "bg-blue text-paper" : "text-blue hover:bg-[#EFF0FD]"
               )}
             >
               {item.label}
@@ -59,7 +59,7 @@ export function MobileMenu({ items }: { items: readonly Item[] }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => ref.current?.showModal()}
-        className="inline-flex h-12 w-12 items-center justify-center rounded-[14px] bg-paper text-blue"
+        className="inline-flex h-12 w-12 items-center justify-center rounded-[14px] bg-blue text-paper"
       >
         <span className="sr-only">Open menu</span>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -71,16 +71,16 @@ export function MobileMenu({ items }: { items: readonly Item[] }) {
         aria-label="Menu"
         onClose={() => setOpen(false)}
         onToggle={(e) => setOpen((e.target as HTMLDialogElement).open)}
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-blue p-0 text-paper backdrop:bg-blue"
+        className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-blue backdrop:bg-paper"
       >
-        <div className="flex h-full flex-col px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3 sm:px-8">
+        <div className="flex h-full flex-col px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-1 sm:px-8">
           <div className="flex items-center justify-between">
             {/* eslint-disable-next-line @next/next/no-img-element -- the dialog's logo needs no optimisation */}
-            <img src="/esn-mesa-logo-white.png" alt="ESN MESA München" width={600} height={334} className="h-14 w-auto" />
+            <img src="/esn-mesa-logo.png" alt="ESN MESA München" width={600} height={334} className="-mx-2 h-[84px] w-auto" />
             <button
               type="button"
               onClick={() => ref.current?.close()}
-              className="inline-flex h-12 w-12 items-center justify-center rounded-[14px] bg-paper text-blue"
+              className="inline-flex h-12 w-12 items-center justify-center rounded-[14px] bg-blue text-paper"
             >
               <span className="sr-only">Close menu</span>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
@@ -88,7 +88,7 @@ export function MobileMenu({ items }: { items: readonly Item[] }) {
               </svg>
             </button>
           </div>
-          <nav aria-label="Main" className="mt-8 flex-1 overflow-y-auto">
+          <nav aria-label="Main" className="mt-5 flex-1 overflow-y-auto">
             <ul className="flex flex-col gap-1">
               {items.map((item) => (
                 <li key={item.href}>

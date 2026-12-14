@@ -17,10 +17,12 @@ const PUBLIC_SITE_BOUNDARY = {
       patterns: [
         {
           // The Constellation and the Quilt are shared with show mode: their pure layout code only, never the loaders.
+          // The description template: pure text rules.
           group: [
             "@/lib/*", "!@/lib/public-data", "!@/lib/site", "!@/lib/site/*", "!@/lib/utils",
             "!@/lib/together", "@/lib/together/*", "!@/lib/together/sky", "!@/lib/together/quilt", "!@/lib/together/random",
             "!@/lib/appreciation", "@/lib/appreciation/*", "!@/lib/appreciation/colors",
+            "!@/lib/description", "@/lib/description/*", "!@/lib/description/template",
           ],
           message: "Public pages may only use @/lib/public-data, @/lib/site/* and @/lib/utils – internal data access stays in the app.",
         },

@@ -1,4 +1,5 @@
 import type { SemesterStats } from "@/lib/public-data";
+import { cn } from "@/lib/utils";
 import { CountUp } from "./CountUp";
 
 const regionNames = (() => {
@@ -18,21 +19,21 @@ export function countryName(code: string): string {
   }
 }
 
-/** Big figures on the magenta field: events, volunteers, check-ins, countries. Organisation-wide only. */
+/** The semester in figures: events, volunteers, check-ins, countries, each on its ESN colour. Organisation-wide only. */
 export function SemesterNumbers({ stats, compact = false }: { stats: SemesterStats; compact?: boolean }) {
   const figures = [
-    { value: stats.events, label: "events" },
-    { value: stats.volunteers, label: "volunteers" },
-    ...(compact ? [] : [{ value: stats.checkins, label: "check-ins" }]),
-    { value: stats.countries, label: "countries" },
+    { value: stats.events, label: "events", tile: "bg-magenta text-paper", text: "text-magenta" },
+    { value: stats.volunteers, label: "volunteers", tile: "bg-cyan text-ink", text: "text-blue" },
+    ...(compact ? [] : [{ value: stats.checkins, label: "check-ins", tile: "bg-orange text-ink", text: "" }]),
+    { value: stats.countries, label: "countries", tile: "bg-green text-ink", text: "text-[#37700F]" },
   ].filter((f) => f.value > 0);
   if (!figures.length) return null;
   return (
-    <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:flex sm:flex-wrap sm:gap-x-12">
+    <dl className={compact ? "flex flex-wrap gap-x-12 gap-y-6" : "grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4"}>
       {figures.map((f) => (
-        <div key={f.label} className="flex flex-col-reverse">
+        <div key={f.label} className={cn("flex flex-col-reverse", !compact && `gap-2 rounded-[24px] p-5 sm:p-7 ${f.tile}`)}>
           <dt className="text-[19px] font-bold">{f.label}</dt>
-          <dd className="display text-[48px] leading-none lg:text-[64px]">
+          <dd className={cn("display leading-none", compact ? `text-[48px] lg:text-[64px] ${f.text}` : "text-[52px] sm:text-[72px] lg:text-[84px]")}>
             <CountUp value={f.value} />
           </dd>
         </div>
@@ -51,11 +52,11 @@ export function CountryStrip({ stats, max = 24 }: { stats: SemesterStats; max?: 
       <h3 className="sr-only">Countries people came from</h3>
       <ul className="flex flex-wrap gap-2" aria-label="Countries people came from">
         {list.map((c) => (
-          <li key={c.code} className="rounded-full bg-paper px-3.5 py-1.5 text-[15px] font-bold text-ink">
+          <li key={c.code} className="rounded-full bg-paper px-3.5 py-1.5 text-[15px] font-bold text-blue ring-1 ring-line">
             {countryName(c.code)}
           </li>
         ))}
-        {rest > 0 && <li className="rounded-full border-2 border-paper px-3.5 py-1 text-[15px] font-bold text-paper">and more</li>}
+        {rest > 0 && <li className="rounded-full px-3.5 py-1.5 text-[15px] font-bold text-quiet">and more</li>}
       </ul>
     </div>
   );

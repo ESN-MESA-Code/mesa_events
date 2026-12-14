@@ -40,6 +40,19 @@ Checks: `npm test` **792 passed** (53 files; new: sugarUi, sugarDrawing, onboard
 updated – 24 tests in these four), `npm run typecheck` and `npm run lint` clean.
 `tests/e2e/sugar.spec.ts` (8 tests) written, not run.
 
+## Round 2026-12-14 (2): Public website – light look, calendar, descriptions (branch `feature/appreciation`)
+
+Decisions: `docs/DECISIONS.md` ("2026-12-14 – Public website: light look …"). This round replaces
+parts of the rounds below: Together is on the public website only, the sugar button is on the
+Sugar page only. The pictures in `docs/appreciation/screenshots/together/` still show the old pages.
+
+| Item | What changed | Tests |
+|---|---|---|
+| Look | White pages with ESN-colour glows, photo beside the headline, colour logo at 84–104 px, Partners and FAQ in the menu | E2E: public-site.spec.ts |
+| Events | Month calendar with agenda, filters apply to both, phones: tap a day; week list below | Unit: siteMonth; E2E |
+| Event page | Description from its fields (plan, bring along, good to know), pretix button, ticket bar on phones | Unit: siteDescription; DB: appreciation; E2E |
+| App | Together page removed, "Present Together" for executives, sugar reminder in To do | Unit: sugarReminder; E2E: together, sugar |
+
 ## Round 2026-12-14: Appreciation M3/M4 – Together (branch `feature/appreciation-together`)
 
 Status: **implemented and checked locally; e2e spec written, not run** (behind the `appreciation`

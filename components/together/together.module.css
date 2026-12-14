@@ -80,46 +80,13 @@
   .patch:hover, .patch:focus-visible { transform: none; }
 }
 
-/* The /together page: shooting stars and a slowly breathing nebula behind the sky. */
-@keyframes shoot {
-  0% { opacity: 0; transform: translate(0, 0) rotate(-18deg) scaleX(0.2); }
-  2% { opacity: 1; }
-  8% { opacity: 0; transform: translate(-460px, 150px) rotate(-18deg) scaleX(1); }
-  100% { opacity: 0; transform: translate(-460px, 150px) rotate(-18deg) scaleX(1); }
-}
+/* The website's colour glows (components/site/GlowField.tsx), breathing slowly. */
 @keyframes breathe {
   from { opacity: 0.75; transform: scale(1); }
   to { opacity: 1; transform: scale(1.06); }
 }
-.shoot {
-  position: absolute;
-  height: 1.5px;
-  width: 150px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #fff, rgba(207, 233, 255, 0.5) 30%, transparent);
-  transform-origin: left center;
-  opacity: 0;
-  animation: shoot var(--sd, 12s) ease-out var(--sdl, 3s) infinite;
-}
-.nebula { animation: breathe 14s ease-in-out infinite alternate; }
+.glow { animation: breathe 14s ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) {
-  .shoot { display: none; }
-  .nebula { animation: none; }
-}
-
-/* The website's month calendar: each week's constellation line draws from left to right, the chosen star pulses. */
-@keyframes reveal {
-  from { clip-path: inset(-20px 100% -20px 0); }
-  to { clip-path: inset(-20px 0 -20px 0); }
-}
-@keyframes halo {
-  from { transform: scale(0.6); opacity: 0.9; }
-  to { transform: scale(2.1); opacity: 0; }
-}
-.reveal { animation: reveal 900ms cubic-bezier(.3,.7,.3,1) var(--rd, 0ms) both; }
-.halo { animation: halo 1.9s ease-out infinite; }
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal, .halo { animation: none; }
+  .glow { animation: none; }
 }

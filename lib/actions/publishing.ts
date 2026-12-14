@@ -196,11 +196,12 @@ export const skipPost = defineAction(z.object({ post_id: uuid, reason: z.string(
 }, { revalidate: BOARD });
 
 /** pretix is a checklist (round 2026-10-31): the event's pretix page is up (with its link, optionally) – or not after all. */
+// The link is the "Get tickets" button on the public website, which only links to https pages.
 export const setPretixReady = defineAction(
   z.object({ event_id: uuid, ready: z.boolean(), link: z.union([z.literal(""), z.url({ protocol: /^https?$/, error: "Paste the link of the pretix page" }).max(500)]).default("") }),
   async (ctx, i) => {
     requireRole(ctx, "comms");
-    dbError((await ctx.supabase.rpc("set_pretix_ready", { event: i.event_id, ready: i.ready, link: i.link })).error);
+    dbError((await ctx.supabase.rpc("set_pretix_ready", { event: i.event_id, ready: i.ready, link: i.link.replace(/^http:/i, "https:") })).error);
   },
   { revalidate: [...BOARD, PAGES.pretix] }
 );

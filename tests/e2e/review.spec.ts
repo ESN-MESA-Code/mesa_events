@@ -179,6 +179,8 @@ test("executives read Finance without acting; bank details stay with Finance", a
     await page.getByTestId("nav-team").getByRole("link", { name: "Finance" }).click();
     await expect(page).toHaveURL(/\/team\/finance$/);
     await expect(page.getByTestId("read-only")).toBeVisible();
+    // The overview only counts them; the claims have their own page (Finance redesign 2026-11-11).
+    await page.goto("/team/finance/claims");
     const row = page.getByTestId(`claim-${vendor}`);
     await expect(row).toContainText("Paper receipt not handed in");
     await expect(row.getByRole("button")).toHaveCount(0);

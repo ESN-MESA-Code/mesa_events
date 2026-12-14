@@ -1937,3 +1937,30 @@ M3/M4 of `docs/appreciation/01-appreciation-features-spec.md`, behind the `appre
 - **Locally the cron job was unscheduled** after applying the migration
   (`select cron.unschedule('appreciation-notifications')`), so the shared database does not
   enqueue DMs for other branches' tests; deployments keep it.
+
+## 2026-12-14 – Public website: light look, calendar, descriptions; Together leaves the app
+
+From the user's feedback on the running site.
+
+- **Together is a page of the public website only.** Order: numbers, Constellation, notes,
+  Semester Quilt. The app keeps Sugar; `/together` is a 404 there and `/leaderboard` leads
+  Home. `together_data()` and `together_details()` are not used any more and stay in the
+  database.
+- **Show mode is for executives**: "Present Together" on the Sugar page opens `/show/setup`
+  (404 for others). Slides follow the page's order. Public links work as before.
+- **Sugar is given on the Sugar page**; no floating or header button. Home's To do has a
+  quiet reminder when the member has not sent sugar for 14 days or the list is empty
+  (`lib/sugar/reminder.ts`, `sugar_last_sent()`, migration `20261213005000`).
+- **Light and happy look** (`lib/site/bright.ts`, `components/site/GlowField.tsx`). A dark
+  night look and star motifs on every page were tried and rejected: the star map belongs to
+  the Constellation only. A slot without its photo shows the category colour with an icon.
+- **The calendar's job is the overview.** Events rarely have a photo early on, so it has none:
+  time and title as bars in the category colour (a trip spans its days, the past is pale) and
+  an agenda of the next six events beside it. On phones days carry coloured marks and a tap
+  lists the day. Layout: `lib/site/month.ts` (pure).
+- **Event pages are laid out from the description's fields**, not from the Chat text:
+  `site_events.details` (migration `20261213006000`) holds only the approved parts that the
+  published text shows too – no ESN Activities classification, no drafts.
+- **Ticket buttons open the pretix page** Comms or Events saved with the event. The website
+  shows https links only, so `setPretixReady` turns `http:` into `https:`. Pages are renewed
+  every 10 minutes.

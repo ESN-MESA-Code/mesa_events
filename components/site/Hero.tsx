@@ -1,37 +1,38 @@
 import type { ReactNode } from "react";
 import { PHOTOS } from "@/content/site/photos";
 import { Photo } from "./Photo";
+import { GlowField } from "./GlowField";
 
 /**
- * The homepage hero: a full-bleed photo (public/site/photos/hero.jpg) under
- * one ESN colour – the VIM's colour overlay as a CSS blend, desaturated photo
- * multiplied onto Dark Blue – white headline, and the half star cut by the
- * viewport's right edge, turning a few degrees on scroll. The photo is the
- * page's LCP element: the only one preloaded.
+ * The homepage hero: the headline beside a large photo in its
+ * real colours (public/site/photos/hero.jpg), with half of the pretzel cut by the
+ * viewport's right edge, turning a few degrees on scroll. Phones: the photo
+ * below the headline. The photo is the page's LCP element: the only one
+ * preloaded.
  */
 export function Hero({ title, lead, actions }: { title: string; lead: string; actions: ReactNode }) {
   return (
-    <section aria-labelledby="hero-title" className="relative isolate flex min-h-[80svh] items-end overflow-hidden bg-blue text-paper sm:min-h-[70svh] lg:min-h-[80svh]">
-      <Photo photo={PHOTOS.hero} sizes="100vw" priority overlay slotIcon={false} className="!absolute inset-0 -z-10" />
-      {/* The star: exactly half visible – its centre sits on the right edge. Once per page. */}
-      {/* eslint-disable-next-line @next/next/no-img-element -- the star file is used unchanged */}
+    <GlowField aria-labelledby="hero-title" tone="cyan">
+      {/* The pretzel: exactly half visible – its centre sits on the right edge. Wide screens only. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- the file is used unchanged */}
       <img
         src="/pretzel.svg"
         alt=""
         aria-hidden="true"
         width={2200}
         height={1823}
-        className="hero-star pointer-events-none absolute right-0 top-[3%] w-[min(48vw,560px)] translate-x-1/2 sm:top-[6%] sm:w-[min(56vw,560px)] lg:bottom-[8%] lg:top-auto"
+        className="hero-star pointer-events-none absolute right-0 hidden lg:block top-[1%] -z-10 w-[min(46vw,620px)] translate-x-1/2"
       />
-      <div className="site-container relative pb-12 pt-24 sm:pb-16 lg:pb-24">
-        <div className="flex max-w-[900px] flex-col gap-6 lg:pr-[220px]">
-          <h1 id="hero-title" className="display text-[44px] leading-[1.02] sm:text-[56px] lg:text-[84px] xl:text-[96px]">
+      <div className="mx-auto grid w-full max-w-[1480px] items-center gap-10 px-5 pb-12 pt-10 sm:px-8 sm:pb-16 lg:min-h-[calc(100svh-190px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:py-14 xl:px-14">
+        <div className="relative flex flex-col gap-6">
+          <h1 id="hero-title" className="display text-[46px] leading-[1] text-blue sm:text-[64px] lg:text-[72px] xl:text-[88px]">
             {title}
           </h1>
-          <p className="max-w-[36ch] text-[19px] leading-normal lg:text-[22px]">{lead}</p>
+          <p className="max-w-[36ch] text-[20px] leading-normal lg:text-[23px]">{lead}</p>
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">{actions}</div>
         </div>
+        <Photo photo={PHOTOS.hero} slotTone="cyan" sizes="(min-width: 1024px) 50vw, 100vw" priority className="aspect-[4/3] w-full rounded-[32px] shadow-[0_30px_80px_rgba(46,49,146,.25)] lg:aspect-auto lg:h-[min(68svh,640px)]" />
       </div>
-    </section>
+    </GlowField>
   );
 }

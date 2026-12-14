@@ -1,5 +1,8 @@
+import { Bike, Camera, Coffee, Landmark, MountainSnow, PartyPopper, type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import type { SitePhoto, SiteTone } from "@/content/site/photos";
+import type { SiteFamily } from "@/lib/public-data";
+import { familyColour } from "@/lib/site/format";
 import { blurDataUrl, colourPlaceholder, isPrivateImageHost, photoExists, TONE_HEX } from "@/lib/site/photos";
 import { cn } from "@/lib/utils";
 
@@ -38,39 +41,34 @@ export async function Photo({ photo, sizes, priority = false, overlay = false, c
   );
 }
 
-/** The empty photo slot: a flat ESN colour field of the photo's shape (decorative). */
+/** The empty photo slot: the slot's ESN colour with a camera (decorative). */
 export function PhotoSlot({ tone, label, className, icon = true }: { tone: SiteTone; label?: string; className?: string; icon?: boolean }) {
-  const light = tone === "blue" || tone === "magenta";
   return (
-    <div aria-hidden="true" data-photo-slot={label} className={cn("relative overflow-hidden", TONE_BG[tone], className)}>
-      {icon && (
-      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" className={cn("absolute bottom-4 left-4", light ? "text-paper/60" : "text-ink/40")}>
-        <path d="M4 7.5h3l1.5-2h7l1.5 2h3v11H4z" />
-        <circle cx="12" cy="13" r="3.5" />
-      </svg>
-      )}
-      {SHOW_SLOT_LABELS && label && (
-        <span className={cn("absolute right-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em]", light ? "bg-paper/20 text-paper" : "bg-ink/10 text-ink")}>photo · {label}</span>
-      )}
+    <div aria-hidden="true" data-photo-slot={label} className={cn("relative isolate flex items-center justify-center overflow-hidden", TONE_BG[tone], className)} style={{ backgroundImage: SHINE }}>
+      {icon && <Camera className="size-12 text-paper/80" strokeWidth={1.5} />}
+      {SHOW_SLOT_LABELS && label && <span className="absolute right-3 top-3 rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ink">photo · {label}</span>}
     </div>
   );
 }
 
+/** Light falling on a colour field from the top left. */
+const SHINE = "radial-gradient(90% 80% at 10% 0%, rgba(255,255,255,.5), transparent 70%), radial-gradient(70% 60% at 100% 100%, rgba(255,255,255,.22), transparent 70%)";
+
+const FAMILY_ICON: Record<SiteFamily, LucideIcon> = { party: PartyPopper, trip: MountainSnow, culture: Landmark, sport: Bike, social: Coffee };
+
 /**
  * An event cover from site_events.cover_image_url (validated to be on the
  * Supabase storage origin), optimised through next/image – the browser
- * never talks to storage directly. Without a cover: the category colour
- * with the ESN star, never an empty box.
+ * never talks to storage directly. Without a cover: the category's colour
+ * and icon, never an empty box.
  */
-export function EventCover({ url, alt, bg, sizes, priority = false, className }: { url: string | null; alt: string; bg: string; sizes: string; priority?: boolean; className?: string }) {
+export function EventCover({ url, alt, family, sizes, priority = false, className }: { url: string | null; alt: string; family: SiteFamily | null; sizes: string; priority?: boolean; className?: string }) {
+  const { bg } = familyColour(family);
   if (!url) {
+    const Icon = FAMILY_ICON[family ?? "social"];
     return (
-      <div aria-hidden="true" className={cn("relative flex items-center justify-center overflow-hidden", className)} style={{ backgroundColor: bg }}>
-        {/* The star whole, flat, on a white disc so all four colours show on any field. */}
-        <span className="flex aspect-square w-[38%] max-w-40 items-center justify-center rounded-full bg-paper">
-          {/* eslint-disable-next-line @next/next/no-img-element -- the star file is used unchanged */}
-          <img src="/pretzel.svg" alt="" width={2200} height={1823} className="w-[68%]" />
-        </span>
+      <div aria-hidden="true" className={cn("relative isolate flex items-center justify-center overflow-hidden", className)} style={{ backgroundColor: bg, backgroundImage: SHINE }}>
+        <Icon className="size-[34%] max-h-28 max-w-28 text-paper" strokeWidth={1.4} />
       </div>
     );
   }

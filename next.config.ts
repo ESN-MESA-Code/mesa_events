@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
     localPatterns: [
       { pathname: "/site/photos/**", search: "" },
       { pathname: "/site/partners/**", search: "" },
+      { pathname: "/esn-mesa-logo.png", search: "" },
       { pathname: "/esn-mesa-logo-white.png", search: "" },
       { pathname: "/pretzel.svg", search: "" },
     ],

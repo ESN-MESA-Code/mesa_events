@@ -14,6 +14,7 @@ import { getLatestNotes, getSemesterStats, getUpcomingEvents } from "@/lib/publi
 import { markdownHtml, markdownSections } from "@/lib/site/markdown";
 import { cn } from "@/lib/utils";
 import { Gallery } from "@/components/site/Gallery";
+import { GlowField } from "@/components/site/GlowField";
 import { Photo } from "@/components/site/Photo";
 import { GALLERY, PHOTOS, type SitePhoto, type SiteTone } from "@/content/site/photos";
 import { SITE } from "@/content/site/site";
@@ -28,15 +29,15 @@ const MIN_NOTES = 3;
 
 // Placeholder colours that stand apart from the tile's own colour.
 const TILE_PHOTOS: Record<string, { photo: SitePhoto; slot: SiteTone }> = {
-  "/esncard": { photo: PHOTOS.esncard, slot: "blue" },
-  "/faq": { photo: GALLERY[3]!, slot: "cyan" },
-  "/get-involved": { photo: PHOTOS.getInvolved, slot: "blue" },
+  "/esncard": { photo: PHOTOS.esncard, slot: "magenta" },
+  "/faq": { photo: GALLERY[3]!, slot: "blue" },
+  "/get-involved": { photo: PHOTOS.getInvolved, slot: "orange" },
 };
 
 const TILE_TONES = {
   orange: "bg-orange text-ink",
   green: "bg-green text-ink",
-  blue: "bg-blue text-paper",
+  blue: "bg-cyan text-ink",
 } as const;
 
 export default async function HomePage() {
@@ -51,7 +52,7 @@ export default async function HomePage() {
         actions={
           <>
             <ButtonLink href={HOME.hero.primary.href}>{HOME.hero.primary.label}</ButtonLink>
-            <ButtonLink href={HOME.hero.secondary.href} variant="outline-light">
+            <ButtonLink href={HOME.hero.secondary.href} variant="outline-dark">
               {HOME.hero.secondary.label}
             </ButtonLink>
           </>
@@ -103,14 +104,16 @@ export default async function HomePage() {
           <ul className="grid gap-4 sm:grid-cols-3 sm:gap-6">
             {HOME.newHere.tiles.map((t) => (
               <li key={t.href}>
-                <Link href={t.href} className={cn("group flex h-full flex-col overflow-hidden rounded-[24px]", TILE_TONES[t.tone])}>
-                  <Photo photo={TILE_PHOTOS[t.href]!.photo} slotTone={TILE_PHOTOS[t.href]!.slot} sizes="(min-width: 1024px) 400px, (min-width: 640px) 33vw, 100vw" className="aspect-[3/2] w-full" />
-                  <span className="flex flex-1 flex-col gap-3 p-7 lg:p-9">
-                  <span className="display text-[28px] leading-tight lg:text-[32px]">{t.title}</span>
-                  <span className="text-[17px] leading-normal lg:text-[18px]">{t.text}</span>
-                  <span className="mt-auto pt-2 text-[17px] font-black group-hover:underline group-hover:underline-offset-4">
-                    {t.cta} <span aria-hidden="true">→</span>
+                <Link href={t.href} className={cn("group flex h-full flex-col overflow-hidden rounded-[28px]", TILE_TONES[t.tone])}>
+                  <span className="block overflow-hidden">
+                    <Photo photo={TILE_PHOTOS[t.href]!.photo} slotTone={TILE_PHOTOS[t.href]!.slot} sizes="(min-width: 1024px) 400px, (min-width: 640px) 33vw, 100vw" className="aspect-[4/3] w-full transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transform-none" />
                   </span>
+                  <span className="flex flex-1 flex-col gap-3 p-7 lg:p-8">
+                    <span className="display text-[28px] leading-tight lg:text-[32px]">{t.title}</span>
+                    <span className="text-[17px] leading-normal lg:text-[18px]">{t.text}</span>
+                    <span className="mt-auto pt-2 text-[17px] font-black group-hover:underline group-hover:underline-offset-4">
+                      {t.cta} <span aria-hidden="true">→</span>
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -143,12 +146,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Made together – magenta; only with enough public notes */}
+      {/* Made together – the magenta band; only with enough public notes */}
       {notes.length >= MIN_NOTES && (
-        <section aria-labelledby="together-title" className="bg-magenta py-16 text-paper sm:py-20 lg:py-24">
+        <GlowField aria-labelledby="together-title" className="py-16 sm:py-20 lg:py-24">
           <div className="site-container flex flex-col gap-10">
             <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-              <SectionHeading id="together-title" eyebrow={HOME.together.eyebrow} title={HOME.together.title} accent="white" tone="light" className="max-w-[720px]" />
+              <SectionHeading id="together-title" eyebrow={HOME.together.eyebrow} title={HOME.together.title} accent="magenta" className="max-w-[720px]" />
               {stats && <SemesterNumbers stats={stats} compact />}
             </div>
             <NotesCarousel label="Notes to our volunteers">
@@ -156,11 +159,11 @@ export default async function HomePage() {
                 <NoteCard key={n.id} note={n} />
               ))}
             </NotesCarousel>
-            <ArrowLink href="/together" tone="white" className="text-[19px]">
+            <ArrowLink href="/together" className="text-[19px]">
               {HOME.together.link}
             </ArrowLink>
           </div>
-        </section>
+        </GlowField>
       )}
 
       <PartnersStrip partners={LOCAL_PARTNERS} eyebrow={HOME.partners.eyebrow} empty={HOME.partners.empty} become={HOME.partners.become} />

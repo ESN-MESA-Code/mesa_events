@@ -129,10 +129,10 @@ test("a member signs up, finds no ranking and subscribes to the calendar", async
     await page.goto("/");
     await expect(page.getByTestId("home-internal")).toContainText("E2E bowling");
     await expect(page.getByTestId("home-leaderboard")).toHaveCount(0);
-    // The ranking is gone (appreciation M1): no nav link, old links lead to the Semester Quilt.
+    // The ranking is gone (appreciation M1): no nav link, old links lead Home.
     await expect(page.getByRole("link", { name: "Ranking" })).toHaveCount(0);
     await page.goto("/leaderboard");
-    await expect(page).toHaveURL(/\/together$/);
+    await expect(page).toHaveURL(/:\d+\/$/);
 
     await page.goto("/calendar?show=internal");
     await page.getByRole("button", { name: "📅 Subscribe" }).click(); // a button in the top row (round 2026-11-03 (2))

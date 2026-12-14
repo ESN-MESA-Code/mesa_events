@@ -1,8 +1,8 @@
-// Appreciation M3/M4 (Together): the Quilt shows every event in its week with
-// the right dots and no per-person counts; a hidden member's name is nowhere
-// on the page; a public show link works without login, only with public
-// data, and expires; notes appear on public screens only as the recipient's
-// "screens" setting allows.
+// Appreciation M4 (show mode). Together itself is a page of the public website
+// (public-site.spec.ts); the app only lets executives present it. A public
+// show link works without login, only with public data, and expires; hidden
+// members are unnamed in it; notes appear on public screens only as the
+// recipient's "screens" setting allows.
 import { TEST_TAG, USERS, admin, as as clientAs, createEvent, daysFromNow } from "../helpers/local";
 import { LOCAL_ENV } from "../../scripts/local-supabase.mjs";
 import { DEFAULT_SHOW, showQuery } from "@/lib/together/show";
@@ -35,54 +35,39 @@ test.afterAll(async () => {
   await admin.from("app_settings").upsert({ key: "appreciation", value: flagBefore as never });
 });
 
-test("the Quilt shows every event in its week with the right dots, and no per-person counts", async ({ page, as }) => {
+test("Together is not in the app; only executives can present it", async ({ page, as }) => {
   await as(USERS.member);
-  await page.goto("/together");
-  const { data } = await (await clientAs(USERS.member)).rpc("together_data", {});
-  const events = (data as { events: { id: string; week: number; contributors: { role: string }[] }[] }).events;
-  expect(events.some((e) => e.id === eventId)).toBe(true);
-  for (const e of events) {
-    const patch = page.locator(`[data-testid="quilt-patch"][data-event="${e.id}"]`);
-    await expect(patch).toHaveAttribute("data-week", String(e.week));
-    await expect(patch).toHaveAttribute("data-oc", String(e.contributors.filter((c) => c.role === "oc").length));
-    await expect(patch).toHaveAttribute("data-helpers", String(e.contributors.filter((c) => c.role === "helper").length));
-  }
-  const ours = page.locator(`[data-testid="quilt-patch"][data-event="${eventId}"]`);
-  await expect(ours).toHaveAccessibleName(/Together E2E Lake Day, .+, 1 organiser, 2 helpers/);
-  await expect(ours.locator("[data-dot]")).toHaveCount(3);
-  // Selecting it shows who made it – names, never how often someone helped.
-  await ours.click();
-  const detail = page.getByTestId("quilt-detail").first();
-  await expect(detail).toContainText(USERS.oc.name.split(" ")[0]!);
-  const text = await page.locator("main").innerText();
-  expect(text).not.toMatch(/\b\d+\s*(events?|times)\s+(helped|organised)/i);
-  expect(text).not.toMatch(/\brank(ed|ing)?\b|leaderboard|top helper/i);
-  // The list view holds the same events.
-  await page.goto("/together?view=list");
-  await expect(page.getByTestId("quilt-list-item").filter({ hasText: "Together E2E Lake Day" })).toHaveCount(1);
+  expect((await page.goto("/together"))?.status()).toBe(404);
+  await page.goto("/sugar");
+  await expect(page.getByRole("link", { name: "Present Together" })).toHaveCount(0);
+  await page.goto("/show/setup");
+  await expect(page.getByTestId("show-start")).toHaveCount(0);
+
+  await as(USERS.executive);
+  await page.goto("/sugar");
+  await page.getByRole("link", { name: "Present Together" }).click();
+  await expect(page.getByTestId("show-start")).toBeVisible();
 });
 
-test("a hidden member's name is absent from the Together pages", async ({ page, as }) => {
+test("a hidden member's name is not in the public show data, but still counted", async ({ request, baseURL }) => {
   await admin.from("profiles").update({ visibility_quilt: "hidden", visibility_constellation: "hidden", visibility_screens: "hidden" }).eq("id", USERS.helper.id);
   try {
-    await as(USERS.member);
-    for (const path of ["/together", "/together?view=list", "/together?view=sky"]) {
-      await page.goto(path);
-      const html = await page.content();
-      expect(html, path).not.toContain(USERS.helper.name);
-      expect(html, path).not.toContain(USERS.helper.id);
-    }
-    // Still counted as a dot (an unnamed helper) on the patch.
-    await page.goto("/together");
-    await expect(page.locator(`[data-testid="quilt-patch"][data-event="${eventId}"]`)).toHaveAttribute("data-helpers", "2");
+    const link = signShowLink({ ...DEFAULT_SHOW, window: "semester" }, Date.now(), secret());
+    const res = await request.get(`${baseURL}/show/data?${link.url}`);
+    expect(res.status()).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain(USERS.helper.name);
+    expect(text).not.toContain(USERS.helper.id);
+    const events = JSON.parse(text).data.events as { id: string; contributors: { role: string }[] }[];
+    expect(events.find((e) => e.id === eventId)!.contributors.filter((c) => c.role === "helper")).toHaveLength(2);
   } finally {
     await admin.from("profiles").update({ visibility_quilt: "public", visibility_constellation: "public", visibility_screens: "public" }).eq("id", USERS.helper.id);
   }
 });
 
 test("a public show link works without login and expires", async ({ browser, baseURL, as, page }) => {
-  // A member makes the link in the setup.
-  await as(USERS.member);
+  // An executive makes the link in the setup.
+  await as(USERS.executive);
   await page.goto("/show/setup");
   await page.getByTestId("show-start").click();
   await page.waitForURL(/\/show\?.*sig=/);

@@ -1,12 +1,12 @@
-// Screenshots of the appreciation's Together screens (Quilt, list,
-// Constellation, show mode setup and slides, Wrapped) at 375 and 1440 px,
+// Screenshots of the appreciation's Together screens (the website's
+// Together page, show mode setup and slides, Wrapped) at 375 and 1440 px,
 // and every show slide at 1920×1080, into
 // docs/appreciation/screenshots/together/. Against a running dev server on
 // the local Supabase stack: `npm run dev:local -- -p 3113`, then
 //   node scripts/together-screenshots.mjs [base URL]
 // Signs in as a seeded member the way tests/e2e/fixtures.ts does (a real
-// Auth session put into the app's cookies). TOGETHER_SHOTS_ONLY=quilt,show
-// takes a subset (quilt, list, constellation, show-setup, wrapped,
+// Auth session put into the app's cookies). TOGETHER_SHOTS_ONLY=together,show
+// takes a subset (together, show-setup, wrapped,
 // wrapped-archive, show, video). Last semester's Wrapped gets a few events
 // of its own for the shots (created_by = the test tag, deleted at the end).
 // Short WebM clips of each piece (motion on) go next to the PNGs.
@@ -19,6 +19,8 @@ import { LOCAL_ENV } from "./local-supabase.mjs";
 import { TEST_TAG } from "./clean-test-data.mjs";
 
 const base = (process.argv[2] || "http://localhost:3113").replace(/\/+$/, "");
+// Together itself is a page of the public website (PUBLIC_SITE_HOSTS=site.localhost).
+const site = base.replace("://localhost", "://site.localhost");
 const OUT = join(process.cwd(), "docs/appreciation/screenshots/together");
 const ONLY = process.env.TOGETHER_SHOTS_ONLY ? new Set(process.env.TOGETHER_SHOTS_ONLY.split(",")) : null;
 const EMAIL = process.env.TOGETHER_SHOTS_USER || "executive@esnmesa.org";
@@ -69,9 +71,7 @@ function cookies(session) {
 }
 
 const PAGES = [
-  ["quilt", "/together"],
-  ["list", "/together?view=list"],
-  ["constellation", "/together?view=sky"],
+  ["together", `${site}/together`],
   ["show-setup", "/show/setup"],
   ["wrapped", "/wrapped"],
   ["wrapped-archive", "/wrapped?semester=2026-1"],
@@ -95,19 +95,9 @@ try {
     const page = await context.newPage();
     for (const [name, path] of PAGES) {
       if (ONLY && !ONLY.has(name)) continue;
-      const res = await page.goto(base + path, { waitUntil: "networkidle", timeout: 180_000 });
+      const res = await page.goto(new URL(path, base).href, { waitUntil: "networkidle", timeout: 180_000 });
       console.log(res?.status(), path, width);
       await shot(page, join(OUT, `${name}-${width}.png`));
-      if (name === "quilt" && width === 375) {
-        // The bottom sheet of a patch.
-        await page.getByTestId("quilt-patch").last().click();
-        await page.waitForTimeout(300);
-        await shot(page, join(OUT, `quilt-sheet-375.png`), false);
-      }
-      if (name === "constellation" && width === 1440) {
-        await page.getByTestId("sky-star").first().click();
-        await shot(page, join(OUT, `constellation-star-1440.png`));
-      }
     }
     await context.close();
   }
@@ -156,9 +146,10 @@ try {
       rmSync(dir, { recursive: true, force: true });
       console.log(`→ ${file}`);
     };
-    const go = (page, path) => page.goto(base + path, { waitUntil: "networkidle", timeout: 180_000 });
+    const go = (page, path) => page.goto(new URL(path, base).href, { waitUntil: "networkidle", timeout: 180_000 });
     await clip("quilt-1440", { width: 1280, height: 800 }, async (page) => {
-      await go(page, "/together");
+      await go(page, `${site}/together`);
+      await page.getByTestId("quilt-grid").scrollIntoViewIfNeeded();
       await page.waitForTimeout(2500);
       const patches = page.getByTestId("quilt-patch");
       for (const i of [0, 3, 6]) {
@@ -169,7 +160,8 @@ try {
       await page.waitForTimeout(1500);
     });
     await clip("constellation-1440", { width: 1280, height: 800 }, async (page) => {
-      await go(page, "/together?view=sky");
+      await go(page, `${site}/together`);
+      await page.getByTestId("sky").scrollIntoViewIfNeeded();
       await page.getByRole("button", { name: "Play the semester" }).click();
       await page.waitForTimeout(9000);
       await page.getByTestId("sky-star").nth(3).click();

@@ -36,6 +36,11 @@ const STEP_MS = 700;
 /** The arrival play-through takes about this long, whatever the week. */
 const INTRO_MS = 7000;
 /** The hero's edges fade into the page (on the SVG only, not the controls). */
+/** The light sky of the website: confetti instead of faint stars, white round buttons. */
+const LIGHT_DOTS = ["#EC008C", "#00AEEF", "#7AC143", "#F47B20", "#2E3192"];
+const LIGHT_BUTTON = "bg-white text-[#2E3192] shadow ring-1 ring-[#DCDCE8] hover:bg-[#2E3192] hover:text-white";
+const DARK_BUTTON = "bg-white/10 text-white backdrop-blur hover:bg-white/20";
+
 const HERO_MASK =
   "linear-gradient(to bottom, transparent 0, #000 14%, #000 84%, transparent 100%), linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%)";
 const MIN_K = 1;
@@ -62,7 +67,7 @@ const monthOf = (semester: string, week: number) => {
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 /** One event's stardust: one path of round dots, drifting a little. */
-const EventDust = memo(function EventDust({ event, cap, dim, width, height }: { event: SkyEvent; cap: number; dim: boolean; width: number; height: number }) {
+const EventDust = memo(function EventDust({ event, cap, dim, width, height, color }: { event: SkyEvent; cap: number; dim: boolean; width: number; height: number; /** confetti on the light sky */ color?: string }) {
   const dots = useMemo(() => eventDust(event, cap, width, height), [event, cap, width, height]);
   const h = hashString(event.id);
   const d = (list: typeof dots) => list.map((p) => `M${p.x} ${p.y}h0.01`).join("");
@@ -71,8 +76,8 @@ const EventDust = memo(function EventDust({ event, cap, dim, width, height }: { 
       className={cn(css.drift, css.starFade)}
       style={{ "--dd": `${7 + (h % 7)}s`, "--dx": `${(h % 5) - 2}px`, "--dy": `${((h >> 3) % 5) - 2}px`, opacity: dim ? 0.15 : 1 } as React.CSSProperties}
     >
-      <path d={d(dots.filter((p) => !p.bright))} stroke="#CFE9FF" strokeWidth={3.2} strokeLinecap="round" opacity={0.22} vectorEffect="non-scaling-stroke" />
-      <path d={d(dots.filter((p) => p.bright))} stroke="#CFE9FF" strokeWidth={3.4} strokeLinecap="round" opacity={0.6} vectorEffect="non-scaling-stroke" />
+      <path d={d(dots.filter((p) => !p.bright))} stroke={color ?? "#CFE9FF"} strokeWidth={color ? 4 : 3.2} strokeLinecap="round" opacity={0.22} vectorEffect="non-scaling-stroke" />
+      <path d={d(dots.filter((p) => p.bright))} stroke={color ?? "#CFE9FF"} strokeWidth={color ? 5 : 3.4} strokeLinecap="round" opacity={color ? 0.5 : 0.6} vectorEffect="non-scaling-stroke" />
     </g>
   );
 });
@@ -410,23 +415,23 @@ export function SkyView({
           <title>Constellation map of members connected by shared events</title>
           <defs>
             <radialGradient id={glow}>
-              <stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
-              <stop offset="0.3" stopColor="#CFE9FF" stopOpacity={0.16} />
-              <stop offset="1" stopColor="#CFE9FF" stopOpacity={0} />
+              <stop offset="0" stopColor={hero ? "#2E3192" : "#FFFFFF"} stopOpacity={hero ? 0.3 : 0.5} />
+              <stop offset="0.3" stopColor={hero ? "#2E3192" : "#CFE9FF"} stopOpacity={0.16} />
+              <stop offset="1" stopColor={hero ? "#2E3192" : "#CFE9FF"} stopOpacity={0} />
             </radialGradient>
             <radialGradient id={`${glow}-sel`}>
-              <stop offset="0" stopColor="#FFE27A" stopOpacity={0.7} />
-              <stop offset="0.35" stopColor="#FFE27A" stopOpacity={0.22} />
-              <stop offset="1" stopColor="#FFE27A" stopOpacity={0} />
+              <stop offset="0" stopColor={hero ? "#EC008C" : "#FFE27A"} stopOpacity={0.7} />
+              <stop offset="0.35" stopColor={hero ? "#EC008C" : "#FFE27A"} stopOpacity={0.22} />
+              <stop offset="1" stopColor={hero ? "#EC008C" : "#FFE27A"} stopOpacity={0} />
             </radialGradient>
           </defs>
           {!hero && <rect width={sky.width} height={sky.height} fill="#0B0A24" />}
           {background.map((d, i) => (
-            <circle key={`b${i}`} cx={d.x} cy={d.y} r={d.r} fill="#FFFFFF" opacity={d.o} className={css.twinkle} style={{ "--tw": `${d.tw}s`, "--twd": `${d.d}s` } as React.CSSProperties} />
+            <circle key={`b${i}`} cx={d.x} cy={d.y} r={hero ? d.r * 2 : d.r} fill={hero ? LIGHT_DOTS[i % LIGHT_DOTS.length] : "#FFFFFF"} opacity={d.o} className={css.twinkle} style={{ "--tw": `${d.tw}s`, "--twd": `${d.d}s` } as React.CSSProperties} />
           ))}
           <g ref={world}>
             {live.map((e) => (
-              <EventDust key={e.id} event={e} cap={stage ? 90 : 120} dim={!!conn && !e.stars.includes(selected!)} width={sky.width} height={sky.height} />
+              <EventDust key={e.id} event={e} cap={stage ? 90 : 120} dim={!!conn && !e.stars.includes(selected!)} width={sky.width} height={sky.height} color={hero ? colors[e.family] : undefined} />
             ))}
             {drawn.map((e) => {
               if (!e.edges.length) return null;
@@ -438,7 +443,7 @@ export function SkyView({
                 })
                 .join("");
               const touches = conn ? e.stars.includes(selected!) : false;
-              const opacity = conn ? (touches ? 0.95 : 0.06) : e.week === week ? 0.9 : 0.42;
+              const opacity = conn ? (touches ? 0.95 : 0.06) : e.week === week ? 0.9 : hero ? 0.6 : 0.42;
               return [
                 <path
                   key={`${e.id}-glow`}
@@ -458,7 +463,7 @@ export function SkyView({
                   pathLength={1}
                   fill="none"
                   stroke={colors[e.family]}
-                  strokeWidth={touches ? 2.6 : e.week === week ? 1.9 : 1.4}
+                  strokeWidth={(touches ? 2.6 : e.week === week ? 1.9 : 1.4) + (hero ? 0.8 : 0)}
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
                   opacity={opacity}
@@ -499,13 +504,15 @@ export function SkyView({
                   onFocus={(e) => !stage && showTip(s.id, e.currentTarget)}
                   onBlur={() => setTip((t) => (t?.id === s.id ? null : t))}
                 >
-                  <circle cx={s.x} cy={s.y} r={14} fill="#FFFFFF" fillOpacity={0.05} stroke="transparent" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                  <circle cx={s.x} cy={s.y} r={14} fill={hero ? "#2E3192" : "#FFFFFF"} fillOpacity={0.05} stroke="transparent" strokeWidth={2} vectorEffect="non-scaling-stroke" />
                   <circle cx={s.x} cy={s.y} r={isSel ? 30 : 20} fill={`url(#${isSel ? `${glow}-sel` : glow})`} />
                   <circle
                     cx={s.x}
                     cy={s.y}
-                    r={isSel ? 5 : 3.4}
-                    fill={isSel ? "#FFE27A" : "#FFFFFF"}
+                    r={hero ? (isSel ? 9 : 6.5) : isSel ? 5 : 3.4}
+                    fill={hero ? (isSel ? "#EC008C" : "#2E3192") : isSel ? "#FFE27A" : "#FFFFFF"}
+                    stroke={hero ? "#FFFFFF" : undefined}
+                    strokeWidth={hero ? 2 : undefined}
                     className={isSel ? undefined : css.twinkle}
                     style={{ "--tw": `${2.6 + (h % 20) / 10}s`, "--twd": `${(h % 30) / 10}s` } as React.CSSProperties}
                   />
@@ -514,9 +521,9 @@ export function SkyView({
                       x={s.x}
                       y={s.y + 22 / Math.max(1, k)}
                       textAnchor="middle"
-                      fill={isSel ? "#FFFFFF" : "#DCD9EA"}
+                      fill={hero ? "#1D1B3A" : isSel ? "#FFFFFF" : "#DCD9EA"}
                       className="pointer-events-none"
-                      style={{ fontSize: `calc(${stage ? 19 : 13}px / var(--k))`, fontWeight: isSel ? 700 : 500 }}
+                      style={{ fontSize: `calc(${stage ? 19 : 13}px / var(--k))`, fontWeight: isSel || hero ? 700 : 500 }}
                     >
                       {s.name}
                     </text>
@@ -548,13 +555,13 @@ export function SkyView({
 
         {!stage && (
           <div className={cn("absolute flex gap-1.5", hero ? "bottom-24 left-[max(1rem,calc(50%-35rem))]" : "bottom-3 left-3")}>
-            <button type="button" aria-label="Zoom in" disabled={k >= MAX_K} onClick={() => animateTo({ ...cam.current, k: cam.current.k * 1.4 }, 250)} className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur hover:bg-white/20 disabled:opacity-40">
+            <button type="button" aria-label="Zoom in" disabled={k >= MAX_K} onClick={() => animateTo({ ...cam.current, k: cam.current.k * 1.4 }, 250)} className={cn("flex size-10 items-center justify-center rounded-full disabled:opacity-40", hero ? LIGHT_BUTTON : DARK_BUTTON)}>
               <ZoomIn className="size-4" aria-hidden />
             </button>
-            <button type="button" aria-label="Zoom out" disabled={k <= MIN_K} onClick={() => animateTo({ ...cam.current, k: cam.current.k / 1.4 }, 250)} className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 disabled:opacity-40">
+            <button type="button" aria-label="Zoom out" disabled={k <= MIN_K} onClick={() => animateTo({ ...cam.current, k: cam.current.k / 1.4 }, 250)} className={cn("flex size-10 items-center justify-center rounded-full disabled:opacity-40", hero ? LIGHT_BUTTON : DARK_BUTTON)}>
               <ZoomOut className="size-4" aria-hidden />
             </button>
-            <button type="button" aria-label="Show whole sky" onClick={reset} className="flex size-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20">
+            <button type="button" aria-label="Show whole sky" onClick={reset} className={cn("flex size-10 items-center justify-center rounded-full", hero ? LIGHT_BUTTON : DARK_BUTTON)}>
               <Maximize2 className="size-4" aria-hidden />
             </button>
           </div>
@@ -574,7 +581,7 @@ export function SkyView({
             <p className="text-sm text-[#5E5A72]">Connected to {conn.peers.size} people through:</p>
             <ul className="flex flex-wrap gap-1.5">
               {conn.events.map((e, i) => (
-                <li key={e.id} className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", css.pop)} style={{ background: colors[e.family], color: "#1D1B3A", animationDelay: `${i * 60}ms` }}>
+                <li key={e.id} className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", css.pop)} style={{ background: colors[e.family], color: hero ? (e.family === "trip" ? "#FFFFFF" : "#000000") : "#1D1B3A", animationDelay: `${i * 60}ms` }}>
                   {e.title}
                 </li>
               ))}
@@ -589,8 +596,8 @@ export function SkyView({
       {!(stage && hero) && (
       <div
         className={cn(
-          "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3 text-white",
-          hero ? "relative z-10 mx-4 -mt-16 bg-white/[0.06] shadow-[0_10px_40px_rgba(0,0,0,.35)] ring-1 ring-white/10 backdrop-blur-md sm:mx-auto sm:w-[min(100%-2rem,72rem)]" : "bg-[#17153A]",
+          "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3",
+          hero ? "relative z-10 mx-4 -mt-16 bg-white/90 text-[#1D1B3A] shadow-[0_14px_40px_rgba(46,49,146,.16)] ring-1 ring-[#DCDCE8] backdrop-blur-md sm:mx-auto sm:w-[min(100%-2rem,72rem)]" : "bg-[#17153A] text-white",
           stage && "text-[26px]"
         )}
       >
@@ -609,7 +616,7 @@ export function SkyView({
         </label>
         {!stage ? (
           <div className="relative flex min-w-40 flex-1 items-center">
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 h-1.5 rounded-full bg-[#3A3760]">
+            <div aria-hidden className={cn("pointer-events-none absolute inset-x-0 h-1.5 rounded-full", hero ? "bg-[#DCDCE8]" : "bg-[#3A3760]")}>
               <div className="h-full rounded-full bg-[#00AEEF] transition-[width] duration-300" style={{ width: `${progress}%` }} />
             </div>
             <input
@@ -624,7 +631,7 @@ export function SkyView({
                 setPlaying(false);
                 setWeek(Number(e.target.value));
               }}
-              className="relative h-6 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow"
+              className="relative h-6 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-[#EC008C] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[#EC008C] [&::-webkit-slider-thumb]:shadow"
             />
           </div>
         ) : (
@@ -632,7 +639,7 @@ export function SkyView({
             <div className="h-full rounded-full bg-[#00AEEF] transition-[width] duration-500" style={{ width: `${progress}%` }} />
           </div>
         )}
-        <p className={cn("text-[#B9B5CC] tabular-nums", stage ? "" : "text-[13px]")} data-testid="sky-summary">
+        <p className={cn(hero ? "text-[#3A3A55]" : "text-[#B9B5CC]", "tabular-nums", stage ? "" : "text-[13px]")} data-testid="sky-summary">
           {live.length} events · {checkins} check-ins{countries.length > 0 && ` · people from ${countries.length} countries`}
         </p>
       </div>

@@ -1,22 +1,21 @@
 import Link from "next/link";
 import type { SemesterStats, SiteEvent } from "@/lib/public-data";
 import { EVENT_FAMILIES } from "@/lib/site/hostRouting";
-import { dateBlock, familyColour, longDate, priceLabel, timeRange, ymd } from "@/lib/site/format";
+import { ymd } from "@/lib/site/format";
 import type { MonthEvent } from "@/lib/site/month";
-import { NIGHT_STYLES } from "@/lib/site/night";
+import { BRIGHT_STYLES } from "@/lib/site/bright";
 import { filterEvents, filterHref, groupByWeek, pastOfSemester, type EventsFilter } from "@/lib/site/events";
 import { EVENTS_PAGE } from "@/content/site/pages";
 import { SITE } from "@/content/site/site";
 import { cn } from "@/lib/utils";
-import { EventCard, FamilyChip, StatusBadge } from "./EventCard";
-import { MonthSky } from "./MonthSky";
-import { NightField } from "./NightField";
-import { EventCover } from "./Photo";
+import { EventCard } from "./EventCard";
+import { MonthCalendar } from "./MonthCalendar";
+import { GlowField } from "./GlowField";
 import { ArrowLink, PageHero, SectionHeading } from "./ui";
 
 /**
- * /events: the month at a glance as a night sky (MonthSky), then upcoming
- * events grouped by week with their photos. The filter chips are links with
+ * /events: the month and what comes next at a glance (MonthCalendar),
+ * then upcoming events grouped by week as large cards. The filter chips are links with
  * query parameters (they work without JavaScript; each filter is its own
  * static page, see lib/site/hostRouting.ts) and apply to both; this
  * semester's past events are in the calendar and folded below.
@@ -27,27 +26,26 @@ export function EventsList({ upcoming, past, stats, filter }: { upcoming: SiteEv
   const earlier = pastOfSemester(past, stats?.startsOn ?? null);
   const filtered = filter.family !== null || filter.free;
   const all = [...earlier, ...upcoming];
-  const calendar: MonthEvent[] = all.map(({ id, slug, title, startsAt, endsAt, family, status, priceCents, priceTba }) => ({ id, slug, title, startsAt, endsAt, family, status, priceCents, priceTba }));
+  // Only what the calendar shows goes to the browser.
+  const calendar: MonthEvent[] = filterEvents(all, filter).map(({ id, slug, title, startsAt, endsAt, family, status, location, priceCents, priceTba }) => ({ id, slug, title, startsAt, endsAt, family, status, location, priceCents, priceTba }));
 
   return (
     <>
-      <PageHero title={EVENTS_PAGE.title} colour="cyan" lead={<p>{EVENTS_PAGE.lead}</p>} />
+      <PageHero compact title={EVENTS_PAGE.title} colour="cyan" lead={<p>{EVENTS_PAGE.lead}</p>} />
 
-      <NightField aria-labelledby="month-title" className="py-12 sm:py-16">
-        <MonthSky
+      <GlowField aria-labelledby="month-title" tone="cyan" className="pb-14 pt-2 sm:pb-20">
+        <MonthCalendar
           events={calendar}
-          cards={Object.fromEntries(all.map((e) => [e.id, <MonthCard key={e.id} event={e} />]))}
-          shown={filterEvents(all, filter).map((e) => e.id)}
           today={ymd(new Date())}
           filters={
-            <nav aria-label="Filter events" className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            <nav aria-label="Filter events" className="-mx-4 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
               <ul className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
                 <Chip href={filterHref({ family: null, free: filter.free })} active={filter.family === null}>
                   {EVENTS_PAGE.all}
                 </Chip>
                 {EVENT_FAMILIES.map((f) => (
-                  <Chip key={f} href={filterHref({ family: filter.family === f ? null : f, free: filter.free })} active={filter.family === f} star={NIGHT_STYLES[f].color}>
-                    {NIGHT_STYLES[f].label}
+                  <Chip key={f} href={filterHref({ family: filter.family === f ? null : f, free: filter.free })} active={filter.family === f} star={BRIGHT_STYLES[f].color}>
+                    {BRIGHT_STYLES[f].label}
                   </Chip>
                 ))}
                 <Chip href={filterHref({ family: filter.family, free: !filter.free })} active={filter.free}>
@@ -57,9 +55,9 @@ export function EventsList({ upcoming, past, stats, filter }: { upcoming: SiteEv
             </nav>
           }
         />
-      </NightField>
+      </GlowField>
 
-      <div className="site-container flex flex-col gap-12 py-14 sm:py-20">
+      <div id="weeks" className="site-container flex scroll-mt-24 flex-col gap-12 py-14 sm:py-20">
         <SectionHeading eyebrow={EVENTS_PAGE.weeks.eyebrow} title={EVENTS_PAGE.weeks.title} />
         {weeks.length ? (
           weeks.map((w) => (
@@ -115,45 +113,6 @@ export function EventsList({ upcoming, past, stats, filter }: { upcoming: SiteEv
   );
 }
 
-/** The calendar's card of one event: its photo, when, where, how much. The whole card links to its page. */
-function MonthCard({ event: e }: { event: SiteEvent }) {
-  const d = dateBlock(e.startsAt);
-  const c = familyColour(e.family);
-  return (
-    <article className="group relative flex overflow-hidden rounded-[24px] bg-paper text-ink shadow-[0_24px_70px_rgba(0,0,0,.5)] lg:flex-col">
-      <div className="relative w-[38%] shrink-0 lg:w-full">
-        <EventCover url={e.coverImageUrl} alt={`Photo: ${e.title}`} bg={c.bg} sizes="(min-width: 1024px) 330px, 40vw" className="h-full min-h-44 w-full lg:aspect-[4/3] lg:h-auto" />
-        <div className="absolute inset-x-3 top-3 hidden flex-wrap gap-2 lg:flex">
-          <FamilyChip family={e.family} />
-          <StatusBadge event={e} />
-        </div>
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-5">
-        <p className="text-[14px] font-black uppercase tracking-[0.06em] text-blue">
-          {d.weekday} {d.day} {d.month}
-          {e.status === "cancelled" && <span className="text-ink lg:hidden"> · Cancelled</span>}
-        </p>
-        <h3 className="display text-[22px] leading-tight lg:text-[26px]">
-          <Link href={`/events/${e.slug}`} className="after:absolute after:inset-0 after:content-[''] group-hover:underline group-hover:underline-offset-4">
-            {e.title}
-          </Link>
-        </h3>
-        <p className="text-[15px] text-quiet">
-          <span className="sr-only">{longDate(e.startsAt)}, </span>
-          {timeRange(e.startsAt, e.endsAt)}
-          {e.location && ` · ${e.location}`}
-        </p>
-        <p className="mt-auto flex items-center justify-between gap-3 pt-2 text-[16px] font-black text-blue">
-          {priceLabel(e)}
-          <span aria-hidden="true" className="text-[22px] leading-none">
-            →
-          </span>
-        </p>
-      </div>
-    </article>
-  );
-}
-
 function Chip({ href, active, star, children }: { href: string; active: boolean; /** the category's colour: the chips are the calendar's legend too */ star?: string; children: React.ReactNode }) {
   return (
     <li>
@@ -163,10 +122,10 @@ function Chip({ href, active, star, children }: { href: string; active: boolean;
         aria-current={active ? "true" : undefined}
         className={cn(
           "inline-flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full px-5 text-[16px] font-bold ring-1 transition-colors",
-          active ? "bg-paper text-blue ring-paper" : "bg-paper/[0.07] text-paper ring-paper/20 hover:bg-paper/15"
+          active ? "bg-blue text-paper ring-blue" : "bg-paper text-blue ring-line hover:ring-blue"
         )}
       >
-        {star && <span aria-hidden="true" className="inline-block size-3 rounded-full" style={{ background: star, boxShadow: `0 0 10px ${star}` }} />}
+        {star && <span aria-hidden="true" className="inline-block size-3 rounded-full" style={{ background: star }} />}
         {children}
       </Link>
     </li>

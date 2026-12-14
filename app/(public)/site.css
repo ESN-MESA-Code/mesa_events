@@ -240,12 +240,12 @@ body {
 /* Header: compact once the page scrolls (scroll-driven, no JavaScript). */
 @keyframes site-header-compact {
   to {
-    padding-block: 8px;
+    padding-block: 4px;
   }
 }
 @keyframes site-logo-compact {
   to {
-    height: 40px;
+    height: 72px;
   }
 }
 @supports (animation-timeline: scroll()) {

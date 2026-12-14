@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ArrowLink, ButtonLink, PageHero, Prose, SectionHeading } from "@/components/site/ui";
+import { GlowField } from "@/components/site/GlowField";
 import { BECOME_PARTNER_MD, ESNCARD_MD } from "@/content/site/copy.generated";
 import { LOCAL_PARTNERS, NATIONAL_PARTNERS, type Partner } from "@/content/site/partners";
 import { mailbox, SITE } from "@/content/site/site";
@@ -21,7 +22,7 @@ export default function EsncardPage() {
     <>
       <PageHero title="Join the Erasmus Generation, get your ESNcard!" colour="orange" eyebrow="ESNcard" photo={PHOTOS.esncard}>
         <div className="mt-2 flex flex-wrap items-center gap-x-8 gap-y-4">
-          <p className="display text-[48px] leading-none lg:text-[64px]">{SITE.esncardPrice}</p>
+          <p className="display text-[48px] leading-none text-[#A84600] lg:text-[64px]">{SITE.esncardPrice}</p>
           <p className="max-w-[40ch] text-[18px] font-bold">
             In our office, {SITE.office.street}, {SITE.office.hours.toLowerCase()}.
           </p>
@@ -39,8 +40,8 @@ export default function EsncardPage() {
           ))}
         </div>
         <aside className="col-span-4 sm:col-span-8 lg:col-span-4 lg:col-start-9" aria-labelledby="get-it">
-          <div className="flex flex-col gap-4 rounded-[24px] bg-orange p-7 text-ink lg:sticky lg:top-28">
-            <h2 id="get-it" className="display text-[26px] leading-tight">
+          <GlowField as="div" card tone="orange" className="flex flex-col gap-4 rounded-[24px] p-7 lg:!sticky lg:top-28">
+            <h2 id="get-it" className="display text-[26px] leading-tight text-blue">
               Get your card
             </h2>
             <dl className="flex flex-col gap-3 text-[17px]">
@@ -60,20 +61,20 @@ export default function EsncardPage() {
                 <dd>{SITE.office.hours}</dd>
               </div>
             </dl>
-            <ArrowLink href={mapLink(SITE.office.mapQuery)} tone="ink">
+            <ArrowLink href={mapLink(SITE.office.mapQuery)}>
               Open map
             </ArrowLink>
-            <ArrowLink href="/faq#esncard" tone="ink">
+            <ArrowLink href="/faq#esncard">
               ESNcard FAQ
             </ArrowLink>
-            <ArrowLink href="https://esncard.org/" tone="ink">
+            <ArrowLink href="https://esncard.org/">
               Discounts on ESNcard.org
             </ArrowLink>
-          </div>
+          </GlowField>
         </aside>
       </div>
 
-      <section id="partners" aria-labelledby="partners-title" className="scroll-mt-16 bg-mist py-16 sm:py-20">
+      <section id="partners" aria-labelledby="partners-title" className="scroll-mt-20 bg-mist py-16 sm:py-20">
         <div className="site-container flex flex-col gap-10">
           <SectionHeading id="partners-title" eyebrow="With your ESNcard" title="Our partners" accent="orange" />
           <PartnerList title="Local partners in Munich" partners={LOCAL_PARTNERS} />

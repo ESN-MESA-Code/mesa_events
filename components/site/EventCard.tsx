@@ -30,6 +30,17 @@ export function StatusBadge({ event }: { event: Pick<SiteEvent, "status"> }) {
   return <span className="inline-flex items-center rounded-full bg-ink px-3 py-1 text-[13px] font-black uppercase tracking-[0.06em] text-paper">Cancelled</span>;
 }
 
+/** "Tickets ↗" on a card: straight to the event's pretix page, above the card's own link. */
+export function TicketLink({ event }: { event: Pick<SiteEvent, "ticketUrl" | "status" | "title"> }) {
+  if (!event.ticketUrl || event.status !== "upcoming") return null;
+  return (
+    <a href={event.ticketUrl} target="_blank" rel="noopener" className="relative z-10 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue px-4 text-[15px] font-black text-paper transition-colors hover:bg-ink" data-testid="ticket-link">
+      Tickets <span aria-hidden="true">↗</span>
+      <span className="sr-only"> for {event.title} (pretix, opens in a new tab)</span>
+    </a>
+  );
+}
+
 /**
  * An event as a card, photo first: the cover at 4:5 (or the category colour
  * with the star), the date block and category on it; title, time and place,
@@ -44,7 +55,7 @@ export function EventCard({ event, headingLevel = 3, className, sizes = "(min-wi
         <EventCover
           url={event.coverImageUrl}
           alt={`Photo: ${event.title}`}
-          bg={familyColour(event.family).bg}
+          family={event.family}
           sizes={sizes}
           className="aspect-[4/5] w-full transition-transform duration-500 ease-out group-hover:scale-[1.02] motion-reduce:transform-none"
         />
@@ -63,9 +74,9 @@ export function EventCard({ event, headingLevel = 3, className, sizes = "(min-wi
           </Link>
         </H>
         <p className="text-[15px] text-quiet">{meta}</p>
-        <p className="mt-auto pt-1 text-[16px] font-black text-blue">
+        <p className="mt-auto flex items-center justify-between gap-3 pt-1 text-[16px] font-black text-blue">
           {priceLabel(event)}
-          {event.ticketUrl && event.status !== "cancelled" && <span className="font-bold text-quiet"> · Tickets online</span>}
+          <TicketLink event={event} />
         </p>
       </div>
     </article>

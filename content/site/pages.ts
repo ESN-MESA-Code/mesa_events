@@ -33,7 +33,7 @@ export const EVENTS_PAGE = {
   title: "Events",
   // From the current site (main_information.eventpage_text).
   lead: "Welcome to our events! Our events are open to everyone. As long as the event description doesn't show any information about registration, you can just come by and say hi. We're looking forward to meeting you!",
-  weeks: { eyebrow: "Coming up", title: "Week by week" },
+  weeks: { eyebrow: "All upcoming events", title: "Week by week" },
   freeOnly: "Free only",
   all: "All",
   past: "Earlier this semester",

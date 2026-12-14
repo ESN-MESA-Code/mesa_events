@@ -5,7 +5,7 @@ export type Variant = "primary" | "outline-light" | "outline-dark" | "dark" | "l
 
 const VARIANTS: Record<Variant, string> = {
   // Magenta with white text: bold and at least 19 px (WCAG large text).
-  primary: "bg-magenta text-paper hover:bg-ink",
+  primary: "bg-magenta text-paper hover:bg-[#C4006F]",
   "outline-light": "border-2 border-paper text-paper hover:bg-paper hover:text-blue",
   "outline-dark": "border-2 border-blue text-blue hover:bg-blue hover:text-paper",
   dark: "bg-blue text-paper hover:bg-ink",

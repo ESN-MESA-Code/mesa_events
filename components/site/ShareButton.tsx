@@ -27,7 +27,7 @@ export function ShareButton({ title, path }: { title: string; path: string }) {
   };
   return (
     <>
-      <button type="button" onClick={share} className={buttonClass("outline-dark", "w-full sm:w-auto")}>
+      <button type="button" onClick={share} className={buttonClass("outline-dark", "w-full")}>
         Share
       </button>
       <span role="status" aria-live="polite" className="sr-only">

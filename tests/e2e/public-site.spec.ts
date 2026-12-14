@@ -4,7 +4,8 @@
 // stay out of search, no internal address or member e-mail reaches the
 // HTML, and nothing of the app is reachable on that host (deny by default).
 // Chromium resolves *.localhost to this machine, so pages go through `page`.
-import { expect, test } from "./fixtures";
+import { TEST_TAG, USERS, createEvent, daysFromNow } from "../helpers/local";
+import { admin, expect, test } from "./fixtures";
 
 const PORT = 3100;
 const SITE = `http://site.localhost:${PORT}`;
@@ -70,9 +71,13 @@ test.describe("public website", () => {
     const organisers = await page.locator('[aria-labelledby="organisers"] li').allInnerTexts();
     const head = await page.locator("head").innerHTML();
     for (const name of organisers) expect(head).not.toContain(name.trim());
-    const ics = await page.goto(`${eventUrl}/calendar.ics`);
-    expect(ics?.status()).toBe(200);
-    expect(ics?.headers()["content-type"]).toContain("text/calendar");
+    // A download, so fetched from the page instead of opened.
+    const ics = await page.evaluate(async (url) => {
+      const r = await fetch(url);
+      return { status: r.status, type: r.headers.get("content-type") };
+    }, `${eventUrl}/calendar.ics`);
+    expect(ics.status).toBe(200);
+    expect(ics.type).toContain("text/calendar");
   });
 
   test("filters work without JavaScript", async ({ browser }) => {
@@ -80,8 +85,88 @@ test.describe("public website", () => {
     const page = await context.newPage();
     const res = await page.goto(`${SITE}/events?family=party&free=1`);
     expect(res?.status()).toBe(200);
-    await expect(page.locator('a[aria-current="page"]', { hasText: "Party" })).toBeVisible();
+    await expect(page.locator('a[aria-current="true"]', { hasText: "Party" })).toBeVisible();
     await context.close();
+  });
+
+  test("the menu leads straight to the partners and the FAQ", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(SITE + "/");
+    const header = page.locator("header").first();
+    await header.getByRole("link", { name: "Partners", exact: true }).click();
+    await expect(page).toHaveURL(`${SITE}/esncard#partners`);
+    await expect(page.locator("#partners")).toBeInViewport();
+    await header.getByRole("link", { name: "FAQ", exact: true }).click();
+    await expect(page).toHaveURL(`${SITE}/faq`);
+  });
+
+  test("the calendar shows the month and what comes next; on phones a day lists its events", async ({ page }) => {
+    await page.goto(`${SITE}/events`);
+    const title = page.locator("#month-title");
+    await expect(title).toHaveText(/^[A-Z][a-z]+ 20\d\d$/);
+    const agenda = page.getByTestId("month-agenda");
+    await expect(agenda.getByRole("heading")).toBeVisible();
+    const before = await title.innerText();
+    const back = page.getByRole("button", { name: "Previous month" });
+    if (await back.isEnabled()) {
+      await back.click();
+      await expect(title).not.toHaveText(before);
+      await page.getByRole("button", { name: "Next month" }).click();
+      await expect(title).toHaveText(before);
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    const day = page.getByTestId("month-day").first();
+    if (await day.count()) {
+      const count = Number(/: (\d+) event/.exec((await day.getAttribute("aria-label")) ?? "")?.[1]);
+      await day.click();
+      await expect(agenda.getByRole("listitem")).toHaveCount(count);
+      await agenda.getByRole("button", { name: "Show all" }).click();
+      await expect(agenda.getByRole("button", { name: "Show all" })).toHaveCount(0);
+    }
+  });
+
+  test("an event's description is laid out from its fields and the ticket button opens its pretix page", async ({ page }) => {
+    const tag = Math.random().toString(36).slice(2, 7);
+    const pretix = `https://pretix.eu/esnmesa/e2e-${tag}/`;
+    const fields = { hook: "Ready for the lake?", intro: "A day at the lake.", program: "10:00 Meet at the station\nSwim", bring: "Towel, Sun cream", importantHeading: "Good to know", important: "Swim at your own risk", closing: "See you there", esnGoal: "internal goal, never public" };
+    const event = await createEvent({ title: `Site lake day ${tag}`, starts_at: daysFromNow(6), oc: USERS.oc });
+    let postId = "";
+    try {
+      expect((await admin.from("descriptions").upsert({ event_id: event.id, status: "published", fields, approved_fields: fields, published_at: new Date().toISOString() })).error).toBeNull();
+      const post = await admin.from("publication_posts").insert({ channel: "pretix", scheduled_for: new Date().toISOString(), status: "published", link: pretix, published_at: new Date().toISOString() }).select("id").single();
+      expect(post.error).toBeNull();
+      postId = post.data!.id;
+      expect((await admin.from("publication_post_events").insert({ post_id: postId, event_id: event.id })).error).toBeNull();
+      const { data: row } = await admin.from("events").select("slug").eq("id", event.id).single();
+
+      const res = await page.goto(`${SITE}/events/${row!.slug}`);
+      expect(res?.status()).toBe(200);
+      await expect(page.getByText("Ready for the lake?")).toBeVisible();
+      const text = page.getByTestId("event-description");
+      await expect(text.getByRole("listitem").filter({ hasText: "Meet at the station" })).toBeVisible();
+      await expect(text.getByRole("listitem").filter({ hasText: "Towel" })).toBeVisible();
+      await expect(text.getByRole("heading", { name: "Good to know" })).toBeVisible();
+      expect(await page.content()).not.toContain("internal goal");
+      await expect(page.getByTestId("get-tickets")).toHaveAttribute("href", pretix);
+    } finally {
+      if (postId) await admin.from("publication_posts").delete().eq("id", postId);
+      await admin.from("events").delete().eq("id", event.id).eq("created_by", TEST_TAG);
+    }
+  });
+
+  test("Together: numbers, Constellation, notes, then the Quilt with its dots", async ({ page }) => {
+    await page.goto(`${SITE}/together`);
+    const tops = await page.locator("#numbers-title, #sky-title, #wall-title, #quilt-title").evaluateAll((els) => els.map((e) => e.id));
+    expect(tops).toEqual(["numbers-title", "sky-title", "wall-title", "quilt-title"]);
+    for (const patch of (await page.getByTestId("quilt-patch").all()).slice(0, 10)) {
+      const dots = Number(await patch.getAttribute("data-oc")) + Number(await patch.getAttribute("data-helpers"));
+      await expect(patch.locator("[data-dot]")).toHaveCount(dots);
+    }
+    // Never how often someone helped.
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/\b\d+\s*(events?|times)\s+(helped|organised)/i);
+    expect(text).not.toMatch(/\brank(ed|ing)?\b|leaderboard|top helper/i);
   });
 
   test("deny by default: nothing of the app on the public host", async ({ page }) => {

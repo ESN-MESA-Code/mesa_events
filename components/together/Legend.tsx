@@ -19,17 +19,17 @@ export function LegendItems({ kind = "quilt", className, palette = FAMILY_STYLES
       {kind === "quilt" ? (
         <>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="size-2.5 rounded-full bg-white" />
+            <span aria-hidden className="size-2.5 rounded-full bg-current" />
             OC
           </li>
           <li className="flex items-center gap-1.5">
-            <span aria-hidden className="size-2.5 rounded-full border-2 border-white" />
+            <span aria-hidden className="size-2.5 rounded-full border-2 border-current" />
             Helper
           </li>
         </>
       ) : (
         <li className="flex items-center gap-1.5">
-          <span aria-hidden className="size-1 rounded-full bg-[#CFE9FF]" />
+          <span aria-hidden className="size-1 rounded-full bg-current" />
           Stardust: people who came
         </li>
       )}

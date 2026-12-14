@@ -1,23 +1,19 @@
-// The month calendar of /events ("the month as a night sky"): a Monday-first
-// grid of one month in which every event is a star on its day. The stars of
-// a week hang at different heights and are joined in the order they happen –
-// each week its own small constellation; a trip over several days trails its
-// light to its last day. Pure (tests/unit/siteMonth.test.ts): positions are
-// per cent of the week's row, so nothing is measured in the browser.
-import { seededRandom } from "@/lib/together/random";
+// The month calendar of /events: a Monday-first grid of one month. An event
+// is a bar on its day, one over several days spans them; bars that share a
+// day lie in lanes below each other. Pure (tests/unit/siteMonth.test.ts).
 import type { SiteEvent } from "@/lib/public-data";
 import { ymd } from "./format";
 
-export type MonthEvent = Pick<SiteEvent, "id" | "slug" | "title" | "startsAt" | "endsAt" | "family" | "status" | "priceCents" | "priceTba">;
+export type MonthEvent = Pick<SiteEvent, "id" | "slug" | "title" | "startsAt" | "endsAt" | "family" | "status" | "location" | "priceCents" | "priceTba">;
 
-export interface MonthStar {
+export interface MonthBar {
   id: string;
-  /** Per cent of the row's width and of the star field's height. */
-  x: number;
-  y: number;
-  /** Where the trail of an event over several days ends in this week. */
-  trail: number | null;
-  /** The event began in an earlier week: only its trail goes on here. */
+  /** First column in this week, 0 = Monday, and how many it covers. */
+  col: number;
+  span: number;
+  /** 0 = directly below the day's number. */
+  lane: number;
+  /** The event began before this bar (last week or last month). */
   continued: boolean;
 }
 
@@ -28,18 +24,12 @@ export interface MonthDay {
   inMonth: boolean;
   today: boolean;
   past: boolean;
-  /** Events starting on the day (and, on later days of a trip, the trip). */
-  events: string[];
-  /** The ones that start here: the day's labels. */
-  starts: string[];
 }
 
 export interface MonthWeek {
   key: string;
   days: MonthDay[];
-  stars: MonthStar[];
-  /** The week's constellation, from star to star. */
-  line: { x: number; y: number }[];
+  bars: MonthBar[];
 }
 
 const DAY = 86_400_000;
@@ -83,46 +73,31 @@ export function firstPick<E extends Pick<SiteEvent, "id" | "startsAt" | "endsAt"
   return (sorted.find((e) => lastDay(e) >= today) ?? sorted.at(-1))?.id ?? null;
 }
 
-export function buildMonth(month: string, events: MonthEvent[], today: string): MonthWeek[] {
+export function buildMonth(month: string, events: Pick<MonthEvent, "id" | "startsAt" | "endsAt">[], today: string): MonthWeek[] {
   const first = noon(`${month}-01`);
   const start = first - ((new Date(first).getUTCDay() + 6) % 7) * DAY;
   const list = events
     .map((e) => ({ id: e.id, startsAt: e.startsAt, from: ymd(e.startsAt), to: lastDay(e) }))
-    .filter((e) => e.from.slice(0, 7) <= month && e.to.slice(0, 7) >= month)
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
+    // Earlier first; events over several days above those of one day.
+    .sort((a, b) => a.from.localeCompare(b.from) || Number(b.to > b.from) - Number(a.to > a.from) || a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id));
 
   const weeks: MonthWeek[] = [];
   for (let monday = start; iso(monday).slice(0, 7) <= month; monday += 7 * DAY) {
     const days: MonthDay[] = Array.from({ length: 7 }, (_, i) => {
       const date = iso(monday + i * DAY);
-      const inMonth = date.startsWith(month);
-      const on = inMonth ? list.filter((e) => e.from <= date && e.to >= date) : [];
-      return { date, day: Number(date.slice(8)), inMonth, today: date === today, past: date < today, events: on.map((e) => e.id), starts: on.filter((e) => e.from === date).map((e) => e.id) };
+      return { date, day: Number(date.slice(8)), inMonth: date.startsWith(month), today: date === today, past: date < today };
     });
-
-    const stars: MonthStar[] = [];
-    const cell = 100 / 7;
-    days.forEach((d, i) => {
-      // A trip from last week (or last month) goes on from the row's first day of it.
-      const firstInRow = i === 0 || !days[i - 1]!.inMonth;
-      const here = d.events.filter((id) => d.starts.includes(id) || firstInRow);
-      here.forEach((id, k) => {
-        const e = list.find((x) => x.id === id)!;
-        const continued = e.from < d.date;
-        const until = days.findLastIndex((x) => x.inMonth && x.date <= e.to);
-        const r = seededRandom(`month:${id}`);
-        // High, low, high … so the week's line zigzags like a constellation.
-        const high = (stars.length + (weeks.length % 2)) % 2 === 0;
-        stars.push({
-          id,
-          x: continued ? i * cell : Math.round((i + (k + 1) / (here.length + 1)) * cell * 100) / 100,
-          y: Math.round((high ? 22 + r() * 16 : 62 + r() * 18) * 10) / 10,
-          trail: until > i || continued ? Math.round((until + 0.82) * cell * 100) / 100 : null,
-          continued,
-        });
-      });
-    });
-    weeks.push({ key: iso(monday), days, stars, line: stars.filter((s) => !s.continued).map(({ x, y }) => ({ x, y })) });
+    const bars: MonthBar[] = [];
+    for (const e of list) {
+      const cols = days.flatMap((d, i) => (d.inMonth && d.date >= e.from && d.date <= e.to ? [i] : []));
+      if (!cols.length) continue;
+      const col = cols[0]!;
+      const end = cols.at(-1)!;
+      let lane = 0;
+      while (bars.some((b) => b.lane === lane && b.col <= end && b.col + b.span > col)) lane++;
+      bars.push({ id: e.id, col, span: end - col + 1, lane, continued: e.from < days[col]!.date });
+    }
+    weeks.push({ key: iso(monday), days, bars });
   }
   return weeks;
 }

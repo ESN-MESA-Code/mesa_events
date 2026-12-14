@@ -17,7 +17,7 @@ import { loadSugarUnread } from "@/lib/sugar/load";
 // members who have not accepted the rules to /confidentiality. With the
 // appreciation features on, members who have not seen the visibility step
 // see it first (/welcome, outside this layout – it cannot loop), the Sugar
-// item carries the unread count, and "Thank someone" is everywhere; the
+// item carries the unread count; sugar is given on the Sugar page, and the
 // @modal slot shows /sugar/new as a dialog over the current page.
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const viewer = await getViewer();

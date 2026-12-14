@@ -101,9 +101,9 @@ export function Patch({
       data-helpers={patch.helpers.length}
       className={cn(
         "relative flex w-full cursor-pointer flex-col overflow-hidden text-left outline-3 outline-offset-2 outline-transparent focus-visible:outline-[#9FE3FB]",
-        big ? "min-h-[112px] gap-2 rounded-[14px] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_6px_18px_rgba(0,0,0,.25)]" : "min-h-11 gap-1.5 rounded-[10px] px-[7px] py-2",
+        big ? "min-h-[112px] gap-2 rounded-[14px] p-3 shadow-[0_8px_22px_rgba(46,49,146,.18)]" : "min-h-11 gap-1.5 rounded-[10px] px-[7px] py-2",
         css.patch,
-        selected && "outline-white",
+        selected && (big ? "outline-[#1D1B3A]" : "outline-white"),
         className
       )}
       style={{ background: st.color, color: st.text, ...style }}
@@ -198,7 +198,7 @@ export function QuiltView({ layout, empty, big = false, palette = FAMILY_STYLES 
         <div
           ref={scroller}
           className={cn(
-            "-mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 pt-1 [scrollbar-color:#4A4778_transparent] sm:mx-0 sm:snap-none",
+            "-mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 pt-1 [scrollbar-color:#9A9CCB_transparent] sm:mx-0 sm:snap-none",
             big ? "pb-4 pt-3 sm:px-10 [scrollbar-width:thin]" : "sm:px-1"
           )}
           style={big ? { maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE } : undefined}
@@ -234,9 +234,9 @@ export function QuiltView({ layout, empty, big = false, palette = FAMILY_STYLES 
                         />
                       </li>
                     ))}
-                    {w.future && <li aria-hidden className={cn("border-[1.5px] border-dashed border-[#4A4778]", big ? "h-[112px] rounded-[14px] bg-white/[0.02]" : "h-[70px] rounded-[10px]")} data-testid="quilt-future" />}
+                    {w.future && <li aria-hidden className={cn("border-[1.5px] border-dashed", big ? "h-[112px] rounded-[14px] border-[#B9BBDD] bg-white/50" : "h-[70px] rounded-[10px] border-[#4A4778]")} data-testid="quilt-future" />}
                   </ul>
-                  <div className={cn("mt-auto border-t pt-2 text-xs leading-tight", w.current ? "border-[#9FE3FB] font-semibold text-[#9FE3FB]" : "border-[#3A3760] text-[#B9B5CC]")}>
+                  <div className={cn("mt-auto border-t pt-2 text-xs leading-tight", big ? (w.current ? "border-t-2 border-[#EC008C] font-bold text-[#B8006D]" : "border-[#DCDCE8] text-[#3A3A55]") : w.current ? "border-[#9FE3FB] font-semibold text-[#9FE3FB]" : "border-[#3A3760] text-[#B9B5CC]")}>
                     <span className="block h-4">{w.monthLabel ?? ""}</span>
                     <span className="block h-4">{w.current ? "Today" : ""}</span>
                   </div>
@@ -248,10 +248,10 @@ export function QuiltView({ layout, empty, big = false, palette = FAMILY_STYLES 
 
         {big && (
           <>
-            <button type="button" onClick={() => slide(-1)} aria-label="Earlier weeks" className="absolute left-0 top-[calc(50%-1.5rem)] z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur hover:bg-white/20 sm:flex">
+            <button type="button" onClick={() => slide(-1)} aria-label="Earlier weeks" className="absolute left-0 top-[calc(50%-1.5rem)] z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#2E3192] shadow-md ring-1 ring-[#DCDCE8] hover:bg-[#2E3192] hover:text-white sm:flex">
               <ChevronLeft className="size-5" aria-hidden />
             </button>
-            <button type="button" onClick={() => slide(1)} aria-label="Later weeks" className="absolute right-0 top-[calc(50%-1.5rem)] z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur hover:bg-white/20 sm:flex">
+            <button type="button" onClick={() => slide(1)} aria-label="Later weeks" className="absolute right-0 top-[calc(50%-1.5rem)] z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[#2E3192] shadow-md ring-1 ring-[#DCDCE8] hover:bg-[#2E3192] hover:text-white sm:flex">
               <ChevronRight className="size-5" aria-hidden />
             </button>
           </>
@@ -283,11 +283,11 @@ export function QuiltView({ layout, empty, big = false, palette = FAMILY_STYLES 
         )}
 
         {empty && <p className="mt-4 text-sm text-[#DCD9EA]">{empty}</p>}
-        <p className="mt-4 text-xs text-[#B9B5CC] lg:hidden">{QUILT_FOOTER}</p>
+        <p className={cn("mt-4 text-xs lg:hidden", big ? "text-[#3A3A55]" : "text-[#B9B5CC]")}>{QUILT_FOOTER}</p>
       </div>
 
       {/* Tablet: below the grid; desktop: the 330 px panel. Phones use the sheet. */}
-      <aside className={cn("hidden w-full flex-col gap-4 bg-white p-6", big ? "rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,.45)]" : "rounded-[22px]", " text-[#1D1B3A] sm:flex lg:sticky lg:top-4 lg:w-[330px] lg:shrink-0")} aria-label="Selected event" aria-live="polite">
+      <aside className={cn("hidden w-full flex-col gap-4 bg-white p-6", big ? "rounded-[28px] shadow-[0_20px_60px_rgba(46,49,146,.16)]" : "rounded-[22px]", " text-[#1D1B3A] sm:flex lg:sticky lg:top-4 lg:w-[330px] lg:shrink-0")} aria-label="Selected event" aria-live="polite">
         {selected ? (
           <div key={selected.id} className={css.fadeUp}>
             <PatchDetail patch={selected} palette={palette} headingLevel={3} />

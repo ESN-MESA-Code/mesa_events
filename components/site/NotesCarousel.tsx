@@ -62,14 +62,14 @@ export function NotesCarousel({ children, label }: { children: ReactNode; label:
           <button
             type="button"
             onClick={() => setPaused((p) => !p)}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-paper px-5 text-[19px] font-black text-paper hover:bg-paper hover:text-magenta"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-blue px-5 text-[17px] font-black text-blue hover:bg-blue hover:text-paper"
           >
             {paused ? "Play" : "Pause"}
             <span className="sr-only"> the notes carousel</span>
           </button>
           <div className="flex gap-1.5" aria-hidden="true">
             {slides.map((_, i) => (
-              <span key={i} className={cn("h-1.5 rounded-full bg-paper transition-all duration-500", i === index ? "w-6" : "w-1.5 opacity-60")} />
+              <span key={i} className={cn("h-1.5 rounded-full bg-blue transition-all duration-500", i === index ? "w-6" : "w-1.5 opacity-60")} />
             ))}
           </div>
         </div>

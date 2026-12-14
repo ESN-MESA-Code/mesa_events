@@ -64,18 +64,20 @@ for (const [label, viewport] of [
   });
 }
 
-test("the global button opens the compose dialog on desktop", async ({ page, as }) => {
+test("the Sugar page has the one button to give sugar; it opens the compose dialog on desktop", async ({ page, as }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await as(USERS.member);
   await page.goto("/");
-  await page.getByTestId("thank-someone").click();
+  await expect(page.getByTestId("thank-someone")).toHaveCount(0);
+  await page.goto("/sugar");
+  await page.getByTestId("board-thank").click();
   await expect(page).toHaveURL(/\/sugar\/new$/);
   const dialog = page.getByTestId("compose-dialog");
   await expect(dialog).toBeVisible();
   // Nothing typed: Esc just closes it.
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/sugar$/);
 });
 
 test("an anonymous public note waits for the recipient's OK", async ({ page, as }) => {
@@ -162,12 +164,15 @@ test("the ranking is gone", async ({ page, as }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Ranking" })).toHaveCount(0);
   await page.goto("/leaderboard");
-  await expect(page).toHaveURL(/\/together$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
 });
 
 test("the visibility step shows once, then never again", async ({ page, as }) => {
   const { data: before } = await admin.from("profiles").select("onboarding_completed_at, visibility_quilt").eq("id", USERS.newcomer.id).single();
   await admin.from("profiles").update({ onboarding_completed_at: null }).eq("id", USERS.newcomer.id);
+  // The newcomer has not accepted the confidentiality rules, which come first.
+  const version = (await admin.rpc("confidentiality_version")).data!;
+  await admin.from("organiser_acknowledgements").insert({ email: USERS.newcomer.email, version });
   try {
     await as(USERS.newcomer);
     await page.goto("/calendar");
@@ -192,6 +197,7 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     await page.goto("/profile#visibility");
     await expect(page.getByTestId("visibility-quilt").getByRole("slider")).toHaveAttribute("aria-valuetext", "Members only");
   } finally {
+    await admin.from("organiser_acknowledgements").delete().eq("email", USERS.newcomer.email);
     await admin.from("profiles").update({ onboarding_completed_at: before!.onboarding_completed_at, visibility_quilt: before!.visibility_quilt }).eq("id", USERS.newcomer.id);
   }
 });

@@ -14,7 +14,7 @@ begin;
 -- 000500 site and show mode
 drop function if exists public.show_data(text, text);
 drop view if exists public.site_events, public.site_notes, public.site_semester_stats, public.site_quilt;
-drop function if exists private.site_events_rows(), private.site_notes_rows(), private.site_semester_stats_rows(), private.site_quilt_rows(),
+drop function if exists private.site_event_details(uuid), private.site_events_rows(), private.site_notes_rows(), private.site_semester_stats_rows(), private.site_quilt_rows(),
   private.public_contributors(uuid), private.screen_notes(text, timestamptz, integer), private.is_site_event(public.events);
 revoke all on schema private from appreciation_site;
 revoke all on schema public from appreciation_site;

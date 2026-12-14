@@ -18,7 +18,7 @@ export default function FaqPage() {
           <ul className="flex flex-wrap gap-2">
             {FAQ.map((g) => (
               <li key={g.id}>
-                <a href={`#${g.id}`} className="inline-flex min-h-11 items-center rounded-full border-2 border-paper px-5 text-[17px] font-bold hover:bg-paper hover:text-blue">
+                <a href={`#${g.id}`} className="inline-flex min-h-11 items-center rounded-full bg-paper px-5 text-[17px] font-bold text-blue ring-1 ring-line transition-colors hover:bg-blue hover:text-paper">
                   {g.title}
                 </a>
               </li>

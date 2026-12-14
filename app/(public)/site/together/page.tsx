@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegendItems } from "@/components/together/Legend";
 import { QuiltView } from "@/components/together/QuiltView";
 import { SkyView } from "@/components/together/SkyView";
-import { NightField } from "@/components/site/NightField";
+import { GlowField } from "@/components/site/GlowField";
 import { NoteCard } from "@/components/site/NoteCard";
 import { CountryStrip, SemesterNumbers } from "@/components/site/SemesterNumbers";
 import { ArrowLink, PageHero, SectionHeading } from "@/components/site/ui";
@@ -10,7 +10,7 @@ import { TOGETHER_PAGE } from "@/content/site/pages";
 import { PHOTOS } from "@/content/site/photos";
 import { getLatestNotes, getPublicTogether, getSemesterStats } from "@/lib/public-data";
 import { pageMetadata } from "@/lib/site/metadata";
-import { NIGHT_LINES, NIGHT_STYLES } from "@/lib/site/night";
+import { BRIGHT_LINES, BRIGHT_STYLES } from "@/lib/site/bright";
 import { buildQuilt } from "@/lib/together/quilt";
 import { buildSky, insetSky, skyInputs } from "@/lib/together/sky";
 
@@ -43,35 +43,35 @@ export default async function TogetherPage() {
       <PageHero title={TOGETHER_PAGE.title} colour="magenta" lead={<p>{TOGETHER_PAGE.lead}</p>} photo={PHOTOS.together} />
 
       {stats && (
-        <section aria-labelledby="numbers-title" className="mt-12 bg-magenta py-16 text-paper sm:mt-16 sm:py-20">
+        <GlowField aria-labelledby="numbers-title" className="py-12 sm:py-16">
           <div className="site-container flex flex-col gap-8">
-            <h2 id="numbers-title" className="text-[19px] font-black uppercase tracking-[0.14em]">
+            <h2 id="numbers-title" className="text-[19px] font-black uppercase tracking-[0.14em] text-blue">
               {stats.label}
             </h2>
             <SemesterNumbers stats={stats} />
             <CountryStrip stats={stats} />
           </div>
-        </section>
+        </GlowField>
       )}
 
       {together && sky && phoneSky && (
-        <NightField aria-labelledby="sky-title" className="pb-14 pt-16 sm:pt-20">
+        <GlowField aria-labelledby="sky-title" className="pb-16 pt-12 sm:pt-16">
           <div className="site-container relative z-10">
-            <SectionHeading id="sky-title" eyebrow={TOGETHER_PAGE.sky.eyebrow} title={TOGETHER_PAGE.sky.title} accent="magenta" tone="light">
-              <p className="max-w-[60ch] text-[17px] text-paper/80">{TOGETHER_PAGE.sky.text}</p>
+            <SectionHeading id="sky-title" eyebrow={TOGETHER_PAGE.sky.eyebrow} title={TOGETHER_PAGE.sky.title} accent="magenta">
+              <p className="max-w-[60ch] text-[17px] text-quiet">{TOGETHER_PAGE.sky.text}</p>
             </SectionHeading>
           </div>
           <div className="-mt-6 hidden sm:block">
-            <SkyView sky={sky} semester={together.semester.id} lastWeek={together.semester.currentWeek} colors={NIGHT_LINES} hero intro />
+            <SkyView sky={sky} semester={together.semester.id} lastWeek={together.semester.currentWeek} colors={BRIGHT_LINES} hero intro />
           </div>
           {/* Phones: the sky plays as a picture; the Quilt is the way to explore. */}
           <div className="pt-4 sm:hidden">
-            <SkyView sky={phoneSky} semester={together.semester.id} lastWeek={together.semester.currentWeek} colors={NIGHT_LINES} hero stage playFor={8000} />
+            <SkyView sky={phoneSky} semester={together.semester.id} lastWeek={together.semester.currentWeek} colors={BRIGHT_LINES} hero stage playFor={8000} />
           </div>
           <div className="site-container mt-5">
-            <LegendItems kind="sky" palette={NIGHT_STYLES} className="justify-center text-paper/80" />
+            <LegendItems kind="sky" palette={BRIGHT_STYLES} className="justify-center text-quiet" />
           </div>
-        </NightField>
+        </GlowField>
       )}
 
       <section aria-labelledby="wall-title" className="site-container flex flex-col gap-8 py-16 sm:py-20">
@@ -83,7 +83,7 @@ export default async function TogetherPage() {
           <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
             {notes.map((n, i) => (
               <div key={n.id} className={i >= 4 ? "mb-5 hidden break-inside-avoid sm:block" : "mb-5 break-inside-avoid"}>
-                <NoteCard note={n} className="bg-mist" />
+                <NoteCard note={n} />
               </div>
             ))}
           </div>
@@ -93,20 +93,20 @@ export default async function TogetherPage() {
       </section>
 
       {layout && (
-        <NightField aria-labelledby="quilt-title" className="py-16 sm:py-24" shootingStars={false}>
+        <GlowField aria-labelledby="quilt-title" tone="cyan" className="py-16 sm:py-24">
           <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-8 px-5 sm:px-8">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-              <SectionHeading id="quilt-title" eyebrow={TOGETHER_PAGE.quilt.eyebrow} title={TOGETHER_PAGE.quilt.title} accent="cyan" tone="light">
-                <p className="max-w-[60ch] text-[17px] text-paper/80">{TOGETHER_PAGE.quilt.text}</p>
+              <SectionHeading id="quilt-title" eyebrow={TOGETHER_PAGE.quilt.eyebrow} title={TOGETHER_PAGE.quilt.title} accent="cyan">
+                <p className="max-w-[60ch] text-[17px] text-quiet">{TOGETHER_PAGE.quilt.text}</p>
               </SectionHeading>
-              <LegendItems kind="quilt" palette={NIGHT_STYLES} className="text-paper/80" />
+              <LegendItems kind="quilt" palette={BRIGHT_STYLES} className="text-quiet" />
             </div>
-            <QuiltView layout={layout} palette={NIGHT_STYLES} big />
-            <ArrowLink href="/get-involved" tone="white" className="self-start text-[19px]">
+            <QuiltView layout={layout} palette={BRIGHT_STYLES} big />
+            <ArrowLink href="/get-involved" className="self-start text-[19px]">
               Become one of them
             </ArrowLink>
           </div>
-        </NightField>
+        </GlowField>
       )}
     </>
   );

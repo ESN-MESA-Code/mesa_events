@@ -32,7 +32,6 @@ export function SiteFooter({ appUrl }: { appUrl: string }) {
         <FooterList
           links={[
             ...NAV.map((n) => ({ href: n.href, label: n.label })),
-            ...FOOTER_PAGES.filter((p) => p.href === "/faq").map((p) => ({ href: p.href, label: p.label })),
           ]}
         />
       ),
@@ -63,7 +62,7 @@ export function SiteFooter({ appUrl }: { appUrl: string }) {
       <div className="site-container pb-10 pt-14 lg:pt-20">
         <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
           <div className="flex shrink-0 flex-col gap-4 lg:w-64">
-            <Image src="/esn-mesa-logo-white.png" alt="ESN MESA München – Erasmus Student Network" width={600} height={334} className="h-20 w-auto self-start" />
+            <Image src="/esn-mesa-logo-white.png" alt="ESN MESA München – Erasmus Student Network" width={600} height={334} className="-ml-3 h-32 w-auto self-start" />
             <p className="text-[15px] leading-relaxed">{SITE.longName}</p>
           </div>
 

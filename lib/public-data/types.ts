@@ -2,6 +2,7 @@
 // (site_events, site_notes, site_semester_stats, site_quilt). The views apply
 // every visibility setting; nothing else is ever read for the website.
 
+import type { EventDetails } from "@/lib/site/description";
 import type { QuiltEvent } from "@/lib/together/quilt";
 
 export type SiteFamily = "party" | "trip" | "culture" | "sport" | "social";
@@ -24,7 +25,9 @@ export type SiteEvent = {
   priceTba: boolean;
   ticketUrl: string | null;
   coverImageUrl: string | null;
+  /** The published text as posted; the page lays out `details` instead. */
   description: string | null;
+  details: EventDetails | null;
   status: SiteEventStatus;
   /** First names of the organisers who show publicly (visitors only, never in metadata) */
   organisers: string[];

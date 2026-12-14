@@ -4,6 +4,7 @@
 // A missing view or a database error is logged and answered with [] / null,
 // so the pages always render (they fill in at the next revalidation).
 import { publicClient } from "./client";
+import { eventDetails } from "@/lib/site/description";
 import type { ShowData } from "@/lib/together/quilt";
 import type { CountryTotal, PublicTogether, QuiltContributor, QuiltPatch, SemesterStats, SiteEvent, SiteEventStatus, SiteFamily, SiteNote } from "./types";
 
@@ -86,6 +87,7 @@ export function toSiteEvent(r: Row): SiteEvent | null {
     ticketUrl: safeHttpUrl(r.ticket_url),
     coverImageUrl: safeImageUrl(r.cover_image_url),
     description: str(r.description),
+    details: eventDetails(r.details),
     status: status && (STATUSES as readonly string[]).includes(status) ? (status as SiteEventStatus) : "upcoming",
     organisers: Array.isArray(r.organisers) ? r.organisers.filter((n): n is string => typeof n === "string" && n.trim() !== "") : [],
     updatedAt: str(r.updated_at),
@@ -187,7 +189,7 @@ async function read<T>(what: string, query: (db: Db) => PromiseLike<Result>, map
 }
 
 const EVENT_COLUMNS =
-  "id, slug, title, starts_at, ends_at, category, family, location, meeting_point, meeting_time, price_cents, price_tba, ticket_url, cover_image_url, description, status, organisers, updated_at";
+  "id, slug, title, starts_at, ends_at, category, family, location, meeting_point, meeting_time, price_cents, price_tba, ticket_url, cover_image_url, description, details, status, organisers, updated_at";
 // price_tba is optional in the view contract: read again without it when the view lacks the column.
 const EVENT_COLUMNS_NO_TBA = EVENT_COLUMNS.replace(" price_tba,", "");
 

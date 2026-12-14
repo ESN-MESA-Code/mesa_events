@@ -131,6 +131,8 @@ The public site shows only what every person involved has set to **Public** (see
 
 ## Design direction and layout
 
+> **Changed on 2026-12-14** (user feedback on the running site): the overall look is **light and happy** – white pages with soft glows in the ESN colours and Dark Blue headlines, photos in their real colours beside the headline instead of under a colour overlay, a white header with the colour logo at 84–104 px. Where the text below says "overlay photo", "flat" or "no glows", this paragraph wins. The star-map look belongs to the Constellation on `/together` only; nowhere else. `/events` starts with a month calendar whose job is the overview: readable bars and an agenda, no photos needed. Details: `docs/DECISIONS.md`.
+
 The new site should feel modern, calm and confident: an editorial layout with large Kelson Sans headlines, generous white space and real photos, where the ESN colours appear as bold flat fields rather than as decoration everywhere. Elegant comes from restraint; interesting comes from a few signature moments.
 
 ### Design principles

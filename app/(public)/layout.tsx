@@ -23,13 +23,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2E3192",
+  themeColor: "#FFFFFF",
   colorScheme: "light",
 };
 
 export default function PublicRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${lato.variable} ${siteDisplay.variable}`} style={{ ["--site-display-weight" as string]: DISPLAY_WEIGHT }}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${lato.variable} ${siteDisplay.variable}`} style={{ ["--site-display-weight" as string]: DISPLAY_WEIGHT }}>
       <body className="flex min-h-screen flex-col antialiased">
         <SiteHeader />
         <main id="main" tabIndex={-1} className="flex-1 outline-none">

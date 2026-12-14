@@ -1704,7 +1704,7 @@ isOneToOne: false
                   ]
                 },"site_events": {
                   Row: {
-                    "category": string | null,"cover_image_url": string | null,"description": string | null,"ends_at": string | null,"family": string | null,"id": string | null,"location": string | null,"meeting_point": string | null,"meeting_time": string | null,"organisers": (string)[] | null,"price_cents": number | null,"price_tba": boolean | null,"slug": string | null,"starts_at": string | null,"status": string | null,"ticket_url": string | null,"title": string | null,"updated_at": string | null
+                    "category": string | null,"cover_image_url": string | null,"description": string | null,"details": Json | null,"ends_at": string | null,"family": string | null,"id": string | null,"location": string | null,"meeting_point": string | null,"meeting_time": string | null,"organisers": (string)[] | null,"price_cents": number | null,"price_tba": boolean | null,"slug": string | null,"starts_at": string | null,"status": string | null,"ticket_url": string | null,"title": string | null,"updated_at": string | null
                   }
                   ComputedFields: never
                   Relationships: [

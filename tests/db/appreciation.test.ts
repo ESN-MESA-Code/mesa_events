@@ -571,7 +571,7 @@ describe("visibility in together_data, show_data and site_*", () => {
       cover_image_url: null, organisers: ["Olga", "Vera"],
     });
     expect(Object.keys(data!).sort()).toEqual(
-      ["category", "cover_image_url", "description", "ends_at", "family", "id", "location", "meeting_point", "meeting_time", "organisers", "price_cents", "price_tba", "slug", "starts_at", "status", "ticket_url", "title", "updated_at"].sort()
+      ["category", "cover_image_url", "description", "details", "ends_at", "family", "id", "location", "meeting_point", "meeting_time", "organisers", "price_cents", "price_tba", "slug", "starts_at", "status", "ticket_url", "title", "updated_at"].sort()
     );
     const draft = await createEvent({ title: "Appreciation Draft", status: "draft", starts_at: daysFromNow(20) });
     await admin.from("descriptions").upsert({ event_id: draft.id, status: "approved", approved_text: "x", fields: {} });
