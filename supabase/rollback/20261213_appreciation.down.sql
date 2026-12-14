@@ -36,7 +36,8 @@ drop function if exists public.sign_in(uuid, text, text, text, text, text, text,
 -- → re-create the old public.sign_in here (see above).
 alter table public.participants drop column if exists attendee_key;
 
--- 000200 sugar
+-- 000200 sugar (and 005000 sugar_last_sent)
+drop function if exists public.sugar_last_sent();
 drop function if exists public.send_sugar(text, uuid, public.app_role, boolean, boolean, uuid, text, text),
   public.sugar_board(text, text, text, timestamptz, uuid, integer), public.sugar_latest(integer), public.sugar_pending_for_me(), public.sugar_unread_count(),
   public.sugar_mark_seen(text), public.sugar_note_reactors(uuid), public.sugar_teams(), public.sugar_admin_queue(), public.sugar_hide(uuid), public.sugar_approve(uuid),

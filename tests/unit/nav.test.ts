@@ -24,10 +24,10 @@ describe("navigation", () => {
     expect(labels(navItems(["executive"]).personal)).not.toContain("Finance");
   });
 
-  it("the ranking is gone; with appreciation on: Sugar with its unread badge, Together, and the Sugar queue for Board/HR", () => {
+  it("the ranking is gone; with appreciation on: Sugar with its unread badge and the Sugar queue for Board/HR", () => {
     expect(navItems([]).personal.map((i) => i.href)).not.toContain("/leaderboard");
     const on = navItems([], undefined, { unread: 2, pending: 1 });
-    expect(labels(on.personal)).toEqual(["Home", "My events", "Expenses", "Ideas", "Calendar", "Sugar", "Together"]);
+    expect(labels(on.personal)).toEqual(["Home", "My events", "Expenses", "Ideas", "Calendar", "Sugar"]);
     expect(on.personal[5]).toEqual({ href: "/sugar", label: "Sugar", badge: "3", badgeLabel: "2 new notes, 1 waiting for your OK" });
     expect(navItems([], undefined, { unread: 0, pending: 0 }).personal[5]).toEqual({ href: "/sugar", label: "Sugar" });
     expect(navItems([], undefined, { unread: 12, pending: 0 }).personal[5]!.badge).toBe("9+");

@@ -12,7 +12,6 @@ import { appreciationEnabled } from "@/lib/features";
 import { loadMyVisibility } from "@/lib/appreciation/visibility";
 import { needsOnboarding, welcomeHref } from "@/lib/appreciation/onboarding";
 import { loadSugarUnread } from "@/lib/sugar/load";
-import { ThankSomeone } from "@/components/sugar/ThankSomeone";
 
 // The member area. proxy.ts already sent signed-out visitors to /login and
 // members who have not accepted the rules to /confidentiality. With the
@@ -52,7 +51,6 @@ export default async function AppLayout({ children, modal }: { children: React.R
           <Nav nav={nav} />
           {/* No Google profile picture: loading it would show Google the member's IP address. */}
           <div className="ml-auto flex shrink-0 items-center gap-3" title={`Signed in as ${viewer.email}`}>
-            {appreciation && <ThankSomeone variant="header" />}
             <ProfileMenu
               profileHref={appreciation ? "/profile" : undefined}
               name={viewer.name}
@@ -64,7 +62,6 @@ export default async function AppLayout({ children, modal }: { children: React.R
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8">{children}</main>
-      {appreciation && <ThankSomeone variant="fab" />}
       {appreciation && modal}
       <BottomTabs nav={nav} />
     </>

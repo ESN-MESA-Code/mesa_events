@@ -28,9 +28,9 @@ export function levelExplanation(setting: VisibilitySetting, level: VisibilityLe
   }
   const where = setting === "quilt" ? "the Quilt" : "the Constellation";
   return level === "public"
-    ? `Your name shows on ${where}, also on public screens and our public website.`
+    ? `Your first name shows on ${where} on our public website and on screens.`
     : level === "members"
-      ? `Members see your name on ${where}; on public screens you are an unnamed ${setting === "quilt" ? "dot" : "star"}.`
+      ? `Your name shows only in presentations for members; on our public website you are an unnamed ${setting === "quilt" ? "dot" : "star"}.`
       : setting === "quilt"
         ? "Nobody sees your name: you are an unlabelled dot."
         : "You are not drawn on the Constellation.";

@@ -4,6 +4,8 @@
 @source "./";
 @source "../../components/site";
 @source "../../content/site";
+/* The Constellation and the Quilt, shared with show mode. */
+@source "../../components/together";
 
 /* ── ESN colours – exact values from the Visual Identity Manual ───────────────
    Note: app/globals.css (internal app) has orange #F47920; the VIM value is

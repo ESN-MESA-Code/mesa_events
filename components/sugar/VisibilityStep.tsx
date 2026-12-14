@@ -35,7 +35,7 @@ export function VisibilityStep({ next, firstName, initial }: { next: string; fir
         <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#B0006A]">Welcome, {firstName}</p>
         <h1 className="mt-1 text-[26px] font-extrabold leading-tight tracking-tight text-[#1D1B3A]">How visible do you want to be?</h1>
         <p className="mt-2 text-[15px] leading-snug text-[#3D3A55]">
-          The Semester Quilt and the Constellation map show everyone who organised or helped at our events – without ranking anybody. Choose where your name may appear.
+          The Semester Quilt and the Constellation map on our website show everyone who organised or helped at our events – without ranking anybody. Choose where your name may appear.
         </p>
         <div className="mt-5">
           <VisibilitySliders values={values} name={firstName} onChange={(s, l) => setValues((v) => ({ ...v, [s]: l }))} />

@@ -6,7 +6,8 @@
 import type { ShowAudience, ShowData, ShowNote, ShowWindow } from "@/lib/together/load";
 import { seededRandom, shuffled } from "@/lib/together/random";
 
-export const SLIDE_KINDS = ["title", "numbers", "quilt", "notes", "spotlight", "constellation", "closing"] as const;
+/** In the order of the website's Together page: numbers, sky, notes, Quilt. */
+export const SLIDE_KINDS = ["title", "numbers", "constellation", "notes", "quilt", "spotlight", "closing"] as const;
 export type SlideKind = (typeof SLIDE_KINDS)[number];
 
 /** The setup's list: label, seconds at 1× and how often it shows per loop. */

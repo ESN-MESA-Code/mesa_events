@@ -5,7 +5,7 @@ import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { nowMs } from "@/lib/dates";
 import { loadSugarBoard, loadSugarTeams, loadSugarUnread } from "@/lib/sugar/load";
 import { composeHref, emptyBoardText, isSugarTeam, possessive } from "@/lib/sugar/ui";
-import { BoardHeader, BoardTabs, EmptyBoard, StickyThank, SugarSectionTabs, SUGAR_PAGE } from "@/components/sugar/BoardChrome";
+import { BoardHeader, BoardTabs, EmptyBoard, StickyThank, SUGAR_PAGE } from "@/components/sugar/BoardChrome";
 import { BoardNotes } from "@/components/sugar/BoardNotes";
 
 export const metadata: Metadata = { title: "Team Sugar Board" };
@@ -27,7 +27,6 @@ export default async function TeamSugarPage({ params, searchParams }: { params: 
   const thank = { href: composeHref({ kind: "team", id: team }), label: `Thank the ${info.label}` };
   return (
     <div className={`${SUGAR_PAGE} space-y-4`}>
-      <SugarSectionTabs current="sugar" />
       <BoardHeader
         title={`${possessive(info.label)} Sugar Board`}
         subtitle={info.mine ? "You are on this team" : undefined}

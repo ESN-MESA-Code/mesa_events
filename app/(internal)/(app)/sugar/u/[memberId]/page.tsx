@@ -5,7 +5,7 @@ import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { nowMs } from "@/lib/dates";
 import { loadSugarBoard } from "@/lib/sugar/load";
 import { composeHref, emptyBoardText, firstName, isUuid, possessive } from "@/lib/sugar/ui";
-import { BoardHeader, EmptyBoard, StickyThank, SugarSectionTabs, SUGAR_PAGE } from "@/components/sugar/BoardChrome";
+import { BoardHeader, EmptyBoard, StickyThank, SUGAR_PAGE } from "@/components/sugar/BoardChrome";
 import { BoardNotes } from "@/components/sugar/BoardNotes";
 import { Avatar } from "@/components/sugar/RecipientCombobox";
 
@@ -28,7 +28,6 @@ export default async function MemberSugarPage({ params }: { params: Promise<{ me
   const thank = { href: composeHref({ kind: "member", id: profile.id }), label: `Thank ${first}` };
   return (
     <div className={`${SUGAR_PAGE} space-y-4`}>
-      <SugarSectionTabs current="sugar" />
       <BoardHeader title={`${possessive(first)} Sugar Board`} subtitle={name !== first ? name : undefined} back={{ href: "/sugar", label: "Back to your board" }} action={thank} />
       <div className="xl:grid xl:grid-cols-[14rem_minmax(0,1fr)] xl:items-start xl:gap-6">
         <aside className="hidden rounded-2xl bg-white p-5 text-center shadow-sm xl:block" aria-label="Profile">

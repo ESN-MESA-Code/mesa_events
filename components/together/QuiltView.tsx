@@ -12,11 +12,11 @@
 // patch lifts on hover/focus with a small preview card; the selection
 // outline and the panel's content fade in. The stitch texture is one SVG
 // path per patch (crisp at any zoom). With prefers-reduced-motion
-// everything shows in its final state. `big`: the /together page's version –
+// everything shows in its final state. `big`: the website's Together page's version –
 // large patches, edges fading into the page, arrows to move by a month.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { familyStyle } from "@/lib/appreciation/colors";
+import { FAMILY_STYLES, type Family, type FamilyStyle } from "@/lib/appreciation/colors";
 import { cameLabel, type QuiltLayout, type QuiltPatch } from "@/lib/together/quilt";
 import { PatchDetail } from "@/components/together/PatchDetail";
 import css from "@/components/together/together.module.css";
@@ -72,16 +72,18 @@ export function Patch({
   className,
   style,
   big = false,
+  palette = FAMILY_STYLES,
 }: {
   patch: QuiltPatch;
   big?: boolean;
+  palette?: Record<Family, FamilyStyle>;
   selected?: boolean;
   onPick?: (p: QuiltPatch) => void;
   onPeek?: (p: QuiltPatch | null, el?: HTMLElement) => void;
   className?: string;
   style?: React.CSSProperties;
 }) {
-  const st = familyStyle(patch.family);
+  const st = palette[patch.family];
   return (
     <button
       type="button"
@@ -122,7 +124,7 @@ export function Patch({
 
 const EDGE_FADE = "linear-gradient(to right, transparent 0, #000 2.5rem, #000 calc(100% - 2.5rem), transparent 100%)";
 
-export function QuiltView({ layout, empty, big = false }: { layout: QuiltLayout; empty?: string; big?: boolean }) {
+export function QuiltView({ layout, empty, big = false, palette = FAMILY_STYLES }: { layout: QuiltLayout; empty?: string; big?: boolean; palette?: Record<Family, FamilyStyle> }) {
   const [selected, setSelected] = useState<QuiltPatch | null>(layout.latest);
   const [sheet, setSheet] = useState(false);
   const [seen, setSeen] = useState<Set<number>>(() => new Set());
@@ -223,6 +225,7 @@ export function QuiltView({ layout, empty, big = false }: { layout: QuiltLayout;
                         <Patch
                           patch={p}
                           big={big}
+                          palette={palette}
                           selected={selected?.id === p.id}
                           onPick={pick}
                           onPeek={onPeek}
@@ -263,7 +266,7 @@ export function QuiltView({ layout, empty, big = false }: { layout: QuiltLayout;
           >
             <p className="text-sm font-bold leading-tight">{peek.patch.title}</p>
             <p className="mt-0.5 text-xs text-[#5E5A72]">
-              {peek.patch.dateLabel} · {familyStyle(peek.patch.family).label}
+              {peek.patch.dateLabel} · {palette[peek.patch.family].label}
             </p>
             <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               <span className="flex items-center gap-1">
@@ -287,7 +290,7 @@ export function QuiltView({ layout, empty, big = false }: { layout: QuiltLayout;
       <aside className={cn("hidden w-full flex-col gap-4 bg-white p-6", big ? "rounded-[28px] shadow-[0_20px_60px_rgba(0,0,0,.45)]" : "rounded-[22px]", " text-[#1D1B3A] sm:flex lg:sticky lg:top-4 lg:w-[330px] lg:shrink-0")} aria-label="Selected event" aria-live="polite">
         {selected ? (
           <div key={selected.id} className={css.fadeUp}>
-            <PatchDetail patch={selected} />
+            <PatchDetail patch={selected} palette={palette} headingLevel={3} />
           </div>
         ) : (
           <p className="text-sm text-[#5E5A72]">Pick a patch to see who made it happen.</p>
@@ -311,7 +314,7 @@ export function QuiltView({ layout, empty, big = false }: { layout: QuiltLayout;
           </div>
           {selected && (
             <div key={selected.id} className={css.fadeUp}>
-              <PatchDetail patch={selected} />
+              <PatchDetail patch={selected} palette={palette} headingLevel={3} />
             </div>
           )}
         </div>

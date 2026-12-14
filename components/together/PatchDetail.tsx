@@ -5,7 +5,7 @@
 // countries, and the link to the event's page. No per-person counts.
 import Link from "next/link";
 import { ArrowRight, Users } from "lucide-react";
-import { familyStyle } from "@/lib/appreciation/colors";
+import { FAMILY_STYLES, type Family, type FamilyStyle } from "@/lib/appreciation/colors";
 import { cameLabel, moreLabel, nameChips, type QuiltPatch } from "@/lib/together/quilt";
 
 function Chips({ people, role }: { people: QuiltPatch["oc"]; role: "oc" | "helper" }) {
@@ -24,8 +24,8 @@ function Chips({ people, role }: { people: QuiltPatch["oc"]; role: "oc" | "helpe
   );
 }
 
-export function PatchDetail({ patch, headingLevel = 2 }: { patch: QuiltPatch; headingLevel?: 2 | 3 }) {
-  const style = familyStyle(patch.family);
+export function PatchDetail({ patch, headingLevel = 2, palette = FAMILY_STYLES }: { patch: QuiltPatch; headingLevel?: 2 | 3; palette?: Record<Family, FamilyStyle> }) {
+  const style = palette[patch.family];
   const H = headingLevel === 2 ? "h2" : "h3";
   const L = headingLevel === 2 ? "h3" : "h4";
   return (
@@ -60,10 +60,12 @@ export function PatchDetail({ patch, headingLevel = 2 }: { patch: QuiltPatch; he
           </p>
         </figure>
       )}
-      <Link href={`/events/${patch.id}`} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-esn underline-offset-4 hover:underline">
-        Open the event page
-        <ArrowRight className="size-4" aria-hidden />
-      </Link>
+      {patch.slug && (
+        <Link href={`/events/${patch.slug}`} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#2E3192] underline-offset-4 hover:underline">
+          Open the event page
+          <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      )}
     </div>
   );
 }

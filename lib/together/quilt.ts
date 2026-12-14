@@ -11,6 +11,9 @@ import type { Family } from "@/lib/appreciation/colors";
 import { weekStart } from "@/lib/appreciation/semester";
 import type { Contributor, QuiltEvent, TogetherData } from "@/lib/together/load";
 
+/** The data shapes, also for the public website (which may not import the loaders). */
+export type { QuiltEvent, ShowData } from "@/lib/together/load";
+
 /** Per-event extras of together_details() (migration 20261213003000). */
 export interface EventDetails {
   id: string;
@@ -164,26 +167,4 @@ export function monthLabelOf(monday: string, first = false): string | null {
     }
   }
   return null;
-}
-
-/** "This semester: 17 events, 48 people" style line for the thumbnail. */
-export function thumbnailLine(events: number, people: number): string {
-  if (events === 0) return "No events yet this semester. The first patch is coming.";
-  return `${plural(events, "event")} so far, made by ${plural(people, "helper and OC", "helpers and OCs")}`;
-}
-
-/**
- * The homepage thumbnail: the last `count` weeks up to the current one
- * (or the semester's end), at most `rows` squares per week, "+n" for more.
- */
-export function thumbnailWeeks(layout: QuiltLayout, current: number | null, count = 10, rows = 2) {
-  const last = current ?? layout.weeks.length;
-  const first = Math.max(1, last - count + 1);
-  return layout.weeks
-    .filter((w) => w.week >= first && w.week <= last)
-    .map((w) => ({
-      week: w.week,
-      squares: w.patches.slice(0, rows).map((p) => ({ id: p.id, family: p.family, title: p.title })),
-      more: Math.max(0, w.patches.length - rows),
-    }));
 }

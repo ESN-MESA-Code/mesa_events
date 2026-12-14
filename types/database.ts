@@ -2407,6 +2407,9 @@ isOneToOne: false
 "sugar_hide":
 { Args: { "note": string }; Returns: undefined
                            },
+"sugar_last_sent":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "sugar_latest":
 { Args: { "max_rows"?: number }; Returns: Json[]
                            },

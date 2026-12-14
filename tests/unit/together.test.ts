@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildQuilt, cameLabel, dateRangeLabel, moreLabel, monthLabelOf, nameChips, thumbnailLine, thumbnailWeeks, MAX_STITCHES } from "@/lib/together/quilt";
+import { buildQuilt, cameLabel, dateRangeLabel, moreLabel, monthLabelOf, nameChips, MAX_STITCHES } from "@/lib/together/quilt";
 import { buildSky, eventDust, eventTree, insetSky, layoutStars, starConnections, countriesUpTo } from "@/lib/together/sky";
 import { buildPlaylist, countrySlide, DEFAULT_SHOW, loopLabel, loopSeconds, parseShowSettings, pickNotes, showQuery, NOTES_MAX_LENGTH } from "@/lib/together/show";
 import { signShowLink, verifyShowLink, showLinkSecret, SHOW_LINK_HOURS } from "@/lib/together/showLink";
@@ -75,16 +75,6 @@ describe("the Quilt", () => {
     expect(dateRangeLabel("2026-10-31T23:30:00Z", null)).toBe("1 Nov");
     expect(cameLabel(86, 23)).toBe("86 came · from 23 countries");
     expect(cameLabel(0, 0)).toBe("No check-ins recorded");
-  });
-
-  it("thumbnail: the last 10 weeks, two squares a week and '+n'", () => {
-    const events = [1, 2, 3].map((i) => event(`w3-${i}`, 3, `2026-10-1${i}T18:00:00Z`)).concat([event("w11", 11, "2026-12-10T18:00:00Z")]);
-    const q = buildQuilt({ semester: SEMESTER, events });
-    const weeks = thumbnailWeeks(q, 11);
-    expect(weeks.map((w) => w.week)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
-    expect(weeks[1]).toMatchObject({ squares: [{ id: "w3-1" }, { id: "w3-2" }], more: 1 });
-    expect(thumbnailLine(17, 48)).toBe("17 events so far, made by 48 helpers and OCs");
-    expect(thumbnailLine(0, 0)).toMatch(/No events yet/);
   });
 });
 

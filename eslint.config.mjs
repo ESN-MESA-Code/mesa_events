@@ -16,11 +16,19 @@ const PUBLIC_SITE_BOUNDARY = {
       ],
       patterns: [
         {
-          group: ["@/lib/*", "!@/lib/public-data", "!@/lib/site", "!@/lib/site/*", "!@/lib/utils"],
+          // The Constellation and the Quilt are shared with show mode: their pure layout code only, never the loaders.
+          group: [
+            "@/lib/*", "!@/lib/public-data", "!@/lib/site", "!@/lib/site/*", "!@/lib/utils",
+            "!@/lib/together", "@/lib/together/*", "!@/lib/together/sky", "!@/lib/together/quilt", "!@/lib/together/random",
+            "!@/lib/appreciation", "@/lib/appreciation/*", "!@/lib/appreciation/colors",
+          ],
           message: "Public pages may only use @/lib/public-data, @/lib/site/* and @/lib/utils – internal data access stays in the app.",
         },
         {
-          group: ["@/app/*", "@/components/*", "!@/components/site", "!@/components/fonts"],
+          group: [
+            "@/app/*", "@/components/*", "!@/components/site", "!@/components/fonts",
+            "!@/components/together", "@/components/together/*", "!@/components/together/SkyView", "!@/components/together/QuiltView", "!@/components/together/Legend", "!@/components/together/together.module.css",
+          ],
           message: "Public pages may only use the website's own components (@/components/site/*).",
         },
         {

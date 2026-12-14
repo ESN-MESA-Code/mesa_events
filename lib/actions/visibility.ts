@@ -15,7 +15,7 @@ export const setMyVisibility = defineAction(
   async (ctx, i) => {
     dbError((await ctx.supabase.rpc("set_my_visibility", { quilt: i.quilt, constellation: i.constellation, screens: i.screens })).error);
   },
-  { revalidate: [PAGES.profile, PAGES.together] }
+  { revalidate: [PAGES.profile] }
 );
 
 /** Continue / Skip on the visibility step, optionally with the chosen levels; returns when it was completed. */
@@ -29,5 +29,5 @@ export const completeOnboarding = defineAction(
     dbError(error);
     return data as string;
   },
-  { revalidate: [PAGES.home, PAGES.profile, PAGES.together] }
+  { revalidate: [PAGES.home, PAGES.profile] }
 );

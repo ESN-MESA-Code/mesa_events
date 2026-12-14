@@ -18,11 +18,12 @@
 // 60 fps. Stars twinkle, dust drifts slightly – none of it with
 // prefers-reduced-motion. The layout is precomputed and stable
 // (lib/together/sky.ts). `stage`: show mode's projector version (plays once
-// from week 1, no interaction, bigger names). `hero`: the /together page's
+// from week 1, no interaction, bigger names). `hero`: the website's Together page's
 // full-width sky – no box, edges fading into the page, the controls as a
 // glass bar; with `intro` it plays the semester once, quickly, on arrival.
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Maximize2, Pause, Play, ZoomIn, ZoomOut } from "lucide-react";
+import type { Family } from "@/lib/appreciation/colors";
 import { weekStart } from "@/lib/appreciation/semester";
 import { NAMES_UP_TO, SKY_COLORS, countriesUpTo, eventDust, starConnections, type Sky, type SkyEvent } from "@/lib/together/sky";
 import { hashString, seededRandom } from "@/lib/together/random";
@@ -84,6 +85,7 @@ export function SkyView({
   playFor,
   hero = false,
   intro = false,
+  colors = SKY_COLORS,
 }: {
   sky: Sky;
   /** "2026-2" (week labels). */
@@ -99,6 +101,8 @@ export function SkyView({
   hero?: boolean;
   /** Play the semester once on arrival (not with reduced motion). */
   intro?: boolean;
+  /** The lines' colour per category (the website has its own palette). */
+  colors?: Record<Family, string>;
 }) {
   const reduced = useReducedMotion();
   const end = Math.max(1, lastWeek);
@@ -427,7 +431,7 @@ export function SkyView({
                   d={d}
                   pathLength={1}
                   fill="none"
-                  stroke={SKY_COLORS[e.family]}
+                  stroke={colors[e.family]}
                   strokeWidth={touches ? 10 : e.week === week ? 8 : 6}
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
@@ -439,7 +443,7 @@ export function SkyView({
                   d={d}
                   pathLength={1}
                   fill="none"
-                  stroke={SKY_COLORS[e.family]}
+                  stroke={colors[e.family]}
                   strokeWidth={touches ? 2.6 : e.week === week ? 1.9 : 1.4}
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
@@ -556,7 +560,7 @@ export function SkyView({
             <p className="text-sm text-[#5E5A72]">Connected to {conn.peers.size} people through:</p>
             <ul className="flex flex-wrap gap-1.5">
               {conn.events.map((e, i) => (
-                <li key={e.id} className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", css.pop)} style={{ background: SKY_COLORS[e.family], color: "#1D1B3A", animationDelay: `${i * 60}ms` }}>
+                <li key={e.id} className={cn("rounded-full px-2.5 py-1 text-xs font-semibold", css.pop)} style={{ background: colors[e.family], color: "#1D1B3A", animationDelay: `${i * 60}ms` }}>
                   {e.title}
                 </li>
               ))}
@@ -620,7 +624,7 @@ export function SkyView({
       </div>
       )}
 
-      {!stage && (
+      {!stage && countries.length > 0 && (
         <section aria-label="Countries" className={cn("flex flex-col gap-2", hero && "mx-4 sm:mx-auto sm:w-[min(100%-2rem,72rem)]")}>
           <h2 className="text-sm font-semibold text-white">People from {countries.length} countries</h2>
           <ul className="flex flex-wrap gap-1.5" data-testid="sky-countries">

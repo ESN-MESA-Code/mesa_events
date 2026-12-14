@@ -1,29 +1,13 @@
 // The frame of a board page (spec "Desktop and mobile layouts"): back
-// button and title, the Sugar | Together switch on phones (Together has no
-// tab of its own in the bar), Public / Private tabs, the "Thank someone"
-// button on wide screens and the sticky "Pass some sugar on" / "Thank
-// <name>" button on phones. Server component.
+// button and title, Public / Private tabs, the "Thank someone" button on wide
+// screens and the sticky "Pass some sugar on" / "Thank <name>" button on
+// phones – the only places to give sugar from (besides Home's reminder).
+// Server component.
 import Link from "next/link";
 import { ChevronLeft, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const SUGAR_PAGE = "mx-auto w-full max-w-[1120px]";
-
-/** Sugar | Together on phones – Together sits behind Sugar (the tab bar is full). */
-export function SugarSectionTabs({ current }: { current: "sugar" | "together" }) {
-  const tab = (active: boolean) =>
-    cn("flex min-h-10 items-center justify-center rounded-[9px] px-3 text-sm", active ? "bg-white font-semibold text-[#1D1B3A] shadow-sm" : "font-medium text-[#5E5A72] hover:text-[#1D1B3A]");
-  return (
-    <nav aria-label="Appreciation" className="grid grid-cols-2 gap-1 rounded-xl bg-[#E8E4EE] p-1 lg:hidden">
-      <Link href="/sugar" aria-current={current === "sugar" ? "page" : undefined} className={tab(current === "sugar")}>
-        Sugar
-      </Link>
-      <Link href="/together" aria-current={current === "together" ? "page" : undefined} className={tab(current === "together")}>
-        Together
-      </Link>
-    </nav>
-  );
-}
 
 export function BoardHeader({
   title,

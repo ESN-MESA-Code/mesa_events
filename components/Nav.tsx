@@ -155,8 +155,8 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
   // The Menu's dot: something behind it needs an answer (tabs show their own badge).
   const pending = nav.personal.some((i) => i.badge && !tabs.some((t) => t.href === i.href));
   const badgeOf = (href: string) => nav.personal.find((i) => i.href === href);
-  // Menu is "current" on the pages that have no tab of their own (Together counts as Sugar's).
-  const onTab = tabs.some((t) => isActive(pathname, t.href)) || (tabs.some((t) => t.href === "/sugar") && isActive(pathname, "/together"));
+  // Menu is "current" on the pages that have no tab of their own.
+  const onTab = tabs.some((t) => isActive(pathname, t.href));
   const tab = "flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold";
   return (
     <div ref={ref} className="lg:hidden" id="bottom-tabs">
@@ -189,7 +189,7 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
       )}
       <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
         {tabs.map(({ href, label, icon: Icon }) => {
-          const active = !open && (isActive(pathname, href) || (href === "/sugar" && isActive(pathname, "/together")));
+          const active = !open && isActive(pathname, href);
           const item = badgeOf(href);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(tab, "relative", active ? "text-esn" : "text-gray-600")}>

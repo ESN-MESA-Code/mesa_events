@@ -44,6 +44,16 @@ export const TOGETHER_PAGE = {
   title: "Made together",
   lead: "Every ESN MESA event is organised by volunteers. This page is how we say thank you: notes that participants and members wrote to the people behind the events, the semester's quilt of events and helpers, and what we did together this semester.",
   privacy: "Only notes and names that the people involved chose to show publicly appear here.",
+  sky: {
+    eyebrow: "The Constellation",
+    title: "Our sky this semester",
+    text: "Every star is one of our volunteers. Every event draws lines between the people who made it happen, and the stardust is everyone who came. Press play, or pick a star.",
+  },
+  quilt: {
+    eyebrow: "The Semester Quilt",
+    title: "Stitched together, week by week",
+    text: "Every patch is an event. Every dot is someone who made it happen; the stitches around it are the people who came.",
+  },
 } as const;
 
 /** "Why joining ESN MESA?" – reason 4 dropped: its text repeats reason 3 on the current site. */

@@ -39,10 +39,7 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
         <div className="flex w-full max-w-[390px] flex-col items-center gap-4 rounded-[28px] bg-[#16143A] px-6 py-12 text-center text-white" data-testid="wrapped-closed">
           <CalendarHeart className="size-12 text-[#9FE3FB]" aria-hidden />
           <h1 className="text-2xl font-bold">Your Semester Wrapped opens on {formatDate(`${w.opens_on}T12:00:00Z`)}.</h1>
-          <p className="text-[#DCD9EA]">Until then, every event you help make adds a patch to it. See the semester so far on the Quilt.</p>
-          <Link href="/together" className="rounded-2xl bg-white px-5 py-3 font-semibold text-[#1D1B3A]">
-            Open the Quilt
-          </Link>
+          <p className="text-[#DCD9EA]">Until then, every event you help make adds a patch to it.</p>
         </div>
       )}
       <nav aria-label="Archive" className="text-sm text-gray-600">

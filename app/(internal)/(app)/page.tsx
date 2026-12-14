@@ -39,7 +39,6 @@ import { isAre, plural } from "@/lib/plural";
 import { OrientationCard } from "@/components/Orientation";
 import { HomeDutyCard, HomeEventCard, dutyHref, stepHref } from "@/components/MyEventCard";
 import { ComingUpCard } from "@/components/ComingUpCard";
-import { QuiltThumbnail } from "@/components/together/QuiltThumbnail";
 import { LiveCard, SectionHeader, SlotCard, TodoRow } from "@/components/home";
 import { byUrgency, eventGroup, needsYou } from "@/lib/myEvents";
 import { itemTimed, loadMyDuties, loadMyEvents, myItems } from "@/lib/myEventsLoad";
@@ -48,7 +47,8 @@ import { cycleTimeline, upcomingCycleMonth } from "@/lib/timeline";
 import { loadTimelineDays } from "@/lib/timelineLoad";
 import { loadStillToPlan } from "@/lib/publishingLoad";
 import { appreciationEnabled } from "@/lib/features";
-import { loadLatestSugar, loadSugarUnread } from "@/lib/sugar/load";
+import { loadLastSugarSent, loadLatestSugar, loadSugarUnread } from "@/lib/sugar/load";
+import { sugarReminder } from "@/lib/sugar/reminder";
 import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
 import { unreadPill } from "@/lib/sugar/ui";
 import { LatestSugarCard } from "@/components/sugar/LatestSugarCard";
@@ -63,7 +63,7 @@ const NEXT_UP = 3;
 const OPEN_SLOTS = 3;
 /**
  * Home's order on phones with the appreciation features on (spec "Homepage
- * order"): header, To do, Latest sugar (+ the Quilt), Help wanted, My
+ * order"): header, To do, Latest sugar, Help wanted, My
  * events, Coming up – Latest sugar first when nothing is to do. From 1024 px
  * two columns (about 2:1) whose wrappers are blocks again, so these only
  * order the phone column (their wrappers are `display: contents` there).
@@ -129,9 +129,14 @@ export default async function HomePage() {
     supabase.from("idea_partners").select("role, event_ideas(id, title, status, profiles:proposer_id(full_name))").eq("profile_id", viewer.id).eq("status", "invited"),
   ]);
   // Latest sugar and the unread pill (appreciation M1).
-  const [latestSugar, sugarUnread] = appreciation
-    ? await Promise.all([loadLatestSugar(supabase, 3).catch(() => []), loadSugarUnread(supabase).catch(() => ({ unread: 0, pending: 0 }))])
-    : [[], { unread: 0, pending: 0 }];
+  const [latestSugar, sugarUnread, lastSugar] = appreciation
+    ? await Promise.all([
+        loadLatestSugar(supabase, 3).catch(() => []),
+        loadSugarUnread(supabase).catch(() => ({ unread: 0, pending: 0 })),
+        // Unknown (an error): no reminder rather than a wrong one.
+        loadLastSugarSent(supabase).catch(() => undefined),
+      ])
+    : [[], { unread: 0, pending: 0 }, undefined];
   const pill = appreciation ? unreadPill(sugarUnread.unread, sugarUnread.pending) : null;
   // Ideas still open (or accepted, before the roster) where someone named the member as partner.
   const partnerRequests = (asked ?? [])
@@ -178,6 +183,8 @@ export default async function HomePage() {
   const todoDuties = neededDuties.filter((d) => !d.live);
   const todo = todoEvents.length + todoDuties.length + openForms.length + partnerRequests.length + (noPayout ? 1 : 0) + receipts.length + notesWaiting.length;
   const live = liveEvents.length + liveDuties.length;
+  // "Pass some sugar on": after a while without a note, or when nothing else is to do. An invitation, so it is not counted.
+  const reminder = lastSugar === undefined ? null : sugarReminder(lastSugar, todo, now);
   const isPlanner = isInternalPlanner(viewer.roles);
   const isAdmin = hasRole(viewer.roles, "admin");
   const hasTeam = isEvents || isComms || isFinance || isExec || isPlanner || isAdmin;
@@ -285,6 +292,8 @@ export default async function HomePage() {
       />
     )),
   ];
+  const sugarRow = reminder && <TodoRow key="sugar" testId="home-sugar-reminder" href="/sugar/new" icon={Heart} title="Pass some sugar on" detail={reminder} now={now} />;
+  if (sugarRow && todo > 0) todoRows.push(sugarRow);
 
   return (
     <div className="space-y-6">
@@ -352,12 +361,12 @@ export default async function HomePage() {
               {appreciation ? <TodoCap rows={todoRows} /> : <ul className="border-t border-gray-100">{todoRows}</ul>}
             </section>
           ) : (
-            <section
-              className={cn("flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 sm:px-5", appreciation && ORDER[1])}
-              data-testid="home-needs-you"
-            >
-              <CircleCheck className="h-5 w-5" aria-hidden="true" />
-              {live ? "Nothing else waiting for you" : "Nothing waiting for you"}
+            <section aria-label="To do" className={cn("overflow-hidden rounded-2xl border border-emerald-200 bg-white", appreciation && ORDER[1])} data-testid="home-needs-you">
+              <p className="flex items-center gap-2 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 sm:px-5">
+                <CircleCheck className="h-5 w-5" aria-hidden="true" />
+                {live ? "Nothing else waiting for you" : "Nothing waiting for you"}
+              </p>
+              {sugarRow && <ul className="border-t border-emerald-100">{sugarRow}</ul>}
             </section>
           )}
 
@@ -401,7 +410,6 @@ export default async function HomePage() {
           {appreciation && (
             <div className={cn("space-y-6", todo > 0 ? ORDER[1] : ORDER[0])}>
               <LatestSugarCard notes={latestSugar} viewerId={viewer.id} />
-              <QuiltThumbnail />
             </div>
           )}
           <aside className={cn("min-w-0", appreciation && ORDER[4])}>

@@ -111,6 +111,13 @@ export async function loadSugarUnread(supabase: Db): Promise<{ unread: number; p
   return { unread: row?.unread ?? 0, pending: row?.pending ?? 0 };
 }
 
+/** When the viewer last wrote a note (anonymous ones too); null when never. */
+export async function loadLastSugarSent(supabase: Db): Promise<string | null> {
+  const { data, error } = await supabase.rpc("sugar_last_sent");
+  if (error) throw new Error(`last sugar: ${error.message}`);
+  return data ?? null;
+}
+
 export interface SugarTeamInfo {
   team: SugarTeam;
   /** "Board", "IT team", … */

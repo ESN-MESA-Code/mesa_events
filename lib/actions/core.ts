@@ -95,8 +95,6 @@ export const PAGES = {
   admin: "/admin",
   /** Sugar Board: own, member and team boards, compose (appreciation, 2026-12-13). */
   sugar: ["/sugar", "layout"],
-  /** Semester Quilt / Constellation. */
-  together: "/together",
   /** The member's profile (visibility settings at #visibility). */
   profile: "/profile",
   /** Board/HR: reported notes, participant notes awaiting approval. */

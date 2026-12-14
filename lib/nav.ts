@@ -35,8 +35,9 @@ function sugarBadgeLabel({ unread, pending }: AppreciationNav): string {
  * Order (round 2026-11-03 (2)): the member's own things first – their events,
  * reimbursements, the open form – then the pages to browse.
  * The ranking ("Ranking", /leaderboard) is gone (appreciation M1, 2026-12-13);
- * with the appreciation features on, Sugar (unread badge) and Together take
- * its place, and Board/HR get the Sugar queue among the team pages.
+ * with the appreciation features on, Sugar (unread badge) takes its place,
+ * and Board/HR get the Sugar queue among the team pages. The Quilt and the
+ * Constellation are on the public website only (2026-12-14).
  */
 export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { open: false, submitted: false }, appreciation: AppreciationNav | null = null): Navigation {
   const personal: NavItem[] = [
@@ -50,10 +51,7 @@ export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { 
   ];
   if (appreciation) {
     const n = appreciation.unread + appreciation.pending;
-    personal.push(
-      { href: "/sugar", label: "Sugar", ...(n > 0 ? { badge: n > 9 ? "9+" : String(n), badgeLabel: sugarBadgeLabel(appreciation) } : {}) },
-      { href: "/together", label: "Together" }
-    );
+    personal.push({ href: "/sugar", label: "Sugar", ...(n > 0 ? { badge: n > 9 ? "9+" : String(n), badgeLabel: sugarBadgeLabel(appreciation) } : {}) });
   }
   const exec = roles.includes("executive");
   const team: NavItem[] = [];
