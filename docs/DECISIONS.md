@@ -1662,3 +1662,42 @@ and what it was for, the plan for the semester, and everything the tax return ne
 - **MESA's PayPal account is the default**: the migration sets the PayPal.me name to `mesamunich`
   (account name "ESN MESA e.V.") unless Finance set one already; the demo data uses it too.
   Finance can type it as `@mesamunich`, `paypal.me/mesamunich` or the whole link.
+
+## 2026-12-14 – Finance: bank statements, actual money and planned balance, calmer pages
+
+- **Bank import** (Finance → Payments → Import → Bank account, `lib/payments/bank.ts`). Until now
+  only PayPal and pretix could be imported; the bank balance was typed by hand. The CSV export of
+  Sparkasse online banking is read in the browser (UTF-8 or Windows-1252, columns found by name, so
+  other versions of the export mostly work), shown as a preview and sent in chunks. Pending
+  bookings and other currencies are left out. The export has no ID per booking: one is made from
+  day, amount, a hash of the name and a running number, so overlapping exports import nothing twice.
+  IBANs are neither sent nor stored, also not those in the purpose – the app deletes the bank
+  details of claims after the payout, and a statement must not bring them back. The file has no
+  balance; Finance may type the one online banking shows, else the app counts on from the last one.
+  Tested with files made after a published sample, not with a current export of MESA's account.
+- **Matching bank payments** (`lib/payments/match.ts`): transfers from PayPal and the payouts of
+  claims (one transfer per person and month, recognised by name and sum) are set aside – paid
+  claims are spending already. `payments.reimbursement_id` keeps the claim. Cash paid in and lines
+  the ledger has already are only suggested to be set aside (`payments.suggested_ignore`). Amounts
+  of PayPal links are compared for PayPal payments only. The same rules now also keep PayPal
+  payouts of claims from being booked as spending a second time.
+- **Actual money − already promised = planned balance** (`lib/financeMoney.ts`, pure;
+  `lib/financeBalance.ts` loads it; Overview and Planning → Planned balance). Actual: the latest
+  known balance of each account, what was imported after it, and the cash boxes. Promised: open
+  claims; what is left of events' plans (trip budgets and approved pre-approvals are used up by
+  claims, the event's budget by MESA's own payments and by claims beyond the trip budget) until 30
+  days after the event; budget lines marked "set aside" (`budget_lines.set_aside`); payments made
+  but not on a statement yet. Expected income is never counted. Semester budget lines without the
+  mark are a plan, not a promise.
+- **Pages by task.** Five groups instead of nine tabs: Overview, Payments (To label, Import, PayPal QR
+  codes), Reimbursements (Claims, Rules), Planning (Planned balance, Semester budget), Books (Ledger,
+  Cash boxes, Reports & tax). Payments to label: those with a suggestion first ("Accept all"), one
+  line and one main button each, "set aside" inside the form; no category is preselected. Claims:
+  to check, ready to pay, waiting for the paper receipt; finished ones folded. A payout is marked
+  paid on its own page only, next to the bank details. Trip budgets moved to Planned balance. The
+  ledger shows bookings, events or categories, one at a time. Forms and settings used now and then
+  are folded.
+- Sums read every row (`lib/supabase/allRows.ts`); the API stops at 1000 rows a request, so larger
+  ledgers were added up short before.
+- The demo data has a bank import and no "Stammtisch float" box any more: only the office hour box
+  and the events box, as on a fresh database.

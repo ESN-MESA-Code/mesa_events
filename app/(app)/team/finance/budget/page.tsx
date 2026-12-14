@@ -11,16 +11,19 @@ import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader
 import { FinanceTabs } from "@/components/FinanceTabs";
 import { Figure, SemesterNav } from "@/components/finance/SemesterNav";
 import { PlanBar } from "@/components/finance/Charts";
+import { FoldCard, RevealOnHash } from "@/components/Fold";
+import { loadMoney } from "@/lib/financeBalance";
+import { allRows } from "@/lib/supabase/allRows";
 import { cn } from "@/lib/utils";
-import { BalanceForm, BudgetLineActions, BudgetLineForm, CopyBudget, DeleteBalance } from "./BudgetClient";
+import { BudgetLineActions, BudgetLineForm, CopyBudget } from "./BudgetClient";
 
 export const metadata: Metadata = { title: "Budget" };
 
-// Budget and planning (round 2026-11-11): what the semester is planned to
-// bring in and cost per category and per event, against what was booked
-// (claims count as event costs), the money available now (bank balance
-// noted by Finance, the PayPal balance of the last import, the cash
-// boxes), and the forecast for the semester's end.
+// The semester budget (round 2026-11-11, reworked 2026-12-14): what the
+// semester is planned to bring in and cost, per category and per event,
+// against what was booked (claims count as event costs), and what that
+// leaves at the semester's end. What is promised already, and the account
+// balances, are on the planned balance page.
 export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ semester?: string }> }) {
   const viewer = await requirePageRole(["finance"], { executiveMayRead: true, page: "Finance" });
   const canAct = hasRole(viewer.roles, "finance");
@@ -31,25 +34,24 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const fromIso = berlinInputToIso(`${semester.from}T00:00`);
   const toIso = berlinInputToIso(`${addDays(semester.to, 1)}T00:00`);
 
-  const [{ data: lines }, { data: cats }, { data: entries }, { data: claims }, { data: events }, { data: balances }, { data: paypal }, { data: boxes }, { count: prevLines }] = await Promise.all([
-    supabase.from("budget_lines").select("id, semester, category_id, event_id, label, planned_cents, note").eq("semester", semester.key).order("created_at"),
+  const [{ data: lines }, { data: cats }, entries, claims, { data: events }, { count: prevLines }, money] = await Promise.all([
+    supabase.from("budget_lines").select("id, semester, category_id, event_id, label, planned_cents, note, set_aside").eq("semester", semester.key).order("created_at"),
     supabase.from("finance_categories").select("id, name, direction, active").order("sort").order("name"),
-    supabase.from("finance_entries").select("direction, amount_cents, booked_on, category_id, event_id").gte("booked_on", semester.from).lte("booked_on", semester.to),
-    supabase.from("reimbursements").select("event_id, status, approved_cents, events!inner(starts_at)").in("status", ["checked", "paid"]).gte("events.starts_at", fromIso).lt("events.starts_at", toIso),
+    allRows((a, b) => supabase.from("finance_entries").select("direction, amount_cents, booked_on, category_id, event_id").gte("booked_on", semester.from).lte("booked_on", semester.to).order("id").range(a, b)),
+    allRows((a, b) => supabase.from("reimbursements").select("event_id, status, suggested_cents, approved_cents, events!inner(starts_at)").neq("status", "rejected").gte("events.starts_at", fromIso).lt("events.starts_at", toIso).order("id").range(a, b)),
     supabase.from("events").select("id, title, starts_at").eq("source", "platform").not("status", "in", "(draft,dropped)").gte("starts_at", fromIso).lt("starts_at", toIso).order("starts_at"),
-    supabase.from("account_balances").select("id, account, as_of, cents, note, created_by").order("as_of", { ascending: false }).order("created_at", { ascending: false }).limit(12),
-    supabase.from("payment_imports").select("balance_cents, balance_on").eq("source", "paypal").not("balance_cents", "is", null).order("balance_on", { ascending: false }).limit(1).maybeSingle(),
-    supabase.from("cash_boxes").select("name, cents").is("removed_at", null),
     supabase.from("budget_lines").select("id", { count: "exact", head: true }).eq("semester", prev.key),
+    // A forecast only for a semester that is not over.
+    semester.to >= today ? loadMoney(supabase, today) : null,
   ]);
 
   const catList = (cats ?? []).map((c) => ({ id: c.id, name: c.name, direction: c.direction as "income" | "expense", active: c.active }));
   const catOf = new Map(catList.map((c) => [c.id, c]));
   const eventCosts = catList.find((c) => c.direction === "expense" && c.name === "Event costs");
   const actualLines: Line[] = [
-    ...(entries ?? []).map((e) => ({ direction: e.direction as Line["direction"], amount_cents: e.amount_cents, booked_on: e.booked_on, category_id: e.category_id })),
-    // Claims (checked or paid) are event costs.
-    ...(eventCosts ? (claims ?? []).map((c) => ({ direction: "expense" as const, amount_cents: c.approved_cents ?? 0, booked_on: semester.from, category_id: eventCosts.id })) : []),
+    ...entries.map((e) => ({ direction: e.direction as Line["direction"], amount_cents: e.amount_cents, booked_on: e.booked_on, category_id: e.category_id })),
+    // Claims are event costs, as soon as they are handed in.
+    ...(eventCosts ? claims.map((c) => ({ direction: "expense" as const, amount_cents: c.approved_cents ?? c.suggested_cents, booked_on: semester.from, category_id: eventCosts.id })) : []),
   ];
   const plan = planVsActual(lines ?? [], actualLines, new Map(catList.map((c) => [c.id, c.direction])));
   const sum = (dir: "income" | "expense", k: "planned" | "actual") => plan.filter((r) => r.direction === dir).reduce((s, r) => s + r[k], 0);
@@ -62,47 +64,53 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
     .map((e) => {
       const planned = (dir: "income" | "expense") => (lines ?? []).filter((l) => l.event_id === e.id && catOf.get(l.category_id)?.direction === dir).reduce((s, l) => s + l.planned_cents, 0);
       const actual = (dir: "income" | "expense") =>
-        (entries ?? []).filter((x) => x.event_id === e.id && x.direction === dir).reduce((s, x) => s + x.amount_cents, 0) + (dir === "expense" ? (claims ?? []).filter((c) => c.event_id === e.id).reduce((s, c) => s + (c.approved_cents ?? 0), 0) : 0);
+        entries.filter((x) => x.event_id === e.id && x.direction === dir).reduce((s, x) => s + x.amount_cents, 0) + (dir === "expense" ? claims.filter((c) => c.event_id === e.id).reduce((s, c) => s + (c.approved_cents ?? c.suggested_cents), 0) : 0);
       return { e, plannedIn: planned("income"), plannedOut: planned("expense"), actualIn: actual("income"), actualOut: actual("expense") };
     });
 
-  const bank = (balances ?? []).find((b) => b.account === "bank");
-  const cash = (boxes ?? []).reduce((s, b) => s + b.cents, 0);
-  const available = (bank?.cents ?? 0) + (paypal?.balance_cents ?? 0) + cash;
-  const forecast = available + remaining("income") - remaining("expense");
+  // Claims and payments not on a statement yet are in the plan's "booked" already, but not off the accounts.
+  const now = money ? money.actual - money.sums.claims - money.sums.onTheWay : 0;
+  const forecast = now + remaining("income") - remaining("expense");
   const eventOptions = (events ?? []).map((e) => ({ id: e.id, label: `${formatDate(e.starts_at)} · ${e.title}` }));
   const semesterLines = (lines ?? []).filter((l) => !l.event_id);
 
   return (
     <>
-      <PageHeader title="Finance" description="Plan the semester's income and spending, follow it as money comes in and goes out, and see what will be left.">
+      <PageHeader title="Finance" description="What the semester should bring in and cost, and how far it is.">
         <div className="flex flex-wrap items-center gap-2">
           {!canAct && <Badge>Read-only (executive)</Badge>}
           <SemesterNav semester={semester} path="/team/finance/budget" />
         </div>
       </PageHeader>
+      <RevealOnHash />
       <FinanceTabs current="budget" />
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="budget-figures">
+        <div className={cn("grid gap-3", money ? "sm:grid-cols-3" : "sm:grid-cols-2")} data-testid="budget-figures">
           <Figure label="Planned income" value={formatCents(sum("income", "planned"))} sub={`${formatCents(sum("income", "actual"))} in so far`} />
-          <Figure label="Planned spending" value={formatCents(sum("expense", "planned"))} sub={`${formatCents(sum("expense", "actual"))} spent so far (incl. claims)`} />
-          <Figure label="Available now" value={formatCents(available)} sub={`bank ${bank ? formatCents(bank.cents) : "–"} · PayPal ${paypal ? formatCents(paypal.balance_cents) : "–"} · cash ${formatCents(cash)}`} />
-          <Figure
-            label={`Expected at the end of ${semester.name}`}
-            value={formatCents(forecast)}
-            tone={forecast < 0 ? "text-red-700" : "text-emerald-700"}
-            sub={`now + ${formatCents(remaining("income"))} still to come − ${formatCents(remaining("expense"))} still to spend`}
-            testId="forecast"
-          />
+          <Figure label="Planned spending" value={formatCents(sum("expense", "planned"))} sub={`${formatCents(sum("expense", "actual"))} spent so far, with claims`} />
+          {money && (
+            <Figure
+              label={`Expected at the end of ${semester.name}`}
+              value={formatCents(forecast)}
+              tone={forecast < 0 ? "text-red-700" : "text-emerald-700"}
+              sub={`${formatCents(now)} now without open claims, + ${formatCents(remaining("income"))} planned income − ${formatCents(remaining("expense"))} planned spending to come`}
+              testId="forecast"
+            />
+          )}
         </div>
+
+        {canAct && (
+          <FoldCard title="Add to the plan" testId="budget-add">
+            <BudgetLineForm semester={semester.key} categories={catList.filter((c) => c.active)} events={eventOptions} />
+          </FoldCard>
+        )}
 
         <Card>
           <CardHeader>
-            <CardTitle>Plan by category</CardTitle>
+            <CardTitle>By category</CardTitle>
             {canAct && !(lines ?? []).length && prevLines ? <CopyBudget from={prev.key} fromName={prev.name} to={semester.key} /> : null}
           </CardHeader>
           <CardContent className="space-y-4">
-            {canAct && <BudgetLineForm semester={semester.key} categories={catList.filter((c) => c.active)} events={eventOptions} />}
             {!plan.length ? (
               <EmptyState>No plan for {semester.name} yet – add what you expect per category.</EmptyState>
             ) : (
@@ -126,21 +134,28 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
                               {r.direction === "income" ? "in" : "out"}
                             </Badge>
                             <span className="font-medium">{catOf.get(r.category_id)?.name}</span>
-                            {eventCosts?.id === r.category_id && <span className="block text-xs text-gray-500">incl. checked and paid claims</span>}
+                            {eventCosts?.id === r.category_id && <span className="block text-xs text-gray-500">with claims</span>}
                           </td>
                           <td className="py-2 pr-3">
                             <ul className="space-y-0.5">
                               {own.map((l) => (
                                 <li key={l.id} className="flex flex-wrap items-center gap-1.5">
                                   {l.label && <span className="text-xs text-gray-600">{l.label}:</span>}
-                                  {canAct ? <BudgetLineActions line={l} /> : <span className="text-xs">{formatCents(l.planned_cents)}</span>}
+                                  {canAct ? (
+                                    <BudgetLineActions line={l} canSetAside={r.direction === "expense"} />
+                                  ) : (
+                                    <span className="text-xs">
+                                      {formatCents(l.planned_cents)}
+                                      {l.set_aside && " · set aside"}
+                                    </span>
+                                  )}
                                 </li>
                               ))}
                               {ofEvents.length > 0 && <li className="text-xs text-gray-500">+ {formatCents(ofEvents.reduce((s, l) => s + l.planned_cents, 0))} for events</li>}
                               {!own.length && !ofEvents.length && <li className="text-xs text-gray-400">not planned</li>}
                             </ul>
                           </td>
-                          <td className="py-2">
+                          <td className="py-2 pr-1">
                             <PlanBar planned={r.planned} actual={r.actual} direction={r.direction} />
                           </td>
                         </tr>
@@ -153,14 +168,13 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
           </CardContent>
         </Card>
 
-        <Card>
+        <Card id="event-budgets" className="scroll-mt-4">
           <CardHeader>
-            <CardTitle>Event budgets</CardTitle>
+            <CardTitle>By event</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {canAct && <BudgetLineForm semester={semester.key} categories={catList.filter((c) => c.active)} events={eventOptions} presetEvent />}
             {!perEvent.length ? (
-              <EmptyState>No event has a budget in {semester.name}. Plan the big ones (trips, parties) here.</EmptyState>
+              <EmptyState>No event has a budget in {semester.name}. Add one for the big ones (trips, parties) with “Add to the plan”.</EmptyState>
             ) : (
               <ul className="divide-y divide-gray-100" data-testid="event-budgets">
                 {perEvent.map(({ e, plannedIn, plannedOut, actualIn, actualOut }) => {
@@ -199,33 +213,6 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
                     </li>
                   );
                 })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card id="balances" className="scroll-mt-4">
-          <CardHeader>
-            <CardTitle>Account balances</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-gray-600">
-              Note the bank balance from each statement; the PayPal balance comes with every import{paypal?.balance_on ? ` (last: ${formatCents(paypal.balance_cents)} on ${formatDate(paypal.balance_on)})` : ""}, the cash with the cash boxes ({formatCents(cash)}
-              {(boxes ?? []).length ? ` in ${(boxes ?? []).map((b) => b.name).join(", ")}` : ""}).
-            </p>
-            {canAct && <BalanceForm today={today} />}
-            {(balances ?? []).length > 0 && (
-              <ul className="divide-y divide-gray-100 text-sm" data-testid="balances">
-                {(balances ?? []).map((b) => (
-                  <li key={b.id} className="flex flex-wrap items-center gap-2 py-1.5">
-                    <Badge tone="gray">{b.account === "bank" ? "Bank" : b.account === "paypal" ? "PayPal" : "Other"}</Badge>
-                    <span className="tabular-nums">{formatDate(b.as_of)}</span>
-                    <span className="font-medium tabular-nums">{formatCents(b.cents)}</span>
-                    {b.note && <span className="text-xs text-gray-500">{b.note}</span>}
-                    <span className="ml-auto text-xs text-gray-400">{b.created_by}</span>
-                    {canAct && <DeleteBalance id={b.id} />}
-                  </li>
-                ))}
               </ul>
             )}
           </CardContent>

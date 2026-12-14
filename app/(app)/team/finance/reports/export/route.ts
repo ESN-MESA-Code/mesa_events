@@ -4,10 +4,11 @@ import { hasRole } from "@/lib/roles";
 import { loadYear } from "@/lib/financeYear";
 import { bySphere, SPHERE_LABELS } from "@/lib/financeReport";
 import { centsDe, toCsv } from "@/lib/payments/csv";
+import { allRows } from "@/lib/supabase/allRows";
 
 // CSV downloads for the tax return and the tax adviser (round 2026-11-11):
 // the journal (every line of the year), the EÜR by sphere and category,
-// the imported PayPal payments, the per-event results. Semicolons and
+// the imported bank and PayPal payments, the per-event results. Semicolons and
 // decimal commas, so German Excel opens them as they are. Finance and
 // executives; RLS limits what is read.
 export const dynamic = "force-dynamic";
@@ -71,17 +72,18 @@ export async function GET(req: Request) {
       rows = [["Veranstaltung", "Einnahmen", "Ausgaben inkl. Erstattungen", "Ergebnis", "Buchungen"], ...[...per.entries()].map(([e, r]) => [e, centsDe(r.in), centsDe(r.out), centsDe(r.in - r.out), r.n])];
     }
   } else if (kind === "paypal") {
-    const { data, error } = await db
+    const payments = await allRows((a, b) => db
       .from("payments")
-      .select("booked_on, external_id, type, name, email, gross_cents, fee_cents, subject, note, status, matched_by, ignore_reason, payment_links:link_id(reference)")
+      .select("source, booked_on, external_id, type, name, email, gross_cents, fee_cents, subject, note, status, matched_by, ignore_reason, payment_links:link_id(reference)")
       .gte("booked_on", `${year}-01-01`)
       .lte("booked_on", `${year}-12-31`)
       .order("booked_on")
-      .limit(20000);
-    if (error) return new Response(error.message, { status: 500 });
+      .order("id")
+      .range(a, b));
     rows = [
-      ["Datum", "Transaktionscode", "Typ", "Name", "E-Mail", "Brutto", "Gebühr", "Netto", "Betreff", "Mitteilung", "Status", "Zugeordnet durch", "Referenz", "Ignoriert weil"],
-      ...(data ?? []).map((p) => [
+      ["Konto", "Datum", "Transaktionscode", "Typ", "Name", "E-Mail", "Brutto", "Gebühr", "Netto", "Betreff", "Mitteilung", "Status", "Zugeordnet durch", "Referenz", "Beiseitegelegt weil"],
+      ...payments.map((p) => [
+        p.source === "bank" ? "Bank" : "PayPal",
         p.booked_on,
         p.external_id,
         p.type,
@@ -92,7 +94,7 @@ export async function GET(req: Request) {
         centsDe(p.gross_cents + p.fee_cents),
         p.subject,
         p.note,
-        p.status === "booked" ? "gebucht" : p.status === "ignored" ? "ignoriert" : "offen",
+        p.status === "booked" ? "gebucht" : p.status === "ignored" ? "beiseitegelegt" : "offen",
         p.matched_by ?? "",
         (p.payment_links as { reference: string } | null)?.reference ?? "",
         p.ignore_reason,
@@ -100,7 +102,7 @@ export async function GET(req: Request) {
     ];
   } else return new Response("Which export?", { status: 400 });
 
-  const name = { journal: "Journal", euer: "EUER", paypal: "PayPal", events: "Veranstaltungen" }[kind];
+  const name = { journal: "Journal", euer: "EUER", paypal: "Zahlungen", events: "Veranstaltungen" }[kind];
   return new Response(toCsv(rows), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

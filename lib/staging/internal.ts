@@ -4,7 +4,7 @@
 // executive board on the 1st Monday and internal events members sign up to –
 // over the seed's six months, with staff, open slots, full and cancelled
 // dates. Then the cash boxes with their history (Finance's money in and out,
-// a recount, a removed box), cash reports of office hours, Stammtisch and ESN
+// a recount, a removed box), cash reports of office hours and ESN
 // events in every state (counting now, counted but not signed off, signed
 // off, checked, booked), Finance's ledger, saved payout details, calendar
 // links and ESN Activities tokens. removeStagingData() takes it out again.
@@ -14,6 +14,7 @@ import { addMonths, berlinDate, berlinInputToIso } from "@/lib/dates";
 import { semesterFor } from "@/lib/internal";
 import type { EventKey } from "@/lib/staging/content";
 import { EVENTS } from "@/lib/staging/content";
+import { DEMO_PEOPLE } from "@/lib/staging/people";
 
 type Db = SupabaseClient<Database>;
 type Kind = Database["public"]["Enums"]["internal_kind"];
@@ -54,7 +55,7 @@ export interface InternalSummary {
   internalEvents: Record<string, number>;
   cashReports: Record<string, number>;
   ledgerEntries: number;
-  /** Imported PayPal payments (round 2026-11-11). */
+  /** Imported PayPal and bank payments. */
   payments: number;
 }
 
@@ -291,12 +292,10 @@ export async function seedInternalStaging(db: Db, ctx: InternalContext): Promise
   };
   const officeBox = await boxFor("office_hour", "Office hour cash box", 0);
   const eventBox = await boxFor("event", "Events cash box", 1);
-  const stammBox = rng.uuid();
   const tinBox = rng.uuid();
   check(
     await db.from("cash_boxes").insert([
-      { id: stammBox, name: "Stammtisch float", position: 2, created_by: finance, created_at: iso(at(monthDay(-2, 15), "11:00")) },
-      { id: tinBox, name: "Old tin box", position: 3, created_by: finance, created_at: iso(at(monthDay(-3, 1), "10:00")), removed_at: iso(at(monthDay(-3, 20), "16:00")), removed_by: finance },
+      { id: tinBox, name: "Old tin box", position: 2, created_by: finance, created_at: iso(at(monthDay(-3, 1), "10:00")), removed_at: iso(at(monthDay(-3, 20), "16:00")), removed_by: finance },
     ]),
     "extra cash boxes"
   );
@@ -310,7 +309,7 @@ export async function seedInternalStaging(db: Db, ctx: InternalContext): Promise
     if (!c) throw new Error(`Staging seed: no finance category "${name}"`);
     return c.id;
   };
-  const content = new Map<string, number>([[officeBox, 0], [eventBox, 0], [stammBox, 0], [tinBox, 0]]);
+  const content = new Map<string, number>([[officeBox, 0], [eventBox, 0], [tinBox, 0]]);
   const change = (box: string, kind: "in" | "out" | "recount" | "report", when: number, after: number, note: string, by: string, report?: string, counts?: Record<string, number>) => {
     if (when > now) return;
     const before = content.get(box)!;
@@ -412,16 +411,7 @@ export async function seedInternalStaging(db: Db, ctx: InternalContext): Promise
     takings: 0, cards: [2, 1], note: "", state: "counting", category: officeIncome, title: officeNow.title,
   }));
 
-  // Stammtisch float: two evenings with welcome shots.
   const takingsIncome = category("income", "Cash box takings");
-  change(stammBox, "in", at(monthDay(-2, 15), "11:05"), 3000, "Float: 15 × € 2 coins.", finance, undefined, { "200": 15 });
-  pastStamm.slice(-2).forEach((r, i) => {
-    const { oc, helper } = staffOf(r);
-    tally(count({
-      box: stammBox, target: { internal_event_id: r.id }, start: Date.parse(r.starts_at), end: Date.parse(r.ends_at!), oc: keyOfId(oc)!, helper: keyOfId(helper),
-      takings: (14 + i * 9) * 200, note: `Welcome shots at € 2 (${14 + i * 9} sold).`, state: i === 0 ? "booked" : "signed_off", category: takingsIncome, title: r.title,
-    }));
-  });
 
   // ESN events with drinks or snacks from the events box.
   change(eventBox, "in", at(monthDay(-3, 2), "10:00"), 3000, "Float for the events box.", finance);
@@ -462,7 +452,7 @@ export async function seedInternalStaging(db: Db, ctx: InternalContext): Promise
     { direction: "expense", cat: "ESNcards", amount: 62500, when: at(monthDay(-1, 2), "10:00"), description: "250 ESNcards", counterparty: "ESN Germany e.V.", beleg: "ESN-DE-2026-1182", received: true },
     { direction: "expense", cat: "Merchandise", amount: 45000, when: at(monthDay(-2, 12), "10:00"), description: "60 MESA hoodies", counterparty: "Spreadshirt", beleg: "2026-031", received: true },
     { direction: "expense", cat: "Merchandise", amount: 8900, when: at(monthDay(-1, 20), "10:00"), description: "500 stickers", counterparty: "Sticker Mule", method: "card", beleg: "2026-047", received: false, note: "Invoice only as PDF so far – print it for the folder." },
-    { direction: "expense", cat: "Office and supplies", amount: 3499, when: at(monthDay(-2, 14), "10:00"), description: "Cash box with coin tray (Stammtisch float)", counterparty: "Amazon", method: "card", beleg: "2026-038", received: true },
+    { direction: "expense", cat: "Office and supplies", amount: 3499, when: at(monthDay(-2, 14), "10:00"), description: "Cash box with coin tray", counterparty: "Amazon", method: "card", beleg: "2026-038", received: true },
     { direction: "expense", cat: "Office and supplies", amount: 2390, when: at(monthDay(-1, 6), "10:00"), description: "Printer paper and name badges", counterparty: "Müller", method: "cash", beleg: "2026-041", received: true },
     { direction: "expense", cat: "Travel and conferences", amount: 26700, when: at(monthDay(-1, 24), "10:00"), description: "National Platform Bonn – trains for 3 delegates", counterparty: "DB Fernverkehr", beleg: "2026-050", received: true, note: "Delegates: Elif, Jonas, Amara." },
     { direction: "expense", cat: "Other spending", amount: 3500, when: at(monthDay(-2, 25), "10:00"), description: "Flowers for the International Office farewell", counterparty: "Blumen Rauch", method: "cash", beleg: "2026-040", received: true },
@@ -539,7 +529,7 @@ export async function seedInternalStaging(db: Db, ctx: InternalContext): Promise
   );
 
   // ── Payments (round 2026-11-11): PayPal links, an import, the queue, a plan ──
-  const payments = await seedPayments(db, { rng, now, finance, treasurer, rows, category, event, today });
+  const payments = await seedPayments(db, { rng, now, finance, treasurer, rows, category, event, today, claimants: DEMO_PEOPLE.map((p) => p.id) });
 
   const byKind: Record<string, number> = {};
   for (const r of rows) {
@@ -555,8 +545,9 @@ const REF_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
  * PayPal links for the office hours around today (ESNcards), a drinks link
  * of the board game night and a hoodie link; one PayPal import whose
  * payments are booked by reference, ignored (a withdrawal to the bank) or
- * wait in "To label" (one with a suggestion by amount); the semester's
- * plan and a bank balance.
+ * wait in "To label" (one with a suggestion by amount); a bank statement
+ * with the payouts of claims, a transfer from PayPal and payments to label;
+ * the semester's plan (some of it set aside) and bank balances.
  */
 export async function seedPayments(
   db: Db,
@@ -569,6 +560,8 @@ export async function seedPayments(
     category: (direction: "income" | "expense", name: string) => string;
     event: (key: EventKey) => EventRef;
     today: string;
+    /** Profiles of the demo members: the statement shows the payouts of their claims. */
+    claimants: string[];
   }
 ): Promise<{ payments: number; entries: number }> {
   const { rng, now, finance } = c;
@@ -645,7 +638,7 @@ export async function seedPayments(
 
   // The semester's plan and the bank balance of the last statement.
   const semester = semesterFor(c.today);
-  const plan = (direction: "income" | "expense", name: string, cents: number, extra: { event_id?: string; label?: string } = {}) => ({ id: rng.uuid(), semester: semester.key, category_id: c.category(direction, name), planned_cents: cents, event_id: extra.event_id ?? null, label: extra.label ?? "", created_by: c.treasurer, created_at: iso(now - 40 * DAY) });
+  const plan = (direction: "income" | "expense", name: string, cents: number, extra: { event_id?: string; label?: string; set_aside?: boolean } = {}) => ({ id: rng.uuid(), semester: semester.key, category_id: c.category(direction, name), planned_cents: cents, event_id: extra.event_id ?? null, label: extra.label ?? "", set_aside: extra.set_aside ?? false, created_by: c.treasurer, created_at: iso(now - 40 * DAY) });
   check(
     await db.from("budget_lines").insert([
       plan("income", "Event revenue", 900000),
@@ -658,14 +651,78 @@ export async function seedPayments(
       plan("income", "Event revenue", 230000, { event_id: c.event("prague").id, label: "Tickets" }),
       plan("expense", "Merchandise", 50000),
       plan("expense", "ESNcards", 62500),
-      plan("expense", "Travel and conferences", 60000),
+      plan("expense", "Travel and conferences", 60000, { label: "National Platform", set_aside: true }),
       plan("expense", "Office and supplies", 15000),
       plan("expense", "Bank and payment fees", 8000),
     ]),
     "budget"
   );
-  check(await db.from("account_balances").insert({ id: rng.uuid(), account: "bank", as_of: berlinDate(iso(now - 5 * DAY)), cents: 1284312, note: "Statement 11/2026", created_by: finance, created_at: iso(now - 4 * DAY) }), "bank balance");
-  return { payments: payRows.length, entries: entries.length };
+  check(await db.from("account_balances").insert({ id: rng.uuid(), account: "bank", as_of: berlinDate(iso(now - 45 * DAY)), cents: 1340275, note: "Statement", created_by: finance, created_at: iso(now - 44 * DAY) }), "bank balance");
+  const bank = await seedBankStatement(db, { ...c, plain: (name) => c.category("expense", name) });
+  return { payments: payRows.length + bank.payments, entries: entries.length + bank.entries };
+}
+
+/** One import of the bank account's CSV (the last 40 days), as matching and Finance left it. */
+async function seedBankStatement(db: Db, c: { rng: Random; now: number; finance: string; claimants: string[]; plain: (name: string) => string; event: (key: EventKey) => EventRef }): Promise<{ payments: number; entries: number }> {
+  const { rng, now, finance } = c;
+  const day = (ms: number) => berlinDate(iso(ms));
+  type Row = { name: string; type: string; gross: number; subject: string; when: number; status: "booked" | "ignored" | "open"; category?: string; event?: string; claim?: string; reason?: string; suggestAside?: string; suggestCategory?: string };
+  // A month's payout is one transfer per person for all their claims.
+  const paid = check(
+    await db.from("reimbursements").select("id, claimant_id, approved_cents, paid_at, batch_id, profiles:claimant_id(full_name)").eq("status", "paid").eq("payout_method", "bank").in("claimant_id", c.claimants).gte("paid_at", iso(now - 40 * DAY)).gt("approved_cents", 0).order("id"),
+    "paid claims"
+  );
+  const transfers = new Map<string, Row>();
+  for (const p of paid) {
+    const key = `${p.batch_id ?? p.id}|${p.claimant_id}`;
+    const t = transfers.get(key);
+    if (t) t.gross -= p.approved_cents!;
+    else
+      transfers.set(key, {
+        name: (p.profiles as { full_name: string } | null)?.full_name ?? "", type: "FOLGEUEBERWEISUNG", gross: -p.approved_cents!, subject: "Reimbursement ESN MESA", when: Math.min(Date.parse(p.paid_at!) + DAY, now - DAY),
+        status: "ignored", claim: p.id, reason: "Payout of a claim",
+      });
+  }
+  const prague = c.event("prague");
+  const list: Row[] = [
+    ...transfers.values(),
+    { name: "PayPal Europe S.a.r.l. et Cie S.C.A", type: "GUTSCHR. UEBERWEISUNG", gross: 30000, subject: "ABBUCHUNG VOM PAYPAL-KONTO", when: now - 5 * DAY, status: "ignored", reason: "Transfer from PayPal" },
+    { name: "Isar Reisebus GmbH", type: "FOLGEUEBERWEISUNG", gross: -60000, subject: "Bus Prague, deposit", when: now - 11 * DAY, status: "booked", category: c.plain("Event costs"), event: prague.id },
+    { name: "", type: "ENTGELTABSCHLUSS", gross: -890, subject: "Entgeltabrechnung siehe Anlage", when: now - 13 * DAY, status: "booked", category: c.plain("Bank and payment fees") },
+    { name: "Stadtwerke Druckerei GmbH", type: "FOLGELASTSCHRIFT", gross: -11900, subject: "Rechnung 2026-1187 Flyer", when: now - 8 * DAY, status: "open" },
+    { name: "ESN Deutschland e.V.", type: "GUTSCHR. UEBERWEISUNG", gross: 45000, subject: "Project grant, second instalment", when: now - 4 * DAY, status: "open" },
+    { name: "", type: "BARGELDEINZAHLUNG", gross: 18000, subject: "SB-Einzahlung", when: now - 3 * DAY, status: "open", suggestAside: "Cash paid in or taken out" },
+  ];
+  list.sort((a, b) => a.when - b.when);
+  const importId = rng.uuid();
+  const days = list.map((x) => day(x.when)).sort();
+  const last = days[days.length - 1]!;
+  check(
+    await db.from("payment_imports").insert({ id: importId, source: "bank_csv", filename: "umsaetze-demo.CSV", period_from: days[0]!, period_to: last, rows_total: list.length + 1, rows_new: list.length, rows_skipped: 1, balance_cents: 1340275 + list.reduce((s, x) => s + x.gross, 0), balance_on: last, created_by: finance, created_at: iso(now - 3 * HOUR) }),
+    "bank import"
+  );
+  const rows = list.map((x, i) => ({ ...x, id: rng.uuid(), external: `demo:${day(x.when)}:${x.gross}:${i}` }));
+  check(
+    await db.from("payments").insert(
+      rows.map((x) => ({
+        id: x.id, import_id: importId, source: "bank", external_id: x.external, occurred_at: berlinInputToIso(`${day(x.when)}T12:00`), booked_on: day(x.when), type: x.type, name: x.name, email: "", gross_cents: x.gross, fee_cents: 0, subject: x.subject, note: "",
+        status: x.status, reimbursement_id: x.claim ?? null, matched_by: x.status === "booked" ? "manual" : null, ignore_reason: x.status === "ignored" ? x.reason! : "", suggested_ignore: x.suggestAside ?? "", suggestion: x.suggestAside ?? "",
+        decided_at: x.status === "open" ? null : iso(now - 2 * HOUR), decided_by: x.status === "open" ? null : finance, checked_at: iso(now - 2 * HOUR),
+      }))
+    ),
+    "bank payments"
+  );
+  const booked = rows.filter((x) => x.status === "booked");
+  check(
+    await db.from("finance_entries").insert(
+      booked.map((x) => ({
+        id: rng.uuid(), payment_id: x.id, booked_on: day(x.when), payment_method: "bank", beleg_ref: `Bank statement ${day(x.when).split("-").reverse().join(".")}`, event_id: x.event ?? null, created_by: finance, created_at: iso(now - 2 * HOUR), note: "",
+        direction: "expense", category_id: x.category!, amount_cents: -x.gross, description: x.subject, counterparty: x.name, beleg_received: !x.event, is_fee: false,
+      }))
+    ),
+    "bank ledger lines"
+  );
+  return { payments: rows.length, entries: booked.length };
 }
 
 /** What seedInternalStaging() made that the event and internal-event removal does not reach. */

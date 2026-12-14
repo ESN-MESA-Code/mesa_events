@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Landmark, Ticket, Wallet } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { berlinDate, formatCents, formatDate, formatDateTime, nowMs } from "@/lib/dates";
 import { addDays } from "@/lib/month";
+import { loadMoney } from "@/lib/financeBalance";
+import { allRows } from "@/lib/supabase/allRows";
+import { cn } from "@/lib/utils";
 import { hasRole } from "@/lib/roles";
 import { pretixApiConfig } from "@/lib/payments/pretix";
 import { plural } from "@/lib/plural";
-import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, Card, CardContent, EmptyState, PageHeader } from "@/components/ui";
+import { FoldCard } from "@/components/Fold";
 import { FinanceTabs } from "@/components/FinanceTabs";
-import { BookPretix, LinkSlug, MatchAgain, PaypalImport, PretixCsvImport, PretixSync } from "./ImportClient";
+import { BankImport, BookPretix, LinkSlug, MatchAgain, PaypalImport, PretixCsvImport, PretixSync } from "./ImportClient";
 
 export const metadata: Metadata = { title: "Import payments" };
 
@@ -17,17 +22,27 @@ function Steps({ children }: { children: React.ReactNode }) {
   return <ol className="list-decimal space-y-1.5 pl-5 text-sm text-gray-700 marker:font-semibold marker:text-esn">{children}</ol>;
 }
 
-// Imports (round 2026-11-11): PayPal's activity download (CSV) and pretix's
-// orders (CSV export or API), each with a step-by-step guide; what pretix
-// sold per event (and what still has to be booked); pretix events that are
-// not linked to an event yet; the import history.
-export default async function ImportPage() {
+const SOURCES = [
+  { key: "bank", label: "Bank account", icon: Landmark },
+  { key: "paypal", label: "PayPal", icon: Wallet },
+  { key: "pretix", label: "pretix", icon: Ticket },
+] as const;
+type Source = (typeof SOURCES)[number]["key"];
+
+// Imports (round 2026-11-11, the bank and one source at a time 2026-12-14):
+// the bank statement (CSV of Sparkasse online banking), PayPal's activity
+// download and pretix's orders (CSV export or API), each with a guide
+// folded under it; what pretix sold per event and still has to be booked;
+// the import history.
+export default async function ImportPage({ searchParams }: { searchParams: Promise<{ from?: string }> }) {
   const viewer = await requirePageRole(["finance"], { executiveMayRead: true, page: "Finance" });
   const canAct = hasRole(viewer.roles, "finance");
+  const asked = (await searchParams).from;
+  const source: Source = SOURCES.find((s) => s.key === asked)?.key ?? "bank";
   const supabase = await createSessionClient();
   const today = berlinDate(new Date(nowMs()).toISOString());
 
-  const [{ data: imports }, { data: events }, { data: orders }, { data: ticketCat }, { data: handle }] = await Promise.all([
+  const [{ data: imports }, { data: events }, orders, { data: ticketCat }, { data: handle }, money] = await Promise.all([
     supabase.from("payment_imports").select("id, source, filename, period_from, period_to, rows_total, rows_new, rows_skipped, balance_cents, created_at, created_by").order("created_at", { ascending: false }).limit(15),
     supabase
       .from("events")
@@ -37,17 +52,20 @@ export default async function ImportPage() {
       .gte("starts_at", `${addDays(today, -400)}T00:00:00Z`)
       .lte("starts_at", `${addDays(today, 120)}T00:00:00Z`)
       .order("starts_at", { ascending: false }),
-    supabase.from("pretix_orders").select("event_slug, event_id, status, total_cents, provider, payment_id, finance_entry_id").limit(20000),
+    allRows((a, b) => supabase.from("pretix_orders").select("event_slug, event_id, status, total_cents, provider, payment_id, finance_entry_id").order("id").range(a, b)),
     supabase.from("finance_categories").select("id").eq("direction", "income").eq("name", "Event revenue").maybeSingle(),
     supabase.from("app_settings").select("value").eq("key", "paypal_me_handle").maybeSingle(),
+    loadMoney(supabase, today),
   ]);
-  const lastPaypal = (imports ?? []).find((i) => i.source === "paypal" && i.period_to);
+  const bank = money.accounts.find((a) => a.account === "bank");
+  const paypal = money.accounts.find((a) => a.account === "paypal");
+  const lastPretix = (imports ?? []).find((i) => i.source.startsWith("pretix"));
   const eventOptions = (events ?? []).map((e) => ({ id: e.id, label: `${formatDate(e.starts_at)} · ${e.title}`, slug: e.pretix_slug }));
   const titleOf = new Map((events ?? []).map((e) => [e.id, e]));
 
   // pretix per event: paid orders, through PayPal (matched), booked, still to book.
   const per = new Map<string, { slug: string; eventId: string | null; paid: number; cents: number; viaPaypal: number; paypalMatched: number; booked: number; toBook: number; canceled: number }>();
-  for (const o of orders ?? []) {
+  for (const o of orders) {
     const key = o.event_id ?? `slug:${o.event_slug.toLowerCase()}`;
     const r = per.get(key) ?? { slug: o.event_slug, eventId: o.event_id, paid: 0, cents: 0, viaPaypal: 0, paypalMatched: 0, booked: 0, toBook: 0, canceled: 0 };
     if (o.status === "paid" && o.total_cents > 0) {
@@ -65,30 +83,72 @@ export default async function ImportPage() {
   const unlinked = pretixRows.filter((r) => !r.eventId);
   const missingSlug = (events ?? []).filter((e) => !e.pretix_slug && e.starts_at < new Date(nowMs()).toISOString() && e.starts_at > `${addDays(today, -120)}`).length;
   const api = pretixApiConfig();
+  const status: Record<Source, string> = {
+    bank: bank?.upTo ? `known until ${formatDate(bank.upTo)}` : "nothing imported yet",
+    paypal: paypal?.upTo ? `known until ${formatDate(paypal.upTo)}` : "nothing imported yet",
+    pretix: lastPretix ? `last on ${formatDate(lastPretix.created_at)}` : "nothing imported yet",
+  };
 
   return (
     <>
-      <PageHeader title="Finance" description="Bring in what happened on PayPal and pretix. Payments with a reference book themselves; the rest goes to “To label”.">
+      <PageHeader title="Finance" description="Bring in what happened on the accounts. What the app recognises books itself; the rest waits under “To label”.">
         {!canAct && <Badge className="self-center">Read-only (executive)</Badge>}
       </PageHeader>
       <FinanceTabs current="import" />
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Card>
-            <CardHeader>
-              <CardTitle>PayPal</CardTitle>
-              {lastPaypal && <Badge tone="gray">until {formatDate(lastPaypal.period_to!)}</Badge>}
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {canAct ? <PaypalImport lastTo={lastPaypal?.period_to ? formatDate(lastPaypal.period_to) : null} /> : <p className="text-sm text-gray-500">Finance imports.</p>}
-              {canAct && <MatchAgain />}
-            </CardContent>
-          </Card>
-          <Card id="paypal-guide">
-            <CardHeader>
-              <CardTitle>How to download it from PayPal</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+        <nav aria-label="Import from" className="grid gap-3 sm:grid-cols-3" data-testid="import-sources">
+          {SOURCES.map((s) => (
+            <Link
+              key={s.key}
+              href={`/team/finance/import?from=${s.key}`}
+              aria-current={s.key === source ? "page" : undefined}
+              className={cn("flex items-center gap-3 rounded-xl border bg-white p-3 shadow-sm hover:border-esn", s.key === source ? "border-esn ring-1 ring-esn" : "border-gray-200")}
+            >
+              <s.icon className={cn("h-5 w-5 shrink-0", s.key === source ? "text-esn" : "text-gray-400")} aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-gray-900">{s.label}</span>
+                <span className="block text-xs text-gray-500">{status[s.key]}</span>
+              </span>
+            </Link>
+          ))}
+        </nav>
+
+        {source === "bank" && (
+          <>
+            <Card>
+              <CardContent className="pt-5">{canAct ? <BankImport last={bank?.upTo && bank.cents !== null ? { upTo: bank.upTo, cents: bank.cents } : null} /> : <p className="text-sm text-gray-500">Finance imports.</p>}</CardContent>
+            </Card>
+            <FoldCard title="How to get the file from Sparkasse" testId="bank-guide">
+              <div className="space-y-3">
+                <Steps>
+                  <li>Sign in to online banking in a browser (not the app) with MESA&apos;s account.</li>
+                  <li>
+                    Open the account&apos;s transactions (<em>Umsätze</em>) and choose the period since the last import. It may overlap.
+                  </li>
+                  <li>
+                    Export it as CSV. <span className="font-medium">CSV-CAMT</span> is best, <span className="font-medium">CSV-MT940</span> works too.
+                  </li>
+                  <li>Note the balance online banking shows, then choose the file above.</li>
+                </Steps>
+                <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
+                  What happens: payments with a reference or a pretix order are booked. Transfers from PayPal and reimbursements of paid claims are set aside, because the app has them already. Everything else lands in{" "}
+                  <Link href="/team/finance/inbox" className="text-esn hover:underline">
+                    To label
+                  </Link>
+                  . Pending bookings come with a later file. Bank details of other people are not saved.
+                </p>
+              </div>
+            </FoldCard>
+          </>
+        )}
+
+        {source === "paypal" && (
+          <>
+            <Card>
+              <CardContent className="pt-5">{canAct ? <PaypalImport lastTo={paypal?.upTo ? formatDate(paypal.upTo) : null} /> : <p className="text-sm text-gray-500">Finance imports.</p>}</CardContent>
+            </Card>
+            <FoldCard title="How to get the file from PayPal" id="paypal-guide">
+              <div className="space-y-3">
               <Steps>
                 <li>
                   Sign in at <span className="font-medium">paypal.com</span> with MESA&apos;s PayPal account
@@ -115,29 +175,27 @@ export default async function ImportPage() {
                 </li>
                 <li>Create the report; after a few minutes download it under “Your reports” and choose the file here.</li>
               </Steps>
-              <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
-                What happens: payments whose note names a reference (<span className="font-mono">MESA-XXXXX</span> from a{" "}
-                <Link href="/team/finance/links" className="text-esn hover:underline">
-                  PayPal link
-                </Link>
-                ) or a pretix order are booked to their event and category, with the PayPal fee as its own line. Transfers to the bank account and PayPal holds are ignored. Everything else
-                lands in{" "}
-                <Link href="/team/finance/inbox" className="text-esn hover:underline">
-                  To label
-                </Link>
-                , often with a suggestion. Pending payments and other currencies are left out – they come with a later download.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
+                <p className="rounded-lg bg-gray-50 p-3 text-xs text-gray-600">
+                  What happens: payments whose note names a reference (<span className="font-mono">MESA-XXXXX</span> from a{" "}
+                  <Link href="/team/finance/links" className="text-esn hover:underline">
+                    PayPal QR code
+                  </Link>
+                  ) or a pretix order are booked to their event and category, with the PayPal fee as its own line. Transfers to the bank account, PayPal holds and reimbursements of paid claims are set aside.
+                  Everything else lands in{" "}
+                  <Link href="/team/finance/inbox" className="text-esn hover:underline">
+                    To label
+                  </Link>
+                  . Pending payments and other currencies come with a later download.
+                </p>
+              </div>
+            </FoldCard>
+          </>
+        )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Card>
-            <CardHeader>
-              <CardTitle>pretix ticket sales</CardTitle>
-              {api ? <Badge tone="green">API connected</Badge> : <Badge tone="gray">CSV</Badge>}
-            </CardHeader>
-            <CardContent className="space-y-5">
+        {source === "pretix" && (
+          <>
+            <Card>
+            <CardContent className="space-y-5 pt-5">
               {canAct && (
                 <>
                   <div>
@@ -223,12 +281,9 @@ export default async function ImportPage() {
                 </div>
               )}
             </CardContent>
-          </Card>
-          <Card id="pretix-guide">
-            <CardHeader>
-              <CardTitle>How pretix sales reach their events</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
+            </Card>
+            <FoldCard title="How pretix sales reach their events" id="pretix-guide">
+              <div className="space-y-4 text-sm">
               <div>
                 <p className="mb-1 font-medium">1 · Comms links every pretix page</p>
                 <p className="text-gray-700">
@@ -265,22 +320,26 @@ export default async function ImportPage() {
                 Orders paid with PayPal are booked when the PayPal import finds their order code. Orders paid otherwise (bank transfer, card) are booked per event with “Book”. Import pretix first, then PayPal –
                 or press “Match open payments again” afterwards.
               </p>
-            </CardContent>
-          </Card>
-        </div>
+              </div>
+            </FoldCard>
+          </>
+        )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Import history</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {!imports?.length ? (
-              <EmptyState>Nothing imported yet.</EmptyState>
-            ) : (
+        {canAct && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-gray-600">
+            <MatchAgain />
+            <span>after new QR codes, pretix orders or paid claims.</span>
+          </div>
+        )}
+
+        <FoldCard title="Import history" testId="import-history">
+          {!imports?.length ? (
+            <EmptyState>Nothing imported yet.</EmptyState>
+          ) : (
               <ul className="divide-y divide-gray-100 text-sm" data-testid="imports">
                 {imports.map((i) => (
-                  <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-                    <Badge tone={i.source === "paypal" ? "blue" : "purple"}>{i.source === "paypal" ? "PayPal" : i.source === "pretix_api" ? "pretix API" : "pretix CSV"}</Badge>
+                  <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                    <Badge tone={i.source === "paypal" ? "blue" : i.source === "bank_csv" ? "green" : "purple"}>{{ paypal: "PayPal", bank_csv: "Bank", pretix_api: "pretix API" }[i.source] ?? "pretix CSV"}</Badge>
                     <span className="min-w-0 flex-1 truncate">{i.filename || "–"}</span>
                     <span className="text-gray-600">
                       {i.period_from && i.period_to ? `${formatDate(i.period_from)} – ${formatDate(i.period_to)} · ` : ""}
@@ -294,9 +353,8 @@ export default async function ImportPage() {
                   </li>
                 ))}
               </ul>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </FoldCard>
       </div>
     </>
   );

@@ -5,11 +5,14 @@ import { createSessionClient } from "@/lib/supabase/session";
 import { berlinDate, berlinInputToIso, formatCents, formatDate, formatDateTime, nowMs } from "@/lib/dates";
 import { addDays } from "@/lib/month";
 import { hasRole } from "@/lib/roles";
-import { parseSemesterKey, semesterFor, shiftSemester } from "@/lib/internal";
+import { parseSemesterKey, semesterFor } from "@/lib/internal";
 import { CASH_STATUS_LABELS, CASH_STATUS_TONES, cashStatus, difference, takings, type CashCounts } from "@/lib/cash";
-import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader, buttonVariants } from "@/components/ui";
+import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader } from "@/components/ui";
 import { ActionButton } from "@/components/ActionButton";
 import { FinanceTabs } from "@/components/FinanceTabs";
+import { FoldCard } from "@/components/Fold";
+import { SemesterNav } from "@/components/finance/SemesterNav";
+import { plural } from "@/lib/plural";
 import { checkCashBox } from "@/app/actions/cash";
 import { cn } from "@/lib/utils";
 import { EsncardPrices } from "./EsncardPrices";
@@ -94,56 +97,37 @@ export default async function CashBoxesPage({ searchParams }: { searchParams: Pr
   const office = rows.filter((r) => r.officeHour);
   const sum = (list: typeof rows, f: (r: (typeof rows)[number]) => number) => list.reduce((s, r) => s + f(r), 0);
   const closedTakings = (list: typeof rows) => sum(list.filter((r) => r.box.closed_at), (r) => takings(r.box) ?? 0);
-  const prev = shiftSemester(semester, -1);
-  const next = shiftSemester(semester, 1);
+  const counting = rows.filter((r) => r.status === "counting").length;
 
   return (
     <>
-      <PageHeader title="Finance" description="Cash boxes of office hours and events: counted before and after, signed off by the OC.">
+      <PageHeader title="Finance" description="What is in the cash boxes, and what office hours and events took in.">
         <div className="flex flex-wrap items-center gap-2">
           {!canAct && <Badge data-testid="read-only">Read-only (executive)</Badge>}
-          <nav aria-label="Semester" className="flex items-center gap-1">
-            <Link href={`/team/finance/cash?semester=${prev.key}`} className={buttonVariants({ variant: "outline", size: "sm" })} aria-label={`Previous semester (${prev.name})`}>
-              ←
-            </Link>
-            <span className="min-w-28 text-center font-semibold">{semester.name}</span>
-            <Link href={`/team/finance/cash?semester=${next.key}`} className={buttonVariants({ variant: "outline", size: "sm" })} aria-label={`Next semester (${next.name})`}>
-              →
-            </Link>
-          </nav>
         </div>
       </PageHeader>
       <FinanceTabs current="cash" />
       <div className="space-y-6">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" data-testid="cash-summary">
-          {(
-            [
-              ["ESNcards internal", String(sum(office, (r) => r.box.esncards_internal))],
-              ["ESNcards external", String(sum(office, (r) => r.box.esncards_external))],
-              ["Office hour takings", formatCents(closedTakings(office))],
-              ["Event cash box takings", formatCents(closedTakings(rows.filter((r) => !r.officeHour)))],
-              ["Waiting for sign-off", String(rows.filter((r) => r.status === "counting").length)],
-            ] as const
-          ).map(([label, value]) => (
-            <Card key={label} className="p-4">
-              <p className="text-xs text-gray-500">{label}</p>
-              <p className="text-xl font-semibold tabular-nums">{value}</p>
-            </Card>
-          ))}
-        </div>
-
         <section aria-labelledby="boxes-heading" className="space-y-2">
           <h2 id="boxes-heading" className="text-base font-semibold text-gray-900">
-            The cash boxes
+            In the boxes now
           </h2>
-          <p className="text-sm text-gray-600">What is in each box now. A signed-off office hour or event sets its box to what was counted at the end; put money in, take it out or recount a box here.</p>
+          <p className="text-sm text-gray-600">What is in each box now, as last counted.</p>
           <CashBoxes boxes={managed} canAct={canAct} />
         </section>
 
         <Card>
           <CardHeader>
-            <CardTitle>Office hours and events {semester.name}</CardTitle>
+            <CardTitle>Office hours and events</CardTitle>
+            <SemesterNav semester={semester} path="/team/finance/cash" />
           </CardHeader>
+          <CardContent>
+            <p className="text-sm text-gray-600" data-testid="cash-summary">
+              Takings: office hours {formatCents(closedTakings(office))}, events {formatCents(closedTakings(rows.filter((r) => !r.officeHour)))}. ESNcards sold: {sum(office, (r) => r.box.esncards_internal)} to members,{" "}
+              {sum(office, (r) => r.box.esncards_external)} to others.
+              {counting > 0 && <span className="text-amber-800"> {plural(counting, "box is", "boxes are")} not signed off yet.</span>}
+            </p>
+          </CardContent>
           <CardContent className="overflow-x-auto p-0">
             {!rows.length ? (
               <EmptyState>No cash box used in {semester.name}.</EmptyState>
@@ -205,14 +189,9 @@ export default async function CashBoxesPage({ searchParams }: { searchParams: Pr
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>ESNcard prices</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EsncardPrices internal={price("esncard_price_internal_cents")} external={price("esncard_price_external_cents")} disabled={!canAct} />
-          </CardContent>
-        </Card>
+        <FoldCard title="ESNcard prices" testId="esncard-prices">
+          <EsncardPrices internal={price("esncard_price_internal_cents")} external={price("esncard_price_external_cents")} disabled={!canAct} />
+        </FoldCard>
       </div>
     </>
   );

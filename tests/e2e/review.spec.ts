@@ -176,8 +176,10 @@ test("executives read Finance without acting; bank details stay with Finance", a
     await page.getByTestId("nav-team").getByRole("link", { name: "Finance" }).click();
     await expect(page).toHaveURL(/\/team\/finance$/);
     await expect(page.getByTestId("read-only")).toBeVisible();
+    await page.getByTestId("finance-tabs").getByRole("link", { name: "Reimbursements" }).click();
+    await expect(page.getByTestId("read-only")).toBeVisible();
     const row = page.getByTestId(`claim-${vendor}`);
-    await expect(row).toContainText("Paper receipt not handed in");
+    await expect(page.getByTestId("claims-waiting").getByTestId(`claim-${vendor}`)).toBeVisible();
     await expect(row.getByRole("button")).toHaveCount(0);
     await expect(page.getByText("DE89370400440532013000")).toHaveCount(0);
 

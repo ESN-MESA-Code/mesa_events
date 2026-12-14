@@ -1,22 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CalendarDays, QrCode, ShoppingBag, Store } from "lucide-react";
+import { CalendarDays, ShoppingBag, Store } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { formatCents, formatDate } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
 import { paypalMeUrl } from "@/lib/payments/links";
 import { plural } from "@/lib/plural";
-import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
-import { Figure } from "@/components/finance/SemesterNav";
+import { Segments } from "@/components/finance/Segments";
+import { FoldCard } from "@/components/Fold";
 import { PaymentQr } from "@/components/finance/PaymentQr";
 import { cn } from "@/lib/utils";
 import { LinkActions, NewLinkForm, PaypalSettings } from "./LinksClient";
 
-export const metadata: Metadata = { title: "PayPal links" };
+export const metadata: Metadata = { title: "PayPal QR codes" };
 
 type Show = "own" | "events" | "office";
+const KINDS: Array<[Show, string]> = [
+  ["own", "Merch and other"],
+  ["events", "Events"],
+  ["office", "Office hours"],
+];
 
 // PayPal links (rework 2026-11-11 (4)). Office hours get their ESNcard QR
 // codes when their cash box starts, and the OC makes an event's codes on its
@@ -80,89 +86,21 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Finance" description="PayPal links and QR codes. Finance makes its own here (merch, memberships …); events and office hours make theirs on their Cash tab.">
+      <PageHeader title="Finance" description="Codes people pay with. Each has a reference, so the import knows what the payment was for.">
         {!canAct && <Badge className="self-center">Read-only (executive)</Badge>}
       </PageHeader>
       <FinanceTabs current="links" />
       <div className="space-y-6">
         {!handle && <Alert tone="warning">Set MESA&apos;s PayPal.me name first – the links are built from it.</Alert>}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="link-figures">
-          <Figure label="Merch and other" value={plural(count("own"), "active link")} sub={`${formatCents(sumOf("own"))} paid through them`} href={href("own")} />
-          <Figure label="Events" value={plural(count("events"), "active QR code")} sub={`${formatCents(sumOf("events"))} paid through them`} href={href("events")} />
-          <Figure label="Office hours" value={plural(count("office"), "active QR code")} sub={`${formatCents(sumOf("office"))} paid through them`} href={href("office")} />
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Card>
-            <CardHeader>
-              <CardTitle>New link for merch and other sales</CardTitle>
-            </CardHeader>
-            <CardContent>{canAct ? <NewLinkForm categories={activeCats} disabled={!handle} /> : <p className="text-sm text-gray-500">Finance creates links.</p>}</CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Where QR codes come from</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <ul className="space-y-3">
-                <li className="flex gap-2.5">
-                  <Store className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
-                  <span>
-                    <strong>Office hours</strong> get their two ESNcard codes (member, external) when the cash box is started, at the{" "}
-                    <Link href="/team/finance/cash" className="text-esn hover:underline">
-                      current prices
-                    </Link>
-                    ; they show while the box runs.
-                  </span>
-                </li>
-                <li className="flex gap-2.5">
-                  <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
-                  <span>
-                    <strong>Events</strong>: the OC or a helper makes them on the event&apos;s Cash tab – drinks, tickets, anything – with their own amounts.
-                  </span>
-                </li>
-                <li className="flex gap-2.5">
-                  <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
-                  <span>
-                    <strong>Merch and other sales</strong> are Finance&apos;s, made here.
-                  </span>
-                </li>
-              </ul>
-              <p className="text-xs text-gray-500">The payer writes the reference in the PayPal note; the import then books the payment to its event and category.</p>
-              <div className="border-t border-gray-100 pt-4">
-                <p className="mb-2 flex items-center gap-2 font-semibold text-gray-900">
-                  <QrCode className="h-4 w-4 text-esn" aria-hidden="true" /> PayPal account
-                </p>
-                {canAct ? (
-                  <PaypalSettings handle={handle} accountName={setting("paypal_account_name")} />
-                ) : (
-                  <p className="text-gray-600">
-                    paypal.me/{handle || "–"} · {accountName}
-                  </p>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        {canAct && (
+          <FoldCard title="New QR code for merch and other sales" testId="new-link">
+            <NewLinkForm categories={activeCats} disabled={!handle} />
+          </FoldCard>
+        )}
 
         <Card>
           <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 p-4">
-            {(
-              [
-                ["own", "Merch and other"],
-                ["events", "Events"],
-                ["office", "Office hours"],
-              ] as Array<[Show, string]>
-            ).map(([tab, label]) => (
-              <Link
-                key={tab}
-                href={href(tab)}
-                aria-current={show === tab ? "page" : undefined}
-                className={cn("rounded-full border px-3 py-1.5 text-sm font-medium", show === tab ? "border-esn bg-esn text-white" : "border-gray-200 text-gray-700 hover:border-esn hover:text-esn")}
-              >
-                {label}
-              </Link>
-            ))}
+            <Segments label="PayPal QR codes" items={KINDS.map(([key, label]) => ({ key, label, href: href(key), count: count(key), current: show === key }))} />
             <form action="/team/finance/links" className="ml-auto flex flex-wrap items-center gap-3">
               {show !== "own" && <input type="hidden" name="show" value={show} />}
               <label className="inline-flex items-center gap-1.5 text-sm text-gray-600">
@@ -172,16 +110,17 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
               <button className="h-9 rounded-md border border-gray-300 px-3 text-sm hover:border-esn hover:text-esn">Filter</button>
             </form>
           </div>
+          {sumOf(show) > 0 && <p className="px-4 pt-3 text-sm text-gray-600">{formatCents(sumOf(show))} paid through them so far.</p>}
           {!list.length ? (
             <EmptyState>
               {show === "own" ? "No links for merch or other sales yet." : show === "events" ? "No event has made a QR code yet." : "No office hour has started its cash box with QR codes yet."}
             </EmptyState>
           ) : show === "own" ? (
-            <ul className="grid gap-px bg-gray-100 sm:grid-cols-2 xl:grid-cols-3" data-testid="links">
+            <ul className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3" data-testid="links">
               {list.map((l) => {
                 const got = income.get(l.id);
                 return (
-                  <li key={l.id} className={cn("space-y-3 bg-white p-4", !l.active && "opacity-60")} data-testid={`link-${l.reference}`}>
+                  <li key={l.id} className={cn("space-y-3 rounded-xl border border-gray-200 p-4", !l.active && "opacity-60")} data-testid={`link-${l.reference}`}>
                     <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-gray-900">{l.title}</p>
@@ -251,6 +190,46 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
             </div>
           )}
         </Card>
+
+        <FoldCard title="Where QR codes come from">
+          <div className="space-y-4 text-sm">
+            <ul className="space-y-3">
+              <li className="flex gap-2.5">
+                <Store className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+                <span>
+                  <strong>Office hours</strong> get their two ESNcard codes (member, external) when the cash box is started, at the{" "}
+                  <Link href="/team/finance/cash" className="text-esn hover:underline">
+                    current prices
+                  </Link>
+                  ; they show while the box runs.
+                </span>
+              </li>
+              <li className="flex gap-2.5">
+                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+                <span>
+                  <strong>Events</strong>: the OC or a helper makes them on the event&apos;s Cash tab – drinks, tickets, anything – with their own amounts.
+                </span>
+              </li>
+              <li className="flex gap-2.5">
+                <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+                <span>
+                  <strong>Merch and other sales</strong> are Finance&apos;s, made here.
+                </span>
+              </li>
+            </ul>
+            <p className="text-xs text-gray-500">The payer writes the reference in the PayPal note; the import then books the payment to its event and category.</p>
+          </div>
+        </FoldCard>
+
+        <FoldCard title="PayPal account" defaultOpen={!handle} testId="paypal-settings">
+          {canAct ? (
+            <PaypalSettings handle={handle} accountName={setting("paypal_account_name")} />
+          ) : (
+            <p className="text-sm text-gray-600">
+              paypal.me/{handle || "–"} · {accountName}
+            </p>
+          )}
+        </FoldCard>
       </div>
     </>
   );
