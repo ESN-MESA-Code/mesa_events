@@ -23,17 +23,43 @@ import { cn } from "@/lib/utils";
 
 export const QUILT_FOOTER = "Built automatically from check-ins and event roles. Ordered by time, never by count.";
 
-const STITCH_COLS = 11;
+/** Dashes per ring of running stitch, outside in (sums to MAX_STITCHES). */
+const STITCH_RINGS = [44, 36, 28, 22, 20];
 
-/** One dash per check-in in rows (clipped by the patch), as one vector path. */
+/**
+ * One running-stitch dash per check-in along the patch's edge, ring inside
+ * ring, like quilting – it frames the name instead of crossing it. Each ring
+ * is a rect at 100% of its own inset box with pathLength, so the dashes
+ * spread evenly whatever the patch's size, crisp at any zoom.
+ */
 function Stitches({ n, color }: { n: number; color: string }) {
   if (n <= 0) return null;
-  let d = "";
-  for (let i = 0; i < n; i++) d += `M${1 + (i % STITCH_COLS) * 6} ${1.5 + Math.floor(i / STITCH_COLS) * 4.5}h3`;
+  const rings: { inset: number; k: number; cap: number }[] = [];
+  let left = n;
+  STITCH_RINGS.forEach((cap, i) => {
+    if (left <= 0) return;
+    const k = Math.min(left, cap);
+    rings.push({ inset: 3 + i * 4, k, cap });
+    left -= k;
+  });
   return (
-    <svg aria-hidden className="pointer-events-none absolute inset-[5px] h-[calc(100%-10px)] w-[calc(100%-10px)] overflow-hidden">
-      <path d={d} stroke={color} strokeWidth={1.5} strokeLinecap="round" />
-    </svg>
+    <>
+      {rings.map((r) => (
+        <svg key={r.inset} aria-hidden className="pointer-events-none absolute overflow-visible" style={{ inset: r.inset, width: `calc(100% - ${r.inset * 2}px)`, height: `calc(100% - ${r.inset * 2}px)` }}>
+          <rect
+            width="100%"
+            height="100%"
+            rx={Math.max(2, 7 - r.inset / 2)}
+            fill="none"
+            stroke={color}
+            strokeWidth={1.5}
+            strokeLinecap="round"
+            pathLength={r.cap * 2}
+            strokeDasharray={r.k >= r.cap ? "1 1" : `${"1 1 ".repeat(r.k)}0 ${r.cap * 2}`}
+          />
+        </svg>
+      ))}
+    </>
   );
 }
 
@@ -77,7 +103,7 @@ export function Patch({
       style={{ background: st.color, color: st.text, ...style }}
     >
       <Stitches n={patch.stitches} color={st.stitch} />
-      <span className="relative line-clamp-2 text-[11px] font-semibold leading-[1.2] [overflow-wrap:anywhere]">{patch.title}</span>
+      <span className="relative line-clamp-2 hyphens-auto break-words text-[11px] font-semibold leading-[1.2]">{patch.title}</span>
       <span className="relative flex flex-wrap gap-[3px]" aria-hidden>
         {patch.oc.map((_, i) => (
           <span key={`o${i}`} data-dot="oc" className="size-[9px] rounded-full" style={{ background: st.text }} />
