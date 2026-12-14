@@ -476,7 +476,7 @@ export function SkyView({
           >
             <p className="text-xs font-semibold uppercase tracking-wider text-[#5E5A72]">Constellation of</p>
             <h2 className="text-2xl font-bold">{selStar.name ?? "A member"}</h2>
-            <p className="text-sm font-semibold">Events they worked on welcomed {conn.welcomed} people</p>
+            {conn.welcomed > 0 && <p className="text-sm font-semibold">Events they worked on welcomed {conn.welcomed} {conn.welcomed === 1 ? "person" : "people"}</p>}
             <p className="text-sm text-[#5E5A72]">Connected to {conn.peers.size} people through:</p>
             <ul className="flex flex-wrap gap-1.5">
               {conn.events.map((e, i) => (
@@ -532,7 +532,7 @@ export function SkyView({
           </div>
         )}
         <p className={cn("text-[#B9B5CC] tabular-nums", stage ? "" : "text-[13px]")} data-testid="sky-summary">
-          {live.length} events · {checkins} check-ins · people from {countries.length} countries
+          {live.length} events · {checkins} check-ins{countries.length > 0 && ` · people from ${countries.length} countries`}
         </p>
       </div>
 

@@ -33,6 +33,14 @@
   from { fill-opacity: 0; }
   to { fill-opacity: 1; }
 }
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 @keyframes progress {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
@@ -56,11 +64,15 @@
 .kenBurns { animation: kenBurns var(--kb, 20s) ease-out forwards; transform-origin: 55% 45%; }
 .strokeReplay { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--sd, 900ms) ease-in-out var(--sdelay, 0ms) forwards; }
 .fillIn { fill-opacity: 0; animation: fill 400ms ease var(--fdelay, 0ms) forwards; }
+/* Slides crossfade in 600 ms. */
+.slideIn { animation: fadeIn 600ms ease both; }
+.slideOut { animation: fadeOut 600ms ease both; }
 .progress { transform-origin: left center; animation: progress var(--pd, 5s) linear forwards; }
 .paused .progress, .paused .kenBurns { animation-play-state: paused; }
 
 @media (prefers-reduced-motion: reduce) {
-  .twinkle, .drift, .pop, .fadeUp, .stitched, .kenBurns { animation: none; }
+  .twinkle, .drift, .pop, .fadeUp, .stitched, .kenBurns, .slideIn { animation: none; }
+  .slideOut { display: none; }
   .draw, .strokeReplay { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
   .fillIn { animation: none; fill-opacity: 1; }
   .waiting { opacity: 1; }

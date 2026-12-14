@@ -7,27 +7,51 @@
 // and the 330 px detail panel side by side; tablet: the panel below the
 // grid; phones: 64 px columns scrolling sideways (snapping per month,
 // starting at the current week) and the details in a bottom sheet.
-import { useEffect, useRef, useState } from "react";
+//
+// Motion: patches stitch in, staggered, as their weeks come into view; a
+// patch lifts on hover/focus with a small preview card; the selection
+// outline and the panel's content fade in. The stitch texture is one SVG
+// path per patch (crisp at any zoom). With prefers-reduced-motion
+// everything shows in its final state.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { familyStyle } from "@/lib/appreciation/colors";
-import type { QuiltLayout, QuiltPatch } from "@/lib/together/quilt";
+import { cameLabel, type QuiltLayout, type QuiltPatch } from "@/lib/together/quilt";
 import { PatchDetail } from "@/components/together/PatchDetail";
+import css from "@/components/together/together.module.css";
 import { cn } from "@/lib/utils";
 
 export const QUILT_FOOTER = "Built automatically from check-ins and event roles. Ordered by time, never by count.";
 
+const STITCH_COLS = 11;
+
+/** One dash per check-in in rows (clipped by the patch), as one vector path. */
 function Stitches({ n, color }: { n: number; color: string }) {
   if (n <= 0) return null;
+  let d = "";
+  for (let i = 0; i < n; i++) d += `M${1 + (i % STITCH_COLS) * 6} ${1.5 + Math.floor(i / STITCH_COLS) * 4.5}h3`;
   return (
-    <span aria-hidden className="pointer-events-none absolute inset-[5px] flex flex-wrap content-start gap-[3px]">
-      {Array.from({ length: n }, (_, i) => (
-        <span key={i} className="h-[1.5px] w-[3px] rounded-[1px]" style={{ background: color }} />
-      ))}
-    </span>
+    <svg aria-hidden className="pointer-events-none absolute inset-[5px] h-[calc(100%-10px)] w-[calc(100%-10px)] overflow-hidden">
+      <path d={d} stroke={color} strokeWidth={1.5} strokeLinecap="round" />
+    </svg>
   );
 }
 
-export function Patch({ patch, selected, onPick }: { patch: QuiltPatch; selected?: boolean; onPick?: (p: QuiltPatch) => void }) {
+export function Patch({
+  patch,
+  selected,
+  onPick,
+  onPeek,
+  className,
+  style,
+}: {
+  patch: QuiltPatch;
+  selected?: boolean;
+  onPick?: (p: QuiltPatch) => void;
+  onPeek?: (p: QuiltPatch | null, el?: HTMLElement) => void;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
   const st = familyStyle(patch.family);
   return (
     <button
@@ -35,16 +59,22 @@ export function Patch({ patch, selected, onPick }: { patch: QuiltPatch; selected
       aria-label={patch.accessibleName}
       aria-pressed={selected}
       onClick={() => onPick?.(patch)}
+      onMouseEnter={(e) => onPeek?.(patch, e.currentTarget)}
+      onMouseLeave={() => onPeek?.(null)}
+      onFocus={(e) => onPeek?.(patch, e.currentTarget)}
+      onBlur={() => onPeek?.(null)}
       data-testid="quilt-patch"
       data-event={patch.id}
       data-week={patch.week}
       data-oc={patch.oc.length}
       data-helpers={patch.helpers.length}
       className={cn(
-        "relative flex min-h-11 w-full cursor-pointer flex-col gap-1.5 overflow-hidden rounded-[10px] px-[7px] py-2 text-left outline-offset-2 focus-visible:outline-3 focus-visible:outline-[#9FE3FB]",
-        selected && "outline-3 outline-white"
+        "relative flex min-h-11 w-full cursor-pointer flex-col gap-1.5 overflow-hidden rounded-[10px] px-[7px] py-2 text-left outline-3 outline-offset-2 outline-transparent focus-visible:outline-[#9FE3FB]",
+        css.patch,
+        selected && "outline-white",
+        className
       )}
-      style={{ background: st.color, color: st.text }}
+      style={{ background: st.color, color: st.text, ...style }}
     >
       <Stitches n={patch.stitches} color={st.stitch} />
       <span className="relative line-clamp-2 text-[11px] font-semibold leading-[1.2] [overflow-wrap:anywhere]">{patch.title}</span>
@@ -63,6 +93,9 @@ export function Patch({ patch, selected, onPick }: { patch: QuiltPatch; selected
 export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: string }) {
   const [selected, setSelected] = useState<QuiltPatch | null>(layout.latest);
   const [sheet, setSheet] = useState(false);
+  const [seen, setSeen] = useState<Set<number>>(() => new Set());
+  const [peek, setPeek] = useState<{ patch: QuiltPatch; x: number; y: number } | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -74,6 +107,26 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
     if (target) box.scrollLeft = Math.max(0, target.offsetLeft + target.offsetWidth - box.clientWidth + target.offsetWidth * 2);
   }, [layout]);
 
+  // Weeks stitch in as they come into view (in the order they appear).
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    if (typeof IntersectionObserver === "undefined") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- no observer: show everything.
+      setSeen(new Set(layout.weeks.map((w) => w.week)));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        const weeks = entries.filter((e) => e.isIntersecting).map((e) => Number((e.target as HTMLElement).dataset.weekCol));
+        if (weeks.length) setSeen((s) => (weeks.every((w) => s.has(w)) ? s : new Set([...s, ...weeks])));
+      },
+      { root: box, threshold: 0.05 }
+    );
+    box.querySelectorAll("[data-week-col]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [layout]);
+
   useEffect(() => {
     const d = dialog.current;
     if (!d) return;
@@ -83,53 +136,106 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
 
   function pick(p: QuiltPatch) {
     setSelected(p);
+    setPeek(null);
     if (window.matchMedia("(max-width: 639px)").matches) setSheet(true);
   }
 
+  const onPeek = useCallback((p: QuiltPatch | null, el?: HTMLElement) => {
+    if (!p || !el || !wrap.current || window.matchMedia("(hover: none)").matches) return setPeek(null);
+    const r = el.getBoundingClientRect();
+    const w = wrap.current.getBoundingClientRect();
+    setPeek({ patch: p, x: r.left + r.width / 2 - w.left, y: r.top - w.top });
+  }, []);
+
+  // The order in which visible weeks were first seen sets the stagger.
+  const order = [...seen].sort((a, b) => a - b);
+
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-7">
-      <div className="min-w-0 flex-1">
+      <div ref={wrap} className="relative min-w-0 flex-1">
         <div
           ref={scroller}
-          className="-mx-4 overflow-x-auto px-4 pb-2 [scrollbar-color:#4A4778_transparent] snap-x snap-mandatory sm:mx-0 sm:px-0 sm:snap-none"
+          className="-mx-4 snap-x snap-mandatory overflow-x-auto px-4 pb-2 pt-1 [scrollbar-color:#4A4778_transparent] sm:mx-0 sm:snap-none sm:px-1"
           role="region"
           aria-label="Semester Quilt, one column per week"
           tabIndex={0}
+          onScroll={() => setPeek(null)}
         >
-          <ol className="flex w-max gap-2" data-testid="quilt-grid">
-            {layout.weeks.map((w) => (
-              <li
-                key={w.week}
-                data-week-col={w.week}
-                data-current={w.current || undefined}
-                className={cn("flex w-16 shrink-0 flex-col gap-2 sm:w-[76px]", w.monthLabel && "snap-start")}
-                aria-label={`Week ${w.week}${w.monthLabel ? `, ${w.monthLabel}` : ""}${w.current ? ", this week" : ""}`}
-              >
-                <ul className="flex min-h-[70px] flex-col gap-2">
-                  {w.patches.map((p) => (
-                    <li key={p.id}>
-                      <Patch patch={p} selected={selected?.id === p.id} onPick={pick} />
-                    </li>
-                  ))}
-                  {w.future && (
-                    <li aria-hidden className="h-[70px] rounded-[10px] border-[1.5px] border-dashed border-[#4A4778]" data-testid="quilt-future" />
-                  )}
-                </ul>
-                <div className={cn("mt-auto border-t border-[#3A3760] pt-2 text-xs leading-tight", w.current ? "font-semibold text-[#9FE3FB]" : "text-[#B9B5CC]")}>
-                  <span className="block h-4">{w.monthLabel ?? ""}</span>
-                  <span className="block h-4">{w.current ? "Today" : ""}</span>
-                </div>
-              </li>
-            ))}
+          <ol className="flex w-max gap-2 pt-1" data-testid="quilt-grid">
+            {layout.weeks.map((w) => {
+              const visible = seen.has(w.week);
+              const rank = Math.max(0, order.indexOf(w.week));
+              return (
+                <li
+                  key={w.week}
+                  data-week-col={w.week}
+                  data-current={w.current || undefined}
+                  className={cn("flex w-16 shrink-0 flex-col gap-2 sm:w-[76px]", w.monthLabel && "snap-start")}
+                  aria-label={`Week ${w.week}${w.monthLabel ? `, ${w.monthLabel}` : ""}${w.current ? ", this week" : ""}`}
+                >
+                  <ul className="flex min-h-[70px] flex-col gap-2">
+                    {w.patches.map((p, i) => (
+                      <li key={p.id}>
+                        <Patch
+                          patch={p}
+                          selected={selected?.id === p.id}
+                          onPick={pick}
+                          onPeek={onPeek}
+                          className={visible ? css.stitched : css.waiting}
+                          style={{ "--delay": `${Math.min(rank * 45 + i * 70, 1400)}ms` } as React.CSSProperties}
+                        />
+                      </li>
+                    ))}
+                    {w.future && <li aria-hidden className="h-[70px] rounded-[10px] border-[1.5px] border-dashed border-[#4A4778]" data-testid="quilt-future" />}
+                  </ul>
+                  <div className={cn("mt-auto border-t pt-2 text-xs leading-tight", w.current ? "border-[#9FE3FB] font-semibold text-[#9FE3FB]" : "border-[#3A3760] text-[#B9B5CC]")}>
+                    <span className="block h-4">{w.monthLabel ?? ""}</span>
+                    <span className="block h-4">{w.current ? "Today" : ""}</span>
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </div>
+
+        {peek && (
+          <div
+            role="tooltip"
+            className={cn("pointer-events-none absolute z-20 w-56 -translate-x-1/2 -translate-y-full rounded-xl bg-white p-3 text-[#1D1B3A] shadow-2xl", css.fadeUp)}
+            style={{ left: Math.max(112, peek.x), top: peek.y - 10 }}
+            data-testid="quilt-peek"
+          >
+            <p className="text-sm font-bold leading-tight">{peek.patch.title}</p>
+            <p className="mt-0.5 text-xs text-[#5E5A72]">
+              {peek.patch.dateLabel} · {familyStyle(peek.patch.family).label}
+            </p>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className="flex items-center gap-1">
+                <span aria-hidden className="size-2.5 rounded-full bg-[#1D1B3A]" />
+                {peek.patch.oc.length} OC
+              </span>
+              <span className="flex items-center gap-1">
+                <span aria-hidden className="size-2.5 rounded-full border-2 border-[#1D1B3A]" />
+                {peek.patch.helpers.length} {peek.patch.helpers.length === 1 ? "helper" : "helpers"}
+              </span>
+            </p>
+            <p className="mt-1 text-xs text-[#5E5A72]">{cameLabel(peek.patch.checkins, peek.patch.countries)}</p>
+          </div>
+        )}
+
         {empty && <p className="mt-4 text-sm text-[#DCD9EA]">{empty}</p>}
         <p className="mt-4 text-xs text-[#B9B5CC] lg:hidden">{QUILT_FOOTER}</p>
       </div>
 
       {/* Tablet: below the grid; desktop: the 330 px panel. Phones use the sheet. */}
-      <aside className="hidden w-full flex-col gap-4 rounded-[22px] bg-white p-6 text-[#1D1B3A] sm:flex lg:w-[330px] lg:shrink-0" aria-label="Selected event">
-        {selected ? <PatchDetail patch={selected} /> : <p className="text-sm text-[#5E5A72]">Pick a patch to see who made it happen.</p>}
+      <aside className="hidden w-full flex-col gap-4 rounded-[22px] bg-white p-6 text-[#1D1B3A] sm:flex lg:sticky lg:top-4 lg:w-[330px] lg:shrink-0" aria-label="Selected event" aria-live="polite">
+        {selected ? (
+          <div key={selected.id} className={css.fadeUp}>
+            <PatchDetail patch={selected} />
+          </div>
+        ) : (
+          <p className="text-sm text-[#5E5A72]">Pick a patch to see who made it happen.</p>
+        )}
         <p className="mt-auto hidden pt-2 text-xs leading-relaxed text-[#5E5A72] lg:block">{QUILT_FOOTER}</p>
       </aside>
 
@@ -141,12 +247,17 @@ export function QuiltView({ layout, empty }: { layout: QuiltLayout; empty?: stri
         className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-white p-0 text-[#1D1B3A] backdrop:bg-black/50 sm:hidden"
       >
         <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-        <div className="mb-3 flex justify-end">
-          <button type="button" onClick={() => setSheet(false)} className="inline-flex size-11 items-center justify-center rounded-full bg-[#F1EEF6]" aria-label="Close">
-            <X className="size-5" aria-hidden />
-          </button>
-        </div>
-        {selected && <PatchDetail patch={selected} />}
+          <div className="mb-1 flex items-center justify-between">
+            <span aria-hidden className="mx-auto h-1.5 w-12 rounded-full bg-[#DDD8E5]" />
+            <button type="button" onClick={() => setSheet(false)} className="inline-flex size-11 items-center justify-center rounded-full bg-[#F1EEF6]" aria-label="Close">
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
+          {selected && (
+            <div key={selected.id} className={css.fadeUp}>
+              <PatchDetail patch={selected} />
+            </div>
+          )}
         </div>
       </dialog>
     </div>
