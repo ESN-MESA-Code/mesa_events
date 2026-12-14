@@ -208,7 +208,7 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
 
     await as(USERS.member);
     await page.goto(`/events/${quizId}/attendance`);
-    await expect(page.getByRole("cell", { name: "Giulia", exact: true })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Participants" }).getByText("Giulia")).toBeVisible();
     await page.getByRole("button", { name: "Finish & sign off" }).click();
     await page.getByRole("spinbutton").fill("12");
     await page.getByRole("button", { name: "Sign off & close sign-ins" }).click();

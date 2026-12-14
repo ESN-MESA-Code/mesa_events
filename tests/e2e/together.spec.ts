@@ -26,6 +26,8 @@ test.beforeAll(async () => {
   await admin.from("profiles").update({ visibility_quilt: "public", visibility_constellation: "public", visibility_screens: "public", onboarding_completed_at: new Date().toISOString() }).in("id", PEOPLE);
   const e = await createEvent({ title: "Together E2E Lake Day", status: "completed", starts_at: daysFromNow(-2), oc: USERS.oc, helpers: [USERS.helper, USERS.volunteer1] });
   eventId = e.id;
+  // Only events with an approved description are public.
+  await admin.from("descriptions").upsert({ event_id: e.id, status: "approved", approved_text: "A day at the lake.", approved_at: new Date().toISOString(), fields: {} });
 });
 
 test.afterAll(async () => {
@@ -39,13 +41,13 @@ test("Together is not in the app; only executives can present it", async ({ page
   await as(USERS.member);
   expect((await page.goto("/together"))?.status()).toBe(404);
   await page.goto("/sugar");
-  await expect(page.getByRole("link", { name: "Present Together" })).toHaveCount(0);
+  await expect(page.getByTestId("present-together")).toHaveCount(0);
   await page.goto("/show/setup");
   await expect(page.getByTestId("show-start")).toHaveCount(0);
 
   await as(USERS.executive);
   await page.goto("/sugar");
-  await page.getByRole("link", { name: "Present Together" }).click();
+  await page.getByTestId("present-together").click();
   await expect(page.getByTestId("show-start")).toBeVisible();
 });
 
@@ -58,8 +60,8 @@ test("a hidden member's name is not in the public show data, but still counted",
     const text = await res.text();
     expect(text).not.toContain(USERS.helper.name);
     expect(text).not.toContain(USERS.helper.id);
-    const events = JSON.parse(text).data.events as { id: string; contributors: { role: string }[] }[];
-    expect(events.find((e) => e.id === eventId)!.contributors.filter((c) => c.role === "helper")).toHaveLength(2);
+    const events = JSON.parse(text).data.quilt as { event_id: string; contributors: { role: string }[] }[];
+    expect(events.find((e) => e.event_id === eventId)!.contributors.filter((c) => c.role === "helper")).toHaveLength(2);
   } finally {
     await admin.from("profiles").update({ visibility_quilt: "public", visibility_constellation: "public", visibility_screens: "public" }).eq("id", USERS.helper.id);
   }

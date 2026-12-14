@@ -74,7 +74,7 @@ test("the OC sees the name live and signs the list off; kiosk records under thei
   await acceptAndSubmit(form);
   await expect(form.getByText("Thank you!")).toBeVisible();
   await visitor.close();
-  await expect(page.getByRole("cell", { name: "Live", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("list", { name: "Participants" }).getByText("Person, Live")).toBeVisible({ timeout: 20_000 });
 
   // Kiosk on the OC's device.
   await page.getByRole("link", { name: "Sign in on this device" }).click();

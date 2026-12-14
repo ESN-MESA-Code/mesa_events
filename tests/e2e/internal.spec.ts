@@ -61,6 +61,10 @@ test("the OC counts the office hour's cash box and signs it off", async ({ page,
   const { data: box } = await admin.from("cash_boxes").select("id, counts, cents").eq("default_for", "office_hour").single();
   const since = new Date().toISOString();
   await admin.from("cash_boxes").update({ counts: {}, cents: 0 }).eq("id", box!.id);
+  // The card prices are copied to the box when it is started.
+  const PRICES = ["esncard_price_internal_cents", "esncard_price_external_cents"];
+  const { data: pricesBefore } = await admin.from("app_settings").select("key, value").in("key", PRICES);
+  await admin.from("app_settings").upsert(PRICES.map((key) => ({ key, value: 1000 })));
   try {
     await admin.from("internal_event_people").insert([
       { internal_event_id: office!.id, profile_id: USERS.oc.id, role: "oc" },
@@ -105,6 +109,8 @@ test("the OC counts the office hour's cash box and signs it off", async ({ page,
     // The sign-off sets the box to the closing count.
     expect((await admin.from("cash_boxes").select("cents").eq("id", box!.id).single()).data).toEqual({ cents: 6000 });
   } finally {
+    await admin.from("app_settings").delete().in("key", PRICES);
+    if (pricesBefore?.length) await admin.from("app_settings").upsert(pricesBefore);
     await admin.from("cash_box_changes").delete().eq("box_id", box!.id).gte("created_at", since);
     await admin.from("cash_boxes").update({ counts: box!.counts, cents: box!.cents }).eq("id", box!.id);
     await admin.from("cash_reports").delete().eq("internal_event_id", office!.id);

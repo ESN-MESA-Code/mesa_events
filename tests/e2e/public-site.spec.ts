@@ -133,7 +133,7 @@ test.describe("public website", () => {
     const event = await createEvent({ title: `Site lake day ${tag}`, starts_at: daysFromNow(6), oc: USERS.oc });
     let postId = "";
     try {
-      expect((await admin.from("descriptions").upsert({ event_id: event.id, status: "published", fields, approved_fields: fields, published_at: new Date().toISOString() })).error).toBeNull();
+      expect((await admin.from("descriptions").upsert({ event_id: event.id, status: "published", fields, approved_fields: fields, approved_text: "Ready for the lake?", published_at: new Date().toISOString() })).error).toBeNull();
       const post = await admin.from("publication_posts").insert({ channel: "pretix", scheduled_for: new Date().toISOString(), status: "published", link: pretix, published_at: new Date().toISOString() }).select("id").single();
       expect(post.error).toBeNull();
       postId = post.data!.id;

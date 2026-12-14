@@ -103,7 +103,7 @@ test("an anonymous public note waits for the recipient's OK", async ({ page, as 
   const pending = strip.getByTestId("note-card").filter({ hasText: body });
   await expect(pending).toContainText("Anonymous");
   await pending.getByTestId("approve-note").click();
-  await expect(page.getByText("Approved")).toBeVisible();
+  await expect(page.getByText("Approved – it is on the board now")).toBeVisible();
 
   await as(USERS.comms);
   await page.goto(`/sugar/u/${USERS.helper.id}`);
@@ -179,8 +179,8 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     await expect(page).toHaveURL(/\/welcome\?next=%2Fcalendar/);
     await expect(page.getByRole("heading", { name: "How visible do you want to be?" })).toBeVisible();
     // The pages around it stay reachable.
-    await page.goto("/confidentiality");
-    await expect(page).toHaveURL(/\/confidentiality/);
+    await page.goto("/privacy");
+    await expect(page).toHaveURL(/\/privacy/);
     await page.goto("/");
     const quilt = page.getByTestId("visibility-quilt").getByRole("slider");
     await quilt.focus();
