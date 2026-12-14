@@ -67,6 +67,39 @@ Einwilligung (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Sie können sie j
 widerrufen: über „Not you? Remove saved details“ bzw. „Remove them“ im Formular oder indem Sie
 die Websitedaten dieser Seite in Ihrem Browser löschen.
 
+## 3a. Feedback nach einer Veranstaltung
+
+**Die Browser-ID:** Wenn Sie sich auf Ihrem eigenen Gerät eintragen, erzeugt Ihr Browser eine
+zufällige ID und speichert sie in seinem Speicher und in einem Cookie für 400 Tage. Sie wird
+mit jedem Eintrag übertragen und mit ihm gespeichert, damit unsere Feedback-Seite
+(`/feedback`) Ihnen die Veranstaltungen zeigen kann, bei denen Sie waren, ohne nach Ihrem
+Namen zu fragen. Die ID enthält nichts über Sie. Einträge auf dem Gerät von
+Organisator*innen erhalten keine ID. Sie können sie jederzeit löschen, indem Sie die
+Websitedaten dieser Seite in Ihrem Browser löschen.
+
+**Was Sie uns sagen können:** Auf der Feedback-Seite können Sie eine Veranstaltung bewerten
+(1–5), schreiben, was besser sein könnte, und den Organisator*innen danken. Erkennt die Seite
+Ihren Browser nicht, können Sie die Veranstaltung und Ihren Namen aus deren Liste wählen
+(angezeigt als Vorname und Initiale).
+
+**Wer es sieht:** Bewertungen und Kommentare nur die Organisator*innen der Veranstaltung und
+unsere Vorstände, als Summen und Kommentare ohne Namen; Durchschnitte erst ab 3 Antworten.
+Dankesnotizen erscheinen auf den Pinnwänden der Organisator*innen in der Mitglieder-App, mit
+dem Namen, mit dem Sie unterschreiben; öffentliche erst, nachdem eine Organisatorin oder ein
+Organisator sie freigegeben hat.
+
+**Schutz vor Missbrauch:** Wir zählen Anfragen je Browser-ID und je IP-Adresse. Die
+IP-Adresse wird nur als verschlüsselter Hashwert genutzt, der sich täglich ändert und nach
+einem Tag gelöscht wird.
+
+**Speicherdauer:** Am Ende des Semesters wird die Verbindung zwischen Ihrer Bewertung oder
+Notiz und Ihrem Eintrag und Ihrer Browser-ID entfernt; der Eintrag selbst wird wie in
+Abschnitt 2 beschrieben gelöscht.
+
+**Rechtsgrundlage:** unser berechtigtes Interesse, unsere Veranstaltungen zu verbessern und
+Teilnehmenden zu ermöglichen, sich bei den Organisator*innen zu bedanken (Art. 6 Abs. 1
+lit. f DSGVO). Speichern der ID auf Ihrem Gerät: § 25 Abs. 2 Nr. 2 TDDDG.
+
 ## 4. Anmeldung der Organisator*innen
 
 Organisator*innen melden sich mit ihrem @esnmesa.org-Google-Konto an ({{processors.login}}).
@@ -80,7 +113,7 @@ fünften Kalenderjahres danach. Der Anmeldedienst speichert IP-Adresse und Brows
 Anmeldung zur Sicherheit; wir löschen diese nach 30 Tagen. Rechtsgrundlage: unser berechtigtes
 Interesse an einem sicheren Zugang und daran, wer für eine Liste verantwortlich ist (Art. 6
 Abs. 1 lit. f DSGVO). Die Anmelde-Cookies sind unbedingt erforderlich und brauchen keine
-Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Teilnehmende erhalten keine Cookies.
+Einwilligung (§ 25 Abs. 2 Nr. 2 TDDDG). Teilnehmende erhalten keine Anmelde-Cookies; die Feedback-ID ist in Abschnitt 3a beschrieben.
 
 ## 5. Hosting und Dienstleister
 

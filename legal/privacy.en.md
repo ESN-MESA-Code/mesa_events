@@ -59,6 +59,32 @@ and are forgotten after 12 months. Legal basis: your consent (§ 25(1) TDDDG, Ar
 GDPR). You can withdraw it at any time with “Not you? Remove saved details” or “Remove them”
 in the form, or by deleting this site's data in your browser.
 
+## 3a. Feedback after an event
+
+**The browser ID:** when you sign in on your own device, your browser creates a random ID
+and keeps it in its storage and in a cookie for 400 days. It is sent with each sign-in and
+stored with it, so our feedback page (`/feedback`) can show you the events you attended
+without asking for your name. The ID contains nothing about you. Sign-ins on an organiser's
+device get no ID. You can delete it at any time by deleting this site's data in your browser.
+
+**What you can tell us:** on the feedback page you can rate an event (1–5), write what could
+be better and thank the organisers. If your browser is not recognised, you can pick the event
+and your name from its list (shown as first name and initial).
+
+**Who sees it:** ratings and comments only the event's organisers and our executives, as
+totals and comments without names; averages only from 3 responses. Thank-you notes go to the
+organisers' boards in the members' app, with the name you sign with; public ones only after an
+organiser approves them.
+
+**Misuse protection:** we count requests per browser ID and per IP address. The IP address is
+only used as a keyed hash that changes every day and is deleted after one day.
+
+**How long:** at the end of the semester the link between your rating or note and your
+sign-in and browser ID is removed; the sign-in itself is deleted as described in section 2.
+
+**Legal basis:** our legitimate interest in improving our events and in letting participants
+thank the organisers (Art. 6(1)(f) GDPR). Storing the ID on your device: § 25(2) No. 2 TDDDG.
+
 ## 4. Organiser login
 
 Organisers sign in with their @esnmesa.org Google account ({{processors.login}}). We receive
@@ -71,7 +97,7 @@ end of the fifth calendar year after acceptance. The login service records the I
 browser of each login for security; we delete these after 30 days. Legal basis: our
 legitimate interest in secure access and in knowing who is responsible for each list (Art.
 6(1)(f) GDPR). The login cookies are strictly necessary and need no consent (§ 25(2) No. 2
-TDDDG). Participants get no cookies.
+TDDDG). Participants get no login cookies; the feedback ID is described in section 3a.
 
 ## 5. Hosting and service providers
 

@@ -12,6 +12,8 @@ import { EventStatusBadge } from "@/components/status";
 import { EventBreadcrumb, EventTabs, NextStepBanner } from "./EventTabs";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
 import { venue } from "@/lib/calendarView";
+import { appreciationEnabled } from "@/lib/features";
+import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
 
 /**
  * Every tab of an event under one header (redesign 2026-11-07, like the
@@ -21,12 +23,16 @@ import { venue } from "@/lib/calendarView";
  */
 export default async function EventLayout({ params, children }: { params: Promise<{ id: string }>; children: React.ReactNode }) {
   const { id } = await params;
-  const { event, myAssignment, supabase, cycle, viewer, isEvents } = await loadEventForPage(id);
+  const { event, myAssignment, supabase, cycle, viewer, isEvents, isOc } = await loadEventForPage(id);
   const cash = !!myAssignment || isEvents || hasRole(viewer.roles, "finance") || viewer.roles.includes("executive");
+  // Participant feedback (appreciation): the OC and executives, with a note when thank-yous wait for an OK.
+  const feedback = (isOc || viewer.roles.includes("executive")) && (await appreciationEnabled());
+  const waiting = feedback ? ((await loadParticipantNotesWaiting(supabase, [id]))[0]?.waiting ?? 0) : 0;
 
   // The OC's (or helper's) one next step, on every tab.
   const step = myAssignment ? nextStep(await checklistInput(supabase, event, cycle?.description_deadline ?? null, viewer.id), myAssignment.role as "oc" | "helper") : null;
-  const notes = step?.kind === "action" ? { [TAB_LABEL[step.tab]]: "Your next step is here" } : {};
+  const notes: Partial<Record<string, string>> = step?.kind === "action" ? { [TAB_LABEL[step.tab]]: "Your next step is here" } : {};
+  if (waiting) notes.Feedback = waiting === 1 ? "A thank-you waits for your OK" : `${waiting} thank-yous wait for your OK`;
   const off = event.status === "cancelled" || event.status === "dropped";
   const sameDay = event.ends_at && formatDate(event.ends_at) === formatDate(event.starts_at);
   const meeting = meetingShort(eventMeeting(event));
@@ -81,7 +87,7 @@ export default async function EventLayout({ params, children }: { params: Promis
         )}
       </header>
       <Suspense>
-        <EventTabs id={id} notes={notes} cash={cash} />
+        <EventTabs id={id} notes={notes} cash={cash} feedback={feedback} />
       </Suspense>
       {children}
     </div>

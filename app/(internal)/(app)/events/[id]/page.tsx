@@ -3,7 +3,7 @@ import { loadEventForPage } from "@/lib/events";
 import { formatCents, formatDateTime, formatShortDate, isoToBerlinInput, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
-import { Ban, CalendarX2, Clock, History, Info, MapPin, Megaphone, MessageSquare, Navigation, Ticket, TriangleAlert, UserPlus, UserX, Users } from "lucide-react";
+import { Ban, CalendarX2, Clock, History, Image as ImageIcon, Info, MapPin, Megaphone, MessageSquare, Navigation, Ticket, TriangleAlert, UserPlus, UserX, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { buttonVariants, EmptyState } from "@/components/ui";
 import { Avatar, Callout } from "@/components/EventKit";
@@ -20,6 +20,8 @@ import { isAre, plural } from "@/lib/plural";
 import { STATE_MARK, stateLabel, type ChannelState } from "@/lib/publishing";
 import { eventAddress, formatVenue, hasAddress } from "@/lib/address";
 import { eventMeeting, meetingLine } from "@/lib/meeting";
+import { hasRole } from "@/lib/roles";
+import { EventCover } from "@/components/EventCover";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -43,6 +45,9 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
       : Promise.resolve({ data: [] }),
     mayReport ? supabase.from("attendance_reports").select("assignment_id, outcome, note").eq("event_id", id) : Promise.resolve({ data: [] }),
   ]);
+  // The cover photo for the public website (2026-12-13): the OC, Events and Comms.
+  const mayCover = (isOc || isEvents || hasRole(viewer.roles, "comms")) && !["dropped", "draft"].includes(event.status);
+  const { data: listed } = mayCover ? await supabase.from("site_events").select("id").eq("id", id).maybeSingle() : { data: null };
   const reportOf = new Map((reports ?? []).map((r) => [r.assignment_id, { outcome: r.outcome as AttendanceOutcome, note: r.note }]));
   const { data: channelNames } = (published ?? []).length ? await supabase.from("publication_channels").select("key, name") : { data: [] };
   const channelName = new Map((channelNames ?? []).map((c) => [c.key, c.name]));
@@ -306,6 +311,11 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
 
       <div className="space-y-6">
         <EventChecklist eventId={id} />
+        {mayCover && (
+          <Panel title="Cover photo for the public website" icon={ImageIcon} id="cover">
+            <EventCover eventId={id} path={event.cover_image_path} listed={!!listed} />
+          </Panel>
+        )}
         <Panel title="Chat space" icon={MessageSquare} id="chat-space">
           <div className="space-y-3 text-sm" data-testid="chat-space">
             {event.chat_space_url ? (

@@ -14,6 +14,7 @@ deploy) – no code changes needed.
 | [`terms.en.md`](terms.en.md) | Participation terms (incl. the liability clause) participants accept when signing in | `/terms` |
 | [`form-terms.en.md`](form-terms.en.md) | Short version of the participation terms on the attendance form | form |
 | [`form-data-processing.en.md`](form-data-processing.en.md) | "Data processing" box on the attendance form | form |
+| [`form-attendee-key.en.md`](form-attendee-key.en.md) | The attendee key line in that box (self sign-ins while participant feedback is on; notice version `notice_version`, without it `notice_version_without_key`) | form |
 | [`organiser-confidentiality.md`](organiser-confidentiality.md) | Confidentiality rules organisers accept before the organiser area opens (English and German) | `/confidentiality` |
 
 ## Editing
