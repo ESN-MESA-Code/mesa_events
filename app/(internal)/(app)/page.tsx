@@ -13,6 +13,7 @@ import {
   Hand,
   Landmark,
   Lightbulb,
+  MessageCircleHeart,
   MessagesSquare,
   Receipt,
   TriangleAlert,
@@ -48,6 +49,7 @@ import { loadTimelineDays } from "@/lib/timelineLoad";
 import { loadStillToPlan } from "@/lib/publishingLoad";
 import { appreciationEnabled } from "@/lib/features";
 import { loadLatestSugar, loadSugarUnread } from "@/lib/sugar/load";
+import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
 import { unreadPill } from "@/lib/sugar/ui";
 import { LatestSugarCard } from "@/components/sugar/LatestSugarCard";
 import { TodoCap } from "@/components/TodoCap";
@@ -144,6 +146,8 @@ export default async function HomePage() {
     now
   );
   const neededIds = new Set(needed.map((a) => a.event.id));
+  // Participants' thank-yous waiting for the OC's OK (appreciation M2; the database counts only what the viewer may decide).
+  const notesWaiting = appreciation ? await loadParticipantNotesWaiting(supabase, mine.map((a) => a.event.id)).catch(() => []) : [];
   // Duties at office hours and Stammtisch: on duty now, or a cash box to sign off (round 2026-11-03 (2)).
   const neededDuties = duties.filter((d) => needsYou(dutyTimed(d.duty), d.step, now));
   const neededKeys = new Set(neededDuties.map((d) => d.key));
@@ -172,7 +176,7 @@ export default async function HomePage() {
   const liveDuties = neededDuties.filter((d) => d.live);
   const todoEvents = needed.filter((a) => !a.live);
   const todoDuties = neededDuties.filter((d) => !d.live);
-  const todo = todoEvents.length + todoDuties.length + openForms.length + partnerRequests.length + (noPayout ? 1 : 0) + receipts.length;
+  const todo = todoEvents.length + todoDuties.length + openForms.length + partnerRequests.length + (noPayout ? 1 : 0) + receipts.length + notesWaiting.length;
   const live = liveEvents.length + liveDuties.length;
   const isPlanner = isInternalPlanner(viewer.roles);
   const isAdmin = hasRole(viewer.roles, "admin");
@@ -269,6 +273,17 @@ export default async function HomePage() {
         />
       );
     }),
+    ...notesWaiting.map((n) => (
+      <TodoRow
+        key={`notes-${n.eventId}`}
+        testId="home-participant-notes"
+        href={`/events/${n.eventId}/feedback#waiting`}
+        icon={MessageCircleHeart}
+        title={`${n.waiting === 1 ? "A thank-you from a participant waits" : `${n.waiting} thank-yous from participants wait`} for your OK`}
+        detail={n.eventTitle}
+        now={now}
+      />
+    )),
   ];
 
   return (
