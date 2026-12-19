@@ -44,18 +44,18 @@ Executive, Admin, Newcomer) – and the **test accounts** of `supabase/seed.sql`
 use. The local sign-in exists only in development against a Supabase on your machine; production
 builds compile it out (tested).
 
-`seed:staging` loads the demo data – the same as on the staging site (docs/STAGING.md): about 40
-fictional members and six months around today with every workflow state (ideas, the volunteer
-form, the roster, descriptions, attendance, hand-ins, claims, publishing), office hours, Stammtisch,
-Tuesday Talks, board meetings and internal events, cash boxes and the ledger. Dates move with
+`seed:staging` loads the demo data – the same as on the staging site (docs/STAGING.md): 23
+fictional members and four months around today with every workflow state (ideas, the volunteer
+form, the roster, descriptions, attendance, hand-ins, claims, pretix links and advertising to-dos), office hours, Stammtisch,
+Tuesday Talks, board meetings and internal events, cash boxes, budgets and room requests. Dates move with
 today: run it again to start over (`npm run staging:reset` wipes everything else first).
 
 Good to know:
 
 - The local Supabase uses ports **544xx** (API 54421, DB 54422) so it can run next to
   MESAttendance's stack.
-- **Google services and Telegram run on fakes** without a service account / bot token: spaces,
-  members, messages, Drive folders and files and Telegram posts are recorded in the `fake_*` tables
+- **Google services run on fakes** without a service account: spaces,
+  members, messages, Drive folders and files are recorded in the `fake_*` tables
   (Admin page shows "fake mode"). `npm run fake:drive -- <event id> [n]` puts files into an event's
   photo folder, as members would in Drive.
 - **History from the description bot:** export the bot's database Sheet (each semester tab as CSV,
@@ -101,7 +101,9 @@ Every variable is documented in [`.env.example`](.env.example):
 - `APP_BASE_URL` (your own domain), `NEXT_PUBLIC_GOOGLE_WORKSPACE_DOMAIN`,
 - `JOBS_SECRET` for the job runner route,
 - the Google groups per role (`GROUP_EVENTS`, `GROUP_COMMS`, `GROUP_FINANCE`, `GROUP_TREASURER`,
-  `GROUP_EXECUTIVES`, `GROUP_ADMINS`),
+  `GROUP_HR`, `GROUP_VICE_PRESIDENT`, `GROUP_EXECUTIVES`, `GROUP_BOARD`, `GROUP_NEWBIES`,
+  `GROUP_ADMINS`; every position group counts as executive board, `GROUP_BOARD` sees every
+  team page),
 - the Google service account (Directory, Chat as `GOOGLE_CHAT_SUBJECT`, Drive folder).
 
 The database needs the job runner's URL and secret (pg_cron calls the app through pg_net):
@@ -129,12 +131,46 @@ on conflict (key) do update set value = excluded.value;
 3. Set `private.config` (above), the role groups, and the Google service account; check
    **Admin → Background jobs** after the first roster confirmation.
 
+## Backups
+
+Every night at 01:30 (pg_cron `backup-export` → job `backup.export`) the app writes the whole
+database to a Google Drive folder, twice over: once to restore, once to read without the app.
+
+```
+<Drive folder>/
+  2026-12-19/
+    Read me                 – a Google Doc: what is where, how to restore
+    database.json           – every table and the sign-in accounts (restore with backup:restore)
+    Tables (CSV)/<table>.csv
+    Readable/               – Google Sheets: Events, Attendance (counts for funding), Budgets,
+                              Reimbursements, Cash boxes, Room bookings, Office hours and
+                              Stammtisch, Members; a Google Doc with every event description
+  Current/                  – the same readable files under fixed names, always the latest
+```
+
+Daily folders are kept for 30 days, the first of each month for 12 months (`legal/details.json`
+`backups`). Bank details (`payout_details`), access tokens, calendar links and the job queue are
+never exported. If the app is gone, the team works on from `Current/` in Drive.
+
+**Set it up:** create a folder in a shared drive, share it with the service account
+(`GOOGLE_SERVICE_ACCOUNT_JSON`) as Content manager and with IT and the board only – nobody else –
+and set `BACKUP_DRIVE_FOLDER_ID` to the folder's id (the end of its address).
+`BACKUP_LOCAL_DIR` writes a copy to a folder on the server as well. **Admin → Backups** shows the
+last runs, warns when nothing succeeded for two days and has **Back up now**.
+
+- `npm run backup:now -- ./backup` – a backup of the local stack into a folder;
+  `npm run backup:now -- --remote ./backup` of the database in `.env`.
+- `npm run backup:restore -- <folder>/database.json > restore.sql`, then
+  `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f restore.sql` on a database with the migrations applied: it replaces the
+  rows of every table in the backup in one transaction (tables the backup does not have are left
+  alone). Try it on a copy first.
+
 ## Staging (demo site)
 
 A staging deployment presents the platform with made-up data only: a banner on every page, a demo
 sign-in behind a shared access code (a role picker), fakes for every external service and a demo
-outbox. `npm run seed:staging` puts the same rich demo (40 fictional members, six months around
-today, every status) into the local stack; `npm run build:staging && npm run start:staging` runs
+outbox. `npm run seed:staging` puts the same small demo (23 fictional members, four months around
+today, one or two examples of every status) into the local stack; `npm run build:staging && npm run start:staging` runs
 a staging build on http://localhost:3200; `npm run test:e2e:staging` tests it. Setting it up on
 Supabase + Vercel or a VPS (`docker-compose.staging.yml`), presenting and resetting:
 **docs/STAGING.md**.
@@ -144,7 +180,7 @@ Supabase + Vercel or a VPS (`docker-compose.staging.yml`), presenting and resett
 ```
 app/(app)/            member area: Home (/), calendar, ideas, volunteer, my events, event pages, no-access
   events/[id]/        overview (roster, claims, checklist), description, attendance, hand-in
-  team/events|comms|finance/   team dashboards, cycles and roster, payouts, rules, ledger, cash boxes
+  team/events|comms|finance/   team dashboards, cycles and roster, payouts, rules, budgets, cash boxes
   team/internal/      HR and Vice President: plan internal events, meetings, office hours (semester)
   internal/[id]  office-hours/[id]   internal event / office hour (cash box, ESNcards)
   admin/              roles, settings, jobs

@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Payout batch" };
 export default async function BatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const viewer = await requirePageRole(["finance"], { executiveMayRead: true, hide: true });
+  const viewer = await requirePageRole(["finance"], { boardMayRead: true, hide: true });
   const canAct = hasRole(viewer.roles, "finance");
   const supabase = await createSessionClient();
   const { data: batch } = await supabase.from("payout_batches").select("*").eq("id", id).maybeSingle();

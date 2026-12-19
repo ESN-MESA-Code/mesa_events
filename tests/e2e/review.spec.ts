@@ -16,7 +16,9 @@ test.describe("Home per role", () => {
     ["Comms", USERS.comms, ["queue-comms"]],
     ["Finance", USERS.finance, ["queue-finance"]],
     ["Treasurer", USERS.treasurer, ["queue-finance"]],
-    ["executive", USERS.executive, ["queue-events", "queue-comms", "queue-finance"]],
+    // The executive board's own queue is ESN Activities; the Board sees every team's (round 2026-12-19).
+    ["executive", USERS.executive, []],
+    ["Board", USERS.board, ["queue-events", "queue-comms", "queue-finance"]],
     ["admin", USERS.admin, []],
   ];
   for (const [name, user, queues] of cases) {
@@ -32,7 +34,7 @@ test.describe("Home per role", () => {
       // The logo leads Home; team pages are their own group in the navigation.
       await expect(page.getByRole("link", { name: "MESA Events – home" })).toHaveAttribute("href", "/");
       const team = page.getByTestId("nav-team");
-      if (queues.length || name === "admin") await expect(team).toBeVisible();
+      if (queues.length || name === "admin" || name === "executive") await expect(team).toBeVisible();
       else await expect(team).toHaveCount(0);
     });
   }
@@ -159,7 +161,7 @@ test.describe("volunteer form, cycle month", () => {
   });
 });
 
-test("executives read Finance without acting; bank details stay with Finance", async ({ page, context, baseURL }) => {
+test("the Board reads Finance without acting; bank details stay with Finance", async ({ page, context, baseURL }) => {
   const ev = await createEvent({ title: `Exec finance ${Math.random().toString(36).slice(2, 7)}`, oc: USERS.oc, helpers: [USERS.helper], starts_at: daysFromNow(-1) });
   const vendor = `Exec vendor ${Math.random().toString(36).slice(2, 7)}`;
   const { data: pol } = await admin.from("reimbursement_policies").select("id, version").eq("version", 1).single();
@@ -172,7 +174,7 @@ test("executives read Finance without acting; bank details stay with Finance", a
     .single();
   await admin.from("payout_details").insert({ reimbursement_id: claim!.id, iban: "DE89370400440532013000", account_holder: "Hugo Helper" });
   try {
-    await signInAs(context, baseURL!, USERS.executive);
+    await signInAs(context, baseURL!, USERS.board);
     await page.goto("/");
     // The team pages sit behind the header's Team menu (shell redesign 2026-11-04).
     await page.getByTestId("nav-team").getByRole("button", { name: "Team" }).click();
@@ -216,7 +218,8 @@ test.describe("phone width (375 px)", () => {
     [USERS.comms, ["/", "/team/comms"]],
     [USERS.finance, ["/", "/team/finance"]],
     [USERS.treasurer, ["/", "/team/finance/policies"]],
-    [USERS.executive, ["/", "/team/events", "/team/comms", "/team/finance"]],
+    [USERS.executive, ["/", "/team/shared"]],
+    [USERS.board, ["/", "/team/events", "/team/comms", "/team/finance"]],
     [USERS.admin, ["/", "/admin"]],
   ];
   for (const [user, paths] of pages) {

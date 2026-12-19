@@ -30,7 +30,9 @@
     "import:bot-archive": "node scripts/bot-archive.mjs",
     "sort:events": "node scripts/sort-events.mjs",
     "jobs:run": "node scripts/run-jobs.mjs",
-    "gen:icons": "node scripts/gen-icons.mjs"
+    "gen:icons": "node scripts/gen-icons.mjs",
+    "backup:now": "node scripts/backup-now.mjs",
+    "backup:restore": "node scripts/backup-restore.mjs"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",
@@ -47,7 +49,7 @@
     "i18n-iso-countries": "^7.14.0",
     "lucide-react": "^1.63.0",
     "marked": "^18.1.2",
-    "next": "16.4.3",
+    "next": "16.5.3",
     "perfect-freehand": "^1.2.3",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
@@ -65,7 +67,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^5",
     "vitest": "^4.1.12"

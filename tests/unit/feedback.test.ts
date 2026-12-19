@@ -227,7 +227,9 @@ describe("the check-in notice with the attendee key", () => {
   it("has a new version; the old one stays for sign-ins without a key", () => {
     expect(NOTICE_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(NOTICE_VERSION_WITHOUT_KEY).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(NOTICE_VERSION > NOTICE_VERSION_WITHOUT_KEY).toBe(true);
+    // Both changed together on 2026-12-19 (funding questions required): equal since. The two
+    // texts differ only by the browser-ID paragraph, and a stored key shows it was shown.
+    expect(NOTICE_VERSION >= NOTICE_VERSION_WITHOUT_KEY).toBe(true);
     expect(noticeVersion(true)).toBe(LEGAL.notice_version);
     expect(noticeVersion(false)).toBe(LEGAL.notice_version_without_key);
   });

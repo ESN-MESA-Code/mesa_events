@@ -68,16 +68,24 @@ describe("signing in through the public form", () => {
     expect(await statsOf(id)).toEqual({ nationality: { IT: 1 }, university: { TUM: 1 }, exchange_program: { "Erasmus+": 1 }, esn_card: { no: 1 } });
   });
 
-  it("counts left-out answers as not given and adds up", async () => {
+  // Since round 2026-12-19 every answer is required (we report them to get funding).
+  it.each([
+    ["no nationality", { nationality: "" }],
+    ["no university", { university: null }],
+    ["no programme", { exchange_program: undefined }],
+    ["no ESNcard answer", { esn_card: null }],
+  ])("refuses a sign-in with %s and counts the answers", async (_name, extra) => {
     const { id } = await eventAt();
     await signIn(anon, id);
-    await signIn(anon, id, { nationality: "DE", esn_card: true });
-    expect((await signIn(anon, id, { nationality: "", university: null, exchange_program: undefined, esn_card: null })).error).toBeNull();
+    await signIn(anon, id, { nationality: "DE", esn_card: true, university: "LMU" });
+    const { error } = await signIn(anon, id, extra);
+    expect(error?.code).toBe("23514");
+    expect(error?.message).toMatch(/answer every question/);
     expect(await statsOf(id)).toEqual({
-      nationality: { IT: 1, DE: 1, not_given: 1 },
-      university: { TUM: 2, not_given: 1 },
-      exchange_program: { "Erasmus+": 2, not_given: 1 },
-      esn_card: { no: 1, yes: 1, not_given: 1 },
+      nationality: { IT: 1, DE: 1 },
+      university: { TUM: 1, LMU: 1 },
+      exchange_program: { "Erasmus+": 2 },
+      esn_card: { no: 1, yes: 1 },
     });
   });
 
@@ -148,23 +156,24 @@ describe("who sees the names", () => {
   it("the event's staff and Events while open; not other events' staff, Comms or Finance", async () => {
     const { id } = await eventAt(0);
     await signIn(anon, id, { first_name: "Open" });
-    for (const u of [USERS.oc, USERS.helper, USERS.events, USERS.executive]) expect(await names(await as(u), id), u.email).toEqual([{ first_name: "Open" }]);
-    for (const u of [USERS.volunteer1, USERS.member, USERS.comms, USERS.finance, USERS.admin]) expect(await names(await as(u), id), u.email).toEqual([]);
+    for (const u of [USERS.oc, USERS.helper, USERS.events, USERS.board]) expect(await names(await as(u), id), u.email).toEqual([{ first_name: "Open" }]);
+    for (const u of [USERS.volunteer1, USERS.member, USERS.comms, USERS.finance, USERS.executive, USERS.admin]) expect(await names(await as(u), id), u.email).toEqual([]);
     expect(await names(anon, id)).toEqual([]);
   });
 
-  it("only executives once the list is closed or signed off", async () => {
+  it("only the Board once the list is closed or signed off (round 2026-12-19)", async () => {
     const { id } = await eventAt(0);
     await signIn(anon, id, { first_name: "Closed" });
     expect((await A.signOffList(await actionContext(USERS.oc), { event_id: id, headcount: 1 })).ok).toBe(true);
     expect(await names(await as(USERS.oc), id)).toEqual([]);
-    expect(await names(await as(USERS.executive), id)).toEqual([{ first_name: "Closed" }]);
+    expect(await names(await as(USERS.executive), id)).toEqual([]);
+    expect(await names(await as(USERS.board), id)).toEqual([{ first_name: "Closed" }]);
 
     const other = await eventAt(0);
     await signIn(anon, other.id, { first_name: "Late" });
     await closeList(other.id);
     expect(await names(await as(USERS.helper), other.id)).toEqual([]);
-    expect(await names(await as(USERS.executive), other.id)).toHaveLength(1);
+    expect(await names(await as(USERS.board), other.id)).toHaveLength(1);
   });
 
   it("nobody reads the counts table through the API", async () => {
@@ -199,10 +208,10 @@ describe("event_summary and counts", () => {
   it("Finance sees the counts per answer once the list is closed, never names", async () => {
     const { id } = await eventAt(0);
     await signIn(anon, id);
-    await signIn(anon, id, { nationality: "FR", university: null });
+    await signIn(anon, id, { nationality: "FR", university: "Other" });
     await closeList(id);
     const finance = await as(USERS.finance);
-    expect((await finance.rpc("event_summary", { event: id })).data).toMatchObject({ signins: 2, nationality: { IT: 1, FR: 1 }, university: { TUM: 1, not_given: 1 } });
+    expect((await finance.rpc("event_summary", { event: id })).data).toMatchObject({ signins: 2, nationality: { IT: 1, FR: 1 }, university: { TUM: 1, Other: 1 } });
     expect(await names(finance, id)).toEqual([]);
     expect((await finance.rpc("event_signin_counts")).data).toContainEqual({ event_id: id, signins: 2 });
   });

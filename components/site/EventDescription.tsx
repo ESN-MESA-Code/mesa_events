@@ -35,11 +35,13 @@ function Block({ id, title, children }: { id: string; title: string; children: R
  * An event's description, laid out by its fields: the introduction large,
  * the plan as a timeline, what to bring as a checklist, the important
  * notes set apart. Events without fields show their published text.
+ * The text of the event's pretix page, when there is one, wins (round
+ * 2026-12-19): Comms keeps the pretix page current for the students.
  */
-export function EventDescription({ event }: { event: SiteEvent }) {
-  const d = event.details;
+export function EventDescription({ event, pretixText = null }: { event: SiteEvent; pretixText?: string | null }) {
+  const d = pretixText ? null : event.details;
   if (!d) {
-    const paragraphs = textParagraphs(plainDescription(event.description));
+    const paragraphs = textParagraphs(pretixText ?? plainDescription(event.description));
     return (
       <Block id="about-event" title="About this event">
         {paragraphs.length ? (

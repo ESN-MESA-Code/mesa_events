@@ -174,7 +174,7 @@ export function DeadlineControl({
       <Field
         label="Description deadline (all events of the month)"
         htmlFor="desc-deadline"
-        hint={`${standard ? `Standard: ${standard.label}. ` : ""}${latest ? `At the latest ${latest.label} (when the first event starts). ` : ""}Events whose description is not submitted by then are cancelled automatically.`}
+        hint={`${standard ? `Standard: ${standard.label}. ` : ""}${latest ? `At the latest ${latest.label} (when the next event starts). ` : ""}Descriptions not submitted by then show as late; you decide whether those events still run. The deadline can be moved later.`}
       >
         <Input id="desc-deadline" type="datetime-local" value={value} max={latest?.input} onChange={(e) => setValue(e.target.value)} />
       </Field>

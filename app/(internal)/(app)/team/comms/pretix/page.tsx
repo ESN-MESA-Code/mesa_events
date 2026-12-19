@@ -4,11 +4,11 @@ import { Ticket } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { addMonths, berlinDate, berlinTime, formatShortDate, monthOf, monthStartIso, nowMs } from "@/lib/dates";
-import { hasRole } from "@/lib/roles";
+import { hasRole, isExecutive } from "@/lib/roles";
 import { dayDiff } from "@/lib/month";
 import { plural } from "@/lib/plural";
 import { AHEAD_MONTHS, PUBLISHABLE_STATUSES, advertisable, isBigEvent, namesOf } from "@/lib/publishing";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { DateTile } from "@/components/DateTile";
 import { CommsTabs } from "@/components/CommsTabs";
 import { DESCRIPTION_STATUS } from "@/components/status";
@@ -20,14 +20,11 @@ export const metadata: Metadata = { title: "pretix pages" };
 type Show = "todo" | "done" | "all";
 
 // pretix pages (round 2026-11-09): setting up an event's pretix page is a
-// chore of Comms for every event, not advertising – so it has its own page
-// instead of a tick on the advertisement schedule. The upcoming events the
-// schedule lists (this month and the months ahead, drafts from six weeks
-// on), each due before its first post (the posts link to it). The tick is
-// stored as before (a published "pretix" post with the link), so the
-// Telegram messages, the stages and Home keep reading it.
+// chore of Comms for every event – with its link, which the website reads
+// (the page's text, the "Get tickets" button). Since round 2026-12-19 the
+// link is a field on the event (events.pretix_url); due before the event.
 export default async function PretixPage({ searchParams }: { searchParams: Promise<{ show?: string; event?: string }> }) {
-  const viewer = await requirePageRole(["comms", "events"], { executiveMayRead: true, page: "pretix pages" });
+  const viewer = await requirePageRole(["comms", "events"], { boardMayRead: true, page: "pretix pages" });
   const editable = hasRole(viewer.roles, "comms");
   const sp = await searchParams;
   const show: Show = sp.show === "done" || sp.show === "all" ? sp.show : "todo";
@@ -36,11 +33,10 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
   const thisMonth = monthOf(new Date(now).toISOString());
   const supabase = await createSessionClient();
 
-  const [{ data: channel }, { data: rows }, { data: team }] = await Promise.all([
-    supabase.from("publication_channels").select("enabled").eq("key", "pretix").maybeSingle(),
+  const [{ data: rows }, { data: team }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, title, starts_at, type, big, status, descriptions(status)")
+      .select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, descriptions(status)")
       .in("status", ["draft", ...PUBLISHABLE_STATUSES])
       .eq("source", "platform")
       .gte("starts_at", new Date(now).toISOString())
@@ -50,25 +46,12 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
   ]);
   // The event a link named (?event=…, from the stages or the board) is shown however far ahead it is.
   const asked = /^[0-9a-f-]{36}$/.test(sp.event ?? "") && !(rows ?? []).some((e) => e.id === sp.event)
-    ? (await supabase.from("events").select("id, title, starts_at, type, big, status, descriptions(status)").eq("id", sp.event!).in("status", ["draft", ...PUBLISHABLE_STATUSES]).maybeSingle()).data
+    ? (await supabase.from("events").select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, descriptions(status)").eq("id", sp.event!).in("status", ["draft", ...PUBLISHABLE_STATUSES]).maybeSingle()).data
     : null;
   const events = [...(rows ?? []).filter((e) => advertisable({ status: e.status, startsAt: e.starts_at }, now)), ...(asked ? [asked] : [])];
-  const ids = events.map((e) => e.id);
-  const { data: links } = ids.length
-    ? await supabase.from("publication_post_events").select("event_id, publication_posts!inner(channel, status, scheduled_for, link, published_at, published_by)").in("event_id", ids)
-    : { data: [] };
-  const done = new Map<string, { link: string | null; at: string | null; by: string | null }>();
-  const firstPost = new Map<string, string>();
-  for (const r of links ?? []) {
-    const p = r.publication_posts;
-    if (p.channel === "pretix") {
-      if (p.status === "published" && !done.has(r.event_id)) done.set(r.event_id, { link: p.link, at: p.published_at, by: p.published_by });
-    } else if (p.status !== "skipped") {
-      const cur = firstPost.get(r.event_id);
-      if (!cur || p.scheduled_for < cur) firstPost.set(r.event_id, p.scheduled_for);
-    }
-  }
-  const dueOf = (id: string) => firstPost.get(id) ?? null;
+  const done = new Map(events.filter((e) => e.pretix_url).map((e) => [e.id, { link: e.pretix_url, at: e.pretix_set_at, by: e.pretix_set_by }]));
+  // Due before the event.
+  const dueOf = (id: string) => events.find((e) => e.id === id)?.starts_at ?? null;
   const todo = events
     .filter((e) => !done.has(e.id))
     .sort((a, b) => (dueOf(a.id) ?? "9999").localeCompare(dueOf(b.id) ?? "9999") || a.starts_at.localeCompare(b.starts_at));
@@ -79,18 +62,14 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
   const named = events.find((e) => e.id === sp.event);
   const shown = named && !listed.includes(named) ? [named, ...listed] : listed;
   const counts = { todo: todo.length, done: finished.length, all: events.length };
-  const overdue = todo.filter((e) => dueOf(e.id) && berlinDate(dueOf(e.id)!) <= today).length;
+  const overdue = todo.filter((e) => dayDiff(today, berlinDate(e.starts_at)) <= 3).length;
   const showHref = (filter: Show) => `/team/comms/pretix${filter === "todo" ? "" : `?show=${filter}`}`;
 
   return (
     <>
-      <PageHeader title="Comms" description="Set up each event's pretix page and paste its link before it is advertised – the posts link to it, and Finance matches the ticket sales by it. Due before the event's first post." />
-      <CommsTabs current="pretix" month={null} executive={viewer.roles.includes("executive")} />
-      {!channel?.enabled ? (
-        <Card>
-          <EmptyState>pretix is switched off (Admin → Publishing channels).</EmptyState>
-        </Card>
-      ) : (
+      <PageHeader title="Comms" description="Set up each event's pretix page and paste its link – the website shows its text and links to it for tickets." />
+      <CommsTabs current="pretix" month={null} executive={isExecutive(viewer.roles)} />
+      {(
         <section className="rounded-2xl border border-gray-200 bg-white shadow-sm" data-testid="pretix-list">
           <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 p-4 sm:px-5">
             {(["todo", "done", "all"] as Show[]).map((filter) => (
@@ -110,7 +89,7 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
             ))}
             {overdue > 0 && (
               <span className="ml-auto text-xs font-semibold text-red-700" data-testid="pretix-overdue">
-                {plural(overdue, "event")} advertised without a pretix page
+                {plural(overdue, "event")} in the next 3 days without a pretix page
               </span>
             )}
           </div>
@@ -151,18 +130,11 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
                           <p className="text-xs text-emerald-700" data-testid="pretix-done-by">
                             ✓ Set up{state.by ? ` by ${namesOf([state.by], team ?? [])}` : ""}
                             {state.at ? `, ${formatShortDate(state.at)}` : ""}
-                            {!state.link && <span className="text-amber-700"> · no link yet – the Telegram posts go out without “Sign up”</span>}
                           </p>
                         ) : (
-                          <p className={cn("text-xs", dueIn === null ? "text-gray-500" : dueIn <= 0 ? "font-semibold text-red-700" : dueIn <= 3 ? "font-semibold text-amber-700" : "text-gray-600")} data-testid="pretix-due">
+                          <p className={cn("text-xs", dueIn === null ? "text-gray-500" : dueIn <= 3 ? "font-semibold text-red-700" : dueIn <= 7 ? "font-semibold text-amber-700" : "text-gray-600")} data-testid="pretix-due">
                             <Ticket className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
-                            {due
-                              ? dueIn! < 0
-                                ? `Overdue – the first post was ${formatShortDate(due)}`
-                                : dueIn === 0
-                                  ? "Due today – the first post goes out today"
-                                  : `Due before the first post, ${formatShortDate(due)}`
-                              : "No post planned yet – set it up before the first one"}
+                            {due ? (dueIn! <= 0 ? "Due today – the event is today" : `Due before the event, ${formatShortDate(due)}`) : "Set it up before the event"}
                           </p>
                         )}
                       </div>

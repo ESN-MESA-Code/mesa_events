@@ -26,12 +26,16 @@
     "example_event_year": 2026,
     "example_deletion_year": 2029
   },
-  "notice_version": "2026-12-13",
-  "notice_version_without_key": "2026-10-23",
+  "notice_version": "2026-12-19",
+  "notice_version_without_key": "2026-12-19",
   "terms_version": "2026-10-23",
   "confidentiality_version": "2026-10-23",
   "as_of": {
     "en": "December 2026",
     "de": "Dezember 2026"
+  },
+  "backups": {
+    "daily_days": 30,
+    "monthly_months": 12
   }
 }

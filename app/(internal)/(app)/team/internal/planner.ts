@@ -1,4 +1,5 @@
 import { requirePageRole } from "@/lib/access";
+import { dutyGuideUrl } from "@/components/duties/DutyGuide";
 import { createSessionClient } from "@/lib/supabase/session";
 import { addMonths, berlinDate, isoToBerlinInput, monthLabel, monthOf, monthStartIso, nextMonthStartIso, nowMs } from "@/lib/dates";
 import { addDays, monthParam, parseMonthParam } from "@/lib/month";
@@ -56,7 +57,7 @@ export function plannerHref(path: string, view: PlannerView, semesterKey: string
 export type PlannerData = Awaited<ReturnType<typeof loadPlanner>>;
 
 export async function loadPlanner(sp: PlannerParams, page: string) {
-  const viewer = await requirePageRole(["hr", "vice_president"], { executiveMayRead: true, page });
+  const viewer = await requirePageRole(["hr", "vice_president"], { boardMayRead: true, page });
   const canEdit = isInternalPlanner(viewer.roles);
   const supabase = await createSessionClient();
   const now = nowMs();
@@ -70,7 +71,7 @@ export async function loadPlanner(sp: PlannerParams, page: string) {
   const months = view === "semester" ? semester.months : [month];
   const from = view === "semester" ? semester.from : month;
 
-  const [{ data: rows }, { data: settings }, { data: profiles }] = await Promise.all([
+  const [{ data: rows }, { data: settings }, { data: profiles }, { count: roomsWaiting }, guideUrl] = await Promise.all([
     supabase
       .from("internal_events")
       .select("id, kind, title, starts_at, ends_at, location, note, presentation_url, capacity, helpers_needed, status, series_id")
@@ -79,6 +80,9 @@ export async function loadPlanner(sp: PlannerParams, page: string) {
       .order("starts_at"),
     supabase.from("internal_kind_settings").select("kind, default_title, default_start, default_minutes, helpers_needed, description"),
     supabase.from("profiles").select("id, full_name, email").order("full_name"),
+    // Room requests waiting for HR (round 2026-12-19), on the Room bookings tab.
+    supabase.from("room_requests").select("id", { count: "exact", head: true }).eq("status", "requested"),
+    dutyGuideUrl(supabase),
   ]);
   const people = await peopleOf(supabase, (rows ?? []).map((r) => r.id));
   const events: PlannerEvent[] = (rows ?? []).map((r) => ({
@@ -119,6 +123,8 @@ export async function loadPlanner(sp: PlannerParams, page: string) {
 
   return {
     canEdit,
+    roomsWaiting: roomsWaiting ?? 0,
+    guideUrl,
     today,
     view,
     semester,

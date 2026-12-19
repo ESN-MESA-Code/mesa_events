@@ -14,17 +14,17 @@ export const LEVEL_LABELS: Record<VisibilityLevel, string> = { public: "Public",
 export const SETTING_LABELS: Record<VisibilitySetting, string> = {
   quilt: "Semester Quilt",
   constellation: "Constellation map",
-  screens: "My sugar notes on screens",
+  screens: "My sugar notes on our website",
 };
 
 /** The one-line explanation under each slider. */
 export function levelExplanation(setting: VisibilitySetting, level: VisibilityLevel): string {
   if (setting === "screens") {
     return level === "public"
-      ? "Public notes to or from you can appear in show mode, also for open audiences and on our public website."
+      ? "Public notes to or from you can appear on the Together page of our website, with your first name."
       : level === "members"
-        ? "Public notes to or from you appear only in members-only show mode."
-        : "Notes to or from you never appear on screens. Your board stays as it is.";
+        ? "Notes to or from you stay inside the app – never on our website."
+        : "Notes to or from you never appear outside your Sugar Board. Your board stays as it is.";
   }
   const where = setting === "quilt" ? "the Quilt" : "the Constellation";
   return level === "public"

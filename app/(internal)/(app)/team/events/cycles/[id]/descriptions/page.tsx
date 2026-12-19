@@ -32,7 +32,7 @@ const STATE: Record<string, string> = { draft: "Draft", changes_requested: "Chan
 export default async function DescriptionsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const viewer = await requirePageRole(["events"], { executiveMayRead: true, hide: true });
+  const viewer = await requirePageRole(["events"], { boardMayRead: true, hide: true });
   const supabase = await createSessionClient();
   const { data: cycle } = await supabase.from("planning_cycles").select("*").eq("id", id).maybeSingle();
   if (!cycle) notFound();
@@ -133,7 +133,7 @@ export default async function DescriptionsPage({ params }: { params: Promise<{ i
                 canEdit={canEdit}
               />
               <p className="text-xs text-gray-500" data-testid="description-reminders">
-                {reminderLine} · not sent by then, or not sent again within {fixDays} days after Comms asked for changes: the event is cancelled
+                {reminderLine} · not sent by then, or not sent again within {fixDays} days after Comms asked for changes: the event shows as late here, and you decide whether it still runs
               </p>
             </div>
           )}

@@ -5,8 +5,7 @@
 // so the pages always render (they fill in at the next revalidation).
 import { publicClient } from "./client";
 import { eventDetails } from "@/lib/site/description";
-import type { ShowData } from "@/lib/together/quilt";
-import type { CountryTotal, PublicTogether, QuiltContributor, QuiltPatch, SemesterStats, SiteEvent, SiteEventStatus, SiteFamily, SiteNote } from "./types";
+import type { CountryTotal, SemesterStats, SiteEvent, SiteEventStatus, SiteFamily, SiteNote } from "./types";
 
 export type * from "./types";
 export { REVALIDATE_SECONDS } from "./client";
@@ -140,33 +139,6 @@ export function toSemesterStats(r: Row): SemesterStats | null {
   };
 }
 
-export function toQuiltPatch(r: Row): QuiltPatch | null {
-  const semesterId = str(r.semester_id);
-  const eventId = str(r.event_id);
-  const title = str(r.title);
-  const startsAt = str(r.starts_at);
-  if (!semesterId || !eventId || !title || !startsAt) return null;
-  const family = str(r.family);
-  const contributors: QuiltContributor[] = Array.isArray(r.contributors)
-    ? r.contributors.flatMap((c) => {
-        const o = (c ?? {}) as Row;
-        const role = o.role === "oc" || o.role === "helper" ? o.role : null;
-        return role ? [{ role, name: str(o.name) }] : [];
-      })
-    : [];
-  return {
-    semesterId,
-    eventId,
-    slug: str(r.slug),
-    title,
-    startsAt,
-    week: num(r.week),
-    family: family && (FAMILIES as readonly string[]).includes(family) ? (family as SiteFamily) : null,
-    checkins: num(r.checkins),
-    contributors,
-  };
-}
-
 type Db = NonNullable<ReturnType<typeof publicClient>>;
 type Result = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -234,55 +206,3 @@ export async function getSemesterStats(): Promise<SemesterStats | null> {
   return rows[0] ?? null;
 }
 
-/** The Semester Quilt: one patch per event of the semester (the latest one unless given). */
-export async function getQuilt(semesterId?: string): Promise<QuiltPatch[]> {
-  const id = semesterId ?? (await getSemesterStats())?.semesterId;
-  if (!id) return [];
-  return read(
-    "site_quilt",
-    (db) => db.from("site_quilt").select("semester_id, event_id, slug, title, starts_at, week, family, checkins, contributors").eq("semester_id", id).order("starts_at", { ascending: true }).limit(200),
-    toQuiltPatch
-  );
-}
-
-/**
- * The semester's Constellation and Quilt for the website: show_data('public')
- * – the same data as an open projector show, with every visibility setting
- * applied at the Public level (first names only for people who chose Public,
- * others unnamed, "Not at all" without a star) – and the events' slugs from
- * site_quilt for the links. Null without data.
- */
-export async function getPublicTogether(): Promise<PublicTogether | null> {
-  const db = publicClient();
-  if (!db) return null;
-  try {
-    // GET: the function only reads, and the answer joins the data cache.
-    const [{ data, error }, patches] = await Promise.all([db.rpc("show_data", { audience: "public", time_window: "semester" }, { get: true }), getQuilt()]);
-    if (error) {
-      console.warn(`[public-data] show_data: ${error.code ?? ""} ${error.message}`);
-      return null;
-    }
-    const show = data as ShowData | null;
-    if (!show?.quilt?.length) return null;
-    const slugs = new Map(patches.map((p) => [p.eventId, p.slug]));
-    return {
-      semester: { id: show.semester.id, weeks: show.semester.weeks, currentWeek: show.semester.current_week },
-      events: show.quilt.map((q) => ({
-        id: q.event_id,
-        title: q.title,
-        slug: slugs.get(q.event_id) ?? "",
-        starts_at: q.starts_at,
-        week: q.week,
-        family: q.family,
-        category: q.category,
-        checkins: q.checkins,
-        countries: 0,
-        contributors: q.contributors,
-        top_note: null,
-      })),
-    };
-  } catch (err) {
-    console.warn(`[public-data] show_data: ${err instanceof Error ? err.message : String(err)}`);
-    return null;
-  }
-}

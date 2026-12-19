@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MonitorPlay } from "lucide-react";
 import { appreciationEnabled } from "@/lib/features";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { nowMs } from "@/lib/dates";
@@ -49,20 +48,6 @@ export default async function MySugarPage({ searchParams }: { searchParams: Prom
           )
         }
         action={{ href: "/sugar/new", label: "Thank someone" }}
-        aside={
-          // The website's Together page as a slideshow for the projector: the board's (2026-12-14).
-          viewer.roles.includes("executive") && (
-            <Link
-              href="/show/setup"
-              aria-label="Present the Together page"
-              className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-[#DDD8E5] bg-white px-3.5 text-sm font-semibold text-[#1D1B3A] shadow-sm hover:border-[#1D1B3A]"
-              data-testid="present-together"
-            >
-              <MonitorPlay className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Present Together</span>
-            </Link>
-          )
-        }
       />
       <BoardTabs base="/sugar" tab={tab} />
       {tab === "public" && <PendingStrip notes={pending} viewerId={viewer.id} now={now} />}

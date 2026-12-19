@@ -5,7 +5,7 @@ import { berlinTime, formatDate, formatDateTime, nowMs } from "@/lib/dates";
 import { EVENT_TYPE_LABELS } from "@/lib/labels";
 import { TAB_LABEL, nextStep } from "@/lib/checklist";
 import { checklistInput } from "@/lib/eventStatus";
-import { hasRole } from "@/lib/roles";
+import { hasRole, isBoard } from "@/lib/roles";
 import { Badge } from "@/components/ui";
 import { DateTile } from "@/components/DateTile";
 import { EventStatusBadge } from "@/components/status";
@@ -24,9 +24,9 @@ import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
 export default async function EventLayout({ params, children }: { params: Promise<{ id: string }>; children: React.ReactNode }) {
   const { id } = await params;
   const { event, myAssignment, supabase, cycle, viewer, isEvents, isOc } = await loadEventForPage(id);
-  const cash = !!myAssignment || isEvents || hasRole(viewer.roles, "finance") || viewer.roles.includes("executive");
+  const cash = !!myAssignment || isEvents || hasRole(viewer.roles, "finance") || isBoard(viewer.roles);
   // Participant feedback (appreciation): the OC and executives, with a note when thank-yous wait for an OK.
-  const feedback = (isOc || viewer.roles.includes("executive")) && (await appreciationEnabled());
+  const feedback = (isOc || isBoard(viewer.roles)) && (await appreciationEnabled());
   const waiting = feedback ? ((await loadParticipantNotesWaiting(supabase, [id]))[0]?.waiting ?? 0) : 0;
 
   // The OC's (or helper's) one next step, on every tab.

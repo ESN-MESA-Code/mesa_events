@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, Check, Clock, FileText, Megaphone } from "lucide-react";
+import { AlertTriangle, Check, Clock, FileText, Ticket } from "lucide-react";
 import { addMonths, berlinTime, cycleLabel, dueUrgency, formatDateTime, formatDue, formatShortDate, monthOf, nowMs } from "@/lib/dates";
 import { Badge, Card, EmptyState, PageHeader, buttonVariants } from "@/components/ui";
 import { DateTile } from "@/components/DateTile";
@@ -14,10 +14,9 @@ import { CommsTabs } from "@/components/CommsTabs";
 import { noteCancellation } from "@/app/actions/descriptions";
 import { hasRole } from "@/lib/roles";
 import { loadEsn } from "@/lib/esn/load";
-import { FILTERS, STAGES, eventStage, parseFilter, stageCounts, type FilterId } from "@/lib/commsStages";
+import { FILTERS, eventStage, parseFilter, stageCounts, type FilterId } from "@/lib/commsStages";
 import { monthParam, parseMonthParam, pickMonth } from "@/lib/month";
 import { cn } from "@/lib/utils";
-import { STATE_MARK, boardMonthFor, stateLabel, type ChannelState } from "@/lib/publishing";
 
 export const metadata: Metadata = { title: "Comms" };
 
@@ -43,7 +42,7 @@ type Row = {
 // late and missed are marks on the row. Months: those with events from half
 // a year back on; the page opens on the first one with work for Comms.
 export default async function CommsPage({ searchParams }: { searchParams: Promise<{ month?: string; show?: string; missing?: string }> }) {
-  const viewer = await requirePageRole(["comms"], { executiveMayRead: true, page: "Comms" });
+  const viewer = await requirePageRole(["comms"], { boardMayRead: true, page: "Comms" });
   const isComms = hasRole(viewer.roles, "comms");
   const isExecutive = hasRole(viewer.roles, "executive");
   const sp = await searchParams;
@@ -64,23 +63,21 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
   const from = addMonths(thisMonth, -6);
   const rows = ((data ?? []) as Row[]).filter((r) => monthOf(r.starts_at) >= from).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const ids = rows.map((r) => r.event_id);
-  // Per channel: published, planned, skipped or not planned (brief 2026-10-29, E1) – for the
-  // stages too: the pretix tick and the posts on the advertising channels (round 2026-11-03).
-  const [esn, { data: requested }, { data: statusRows }, { data: channelRows }] = await Promise.all([
+  // The pretix page per event (round 2026-11-03; the advertising schedule is gone since 2026-12-19).
+  const [esn, { data: requested }, { data: statusRows }, { data: todoRows }, { data: team }] = await Promise.all([
     loadEsn(supabase, ids),
     // Approved descriptions go to the Chat space by a job: until it ran, the row says so.
     supabase.from("descriptions").select("event_id").eq("status", "approved").not("publish_requested_at", "is", null).in("event_id", ids),
     supabase.rpc("publication_status", { events: ids }),
-    supabase.from("publication_channels").select("key, name, required, schedulable").eq("enabled", true).order("position"),
+    // The advertising planned per event (round 2026-12-19): the to-do list's entries, shown in each row.
+    ids.length ? supabase.from("comms_todos").select("id, event_id, what, assignee_email, due_at, done_at").in("event_id", ids).order("due_at") : Promise.resolve({ data: [] }),
+    supabase.rpc("comms_team"),
   ]);
+  const todosOf = new Map<string, NonNullable<typeof todoRows>>();
+  for (const t of todoRows ?? []) todosOf.set(t.event_id!, [...(todosOf.get(t.event_id!) ?? []), t]);
+  const firstName = (email: string | null) => (email ? ((team ?? []).find((m) => m.email.toLowerCase() === email.toLowerCase())?.name ?? email.split("@")[0]).split(" ")[0] : "anyone");
   const publishing = new Set((requested ?? []).map((d) => d.event_id));
-  // ESN Activities is the executive board's and has its own page (round 2026-11-03).
-  const channels = (channelRows ?? []).filter((c) => c.key !== "esn");
   const statusOf = new Map((statusRows ?? []).map((x) => [`${x.event_id}|${x.channel}`, x]));
-  const advertising = channels.filter((c) => c.required && c.schedulable);
-  const pretixOn = channels.some((c) => c.key === "pretix");
-  // The chips at the foot of a row and "Not yet on" (round 2026-11-10): not pretix – it is a stage of its own in the track.
-  const chipChannels = channels.filter((c) => c.key !== "pretix");
   const views = new Map(
     rows.map((r) => {
       const e = esn.get(r.event_id);
@@ -94,9 +91,7 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
           late: r.late,
           missed: r.missed,
           reportIn: !!e?.report,
-          pretix: !pretixOn || state("pretix") === "published",
-          // Posted, or skipped on purpose, on every advertising channel.
-          advertised: advertising.every((c) => ["published", "skipped"].includes(state(c.key) ?? "")),
+          pretix: state("pretix") === "published",
         }),
       ];
     })
@@ -113,18 +108,15 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
   const monthViews = inMonth.map((r) => views.get(r.event_id)!);
   const counts = stageCounts(monthViews);
   const filter = parseFilter(sp.show);
-  const missing = chipChannels.find((c) => c.key === sp.missing)?.key ?? null;
   const shown = inMonth.filter((r) => {
-    if (missing) return statusOf.get(`${r.event_id}|${missing}`)?.state !== "published";
     const v = views.get(r.event_id)!;
     return filter === "all" || (filter === "needs" ? v.needsComms : v.filter === filter);
   });
   const descriptionsIn = inMonth.filter((r) => ["submitted", "approved", "published"].includes(r.status)).length;
   const ahead = inMonth.filter((r) => Date.parse(r.starts_at) > now);
-  const advertisedCount = ahead.filter((r) => views.get(r.event_id)!.steps[STAGES.findIndex((st) => st.id === "advertise")].state === "done").length;
+  const pretixCount = ahead.filter((r) => statusOf.get(`${r.event_id}|pretix`)?.state === "published").length;
   const deadline = inMonth.find((r) => r.deadline)?.deadline ?? null;
   const showHref = (show: FilterId) => `/team/comms?month=${monthParam(month!)}${show === "needs" ? "" : `&show=${show}`}`;
-  const missingHref = (channel: string) => `/team/comms?month=${monthParam(month!)}&show=all&missing=${channel}`;
   // A passed deadline is history, not an alarm: only one still ahead is tinted.
   const deadlineUrgency = deadline && Date.parse(deadline) > now ? dueUrgency(deadline, now) : null;
 
@@ -184,11 +176,11 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
           <>
             <section aria-label={cycleLabel(month)} data-testid="comms-month">
               <p className="sr-only" data-testid="comms-progress">
-                {descriptionsIn} of {inMonth.length} descriptions in · {advertisedCount} of {ahead.length} upcoming advertised
+                {descriptionsIn} of {inMonth.length} descriptions in · {pretixCount} of {ahead.length} upcoming on pretix
               </p>
               <ul className="grid gap-3 sm:grid-cols-3">
                 <Stat icon={FileText} label="Descriptions in" value={descriptionsIn} total={inMonth.length} />
-                <Stat icon={Megaphone} label="Upcoming advertised" value={advertisedCount} total={ahead.length} />
+                <Stat icon={Ticket} label="Upcoming on pretix" value={pretixCount} total={ahead.length} />
                 <li className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
                   <span
                     className={cn(
@@ -213,7 +205,7 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
                   {(["needs", ...FILTERS.map((f) => f.id), "all"] as FilterId[]).map((id) => {
                     const label = id === "needs" ? "Needs Comms" : id === "all" ? "All" : FILTERS.find((f) => f.id === id)!.label;
                     if (id !== "needs" && id !== "all" && counts[id] === 0 && filter !== id) return null;
-                    const on = filter === id && !missing;
+                    const on = filter === id;
                     return (
                       <Link
                         key={id}
@@ -231,19 +223,6 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
                     );
                   })}
                 </nav>
-                <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500" data-testid="channel-filters">
-                  <span className="mr-1 font-medium">Not yet on</span>
-                  {chipChannels.map((c) => (
-                    <Link
-                      key={c.key}
-                      href={missing === c.key ? showHref("needs") : missingHref(c.key)}
-                      aria-current={missing === c.key ? "page" : undefined}
-                      className={cn("rounded-md border px-2 py-0.5 font-medium transition-colors", missing === c.key ? "border-esn bg-esn text-white" : "border-gray-200 text-gray-600 hover:border-esn hover:text-esn")}
-                    >
-                      {c.name}
-                    </Link>
-                  ))}
-                </div>
               </div>
 
               {!shown.length ? (
@@ -252,7 +231,7 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
                     <Check className="h-6 w-6" />
                   </span>
                   <p className="text-sm text-gray-600">
-                    {filter === "needs" && !missing ? (
+                    {filter === "needs" ? (
                       <>
                         Nothing needs Comms in {cycleLabel(month).replace(/ events$/, "")}.{" "}
                         <Link href={showHref("all")} className="font-semibold text-esn hover:underline">
@@ -268,15 +247,6 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
                 <ul className="divide-y divide-gray-100" data-testid="comms-rows">
                   {shown.map((r) => {
                     const v = views.get(r.event_id)!;
-                    // The board of the month its first post goes out in – for an event ahead with none yet, the first board that lists it (round 2026-11-02).
-                    const firstPost = channels
-                      .filter((c) => c.schedulable)
-                      .map((c) => statusOf.get(`${r.event_id}|${c.key}`))
-                      .flatMap((x) => (x?.at && ["published", "planned"].includes(x.state) ? [x.at] : []))
-                      .sort()[0];
-                    const boardHref = `/team/comms/schedule?month=${monthParam(firstPost ? monthOf(firstPost) : boardMonthFor(month!, thisMonth))}&event=${r.event_id}`;
-                    const req = chipChannels.filter((c) => c.required);
-                    const on = req.filter((c) => ["published", "planned"].includes(statusOf.get(`${r.event_id}|${c.key}`)?.state ?? "")).length;
                     const past = Date.parse(r.starts_at) <= now;
                     return (
                       <li key={r.event_id} className="flex gap-3 px-4 py-4 sm:gap-4 sm:px-5" data-testid={`comms-row-${r.event_id}`}>
@@ -311,52 +281,33 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
                                   Set up pretix
                                 </Link>
                               )}
-                              {v.current === "advertise" && (
-                                <Link href={boardHref} className={buttonVariants({ size: "sm" })}>
-                                  Advertise
-                                </Link>
-                              )}
-                              {v.current === "happened" && <span className="text-xs text-gray-500">Advertised – the event is on {formatShortDate(r.starts_at)}</span>}
+                              {v.current === "happened" && <span className="text-xs text-gray-500">Ready – the event is on {formatShortDate(r.starts_at)}</span>}
                               {v.current === "report" && <span className="text-xs text-gray-500">The OC writes the report – reminded automatically</span>}
                             </div>
                           </div>
                           <StageTrack steps={v.steps} label={`Stages of ${r.title}`} position={v.position} testId="stage-track" />
-                          {/* Fixed columns (round 2026-11-09): each channel sits under the same spot in every row. */}
-                          <div
-                            className="flex flex-wrap items-center gap-1.5 text-xs sm:grid sm:gap-1"
-                            style={{ gridTemplateColumns: `${req.length > 0 ? "11rem " : ""}repeat(${chipChannels.length}, minmax(0, 1fr))` }}
-                            data-testid="channel-chips"
-                          >
-                            {req.length > 0 && (
-                              <Link
-                                href={boardHref}
-                                className={cn("mr-1 inline-flex items-center gap-1 font-semibold hover:underline", on === req.length ? "text-emerald-700" : "text-amber-800")}
-                                data-testid="channel-coverage"
-                              >
-                                <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-                                {on}/{req.length} channels planned
-                              </Link>
-                            )}
-                            {chipChannels.map((c) => {
-                              const st = statusOf.get(`${r.event_id}|${c.key}`);
-                              const state = (st?.state ?? "not_planned") as ChannelState;
+                          {/* Advertising planned for the event (round 2026-12-19): the to-dos, ticked or not. */}
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs" data-testid="row-todos">
+                            <span className="mr-1 font-medium text-gray-500">Advertising</span>
+                            {(todosOf.get(r.event_id) ?? []).map((t) => {
+                              const overdue = !t.done_at && Date.parse(t.due_at) < now;
                               return (
                                 <span
-                                  key={c.key}
-                                  title={`${c.name}: ${stateLabel(c.key, state)}${st?.at ? ` ${formatShortDate(st.at)}` : ""}${st?.reason ? ` – ${st.reason}` : ""}`}
-                                  className={cn(
-                                    "inline-flex min-w-0 max-w-full items-center gap-1 truncate rounded-md px-1.5 py-0.5 sm:justify-self-start",
-                                    state === "published" && "bg-emerald-50 text-emerald-800",
-                                    state === "planned" && "bg-esn/5 text-esn",
-                                    state === "skipped" && "bg-gray-100 text-gray-500 line-through",
-                                    state === "not_planned" && "bg-gray-50 text-gray-500"
-                                  )}
+                                  key={t.id}
+                                  className={cn("rounded-md px-1.5 py-0.5", t.done_at ? "bg-emerald-50 text-emerald-800" : overdue ? "bg-red-50 font-semibold text-red-700" : "bg-esn/5 text-esn")}
+                                  title={t.done_at ? "Done" : overdue ? "Overdue" : "Planned"}
                                 >
-                                  {c.name} {STATE_MARK[state]}
-                                  {state === "planned" && st?.at ? ` ${formatShortDate(st.at)}` : ""}
+                                  {t.done_at ? "✓ " : ""}
+                                  {t.what} · {formatShortDate(t.due_at)} · {firstName(t.assignee_email)}
                                 </span>
                               );
                             })}
+                            {!past && !(todosOf.get(r.event_id) ?? []).length && <span className="text-amber-800">nothing planned yet</span>}
+                            {!past && isComms && (
+                              <Link href={`/team/comms/todo?event=${r.event_id}`} className="font-semibold text-esn hover:underline" data-testid="row-plan">
+                                + Plan
+                              </Link>
+                            )}
                           </div>
                         </div>
                       </li>

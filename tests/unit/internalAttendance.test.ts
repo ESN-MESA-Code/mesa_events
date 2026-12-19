@@ -41,7 +41,7 @@ describe("checking in", () => {
 });
 
 describe("activity", () => {
-  const row = (full_name: string, n: Partial<ActivityRow> = {}): ActivityRow => ({ profile_id: full_name, full_name, email: `${full_name}@x`, oc_count: 0, helper_count: 0, office_hour_count: 0, talk_count: 0, meeting_count: 0, newbie: false, ...n });
+  const row = (full_name: string, n: Partial<ActivityRow> = {}): ActivityRow => ({ profile_id: full_name, full_name, email: `${full_name}@x`, oc_count: 0, helper_count: 0, office_hour_count: 0, stammtisch_count: 0, talk_count: 0, meeting_count: 0, newbie: false, membership_events: 0, membership_duties: 0, membership_met: false, ...n });
   it("sorts numbers highest first, names A–Z", () => {
     const rows = [row("Bea", { talk_count: 2 }), row("Ali", { talk_count: 2 }), row("Cem", { talk_count: 5 })];
     expect(sortActivity(rows, "talk_count").map((r) => r.full_name)).toEqual(["Cem", "Ali", "Bea"]);
@@ -49,7 +49,7 @@ describe("activity", () => {
   });
   it("exports a spreadsheet, quoting where needed", () => {
     const csv = activityCsv([row('Doe, "Jo"', { oc_count: 1, newbie: true })]).split("\n");
-    expect(csv[0]).toBe("Name,Email,OC of an event,Helped at an event,Office hours,Tuesday Talks,Other meetings,Newbie");
-    expect(csv[1]).toBe('"Doe, ""Jo""","Doe, ""Jo""@x",1,0,0,0,0,yes');
+    expect(csv[0]).toBe("Name,Email,OC of an event,Helped at an event,Office hours,Stammtisch duties,Tuesday Talks,Other meetings,Newbie,Membership");
+    expect(csv[1]).toBe('"Doe, ""Jo""","Doe, ""Jo""@x",1,0,0,0,0,0,yes,not yet');
   });
 });

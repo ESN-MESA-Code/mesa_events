@@ -36,17 +36,24 @@ export interface ActivityRow {
   oc_count: number;
   helper_count: number;
   office_hour_count: number;
+  /** Stammtisch as OC or helper (round 2026-12-19). */
+  stammtisch_count: number;
   talk_count: number;
   meeting_count: number;
   newbie: boolean;
+  /** Towards membership (newbies, round 2026-12-19): ESN events as OC or helper, office hour or Stammtisch duties, and whether both are met. */
+  membership_events: number;
+  membership_duties: number;
+  membership_met: boolean;
 }
 
-export type ActivityColumn = "full_name" | "oc_count" | "helper_count" | "office_hour_count" | "talk_count" | "meeting_count";
+export type ActivityColumn = "full_name" | "oc_count" | "helper_count" | "office_hour_count" | "stammtisch_count" | "talk_count" | "meeting_count";
 
 export const ACTIVITY_COLUMNS: Array<{ key: Exclude<ActivityColumn, "full_name">; label: string }> = [
   { key: "oc_count", label: "OC of an event" },
   { key: "helper_count", label: "Helped at an event" },
   { key: "office_hour_count", label: "Office hours" },
+  { key: "stammtisch_count", label: "Stammtisch duties" },
   { key: "talk_count", label: "Tuesday Talks" },
   { key: "meeting_count", label: "Other meetings" },
 ];
@@ -63,6 +70,6 @@ export function activityCsv(rows: ActivityRow[]): string {
     const s = String(v);
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const head = ["Name", "Email", ...ACTIVITY_COLUMNS.map((c) => c.label), "Newbie"];
-  return [head, ...rows.map((r) => [r.full_name, r.email, ...ACTIVITY_COLUMNS.map((c) => r[c.key]), r.newbie ? "yes" : "no"])].map((line) => line.map(cell).join(",")).join("\n");
+  const head = ["Name", "Email", ...ACTIVITY_COLUMNS.map((c) => c.label), "Newbie", "Membership"];
+  return [head, ...rows.map((r) => [r.full_name, r.email, ...ACTIVITY_COLUMNS.map((c) => r[c.key]), r.newbie ? "yes" : "no", r.newbie ? (r.membership_met ? "met" : "not yet") : ""])].map((line) => line.map(cell).join(",")).join("\n");
 }

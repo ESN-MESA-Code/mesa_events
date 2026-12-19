@@ -139,7 +139,7 @@ export function remindOcMessage(
   sentBack = false
 ): string {
   const who = mentionOcs(ocEmail) ? `${mentionOcs(ocEmail)} ` : "";
-  const due = deadline ? ` – due ${formatDateTime(deadline)}, otherwise the event is cancelled` : "";
+  const due = deadline ? ` – due ${formatDateTime(deadline)}, after that it is late and the Events team decides whether the event still runs` : "";
   if (about === "description" && sentBack) {
     return `✍️ ${who}A reminder: Comms asked for changes to the description of *${title}* – please send it again${due}: ${eventUrl}/description`;
   }
@@ -156,4 +156,29 @@ export function remindOcMessage(
 /** Comms published the event on a channel (the bot's "📢 PR has uploaded … on Telegram"), once per event and channel. */
 export function channelPublishedMessage(title: string, channel: string, link: string | null): string {
   return `${MENTION_ALL} 📢 Comms has published *${title}* on ${channel}.${link ? ` <${link}|Open>` : ""}`;
+}
+
+/** Finance decided on the event's budget (round 2026-12-19). */
+export function budgetReviewMessage(decision: "approved" | "declined" | "discussing", title: string, ocEmail: string | string[] | null, remarks: string, url: string, reviewer: string): string {
+  const who = mentionOcs(ocEmail) ? `${mentionOcs(ocEmail)} ` : "";
+  const quote = remarks.trim() ? `\n> ${remarks.trim().replace(/\n+/g, "\n> ")}` : "";
+  if (decision === "approved") return `💶 ${who}Finance approved the budget of *${title}*.${quote}\n${url}`;
+  if (decision === "declined") return `💶 ${who}Finance did not approve the budget of *${title}* yet – please change it and send it again:${quote}\n${url}`;
+  return `💶 ${who}Finance has questions about the budget of *${title}* – let's talk here (${reviewer}):${quote}\n${url}`;
+}
+
+/** A room request changed (round 2026-12-19): to HR when asked, to the event when HR answered. */
+export function roomRequestMessage(
+  what: "requested" | "booked" | "declined" | "cancelled",
+  r: { title: string; when: string; people: number; size: string; requirements: string; room: string; note: string },
+  ocEmail: string | string[] | null,
+  url: string
+): string {
+  const who = mentionOcs(ocEmail) ? `${mentionOcs(ocEmail)} ` : "";
+  if (what === "requested") {
+    return `🏫 New room request for *${r.title}*: ${r.when}, ${r.people} people, ${r.size} room${r.requirements ? ` – ${r.requirements}` : ""}.\n${url}`;
+  }
+  if (what === "booked") return `🏫 ${who}HR booked *${r.room}* for *${r.title}* (${r.when}).${r.note ? `\n> ${r.note}` : ""}\nThe location is updated.`;
+  if (what === "declined") return `🏫 ${who}HR could not book a room for *${r.title}* (${r.when}):\n> ${r.note || "no reason given"}\n${url}`;
+  return `🏫 The OC of *${r.title}* no longer needs the booked room *${r.room}* (${r.when}) – please cancel it with the university.\n${url}`;
 }

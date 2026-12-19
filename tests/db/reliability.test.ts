@@ -37,10 +37,10 @@ describe("attendance reports", () => {
     expect(data).toEqual([{ outcome: "short_notice", note: "Told me an hour before", reported_by: USERS.oc.email }]);
   });
 
-  it("reports are read by the event's OC, Events, HR and the board – not by the helper or other members", async () => {
+  it("reports are read by the event's OC and the executive board (every position) – not by the helper or other members", async () => {
     const past = await event({ starts_at: daysFromNow(-2) });
     await (await as(USERS.oc)).rpc("report_attendance", { assignment: await assignmentOf(past.id, USERS.helper.id), outcome: "late" });
-    for (const [user, n] of [[USERS.oc, 1], [USERS.events, 1], [USERS.hr, 1], [USERS.executive, 1], [USERS.helper, 0], [USERS.member, 0], [USERS.vp, 0]] as const) {
+    for (const [user, n] of [[USERS.oc, 1], [USERS.events, 1], [USERS.hr, 1], [USERS.executive, 1], [USERS.vp, 1], [USERS.board, 1], [USERS.helper, 0], [USERS.member, 0]] as const) {
       const { data } = await (await as(user)).from("attendance_reports").select("outcome").eq("event_id", past.id);
       expect(data?.length, user.email).toBe(n);
     }

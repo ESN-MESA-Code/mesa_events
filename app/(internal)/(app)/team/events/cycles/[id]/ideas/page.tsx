@@ -28,7 +28,7 @@ const DECIDED: Record<string, { label: string; tone: "green" | "blue" | "red" }>
 export default async function CycleIdeasPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const viewer = await requirePageRole(["events"], { executiveMayRead: true, hide: true });
+  const viewer = await requirePageRole(["events"], { boardMayRead: true, hide: true });
   const supabase = await createSessionClient();
   const { data: cycle } = await supabase.from("planning_cycles").select("id, month, status").eq("id", id).maybeSingle();
   if (!cycle) notFound();

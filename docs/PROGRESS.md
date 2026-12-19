@@ -1,5 +1,40 @@
 # Progress – Phase 1 (local only)
 
+## Round 2026-12-19 (part 2): Comms to-do list, soft deadlines, simpler Together, small demo (branch `feat/org-simplification`)
+
+Status: **implemented and checked locally; not committed.** Decisions: `docs/DECISIONS.md`
+("2026-12-19 (part 2)"). Migrations `20261219001200`–`001500`; `supabase:reset` applies all.
+Checks: unit 776 ✓; DB 3717 ✓ (one realtime timing test flaky); E2E 100 passed, 1 skipped, 1 flaky
+(public-form live list, passes on repeat).
+
+| Item | What changed | Tests |
+|---|---|---|
+| Comms | Posting schedule, Telegram, content list, picture library removed; `events.pretix_url`; "Advertising to-dos" (`comms_todos`) and the to-dos in each event's row on Comms by stage; Home: posts due today | DB: publishing, rls; E2E: team-months |
+| Cycle | No auto-cancel at the description deadline; deadlines may move; late events marked | DB: lifecycle, cancellation, remind; Unit: checklist |
+| Together | Constellation, Quilt, show mode removed; one visibility setting; reaction counts refresh | DB: appreciation, together; E2E: together, sugar |
+| Demo data | 23 members, 4 months, budgets, rooms, pretix links, to-dos | DB: staging; Unit: stagingSignIn |
+| Fix | `site_events_rows` lost the website's read grant in `001200` (re-revoked) – grant kept now | DB: appreciation, feedbackCovers |
+
+## Round 2026-12-19: Simpler Finance, budgets, rooms, duties, roles, backups (branch `feat/org-simplification`)
+
+Status: **implemented and checked locally; not committed.** Decisions: `docs/DECISIONS.md`
+("2026-12-19 – Simpler Finance, budget approval, rooms, duties, roles, backups"). Migrations
+`20261219000100`–`20261219001100`. Checks: unit 822 ✓, DB 3847 ✓ (2 date-dependent demo-seed checks and a realtime timing test flake), E2E (Next.js 16.5.3): 104 passed and 1 skipped in the full run; the last failing step (IBAN shown grouped) passes after its fix.
+
+| Item | What changed | Tests |
+|---|---|---|
+| Roles | Executive board = every position + `executive` group; new `board` role (`GROUP_BOARD`) reads every team's data; 15 policies and 6 functions moved from `executive` to `is_board()` | DB: rls-matrix (Board column), orgSimplification; Unit: nav |
+| Finance | Ledger, imports, categories, budget lines, planned balance, reports removed; claims, payouts, cash boxes and budget review stay | DB: internal, reimbursements; Unit: internal |
+| Budgets | `event_budgets`, `save_event_budget`, `review_event_budget`, Chat post on review; Comms' approval waits for an approved budget; Budget panel on the event, Finance → Budgets | DB: orgSimplification, descriptions, advertising |
+| Description | Six stages with error counts, "All on one page", Back / Next | Typecheck, lint (no e2e yet) |
+| Rooms | `room_requests`, `request_room`, `cancel_room_request`, `handle_room_request`; request from the description's location; HR planner → Room bookings; booking writes location and venue | DB: orgSimplification |
+| Duties | `take_duty`, `drop_duty` (48 h), newbie never OC (trigger), `set_duty_guide`; Volunteer → Duties; guide link on the roster | DB: orgSimplification; Unit: orgSimplification |
+| Membership | `my_membership`, `member_activity` membership columns; check on Home / Volunteer; dashboard filter | DB: orgSimplification; Unit: orgSimplification, internalAttendance |
+| Team dashboard | `/team/shared`: Members, Reliability, Attendance (`attendance_overview`, CSV); old pages redirect | DB: orgSimplification |
+| Attendance | Answers required in `sign_in` and the form; notice 2026-12-19 with the funding reason – **board review needed** | DB: attendance; Unit: legal, feedback |
+| Website | Event pages show their pretix page's text (`lib/site/pretixText.ts`), DB description as fallback | Unit: orgSimplification |
+| Backups | `lib/backup/*`, job `backup.export` nightly, Drive + local folder, `backup:now`, `backup:restore`, Admin → Backups | DB: orgSimplification; restore round trip checked by hand (59 tables, 0 mismatches) |
+
 ## Round 2026-12-13: Appreciation M2 – participant feedback and event covers (branch `feature/appreciation-feedback`)
 
 Status: **implemented and checked locally; e2e spec written, not run** (behind the `appreciation`

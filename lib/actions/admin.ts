@@ -56,6 +56,18 @@ export const syncRolesNow = defineAction(z.object({}), async (ctx) => {
   dbError(error);
 }, { revalidate: [PAGES.admin] });
 
+/** Starts a backup now (round 2026-12-19) – the same as the nightly one (lib/backup). */
+export const backupNow = defineAction(z.object({}), async (ctx) => {
+  requireRole(ctx, "admin");
+  const { error } = await supabaseAdmin().rpc("enqueue_job", {
+    job_kind: "backup.export",
+    job_payload: {},
+    key: `backup.export:manual:${new Date().toISOString().slice(0, 16)}`,
+    coalescing: true,
+  });
+  dbError(error);
+}, { revalidate: [PAGES.admin] });
+
 export const SETTINGS = {
   default_helpers_needed: z.number().int().min(0).max(50),
   chat_notifications: z.boolean(),

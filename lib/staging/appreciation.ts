@@ -107,14 +107,14 @@ const PARTICIPANT_NOTES = [
 const IMPROVE = ["Maybe a bit more time at the main stop.", "A bigger room next time – it got crowded.", "More vegetarian food please!", "Start a little earlier, the last train is early.", "Name tags would help to remember everyone."];
 
 /** People who skip the visibility step for now, and the ones who chose less than Public. */
-const NOT_ONBOARDED = ["emil", "marta", "pedro", "hiro", "hamza"];
+const NOT_ONBOARDED = ["emil", "marta", "hiro", "kwame"];
 const LEVELS: Record<string, Partial<Record<"visibility_quilt" | "visibility_constellation" | "visibility_screens", "members" | "hidden">>> = {
   kenji: { visibility_quilt: "members", visibility_screens: "members" },
-  ingrid: { visibility_quilt: "hidden", visibility_constellation: "hidden", visibility_screens: "hidden" },
+  zeynep: { visibility_quilt: "hidden", visibility_constellation: "hidden", visibility_screens: "hidden" },
   oskar: { visibility_screens: "members" },
   lea: { visibility_constellation: "hidden" },
-  aisha: { visibility_quilt: "members", visibility_screens: "hidden" },
-  felix: { visibility_constellation: "members" },
+  hannah: { visibility_quilt: "members", visibility_screens: "hidden" },
+  giulia: { visibility_constellation: "members" },
 };
 
 export async function seedAppreciationStaging(db: Db, o: { rng: Random; now: number; events: AppreciationEvent[] }): Promise<AppreciationSummary> {
@@ -193,7 +193,7 @@ export async function seedAppreciationStaging(db: Db, o: { rng: Random; now: num
   // Private, to the member persona.
   note({ author_member_id: pid("amara"), recipient_member_id: pid("hannah"), visibility: "private", status: "visible", body: "Thanks for always saying yes when we are short of helpers. It does not go unnoticed!", created_at: iso(now - 2 * DAY) });
   // Reported, waiting for Board/HR.
-  const reported = note({ author_member_id: pid("hamza"), recipient_member_id: pid("diego"), visibility: "public", status: "reported", status_before_report: "visible", body: "Thanks I guess, even though you were late again…", created_at: iso(now - 3 * DAY) });
+  const reported = note({ author_member_id: pid("kwame"), recipient_member_id: pid("diego"), visibility: "public", status: "reported", status_before_report: "visible", body: "Thanks I guess, even though you were late again…", created_at: iso(now - 3 * DAY) });
   // Older ones for earlier semesters (Wrapped, the Quilt's history).
   for (const e of ran.filter((x) => Date.parse(x.startsAt) <= now - 120 * DAY).slice(-12)) {
     if (!e.helpers.length) continue;

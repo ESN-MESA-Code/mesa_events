@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Sugar queue" };
 // wide screens.
 export default async function SugarQueuePage() {
   if (!(await appreciationEnabled())) notFound();
-  const viewer = await requirePageRole(["executive", "hr"], { page: "Sugar queue" });
+  const viewer = await requirePageRole(["board", "hr"], { page: "Sugar queue" });
   const items = await loadSugarAdminQueue(await createSessionClient());
   return (
     <div className="space-y-4">

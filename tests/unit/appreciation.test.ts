@@ -87,6 +87,6 @@ describe("visibility texts", () => {
     expect(Object.values(LEVEL_LABELS)).toEqual(["Public", "Members only", "Not at all"]);
     expect(levelExplanation("quilt", "hidden")).toMatch(/unlabelled dot/);
     expect(levelExplanation("constellation", "hidden")).toMatch(/not drawn/);
-    expect(levelExplanation("screens", "public")).toMatch(/public website/);
+    expect(levelExplanation("screens", "public")).toMatch(/our website/);
   });
 });

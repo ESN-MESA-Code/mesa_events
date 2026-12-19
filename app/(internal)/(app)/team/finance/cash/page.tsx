@@ -25,9 +25,9 @@ export const metadata: Metadata = { title: "Cash boxes" };
 // ESNcards sold (internal = members, external) and events that sold drinks
 // or the like – counts before and after, takings, the difference to what
 // the cards should have brought, and whether the OC signed off, Finance
-// checked and booked it. Executives read it.
+// checked it. The Board reads it.
 export default async function CashBoxesPage({ searchParams }: { searchParams: Promise<{ semester?: string }> }) {
-  const viewer = await requirePageRole(["finance"], { executiveMayRead: true, page: "Finance" });
+  const viewer = await requirePageRole(["finance"], { boardMayRead: true, page: "Finance" });
   const canAct = hasRole(viewer.roles, "finance");
   const supabase = await createSessionClient();
   const today = berlinDate(new Date(nowMs()).toISOString());
@@ -35,12 +35,11 @@ export default async function CashBoxesPage({ searchParams }: { searchParams: Pr
   const fromIso = berlinInputToIso(`${semester.from}T00:00`);
   const toIso = berlinInputToIso(`${addDays(semester.to, 1)}T00:00`);
 
-  const [{ data: boxes }, { data: entries }, { data: prices }, { data: physical }, { data: changeRows }] = await Promise.all([
+  const [{ data: boxes }, { data: prices }, { data: physical }, { data: changeRows }] = await Promise.all([
     supabase
       .from("cash_reports")
       .select("*, events(id, title, starts_at), internal_events(id, kind, title, starts_at)")
       .order("created_at", { ascending: false }),
-    supabase.from("finance_entries").select("cash_report_id").not("cash_report_id", "is", null),
     supabase.from("app_settings").select("key, value").in("key", ["esncard_price_internal_cents", "esncard_price_external_cents"]),
     supabase.from("cash_boxes").select("id, name, default_for, cents, counts, removed_at").order("position").order("created_at"),
     supabase.from("cash_box_changes").select("id, box_id, kind, cents_before, cents_after, note, cash_report_id, created_at, created_by").order("created_at", { ascending: false }).limit(300),
@@ -74,7 +73,6 @@ export default async function CashBoxesPage({ searchParams }: { searchParams: Pr
           report: reportTitle(c.cash_report_id),
         })),
     }));
-  const booked = new Set((entries ?? []).map((e) => e.cash_report_id));
   const price = (key: string) => {
     const v = (prices ?? []).find((p) => p.key === key)?.value;
     return typeof v === "number" ? v : null;
@@ -89,7 +87,7 @@ export default async function CashBoxesPage({ searchParams }: { searchParams: Pr
         title: ev?.title ?? ie?.title ?? "?",
         href: ev ? `/events/${ev.id}/cash` : ie?.kind === "office_hour" ? `/office-hours/${ie.id}` : `/internal/${ie?.id}`,
         officeHour: ie?.kind === "office_hour",
-        status: cashStatus(b, booked.has(b.id)),
+        status: cashStatus(b),
       };
     })
     .filter((r) => r.at >= fromIso && r.at < toIso)
@@ -103,7 +101,7 @@ export default async function CashBoxesPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Finance" description="What is in the cash boxes, and what office hours and events took in.">
         <div className="flex flex-wrap items-center gap-2">
-          {!canAct && <Badge data-testid="read-only">Read-only (executive)</Badge>}
+          {!canAct && <Badge data-testid="read-only">Read-only (Board)</Badge>}
         </div>
       </PageHeader>
       <FinanceTabs current="cash" />
@@ -171,11 +169,6 @@ export default async function CashBoxesPage({ searchParams }: { searchParams: Pr
                               <ActionButton action={checkCashBox} input={{ report_id: r.box.id }} variant="success">
                                 Mark checked
                               </ActionButton>
-                            )}
-                            {canAct && (r.status === "signed_off" || r.status === "checked") && (take ?? 0) > 0 && (
-                              <Link href={r.href} className="text-xs text-esn hover:underline">
-                                Book →
-                              </Link>
                             )}
                           </span>
                         </td>

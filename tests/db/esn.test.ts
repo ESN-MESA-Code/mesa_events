@@ -95,17 +95,16 @@ describe("the event report", () => {
 });
 
 describe("the upload status", () => {
-  it("only Comms, Events and executives read it; only the executive board sets it (round 2026-10-30)", async () => {
-    expect(await E.markEsnUploaded(await actionContext(USERS.events), { event_id: past, url: ACTIVITY })).toMatchObject({ ok: false, error: "forbidden" });
-    // Comms no longer does it (it moved to the executive board).
-    expect(await E.markEsnUploaded(await actionContext(USERS.comms), { event_id: past, url: ACTIVITY })).toMatchObject({ ok: false, error: "forbidden" });
-    expect((await (await as(USERS.comms)).rpc("create_esn_token", { label: "x", valid_days: 30 })).error?.code).toBe("42501");
+  // The executive board does it (round 2026-10-30); since round 2026-12-19 that is every position.
+  it("the executive board – every position – reads and sets it; nobody else", async () => {
+    expect(await E.markEsnUploaded(await actionContext(USERS.member), { event_id: past, url: ACTIVITY })).toMatchObject({ ok: false, error: "forbidden" });
+    expect((await (await as(USERS.admin)).rpc("create_esn_token", { label: "x", valid_days: 30 })).error?.code).toBe("42501");
     expect((await (await as(USERS.oc)).rpc("mark_esn_uploaded", { event: past, url: ACTIVITY })).error?.code).toBe("42501");
     expect(await E.markEsnUploaded(await actionContext(USERS.executive), { event_id: past, url: "https://activities.esn.org/add/physical-activity" })).toMatchObject({ ok: false, error: "invalid_input" });
     expect((await (await as(USERS.executive)).rpc("mark_esn_uploaded", { event: past, url: "https://evil.example/activity/x" })).error?.code).toBe("22023");
     expect((await E.markEsnUploaded(await actionContext(USERS.executive), { event_id: past, url: `${ACTIVITY}?utm=x` })).ok).toBe(true);
-    for (const u of [USERS.comms, USERS.events, USERS.executive]) expect((await (await as(u)).from("esn_uploads").select("activity_url").eq("event_id", past)).data, u.email).toEqual([{ activity_url: ACTIVITY }]);
-    for (const u of [USERS.oc, USERS.helper, USERS.finance, USERS.member, USERS.admin]) expect((await (await as(u)).from("esn_uploads").select("event_id").eq("event_id", past)).data, u.email).toEqual([]);
+    for (const u of [USERS.comms, USERS.events, USERS.finance, USERS.hr, USERS.vp, USERS.executive, USERS.board]) expect((await (await as(u)).from("esn_uploads").select("activity_url").eq("event_id", past)).data, u.email).toEqual([{ activity_url: ACTIVITY }]);
+    for (const u of [USERS.oc, USERS.helper, USERS.member, USERS.admin]) expect((await (await as(u)).from("esn_uploads").select("event_id").eq("event_id", past)).data, u.email).toEqual([]);
     const { data } = await admin.from("esn_uploads").select("via, uploaded_by").eq("event_id", past).single();
     expect(data).toEqual({ via: "manual", uploaded_by: USERS.executive.email });
   });
@@ -125,7 +124,7 @@ describe("the upload status", () => {
 describe("personal access tokens", () => {
   it("only executives create them; stored as SHA-256, shown once; owners see only their own", async () => {
     expect(await E.createEsnToken(await actionContext(USERS.member), { label: "x", valid_days: 30 })).toMatchObject({ ok: false, error: "forbidden" });
-    expect((await (await as(USERS.events)).rpc("create_esn_token", { label: "x", valid_days: 30 })).error?.code).toBe("42501");
+    expect((await (await as(USERS.oc)).rpc("create_esn_token", { label: "x", valid_days: 30 })).error?.code).toBe("42501");
     const r = await E.createEsnToken(await actionContext(USERS.executive), { label: "Laptop", valid_days: 90 });
     if (!r.ok) throw new Error(r.message);
     expect(r.data.token).toMatch(/^mesa_esn_[A-Za-z0-9_-]{43}$/);

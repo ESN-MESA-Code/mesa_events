@@ -1,10 +1,11 @@
 # Staging – a demo site with test data
 
 A staging deployment shows the platform to the board and the team leads with **made-up data only**:
-40 fictional members (`….demo@esnmesa.org`), fifteen months of events around today (a planning
-cycle for every month of the year: twelve done ones, the current month, next month and the one
-after), and every step of the monthly workflow in some state. Nothing it does leaves the database: Google Chat, Drive,
-Directory and Telegram run on the fakes, and **Demo outbox** shows what would have been sent.
+23 fictional members (`….demo@esnmesa.org`), four months of events around today (last month,
+done; the current month; next month and the one after), and one or two examples of every step of
+the monthly workflow (round 2026-12-19: smaller, so it breaks less). Nothing it does leaves the
+database: Google Chat, Drive and Directory run on the fakes, and **Demo outbox** shows what would
+have been sent.
 
 This page is the checklist for setting it up (the user's step – nothing here was deployed), for
 presenting, and for resetting. Design decisions are in `docs/DECISIONS.md` ("Staging").
@@ -16,7 +17,7 @@ presenting, and for resetting. Design decisions are in `docs/DECISIONS.md` ("Sta
 | Build | `NEXT_PUBLIC_APP_ENV=staging` (baked in; a production build contains no staging sign-in code – the bundle scan checks) |
 | Runtime | `APP_ENV=staging` (the server refuses to start if build and runtime disagree) |
 | Database | its own Supabase project; `STAGING_SUPABASE_PROJECT_REF` = that project, different from `PRODUCTION_SUPABASE_PROJECT_REF`; `private.config` `environment` = `staging` |
-| Services | `GOOGLE_MODE=fake`, no service account, no Telegram token – the server refuses to start otherwise |
+| Services | `GOOGLE_MODE=fake`, no service account – the server refuses to start otherwise |
 | Visible | an amber banner "Staging – demo data only, nothing is real" on every page, "[Staging]" in the tab title, `X-Robots-Tag: noindex` and a disallow-all `robots.txt` |
 | Sign-in | **Demo sign-in** (`/staging`): the shared access code (`STAGING_ACCESS_CODE`, 16+ characters), then a role picker. Google sign-in keeps working for real members, who then see the demo data |
 
@@ -72,8 +73,8 @@ configuration is unsafe …").
    on conflict (key) do update set value = excluded.value;
    ```
 
-   pg_cron then calls the job runner every 30 seconds (the fakes record Chat messages, Drive
-   folders and Telegram posts; photo reminders and "completed" statuses follow the clock).
+   pg_cron then calls the job runner every 30 seconds (the fakes record Chat messages and Drive
+   folders; photo reminders and "completed" statuses follow the clock).
 4. **Auth** (Authentication → Providers / URL Configuration): enable **Email** (demo members). Any
    sign-up that is not a Google Workspace account is refused by the database, so this opens nothing
    else. Site URL `https://<staging-domain>`, redirect URL `https://<staging-domain>/auth/callback`.
@@ -140,10 +141,10 @@ own page, not the link's – use the banner's links after signing in.
 | Member | Hannah Becker | Home | Volunteer form banner (not answered yet), calendar, own ideas, open slots to claim |
 | OC (organiser) | Chloé Dubois | Home | Her events today (attendance and cash box open), hand-ins (photos missing, list and cash box to sign off), claims needing Belege; descriptions: one to write for next month, one sent back, one with Comms; an office hour she leads next week; saved bank details, a calendar link |
 | Helper | Kwame Mensah | Home | Events he helps at, a drop-out, a slot he claimed, his claims, an office hour shift |
-| Comms team | Sofia Marino | Comms | Each event by stage (To write → In review → Approved · in the Chat space → pretix page → Advertised → Event happened → Report), the Advertisement schedule (Telegram previews with pictures, posts planned weeks ahead), default pictures (mock ones for every event type and category and every second format – labelled placeholders, so the fallback format → category → type can be seen), ESN Activities (with her access tokens) |
-| Finance team | Priya Raman | Finance | Claims in every status, the open payout batch, paid batches, an early payout; cash boxes with history (money in and out, a recount, a removed box), cash reports counting, to sign off, to check, to book; the ledger with missing Belege |
+| Comms team | Sofia Marino | Comms | Each event by stage (To write → In review → Approved · in the Chat space → pretix page → Event happened → Report) with its advertising to-dos; pretix pages (some set up, some to do); the advertising to-do list (done, open, one overdue, one without an event) |
+| Finance team | Priya Raman | Finance | Budgets to review (one waiting, one under discussion, one declined), claims in every status, the open payout batch, paid batches, an early payout; cash boxes with history (money in and out, a recount, a removed box), cash reports counting, to sign off, to check |
 | Treasurer | Mateo Álvarez | Finance | Finance plus rules and the pre-approval waiting for him |
-| HR | Ines Kraft | Internal | Office hours every Wednesday, Stammtisch every Thursday, Tuesday Talks, board meetings and internal events: staffed, a helper or the OC missing, cancelled, a full sign-up list |
+| HR | Ines Kraft | Internal | Office hours every Wednesday, Stammtisch every Thursday, Tuesday Talks, board meetings and internal events: staffed, a helper or the OC missing, cancelled, a full sign-up list; room requests (one booked, one waiting, one declined) |
 | Vice President | Marco Bianchi | Internal | Plans with HR; reads everything as a board member |
 | Executive (board) | Elif Yıldız | Home | Everything read-only, Finance and board meetings included |
 | Admin (IT) | Nadia Haddad | Admin | Roles, settings, jobs, **Reset demo data** |
@@ -172,17 +173,16 @@ today, hand-ins and claims. Keep the **Demo outbox** open in a second tab for st
 5. **(1 min) The description.** **OC**: "Waiting for you" → the "Panel: Life after Erasmus"
    description Comms sent back: the comment, the live preview, the 4,096 counter → submit.
 6. **(2 min) Comms.** **Comms team** → Comms by stage → the Erasmus panel in review → "Approve": it
-   goes to the Chat space by itself (**Demo outbox**: the post with @all). pretix pages: tick an
-   event with an approved description. Advertisement schedule: click a day on its row, plan a
-   Telegram post, open it – the preview with its (mock) default picture – and confirm; the events
-   the Events team marked big are listed weeks ahead ("Mark big" on the month's schedule).
+   goes to the Chat space by itself (**Demo outbox**: the post with @all). pretix pages: paste the
+   link of an event's pretix page. Each row lists the event's advertising to-dos ("+ Plan" adds
+   one); **Advertising to-dos**: who posts what, where and when – tick one off, see the overdue one.
 7. **(1.5 min) Event day.** **OC**: today's Language Café – attendance open (QR code, kiosk, live
    names), the cash box counted. **Helper**: drop out of an upcoming event; the slot is open to all
    members and the OC is told (**Demo outbox**).
 8. **(1 min) Hand-in.** **OC**: the Tegernsee trip from two days ago → Hand-in: the to-do list
    (photos, attendance list, report, Belege) → "Sign off & close".
 9. **(2 min) Money.** **Finance team**: claims from "not submitted" to "paid", the open batch of this
-   month, an early payout above €100, cash boxes, the ledger with missing Belege; **Treasurer**: the
+   month, an early payout above €100, cash boxes, Budgets → approve the Thanksgiving budget; **Treasurer**: the
    pre-approval for the Prague trip.
 10. **(1.5 min) Oversight.** **Executive**: the same pages read-only, closed attendance lists with
     names.
@@ -193,9 +193,8 @@ Dates move with today: rerun the reset before a presentation if the site has bee
 so "today" and "next month" still match. The extra office hour "running now" starts half an hour
 before the reset – reset shortly before presenting the cash box.
 
-pg_cron keeps working on the demo: at the description deadline it cancels events whose
-description was never submitted. The seed therefore puts unsubmitted descriptions only in next
-month (deadline ahead); this month's coming events all have theirs submitted.
+pg_cron keeps working on the demo (reminders, "completed" statuses). Since round 2026-12-19 a
+missed description deadline cancels nothing: the event shows as late and the Events team decides.
 
 ## Resetting
 

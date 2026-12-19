@@ -2,7 +2,7 @@
 // needs to act on it. Server only.
 import type { Db } from "@/lib/supabase/session";
 import { formatDateTime } from "@/lib/dates";
-import { hasRole, type AppRole } from "@/lib/roles";
+import { type AppRole, hasRole, isBoard } from "@/lib/roles";
 import type { CashCounts } from "@/lib/cash";
 import type { CashBoxOption, CashFinance, CashReportView } from "@/components/CashBox";
 
@@ -17,8 +17,7 @@ async function who(supabase: Db, emails: Array<string | null>): Promise<Map<stri
 export async function loadCashBox(
   supabase: Db,
   target: { event_id: string } | { internal_event_id: string },
-  roles: readonly AppRole[],
-  officeHour: boolean
+  roles: readonly AppRole[]
 ): Promise<{ report: CashReportView | null; finance: CashFinance | null; boxes: CashBoxOption[] }> {
   const column = "event_id" in target ? "event_id" : "internal_event_id";
   const id = "event_id" in target ? target.event_id : target.internal_event_id;
@@ -30,15 +29,10 @@ export async function loadCashBox(
   const toOption = (b: NonNullable<typeof boxRows>[number]): CashBoxOption => ({ id: b.id, name: b.name, defaultFor: b.default_for as CashBoxOption["defaultFor"], cents: b.cents, counts: (b.counts ?? {}) as CashCounts });
   const boxes = (boxRows ?? []).filter((b) => !b.removed_at).map(toOption);
   const used = r ? (boxRows ?? []).find((b) => b.id === r.cash_box_id) : null;
-  const finance = hasRole(roles, "finance") || roles.includes("executive");
+  const finance = hasRole(roles, "finance") || isBoard(roles);
   let financeView: CashFinance | null = null;
-  if (finance && r) {
-    const [{ data: booked }, { data: categories }] = await Promise.all([
-      supabase.from("finance_entries").select("id").eq("cash_report_id", r.id).maybeSingle(),
-      supabase.from("finance_categories").select("id, name").eq("direction", "income").eq("active", true).order("sort").order("name"),
-    ]);
-    financeView = { canAct: hasRole(roles, "finance"), booked: !!booked, categories: categories ?? [], suggested: officeHour ? "ESNcard sales" : "Cash box takings" };
-  }
+  // No ledger any more (round 2026-12-19): Finance checks the box, that is the last step.
+  if (finance && r) financeView = { canAct: hasRole(roles, "finance") };
   if (!r) return { report: null, finance: financeView, boxes };
   const names = await who(supabase, [r.opening_counted_by, r.closing_counted_by, r.closed_by, r.checked_by]);
   const stamp = (email: string | null, at: string | null) => (email && at ? `${names.get(email) ?? email}, ${formatDateTime(at)}` : null);

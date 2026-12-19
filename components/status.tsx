@@ -154,12 +154,12 @@ export function Stepper({ steps, label, compact = false, testId }: { steps: Step
 }
 
 /**
- * "due Mon 2 Nov, 19:00 – after that the event is cancelled": amber within
+ * "due Mon 2 Nov, 19:00 – after that it is late …": amber within
  * 48 hours, red within 24 hours or once passed (usability review #1).
  */
 export function DueLabel({ iso, now, note, className }: { iso: string; now: number; note?: string; className?: string }) {
   const urgency = dueUrgency(iso, now);
-  // Past the deadline but the event still stands: "after that it is cancelled" would read as if it was (review 2026-12-12).
+  // Past the deadline: say it is late now (review 2026-12-12).
   const shown = note === DEADLINE_CANCELS && Date.parse(iso) < now ? DEADLINE_PASSED : note;
   return (
     <span

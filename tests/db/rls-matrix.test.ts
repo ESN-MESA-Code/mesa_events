@@ -189,12 +189,12 @@ const FOUNDATION: Spec[] = [
       {
         name: "entry of event A",
         make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "events", action: "test" }),
-        allowed: ["events", "executive", "admin", "oc", "helper"],
+        allowed: ["events", "board", "admin", "oc", "helper"],
       },
-      { name: "entry of event B", make: async (w) => ins("activity_log", { event_id: w.eventB.id, entity: "events", action: "test" }), allowed: ["events", "executive", "admin"] },
+      { name: "entry of event B", make: async (w) => ins("activity_log", { event_id: w.eventB.id, entity: "events", action: "test" }), allowed: ["events", "board", "admin"] },
       // Claims: Finance (and executives, read-only), never the claim's event staff (review B1, C4).
-      { name: "claim entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "reimbursements", action: "test" }), allowed: ["finance", "treasurer", "executive"] },
-      { name: "idea entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "event_ideas", action: "test" }), allowed: ["events", "executive", "admin"] },
+      { name: "claim entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "reimbursements", action: "test" }), allowed: ["finance", "treasurer", "board"] },
+      { name: "idea entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "event_ideas", action: "test" }), allowed: ["events", "board", "admin"] },
     ],
     insert: [{ payload: (w) => ({ event_id: w.eventA.id, entity: "x", action: "forged" }), allowed: NOBODY, match: () => ({ action: "forged" }) }],
     update: [{ name: "entry", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "e", action: "t" }), patch: () => ({ action: "changed" }), allowed: NOBODY }],
@@ -214,7 +214,7 @@ const FOUNDATION: Spec[] = [
     update: [{ name: "member's acceptance", make: async () => ({ email: USERS.member.email }), patch: () => ({ version: "2000-01-01" }), allowed: NOBODY }],
     delete: [{ name: "member's acceptance", make: async () => ({ email: USERS.signout.email }), allowed: NOBODY }],
   },
-  ...(["fake_directory_members", "fake_chat_spaces", "fake_chat_members", "fake_chat_messages", "fake_drive_folders", "fake_drive_files", "fake_telegram_messages"] as const).map(
+  ...(["fake_directory_members", "fake_chat_spaces", "fake_chat_members", "fake_chat_messages", "fake_drive_folders", "fake_drive_files"] as const).map(
     (table): Spec => ({
       table,
       select: [],

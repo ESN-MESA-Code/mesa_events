@@ -2,7 +2,7 @@
 // events become "completed" once they ended (A3), and deadlines must lie
 // before the cycle's events (A5).
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { USERS, admin, createEvent, daysFromNow, hoursFromNow } from "../helpers/local";
+import { USERS, admin, as, createEvent, daysFromNow, hoursFromNow } from "../helpers/local";
 import { actionContext } from "./actionContext";
 import * as A from "@/lib/actions/attendance";
 import * as H from "@/lib/actions/handin";
@@ -101,7 +101,7 @@ describe("deadlines before the month's events (A5)", () => {
     await admin.from("planning_cycles").update({ status: "confirmed" }).eq("id", cycleId);
     const late = await D.setDescriptionDeadline(events, { cycle_id: cycleId, deadline: `${M}-10T19:30` });
     expect(late).toMatchObject({ ok: false });
-    expect(late.ok ? "" : late.message).toBe(`The description deadline must be by 10 January ${Y}, 19:00 at the latest – when the month's first event starts`);
+    expect(late.ok ? "" : late.message).toBe(`The description deadline must be by 10 January ${Y}, 19:00 at the latest – when the month's next event starts`);
     expect((await D.setDescriptionDeadline(events, { cycle_id: cycleId, deadline: `${M}-10T19:00` })).ok).toBe(true);
     expect((await D.setDescriptionDeadline(events, { cycle_id: cycleId, deadline: `${M}-08T20:00` })).ok).toBe(true);
     // Straight to the table too.
@@ -109,12 +109,11 @@ describe("deadlines before the month's events (A5)", () => {
     expect(error?.message).toMatch(/must be by 10 January/);
   });
 
-  it("refuses an event added or moved before the deadline", async () => {
+  it("lets an event be moved before the deadline (round 2026-12-19) – its description is due a day before it", async () => {
     const db = (await actionContext(USERS.events)).supabase;
-    const added = await db.from("events").insert({ cycle_id: cycleId, title: "Too early", starts_at: `${M}-05T18:00:00Z` });
-    expect(added.error?.message).toBe(`The event would start before the month's description deadline (8 January ${Y}, 20:00) – move the deadline first`);
-    const moved = await db.from("events").update({ starts_at: `${M}-03T18:00:00Z` }).eq("id", eventIds[1]);
-    expect(moved.error?.message).toMatch(/before the month's description deadline/);
+    expect((await db.from("events").update({ starts_at: `${M}-03T18:00:00Z` }).eq("id", eventIds[1])).error).toBeNull();
+    const { data: due } = await db.rpc("description_due", { events: [eventIds[1]] });
+    expect(due?.[0]?.due_at && Date.parse(due[0].due_at)).toBe(Date.parse(`${M}-02T18:00:00Z`));
     expect((await db.from("events").update({ starts_at: `${M}-21T18:00:00Z` }).eq("id", eventIds[1])).error).toBeNull();
     // Back to planning for the form test below.
     await admin.from("planning_cycles").update({ status: "planning" }).eq("id", cycleId);
@@ -128,7 +127,7 @@ describe("deadlines before the month's events (A5)", () => {
   });
 });
 
-describe("the description deadline is binding (round 2026-10-30)", () => {
+describe("the description deadline (round 2026-10-30; soft since 2026-12-19)", () => {
   const Y = 2100 + Math.floor(Math.random() * 800);
   const M = `${Y}-03`;
   let cycleId: string;
@@ -148,29 +147,25 @@ describe("the description deadline is binding (round 2026-10-30)", () => {
     await admin.from("planning_cycles").delete().eq("id", cycleId);
   });
 
-  it("is set to a time ahead, and locked once it has passed", async () => {
+  it("is set to a time ahead, and may be moved after it has passed", async () => {
     const events = await actionContext(USERS.events);
     const past = await D.setDescriptionDeadline(events, { cycle_id: cycleId, deadline: "2020-01-01T10:00" });
     expect(past.ok ? "" : past.message).toBe("The description deadline must lie in the future");
     expect((await D.setDescriptionDeadline(events, { cycle_id: cycleId, deadline: `${M}-10T20:00` })).ok).toBe(true);
-    // It passed (the clock moved on): no more changes, also not removing it.
+    // It passed (the clock moved on): the Events team can still give more time.
     await admin.from("planning_cycles").update({ description_deadline: new Date(Date.now() - 60_000).toISOString() }).eq("id", cycleId);
-    for (const deadline of [`${M}-12T20:00`, null]) {
-      const r = await D.setDescriptionDeadline(events, { cycle_id: cycleId, deadline });
-      expect(r.ok ? "" : r.message).toBe("The description deadline has passed – it can no longer be changed");
-    }
+    expect((await D.setDescriptionDeadline(events, { cycle_id: cycleId, deadline: `${M}-12T20:00` })).ok).toBe(true);
   });
 
-  it("cancels the events whose description was not submitted by then, and tells their space", async () => {
+  it("marks the events whose description was not submitted by then as late – it cancels nothing by itself", async () => {
     await admin.from("planning_cycles").update({ description_deadline: new Date(Date.now() - 60_000).toISOString() }).eq("id", cycleId);
-    const { data: n } = await admin.rpc("cancel_overdue_descriptions");
-    expect(n).toBeGreaterThanOrEqual(1);
-    const { data: rows } = await admin.from("events").select("id, status, cancel_reason, cancelled_by").in("id", [late, onTime]);
-    expect(rows!.find((r) => r.id === late)).toMatchObject({ status: "cancelled", cancel_reason: "Description not submitted by the deadline", cancelled_by: "description deadline" });
-    expect(rows!.find((r) => r.id === onTime)!.status).not.toBe("cancelled");
-    const { data: jobs } = await admin.from("jobs").select("kind").eq("event_id", late);
-    expect(jobs!.map((j) => j.kind)).toContain("chat.event_status");
-    // Nothing more to do on a second run.
-    expect((await admin.rpc("cancel_overdue_descriptions")).data).toBe(0);
+    const { data: overview } = await (await as(USERS.events)).rpc("description_overview");
+    const row = (id: string) => (overview ?? []).find((r) => r.event_id === id);
+    expect(row(late), JSON.stringify(row(late))).toMatchObject({ late: true });
+    expect(row(onTime)?.late).toBe(false);
+    const { data: rows } = await admin.from("events").select("id, status").in("id", [late, onTime]);
+    expect(rows!.map((r) => r.status)).not.toContain("cancelled");
+    // An event may be moved before the deadline: its description is due a day before it.
+    expect((await admin.from("events").update({ starts_at: `${M}-02T18:00:00Z` }).eq("id", late)).error).toBeNull();
   });
 });

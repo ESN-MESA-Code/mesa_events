@@ -38,8 +38,8 @@ test("report → ready to upload → link pasted by an executive → uploaded", 
 
   // The OC writes the report (prefilled from the list and the roster); its step unfolds from its link.
   await signInAs(context, baseURL!, USERS.oc);
-  await page.goto(`/events/${event.id}/hand-in`);
-  await page.evaluate(() => (location.hash = "event-report")); // a link into the folded step unfolds it
+  await page.goto("about:blank"); // the same address with a hash would only scroll, not load the page for the new user
+  await page.goto(`/events/${event.id}/hand-in#event-report`); // a link into the folded step unfolds it
   await expect(page.getByTestId("report-status")).toContainText("Not written yet");
   const form = page.getByTestId("event-report-form");
   await expect(form.getByLabel("International participants")).toHaveValue("28");
@@ -53,8 +53,8 @@ test("report → ready to upload → link pasted by an executive → uploaded", 
 
   // The executive: ready; the ESN form link carries the event; the link is pasted by hand.
   await signInAs(context, baseURL!, USERS.executive);
-  await page.goto(`/events/${event.id}/hand-in`);
-  await page.evaluate(() => (location.hash = "esn-activities"));
+  await page.goto("about:blank"); // the same address with a hash would only scroll, not load the page for the new user
+  await page.goto(`/events/${event.id}/hand-in#esn-activities`); // a link into the folded step unfolds it
   await expect(esn.getByTestId("esn-status")).toContainText("Ready to upload");
   await expect(esn.getByTestId("open-esn-form")).toHaveAttribute("href", `https://activities.esn.org/add/physical-activity#mesa=${event.id}`);
   await esn.getByRole("button", { name: "Paste link" }).click();
@@ -74,8 +74,8 @@ test("report → ready to upload → link pasted by an executive → uploaded", 
 });
 
 test("ESN Activities page: a token is shown once and can be revoked; others are sent away", async ({ page, context, baseURL }) => {
-  // Members and Comms are sent away; the old address leads to the new page.
-  for (const u of [USERS.member, USERS.comms]) {
+  // Members and IT are sent away (every position is on the executive board since round 2026-12-19); the old address leads to the new page.
+  for (const u of [USERS.member, USERS.admin]) {
     await signInAs(context, baseURL!, u);
     await page.goto("/team/comms/esn-activities");
     await expect(page).toHaveURL(/\/no-access/);

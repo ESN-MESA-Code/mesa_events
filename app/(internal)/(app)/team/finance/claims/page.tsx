@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Claims and payouts" };
 // budgets are part of the planned balance (../planned).
 export default async function FinancePage() {
   // Executives oversee Finance read-only (no bank details, no actions).
-  const viewer = await requirePageRole(["finance"], { executiveMayRead: true, page: "Finance" });
+  const viewer = await requirePageRole(["finance"], { boardMayRead: true, page: "Finance" });
   const isTreasurer = viewer.roles.includes("treasurer");
   const canAct = hasRole(viewer.roles, "finance");
   const supabase = await createSessionClient();

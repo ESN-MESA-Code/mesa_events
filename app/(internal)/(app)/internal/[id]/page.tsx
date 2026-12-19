@@ -7,6 +7,7 @@ import { plural } from "@/lib/plural";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/components/ui";
 import { ActionButton } from "@/components/ActionButton";
 import { InternalHeader } from "@/components/InternalHeader";
+import { DutyGuide, dutyGuideUrl } from "@/components/duties/DutyGuide";
 import { signUpInternal, withdrawInternal } from "@/app/actions/internal";
 import { checkinWindow, takesAttendance } from "@/lib/internalAttendance";
 import { hasRole } from "@/lib/roles";
@@ -43,11 +44,13 @@ export default async function InternalEventPage({ params }: { params: Promise<{ 
     return { profileId: r.profile_id, name: prof?.full_name || prof?.email || "?", via: r.via as AttendanceEntry["via"], addedBy: r.added_by, at: formatDateTime(r.created_at), removedAt: r.removed_at ? formatDateTime(r.removed_at) : null, removedBy: r.removed_by };
   });
   const checkin = checkinWindow(event, nowMs());
+  const guide = event.kind === "stammtisch" ? await dutyGuideUrl(supabase) : null;
 
   return (
     <div className="space-y-5">
       <InternalHeader event={event} back={{ href: "/calendar?show=internal", label: "Calendar" }} role={mine?.role ?? null} planner={isPlanner} />
       {event.status === "cancelled" && <Alert tone="warning">This date is cancelled.</Alert>}
+      <DutyGuide url={guide} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           <CardHeader>

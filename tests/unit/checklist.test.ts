@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checklistDone, eventChecklist, nextStep, stepLink, understaffedNote, type ChecklistInput } from "@/lib/checklist";
+import { DEADLINE_CANCELS, checklistDone, eventChecklist, nextStep, stepLink, understaffedNote, type ChecklistInput } from "@/lib/checklist";
 
 const now = Date.parse("2026-11-10T12:00:00Z");
 const base: ChecklistInput = {
@@ -74,7 +74,7 @@ describe("next step", () => {
 
   it("the OC: decide, write, wait for Comms, sign off, hand in", () => {
     expect(step({ status: "understaffed" })).toMatchObject({ label: "Decide: run under-staffed or cancel?", tab: "", kind: "action" });
-    expect(step({})).toEqual({ label: "Write the description", tab: "description", anchor: "description", due: base.descriptionDeadline, dueNote: "after that the event is cancelled", kind: "action" });
+    expect(step({})).toEqual({ label: "Write the description", tab: "description", anchor: "description", due: base.descriptionDeadline, dueNote: DEADLINE_CANCELS, kind: "action" });
     expect(step({ description: "changes_requested" }).label).toMatch(/Fix the description/);
     expect(step({ description: "submitted" })).toMatchObject({ kind: "waiting" });
     expect(step({ description: "published" })).toMatchObject({ kind: "done", tab: "attendance" });
@@ -87,7 +87,7 @@ describe("next step", () => {
   });
 
   it("says what the description deadline means (usability review #1)", () => {
-    expect(step({ description: "missing" }).dueNote).toBe("after that the event is cancelled");
+    expect(step({ description: "missing" }).dueNote).toBe(DEADLINE_CANCELS);
     // Submitted once (changes requested): late, never cancelled.
     expect(step({ description: "changes_requested" }).dueNote).toBeUndefined();
     expect(step({ descriptionDeadline: null }).dueNote).toBeUndefined();

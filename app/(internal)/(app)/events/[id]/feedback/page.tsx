@@ -1,3 +1,4 @@
+import { isBoard } from "@/lib/roles";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { HeartHandshake, MessageSquareText, Send, Star } from "lucide-react";
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Feedback" };
 export default async function EventFeedbackPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { event, supabase, viewer, isOc } = await loadEventForPage(id);
-  if (!(await appreciationEnabled()) || !(isOc || viewer.roles.includes("executive"))) notFound();
+  if (!(await appreciationEnabled()) || !(isOc || isBoard(viewer.roles))) notFound();
 
   const [summary, notes] = await Promise.all([loadFeedbackSummary(supabase, id), loadEventParticipantNotes(supabase, id)]);
   if (!summary) notFound();

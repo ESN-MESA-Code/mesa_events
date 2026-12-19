@@ -14,14 +14,14 @@ export const reportAttendance = defineAction(
     await requireEventOc(ctx, i.event_id);
     dbError((await ctx.supabase.rpc("report_attendance", { assignment: i.assignment_id, outcome: i.outcome, note: i.note || undefined })).error);
   },
-  { revalidate: [PAGES.event, PAGES.reliability] }
+  { revalidate: [PAGES.event, PAGES.shared] }
 );
 
 /** Takes a report back: they were there after all. */
 export const clearAttendanceReport = defineAction(z.object({ event_id: uuid, assignment_id: uuid }), async (ctx, i) => {
   await requireEventOc(ctx, i.event_id);
   dbError((await ctx.supabase.rpc("clear_attendance_report", { assignment: i.assignment_id })).error);
-}, { revalidate: [PAGES.event, PAGES.reliability] });
+}, { revalidate: [PAGES.event, PAGES.shared] });
 
 /** The Events team marks an event non-crucial: people on the blacklist may help on it. */
 export const setNonCrucial = defineAction(z.object({ event_id: uuid, non_crucial: z.boolean() }), async (ctx, i) => {
@@ -41,7 +41,7 @@ export const addToBlacklist = defineAction(
     requireBlacklistKeeper(ctx.viewer.roles);
     dbError((await ctx.supabase.rpc("blacklist_add", { profile: i.profile_id, reason: i.reason })).error);
   },
-  { revalidate: [PAGES.reliability, PAGES.eventsTeam] }
+  { revalidate: [PAGES.shared, PAGES.eventsTeam] }
 );
 
 export const removeFromBlacklist = defineAction(
@@ -50,5 +50,5 @@ export const removeFromBlacklist = defineAction(
     requireBlacklistKeeper(ctx.viewer.roles);
     dbError((await ctx.supabase.rpc("blacklist_remove", { profile: i.profile_id, note: i.note || undefined })).error);
   },
-  { revalidate: [PAGES.reliability, PAGES.eventsTeam] }
+  { revalidate: [PAGES.shared, PAGES.eventsTeam] }
 );

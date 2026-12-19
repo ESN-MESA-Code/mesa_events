@@ -3,6 +3,7 @@
 // 20261213000200); here the drawing is sanitised to its canonical form
 // (lib/sugar/svg.ts) and errors get friendly messages. All need the
 // `appreciation` feature (lib/features.ts).
+import { isBoard } from "@/lib/roles";
 import { z } from "zod";
 import { ActionError, dbError, defineAction, forbidden, PAGES, uuid, type ActionContext } from "@/lib/actions/core";
 import { featureEnabledInDb, featureOverride } from "@/lib/features";
@@ -96,7 +97,8 @@ export const toggleSugarReaction = defineAction(
     sugarError(error);
     return data === true;
   },
-  { revalidate: [] }
+  // The board's pages render the counts on the server: refresh them, or a reload showed the old count (round 2026-12-19).
+  { revalidate: SUGAR_PAGES }
 );
 
 /** Reports a note: it leaves the board until Board/HR decide. */
@@ -108,7 +110,7 @@ export const reportSugar = defineAction(z.object({ noteId: uuid, reason: z.strin
 /** Board/HR: keep a reported note (back as it was) or remove it. */
 export const resolveSugarReport = defineAction(z.object({ noteId: uuid, decision: z.enum(["keep", "remove"]) }), async (ctx, i) => {
   await requireAppreciation(ctx);
-  if (!ctx.viewer.roles.includes("executive") && !ctx.viewer.roles.includes("hr")) throw forbidden("Only Board and HR resolve reports.");
+  if (!isBoard(ctx.viewer.roles) && !ctx.viewer.roles.includes("hr")) throw forbidden("Only Board and HR resolve reports.");
   sugarError((await ctx.supabase.rpc("sugar_resolve_report", { note: i.noteId, decision: i.decision })).error);
 }, { revalidate: [...SUGAR_PAGES, PAGES.adminSugar] });
 

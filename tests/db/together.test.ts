@@ -5,7 +5,7 @@
 // other people's data on the shared local database stays out of it; what the
 // tests create is deleted again.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { USERS, admin, anonClient, as, createEvent, TEST_TAG } from "../helpers/local";
+import { USERS, admin, as, createEvent, TEST_TAG } from "../helpers/local";
 import { semesterIdOf } from "@/lib/appreciation/semester";
 import { participantNotes, sugarDigest, thankNudge, wrappedReady } from "@/lib/jobs/appreciation";
 import type { Job, JobDeps } from "@/lib/jobs/runner";
@@ -58,20 +58,6 @@ afterAll(async () => {
   if (noteIds.length) await admin.from("sugar_notes").delete().in("id", noteIds);
   await admin.from("events").delete().eq("created_by", TEST_TAG).like("title", "Together %");
   await admin.from("app_settings").upsert({ key: "appreciation", value: flagBefore as never });
-});
-
-describe("together_details", () => {
-  it("is for members only and carries no names", async () => {
-    expect((await anonClient().rpc("together_details", {})).error).not.toBeNull();
-    const { data, error } = await (await as(USERS.member)).rpc("together_details", { semester: semesterIdOf(noon) });
-    expect(error).toBeNull();
-    const rows = data as { id: string; ends_at: string | null; returning: number; country_codes: string[] }[];
-    const row = rows.find((r) => r.id === recent.id)!;
-    expect(row).toBeDefined();
-    expect(Object.keys(row).sort()).toEqual(["country_codes", "ends_at", "id", "returning"]);
-    expect(JSON.stringify(rows)).not.toContain(USERS.volunteer2.name);
-    expect((await (await as(USERS.member)).rpc("together_details", { semester: "nope" })).error?.code).toBe("22023");
-  });
 });
 
 describe("send_appreciation_notifications", () => {

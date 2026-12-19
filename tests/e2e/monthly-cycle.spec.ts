@@ -4,7 +4,7 @@
 // Finance → paid.
 import { TEST_TAG, USERS, admin, hoursFromNow } from "../helpers/local";
 import { cycleLabel } from "../../lib/dates";
-import { answerConfirm, drag, expect, freshMonth, runJobs, signInAs, test, waitSaved } from "./fixtures";
+import { answerConfirm, drag, expect, freshMonth, runJobs, signInAs, test, waitSaved, answerFundingQuestions } from "./fixtures";
 
 test("a month from idea to paid reimbursement", async ({ page, context, baseURL, browser }) => {
   test.setTimeout(480_000);
@@ -138,13 +138,20 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.getByRole("combobox", { name: "Search a place or address" }).fill("shamrock");
     await page.getByTestId("address-suggestions").getByRole("button", { name: /Shamrock Irish Pub/ }).click();
     await expect(page.getByRole("combobox", { name: "Search a place or address" })).toHaveValue("Shamrock Irish Pub, Trautenwolfstraße 6, 80802 München");
+    // One stage at a time (round 2026-12-19): the next stage's fields appear on Next.
+    await expect(page.locator("#f-hook")).toHaveCount(0);
+    await page.getByTestId("stage-next").click();
     await page.locator("#f-hook").fill("a night of trivia");
     await page.locator("#f-intro").fill("Test your knowledge in teams. Prizes for the best three!");
+    await page.getByTestId("stage-next").click();
     await page.locator("#f-program").fill("Six rounds\nPrizes");
     await page.locator("#f-bring").fill("Good mood 😄");
+    await page.getByTestId("stage-next").click();
     await page.locator("#f-closing").fill("see you there!");
+    await page.getByTestId("stage-next").click();
     await page.locator("#f-esnType").selectOption({ label: "Game or social activity" });
     await page.locator("#f-esnGoal").fill("Bring internationals and locals together over a quiz night.");
+    await page.getByTestId("stage-next").click();
     await waitSaved(page);
     await expect(page.getByTestId("char-counter")).toContainText("/ 4,096");
     await expect(page.getByTestId("preview")).toContainText("are you ready for a night of trivia? 🎉");
@@ -163,11 +170,42 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
 
     await as(USERS.member);
     await page.goto(`/events/${quizId}/description`);
-    await expect(page.getByTestId("reviews")).toContainText("Please add the meeting point.");
+    // Comms' request is on top on every stage; the full history is in the hand-off.
+    await expect(page.getByTestId("last-request")).toContainText("Please add the meeting point.");
+    await page.getByTestId("stage-extras").click();
     await page.locator("#f-important").fill("Meet at the entrance");
+    await page.getByTestId("stage-handoff").click();
     await waitSaved(page);
     await page.getByRole("button", { name: "Submit for Comms review" }).click();
     await expect(page.getByTestId("description-status")).toHaveText("Waiting for Comms review");
+  });
+
+  await test.step("the OC proposes the budget; Finance approves it (round 2026-12-19)", async () => {
+    // Comms cannot approve before Finance has.
+    await as(USERS.comms);
+    await page.goto(`/events/${quizId}/description`);
+    await expect(page.getByTestId("review-budget")).toBeVisible();
+
+    await as(USERS.member);
+    await page.goto(`/events/${quizId}#budget`);
+    const panel = page.getByTestId("budget-panel");
+    // No budget yet: the form is open.
+    await panel.getByLabel("Ticket price (€)").fill("3");
+    await panel.getByLabel("Expected people").fill("30");
+    await panel.getByLabel("Expected income (€)").fill("90");
+    await panel.getByLabel("Cost 1: what").fill("Prizes");
+    await panel.getByLabel("Cost 1: amount (€)").fill("60");
+    await panel.getByLabel("Why this price and these costs?").fill("Three prizes for the best teams; the tickets cover them.");
+    await panel.getByRole("button", { name: "Send to Finance" }).click();
+    await expect(panel.getByTestId("budget-status")).toContainText(/Finance/);
+
+    await as(USERS.finance);
+    await page.goto("/team/finance/budgets");
+    const card = page.getByTestId("budgets-to-review").getByTestId("budget-card").filter({ hasText: quiz });
+    await expect(card).toContainText("Prizes");
+    await card.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("budgets-to-review").getByTestId("budget-card").filter({ hasText: quiz })).toHaveCount(0);
+    expect((await admin.from("events").select("price_cents").eq("id", quizId).single()).data).toEqual({ price_cents: 300 });
   });
 
   await test.step("Comms approves – it goes to the Chat space with @all by itself (round 2026-11-03)", async () => {
@@ -201,6 +239,7 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await form.goto(`/event/${list!.public_token}`);
     await form.locator('input[name="first_name"]').fill("Giulia");
     await form.locator('input[name="last_name"]').fill("Rossi");
+    await answerFundingQuestions(form);
     await form.getByRole("checkbox", { name: /I accept the participation terms/ }).check();
     await form.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(form.getByText("Thank you!")).toBeVisible();
@@ -248,7 +287,7 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
 
     const { data: claim } = await admin.from("reimbursements").select("batch_id").eq("event_id", quizId).single();
     await page.goto(`/team/finance/batches/${claim!.batch_id}`);
-    await expect(page.getByTestId("transfers")).toContainText("DE89370400440532013000");
+    await expect(page.getByTestId("transfers")).toContainText("DE89 3704 0044 0532 0130 00");
     await page.getByRole("button", { name: "Mark batch paid" }).click();
     // Paying asks first (contextual confirm dialogs, round 2026-10-31).
     expect(await answerConfirm(page)).toContain("Mark every claim of this batch as paid?");

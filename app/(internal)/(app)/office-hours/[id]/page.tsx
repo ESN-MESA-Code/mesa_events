@@ -7,9 +7,8 @@ import { plural } from "@/lib/plural";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
 import { InternalHeader } from "@/components/InternalHeader";
 import { CashBox } from "@/components/CashBox";
-import { PaymentLinks } from "@/components/finance/PaymentLinksCard";
-import { formatDate } from "@/lib/dates";
-import { hasRole } from "@/lib/roles";
+import { DutyGuide, dutyGuideUrl } from "@/components/duties/DutyGuide";
+import { hasRole, isBoard } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Office hour" };
 
@@ -20,7 +19,7 @@ export default async function OfficeHourPage({ params }: { params: Promise<{ id:
   const { id } = await params;
   const { event, description, people, mine, isOc, isStaff, isPlanner, viewer, supabase } = await loadInternalForPage(id);
   if (event.kind !== "office_hour") redirect(internalPath(event.kind, id));
-  const { report, finance, boxes } = await loadCashBox(supabase, { internal_event_id: id }, viewer.roles, true);
+  const [{ report, finance, boxes }, guide] = await Promise.all([loadCashBox(supabase, { internal_event_id: id }, viewer.roles), dutyGuideUrl(supabase)]);
   const oc = people.find((p) => p.role === "oc");
   const helpers = people.filter((p) => p.role === "helper");
 
@@ -28,6 +27,7 @@ export default async function OfficeHourPage({ params }: { params: Promise<{ id:
     <div className="space-y-5">
       <InternalHeader event={event} back={{ href: "/me", label: "My events" }} role={mine?.role ?? null} planner={isPlanner} />
       {event.status === "cancelled" && <Alert tone="warning">This office hour is cancelled.</Alert>}
+      <DutyGuide url={guide} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card>
           <CardHeader>
@@ -58,7 +58,7 @@ export default async function OfficeHourPage({ params }: { params: Promise<{ id:
           </CardContent>
         </Card>
       </div>
-      {(isStaff || report || finance || isPlanner || hasRole(viewer.roles, "finance") || viewer.roles.includes("executive")) && (
+      {(isStaff || report || finance || isPlanner || hasRole(viewer.roles, "finance") || isBoard(viewer.roles)) && (
         <CashBox
           report={report}
           target={{ internal_event_id: id }}
@@ -67,16 +67,6 @@ export default async function OfficeHourPage({ params }: { params: Promise<{ id:
           isOc={isOc}
           finance={finance}
           boxes={boxes}
-          // ESNcards and drinks paid with PayPal (round 2026-11-11 (2)): the OC makes the QR codes, shown while the box runs.
-          payments={
-            <PaymentLinks
-              supabase={supabase}
-              target={{ internal_event_id: id }}
-              canCreate={event.status === "scheduled" && (isStaff || isPlanner || hasRole(viewer.roles, "finance"))}
-              officeHour
-              context={`Office hour, ${formatDate(event.starts_at)}`}
-            />
-          }
         />
       )}
     </div>

@@ -23,7 +23,6 @@ services:
       # Whatever .env.staging says: staging runs on the fakes.
       APP_ENV: staging
       GOOGLE_MODE: fake
-      TELEGRAM_MODE: fake
     ports:
       # Next to a production container on 3000.
       - "127.0.0.1:3001:3000"

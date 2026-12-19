@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Categories and formats" };
 // archive in bulk, with suggestions from the keywords and the names – and
 // keeps both lists. Executives read.
 export default async function FormatsPage() {
-  const viewer = await requirePageRole(["events"], { executiveMayRead: true, page: "Events team" });
+  const viewer = await requirePageRole(["events"], { boardMayRead: true, page: "Events team" });
   const canEdit = hasRole(viewer.roles, "events");
   const supabase = await createSessionClient();
   const [{ categories, formats }, { data: rows }, { data: past }] = await Promise.all([

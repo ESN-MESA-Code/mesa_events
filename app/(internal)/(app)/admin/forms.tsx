@@ -109,7 +109,7 @@ export function SettingsForm({ settings }: { settings: Record<string, unknown> }
             Save
           </Button>
         </div>
-        <p className="mt-1 text-xs text-gray-500">Then the event is cancelled – never before the deadline, at the latest 24 h before it starts.</p>
+        <p className="mt-1 text-xs text-gray-500">After that it shows as late (never before the deadline, at the latest 24 h before the event); the Events team decides.</p>
       </form>
       <TimelineForm value={settings.cycle_timeline} pending={pending} save={(value) => run(updateSetting, { key: "cycle_timeline", value }, undefined, "Timeline saved.")} />
       <RemindersForm value={settings.oc_reminders} pending={pending} save={(value) => run(updateSetting, { key: "oc_reminders", value }, undefined, "Reminders saved.")} />

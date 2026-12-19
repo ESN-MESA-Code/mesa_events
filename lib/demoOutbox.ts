@@ -1,9 +1,9 @@
 // The demo outbox (/admin/demo-outbox, staging and dev:local): what the
-// platform would have sent to Google Chat, Google Drive and Telegram, read
+// platform would have sent to Google Chat and Google Drive, read
 // from the fakes' tables (fake_*) and shown the way a person would see it.
 // Pure helpers; the page does the reading.
 
-export type OutboxKind = "message" | "dm" | "space" | "folder" | "telegram";
+export type OutboxKind = "message" | "dm" | "space" | "folder";
 
 export interface OutboxEntry {
   kind: OutboxKind;
@@ -23,7 +23,6 @@ export const OUTBOX_KINDS: Array<{ key: OutboxKind | "all"; label: string }> = [
   { key: "dm", label: "Direct messages" },
   { key: "space", label: "Chat spaces" },
   { key: "folder", label: "Drive folders" },
-  { key: "telegram", label: "Telegram posts" },
 ];
 
 export function parseOutboxKind(raw: string | string[] | undefined): OutboxKind | "all" {

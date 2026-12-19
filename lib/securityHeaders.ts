@@ -9,10 +9,9 @@
 // /api/calendar: the calendar subscription (iCal), with a personal feed token instead of a session.
 // /staging: the staging demo sign-in (behind its access code; 404 elsewhere).
 // /feedback, /api/feedback: participant feedback (no accounts; the browser's attendee key).
-// /show: show mode for open audiences (a signed link that expires; members-only show mode checks the session itself).
 const PUBLIC_PATHS = [
   "/login", "/auth", "/event", "/impressum", "/privacy", "/datenschutz", "/terms", "/api/jobs", "/api/esn", "/api/calendar", "/robots.txt", "/staging",
-  "/feedback", "/api/feedback", "/show",
+  "/feedback", "/api/feedback",
 ];
 
 export function isPublicPath(pathname: string): boolean {

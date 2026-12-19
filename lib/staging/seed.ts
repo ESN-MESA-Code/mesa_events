@@ -1,11 +1,11 @@
 // The staging demo data (`npm run seed:staging`, `npm run staging:reset`,
-// Admin → "Reset demo data"): about 40 fictional members and 35 events over
-// fifteen planning cycles relative to today – twelve done months (nine of
-// them short archive months, so every month of the year has one), the current
-// month (events today, hand-ins open), next month (form closed, roster being
-// adjusted) and the month after (volunteer form open) – with every status
-// the workflow knows. Deterministic: a fixed random seed and fixed ids, only
-// the dates move with today. docs/STAGING.md describes what is where.
+// Admin → "Reset demo data"): a small cast of fictional members and about
+// 25 events over four planning cycles relative to today (round 2026-12-19:
+// smaller, so it breaks less) – last month (done), the current month (events
+// today, hand-ins open), next month (form closed, roster being adjusted) and
+// the month after (volunteer form open) – with one or two examples of every
+// status the workflow knows. Deterministic: a fixed random seed and fixed
+// ids, only the dates move with today. docs/STAGING.md describes what is where.
 //
 // seedStaging() replaces its own earlier data (and the local demo seed's,
 // whose months it takes over); resetStagingData() wipes the whole database
@@ -38,15 +38,12 @@ import { chatMessageId } from "@/lib/google/chat";
 import { FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
 import { driveFolderUrl, photoFolderPath } from "@/lib/photos";
 import { NOTICE_VERSION, TERMS_VERSION } from "@/lib/legal";
-import { DEMO_PEOPLE, demoEmail, person, type DemoPerson } from "@/lib/staging/people";
+import { DEMO_PEOPLE, RETIRED_DEMO_PEOPLE, demoEmail, person, type DemoPerson } from "@/lib/staging/people";
 import { demoPassword } from "@/lib/staging/password";
 import { importArchive } from "@/scripts/bot-archive.mjs";
 import { applySuggestedSorting } from "@/lib/formatsApply";
-import { eventMessage } from "@/lib/telegram/messages";
-import { regularPosts } from "@/lib/publishing";
 import { EVENTS, FIRST_NAMES, LAST_NAMES, NATIONALITIES, PROGRAMS, UNIVERSITIES, type EventKey, type EventType } from "@/lib/staging/content";
 import { removeInternalStaging, seedInternalStaging, type InternalSummary } from "@/lib/staging/internal";
-import { removeMockPictures, seedMockPictures } from "@/lib/staging/pictures";
 import { removeAppreciationStaging, seedAppreciationStaging, type AppreciationSummary } from "@/lib/staging/appreciation";
 
 type Db = SupabaseClient<Database>;
@@ -122,9 +119,6 @@ class Rng {
 const SEED = 20261029;
 /** The seed's event folders in the fake photo drive (semester folders are shared and stay). */
 const EVENT_FOLDER_PREFIX = "fakefolder-demoev-";
-/** The fake Telegram channel (lib/telegram, without TELEGRAM_CHAT_ID) and the seed's message ids in it. */
-const TELEGRAM_CHAT = "@mesa_fake_channel";
-const TELEGRAM_IDS = [90_000, 90_999] as const;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
@@ -175,7 +169,7 @@ interface ClaimSpec {
 interface Spec {
   key: string;
   plan: EventKey;
-  /** Months from the current one (-12 … -4: the archive months, ARCHIVE). */
+  /** Months from the current one (-1 … 3). */
   cycle: number;
   /** Day of the cycle's month … */
   day?: number;
@@ -201,16 +195,11 @@ interface Spec {
   remindedOc?: boolean;
 }
 
-// Past cycles: everything done – published, signed off, photos, report, on ESN
-// Activities, claims paid (one rejected).
+// Last month: everything done – published, signed off, photos, report, on ESN
+// Activities, claims paid (one rejected), one dropped, one cancelled.
 const PAST: Spec[] = [
   {
-    key: "beerGarden", plan: "beerGarden", cycle: -3, day: 4, oc: "tomasz", helpers: ["aisha", "hamza"], description: "published",
-    attendance: { count: 46, signedOff: true, kiosk: 6 }, photos: 38, report: true, esn: "script",
-    claims: [{ who: "tomasz", kind: "ancillary", vendor: "Edeka Schwabing (pretzels)", amount: 2340, status: "paid", payout: "paypal" }],
-  },
-  {
-    key: "neuschwanstein", plan: "neuschwanstein", cycle: -3, day: 11, oc: "diego", helpers: ["chloe", "oskar"], description: "published",
+    key: "neuschwanstein", plan: "neuschwanstein", cycle: -1, day: 9, oc: "diego", helpers: ["chloe", "oskar"], description: "published",
     attendance: { count: 41, signedOff: true }, photos: 112, report: true, esn: "script",
     claims: [
       { who: "diego", kind: "food_allowance", vendor: "Schlossrestaurant Neuschwanstein", amount: 1890, status: "paid", payout: "bank" },
@@ -219,7 +208,7 @@ const PAST: Spec[] = [
     ],
   },
   {
-    key: "constance", plan: "constance", cycle: -3, day: 18, oc: "chloe", helpers: ["diego", "zeynep"], description: "published",
+    key: "constance", plan: "constance", cycle: -1, day: 19, oc: "chloe", helpers: ["diego", "zeynep"], description: "published",
     attendance: { count: 28, signedOff: true }, photos: 164, report: true, esn: "manual", idea: { proposer: "chloe", wantsOc: true },
     claims: [
       { who: "chloe", kind: "travel_accommodation", vendor: "DB Fernverkehr + Hostel Lindau", amount: 18450, status: "paid", payout: "bank", early: true },
@@ -229,86 +218,39 @@ const PAST: Spec[] = [
       { who: "zeynep", kind: "food_allowance", vendor: "Several (3 days)", amount: 3100, days: 3, status: "paid", payout: "bank" },
     ],
   },
-  {
-    key: "potluck", plan: "potluck", cycle: -3, day: 25, oc: "ingrid", helpers: ["lea", "rafael"], description: "published",
-    attendance: { count: 52, signedOff: true, kiosk: 12 }, photos: 47, report: true, esn: "script",
-    claims: [{ who: "ingrid", kind: "ancillary", vendor: "Metro Cash & Carry (plates, drinks)", amount: 4670, status: "paid", payout: "bank" }],
-  },
-  {
-    key: "sunsetPicnic", plan: "sunsetPicnic", cycle: -2, day: 6, oc: "hamza", helpers: ["mei", "hannah"], description: "published",
-    attendance: { count: 33, signedOff: true }, photos: 29, report: true, esn: "script",
-  },
-  {
-    key: "salzburg", plan: "salzburg", cycle: -2, day: 13, oc: "tomasz", helpers: ["anna", "yusuf", "camila"], description: "published",
-    attendance: { count: 47, signedOff: true }, photos: 96, report: true, esn: "script",
-    claims: [
-      { who: "tomasz", kind: "food_allowance", vendor: "Café Tomaselli", amount: 1450, status: "paid", payout: "paypal" },
-      { who: "anna", kind: "food_allowance", vendor: "Nordsee Salzburg", amount: 1020, status: "paid", payout: "bank" },
-      { who: "camila", kind: "food_allowance", vendor: "Spar Getreidegasse", amount: 640, status: "paid", payout: "paypal" },
-    ],
-  },
-  {
-    key: "museumNight", plan: "museumNight", cycle: -2, day: 20, oc: "felix", helpers: ["ana"], description: "published",
-    attendance: { count: 34, signedOff: true }, photos: 21, report: true, esn: "manual",
-    claims: [
-      { who: "felix", kind: "ticket", vendor: "Deutsches Museum", amount: 1400, status: "paid", payout: "bank" },
-      { who: "ana", kind: "ticket", vendor: "Deutsches Museum", amount: 1400, status: "paid", payout: "bank" },
-    ],
-  },
   // Nobody signed up: dropped at the roster confirmation.
-  { key: "cookingClass", plan: "cookingClass", cycle: -2, day: 27, status: "dropped", description: "none" },
+  { key: "cookingClass", plan: "cookingClass", cycle: -1, day: 28, status: "dropped", description: "none" },
   {
-    key: "welcomeBrunch", plan: "welcomeBrunch", cycle: -1, day: 5, oc: "chloe", helpers: ["liam", "sara"], description: "published",
+    key: "welcomeBrunch", plan: "welcomeBrunch", cycle: -1, day: 5, oc: "chloe", helpers: ["kwame", "lea"], description: "published",
     attendance: { count: 39, signedOff: true, kiosk: 9 }, photos: 44, report: true, esn: "script",
     claims: [{ who: "chloe", kind: "ticket", vendor: "Café Kosmos", amount: 800, status: "paid", payout: "bank" }],
   },
   {
-    key: "kampenwand", plan: "kampenwand", cycle: -1, day: 13, oc: "oskar", helpers: ["emil", "fatima"], description: "published",
+    key: "kampenwand", plan: "kampenwand", cycle: -1, day: 13, oc: "oskar", helpers: ["emil", "hiro"], description: "published",
     attendance: { count: 27, signedOff: true }, photos: 58, report: true, esn: "script",
     claims: [{ who: "oskar", kind: "food_allowance", vendor: "Steinlingalm", amount: 1680, status: "paid", payout: "bank" }],
   },
   // Cancelled for the weather; Comms handled the published post.
   {
-    key: "rafting", plan: "rafting", cycle: -1, day: 16, oc: "diego", helpers: ["nikos", "pedro"], description: "published", status: "cancelled",
+    key: "rafting", plan: "rafting", cycle: -1, day: 16, oc: "diego", helpers: ["oskar", "marta"], description: "published", status: "cancelled",
     cancel: { reason: "Storm warning for the Isar valley – the rafting company called it off.", before: 1, noted: true },
   },
   {
-    key: "oktoberfest", plan: "oktoberfest", cycle: -1, day: 22, oc: "diego", helpers: ["arjun", "giulia", "nikos"], description: "published",
+    key: "oktoberfest", plan: "oktoberfest", cycle: -1, day: 22, oc: "diego", helpers: ["zeynep", "giulia", "oskar"], description: "published",
     attendance: { count: 58, signedOff: true }, photos: 131, report: true, esn: "script",
     claims: [{ who: "diego", kind: "ancillary", vendor: "Festzelt Tradition (table deposit)", amount: 15000, status: "paid", payout: "bank", early: true }],
   },
   {
-    key: "vienna", plan: "vienna", cycle: -1, day: 25, oc: "tomasz", helpers: ["isabel", "thanh"], description: "published",
+    key: "vienna", plan: "vienna", cycle: -1, day: 25, oc: "tomasz", helpers: ["giulia", "emil"], description: "published",
     attendance: { count: 33, signedOff: true }, photos: 140, report: true, esn: "manual",
     claims: [
       { who: "tomasz", kind: "travel_accommodation", vendor: "FlixBus + Wombat's Hostel", amount: 12400, status: "paid", payout: "paypal" },
-      { who: "isabel", kind: "travel_accommodation", vendor: "FlixBus + Wombat's Hostel", amount: 12400, status: "paid", payout: "bank" },
-      { who: "thanh", kind: "food_allowance", vendor: "Naschmarkt (3 days)", amount: 2900, days: 3, status: "paid", payout: "bank" },
+      { who: "giulia", kind: "travel_accommodation", vendor: "FlixBus + Wombat's Hostel", amount: 12400, status: "paid", payout: "bank" },
+      { who: "emil", kind: "food_allowance", vendor: "Naschmarkt (3 days)", amount: 2900, days: 3, status: "paid", payout: "bank" },
       { who: "tomasz", kind: "social_ancillary", vendor: "Prater (group game)", amount: 6000, status: "paid", payout: "paypal" },
     ],
   },
 ];
-
-// The archive months (2026-11-08): a done cycle for each of the nine months
-// before the three past ones, so the Events team's month list covers every
-// month of the year. Three events each, all handed in (published, signed
-// off, photos, report, on ESN Activities), no claims – the finance demo stays
-// in the recent months. Plans that fit any season, rotated; OC and helpers
-// rotated over the regular volunteers.
-export const ARCHIVE_MONTHS = [-12, -11, -10, -9, -8, -7, -6, -5, -4] as const;
-const ARCHIVE_PLANS: EventKey[] = ["pubQuiz", "museumNight", "languageCafe", "salzburg", "boardGames", "karaoke", "bouldering", "nuremberg", "movieNight", "escapeRoom", "swing", "photoWalk", "stammtisch", "cityRally", "prague", "potluck", "volleyball", "vienna"];
-const ARCHIVE_CREW = ["tomasz", "chloe", "diego", "oskar", "ingrid", "hamza", "felix", "isabel", "lea", "giulia", "kwame", "zeynep", "anna", "emil", "sara", "liam", "arjun", "mei"];
-const ARCHIVE: Spec[] = ARCHIVE_MONTHS.flatMap((k, m) =>
-  [0, 1, 2].map((j): Spec => {
-    const n = m * 3 + j;
-    const crew = (i: number) => ARCHIVE_CREW[(n * 2 + i) % ARCHIVE_CREW.length]!;
-    return {
-      key: `archive${-k}_${j}`, plan: ARCHIVE_PLANS[n % ARCHIVE_PLANS.length]!, cycle: k, day: 6 + j * 8,
-      oc: crew(0), helpers: [crew(1), crew(5)], description: "published",
-      attendance: { count: 18 + ((n * 7) % 35), signedOff: true }, photos: 12 + ((n * 13) % 90), report: true, esn: n % 4 === 3 ? "manual" : "script",
-    };
-  })
-);
 
 // The current month: done events with hand-ins open, two events today, the
 // next days with every staffing and description situation.
@@ -348,7 +290,7 @@ const CURRENT: Spec[] = [
   },
   {
     // Missed: it happened without any description.
-    key: "karaoke", plan: "karaoke", cycle: 0, offset: -1, oc: "isabel", helpers: ["thanh"], description: "none",
+    key: "karaoke", plan: "karaoke", cycle: 0, offset: -1, oc: "giulia", helpers: ["emil"], description: "none",
     attendance: { count: 29, signedOff: true }, photos: 12,
   },
   {
@@ -356,16 +298,16 @@ const CURRENT: Spec[] = [
     key: "languageCafeNow", plan: "languageCafe", cycle: 0, offset: 0, startedMinutesAgo: 40, oc: "chloe", helpers: ["kwame"], description: "published",
     attendance: { count: 11, signedOff: false, kiosk: 3 },
   },
-  { key: "movieNight", plan: "movieNight", cycle: 0, offset: 0, time: "20:00", oc: "sofia", helpers: ["rafael", "ana"], description: "published" },
+  { key: "movieNight", plan: "movieNight", cycle: 0, offset: 0, time: "20:00", oc: "sofia", helpers: ["oskar", "hiro"], description: "published" },
   {
     // Short of a helper; the OC decided to run it anyway. Approved, not yet published (late).
-    key: "boardGames", plan: "boardGames", cycle: 0, offset: 1, oc: "hamza", helpers: ["yusuf", "kwame"], decision: true, description: "approved",
-    dropouts: [{ who: "kwame", role: "helper", reason: "My exam was moved to the next morning, sorry!", before: 3 }],
+    key: "boardGames", plan: "boardGames", cycle: 0, offset: 1, oc: "kwame", helpers: ["emil", "hannah"], decision: true, description: "approved",
+    dropouts: [{ who: "hannah", role: "helper", reason: "My exam was moved to the next morning, sorry!", before: 3 }],
   },
   {
     // A helper dropped out and someone claimed the open slot.
-    key: "pubCrawl", plan: "pubCrawl", cycle: 0, offset: 2, oc: "chloe", helpers: ["giulia", "camila", "arjun"], description: "published",
-    dropouts: [{ who: "camila", role: "helper", reason: "Caught a cold.", before: 4, replacedBy: "kwame" }],
+    key: "pubCrawl", plan: "pubCrawl", cycle: 0, offset: 2, oc: "chloe", helpers: ["giulia", "marta", "zeynep"], description: "published",
+    dropouts: [{ who: "marta", role: "helper", reason: "Caught a cold.", before: 4, replacedBy: "kwame" }],
   },
   {
     // Under-staffed and waiting for the OC's decision; the description came in late (Comms reminded the OC).
@@ -381,7 +323,7 @@ const CURRENT: Spec[] = [
   },
   {
     // Cancelled after the description went out; Comms has not marked it handled. Events can reopen it.
-    key: "brunchMarket", plan: "brunchMarket", cycle: 0, offset: 4, time: "11:00", oc: "ingrid", helpers: ["lea"], description: "published", status: "cancelled",
+    key: "brunchMarket", plan: "brunchMarket", cycle: 0, offset: 4, time: "11:00", oc: "lea", helpers: ["hannah"], description: "published", status: "cancelled",
     cancel: { reason: "The café cancelled our group booking.", before: 0 },
   },
 ];
@@ -393,46 +335,46 @@ interface FutureSpec extends Spec {
   answers: Array<[string, Rank | null, Rank | null]>;
 }
 const NEXT: FutureSpec[] = [
-  { key: "stammtisch", plan: "stammtisch", cycle: 1, day: 5, description: "submitted", answers: [["felix", 1, null], ["liam", null, 1], ["sara", null, 3]] },
+  { key: "stammtisch", plan: "stammtisch", cycle: 1, day: 5, description: "submitted", answers: [["tomasz", 1, null], ["kwame", null, 1], ["lea", null, 3]] },
   { key: "nuremberg", plan: "nuremberg", cycle: 1, day: 8, description: "none", answers: [["oskar", 1, 3], ["emil", null, 1]] },
   {
-    key: "swing", plan: "swing", cycle: 1, day: 12, description: "none", answers: [["isabel", null, 1], ["thanh", null, 4]],
+    key: "swing", plan: "swing", cycle: 1, day: 12, description: "none", answers: [["giulia", null, 1], ["emil", null, 4]],
   },
   { key: "escapeRoom", plan: "escapeRoom", cycle: 1, day: 14, description: "none", answers: [] },
   {
     key: "thanksgiving", plan: "thanksgiving", cycle: 1, day: 19, description: "changes_requested", idea: { proposer: "zeynep", wantsOc: true },
     review: "Lovely text! Two things: please add the exact address of the Amerika Haus, and say whether vegetarian dishes are welcome.",
-    answers: [["zeynep", 1, null], ["aisha", null, 1], ["hiro", 3, 1], ["camila", null, 3]],
+    answers: [["zeynep", 1, null], ["hannah", null, 1], ["hiro", 3, 1], ["marta", null, 3]],
   },
   {
     key: "prague", plan: "prague", cycle: 1, day: 20, description: "draft",
-    answers: [["tomasz", 1, 3], ["chloe", 2, 1], ["diego", 5, 1], ["fatima", null, 1], ["nikos", null, 3]],
+    answers: [["tomasz", 1, 3], ["chloe", 2, 1], ["diego", 5, 1], ["hiro", null, 1], ["oskar", null, 3]],
   },
   {
     key: "christmasOpening", plan: "christmasMarket", cycle: 1, day: 26, description: "none",
-    answers: [["giulia", 1, 1], ["kwame", 3, 1], ["pedro", null, 1], ["mateo", null, 5]],
+    answers: [["giulia", 1, 1], ["kwame", 3, 1], ["marta", null, 1], ["mateo", null, 5]],
   },
   // The OC persona's description still to write (next month: its deadline is ahead).
   { key: "cityRally", plan: "cityRally", cycle: 1, day: 16, description: "none", answers: [["chloe", 1, null], ["kwame", null, 1], ["giulia", null, 3], ["hiro", null, 1]] },
-  { key: "cleanUp", plan: "cleanUp", cycle: 1, day: 22, description: "none", answers: [["ingrid", 1, 3], ["sara", null, 1]] },
+  { key: "cleanUp", plan: "cleanUp", cycle: 1, day: 22, description: "none", answers: [["lea", 1, 3], ["hannah", null, 1]] },
 ];
 
 // The month after: volunteer form open, ideas coming in.
 const LATER: FutureSpec[] = [
-  { key: "iceStock", plan: "iceStock", cycle: 2, day: 9, answers: [["felix", 1, 1], ["yusuf", null, 1]] },
+  { key: "iceStock", plan: "iceStock", cycle: 2, day: 9, answers: [["tomasz", 1, 1], ["emil", null, 1]] },
   { key: "zugspitze", plan: "zugspitze", cycle: 2, day: 12, answers: [["oskar", 1, null], ["emil", null, 1], ["chloe", 5, 3]] },
-  { key: "christmasDinner", plan: "christmasDinner", cycle: 2, day: 17, idea: { proposer: "lea", wantsOc: true }, answers: [["lea", 1, null], ["rafael", null, 1]] },
+  { key: "christmasDinner", plan: "christmasDinner", cycle: 2, day: 17, idea: { proposer: "lea", wantsOc: true }, answers: [["lea", 1, null], ["oskar", null, 1]] },
   { key: "uglySweater", plan: "uglySweater", cycle: 2, day: 19, answers: [["kwame", 3, 1], ["giulia", null, 1], ["tomasz", 1, null]] },
-  { key: "volleyball", plan: "volleyball", cycle: 2, day: 4, answers: [["diego", 1, null], ["arjun", null, 1], ["mei", null, 3]] },
+  { key: "volleyball", plan: "volleyball", cycle: 2, day: 4, answers: [["diego", 1, null], ["zeynep", null, 1], ["giulia", null, 3]] },
 ];
 
 const IDEAS: Array<{ title: string; cycle: 1 | 2 | 3; day: number; proposer: string; pitch: string; helpers: number; wantsOc: boolean; status: "proposed" | "rejected" | "merged"; note?: string; mergedInto?: string }> = [
-  { title: "Silent Disco in the Englischer Garten", cycle: 2, day: 6, proposer: "rafael", pitch: "Headphones for 60 people, three DJ channels. Works in winter too with a heated tent.", helpers: 3, wantsOc: true, status: "proposed" },
-  { title: "Skydiving Day", cycle: 2, day: 13, proposer: "nikos", pitch: "Tandem jumps at the Gersthof airfield.", helpers: 2, wantsOc: true, status: "rejected", note: "Too expensive for most students, and our insurance does not cover it." },
-  { title: "Glühwein Evening", cycle: 2, day: 19, proposer: "anna", pitch: "Mulled wine at a Christmas market, nothing else planned.", helpers: 1, wantsOc: false, status: "merged", note: "Merged into the Ugly Sweater Party – same evening, same idea.", mergedInto: "uglySweater" },
+  { title: "Silent Disco in the Englischer Garten", cycle: 2, day: 6, proposer: "oskar", pitch: "Headphones for 60 people, three DJ channels. Works in winter too with a heated tent.", helpers: 3, wantsOc: true, status: "proposed" },
+  { title: "Skydiving Day", cycle: 2, day: 13, proposer: "oskar", pitch: "Tandem jumps at the Gersthof airfield.", helpers: 2, wantsOc: true, status: "rejected", note: "Too expensive for most students, and our insurance does not cover it." },
+  { title: "Glühwein Evening", cycle: 2, day: 19, proposer: "zeynep", pitch: "Mulled wine at a Christmas market, nothing else planned.", helpers: 1, wantsOc: false, status: "merged", note: "Merged into the Ugly Sweater Party – same evening, same idea.", mergedInto: "uglySweater" },
   { title: "Sledging at the Blomberg", cycle: 3, day: 10, proposer: "hannah", pitch: "The longest natural toboggan run near Munich, sledges for rent at the top.", helpers: 2, wantsOc: false, status: "proposed" },
   { title: "Thermal Spa Day in Erding", cycle: 3, day: 24, proposer: "hannah", pitch: "Group ticket for the Therme Erding – the biggest spa in Europe.", helpers: 2, wantsOc: false, status: "proposed" },
-  { title: "Pancake Breakfast", cycle: 3, day: 17, proposer: "mei", pitch: "Sweet and savoury pancakes before the exam phase starts.", helpers: 2, wantsOc: true, status: "proposed" },
+  { title: "Pancake Breakfast", cycle: 3, day: 17, proposer: "giulia", pitch: "Sweet and savoury pancakes before the exam phase starts.", helpers: 2, wantsOc: true, status: "proposed" },
 ];
 
 // History (bot archive): [event, years back, days shifted, international and local participants (0 = no report)].
@@ -503,16 +445,11 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
 
   // 3. Cycles.
   const M = monthOf(iso(now));
-  const months = new Map<number, string>([...ARCHIVE_MONTHS, -3, -2, -1, 0, 1, 2, 3].map((k) => [k, addMonths(M, k)]));
-  const taken = check(await db.from("planning_cycles").select("month, created_by").in("month", [-3, -2, -1, 0, 1, 2].map((k) => months.get(k)!)), "months");
+  const months = new Map<number, string>([-1, 0, 1, 2, 3].map((k) => [k, addMonths(M, k)]));
+  const taken = check(await db.from("planning_cycles").select("month, created_by").in("month", [-1, 0, 1, 2].map((k) => months.get(k)!)), "months");
   if (taken.length) {
     throw new Error(`Staging seed: these months already have a planning cycle that the seed did not create: ${taken.map((t) => t.month).join(", ")}. Reset the demo data (npm run staging:reset) or remove them.`);
   }
-  // An archive month someone planned for real (or another seed) keeps its cycle: the seed leaves it out.
-  const archiveTaken = new Set(check(await db.from("planning_cycles").select("month").in("month", ARCHIVE_MONTHS.map((k) => months.get(k)!)), "archive months").map((t) => t.month));
-  const archiveMonths = ARCHIVE_MONTHS.filter((k) => !archiveTaken.has(months.get(k)!));
-  if (archiveTaken.size) log(`  Archive months with a cycle already, left out: ${[...archiveTaken].join(", ")}`);
-
   // When each event happens.
   const today = berlinDate(iso(now));
   const placed = (s: Spec): { start: string; month: number } => {
@@ -531,7 +468,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
     return { start: berlinInputToIso(`${true_}T${s.time ?? plan.time}`), month: s.offset! < 0 ? -1 : 1 };
   };
 
-  const specs: Spec[] = [...ARCHIVE.filter((s) => archiveMonths.includes(s.cycle as (typeof ARCHIVE_MONTHS)[number])), ...PAST, ...CURRENT, ...NEXT, ...LATER];
+  const specs: Spec[] = [...PAST, ...CURRENT, ...NEXT, ...LATER];
   const built: Built[] = specs.map((spec) => {
     const plan = EVENTS[spec.plan] as (typeof EVENTS)[EventKey] & { hours?: number; days?: number };
     const { start, month } = placed(spec);
@@ -556,7 +493,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   });
   const byKey = new Map(built.map((b) => [b.spec.key, b]));
 
-  const cycleRows = [...archiveMonths, -3, -2, -1, 0, 1, 2].map((k) => {
+  const cycleRows = [-1, 0, 1, 2].map((k) => {
     const month = months.get(k)!;
     const firstDay = at(month, 1, "23:59");
     const firstStart = Math.min(...built.filter((b) => b.cycleMonth === month).map((b) => Date.parse(b.startsAt)));
@@ -1005,6 +942,59 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   check(await db.from("trip_budgets").insert(budgets), "trip budgets");
   check(await db.from("preapprovals").insert(preapprovals), "pre-approvals");
 
+  // 11b. Event budgets for Finance (round 2026-12-19): the OC proposes price,
+  // expected income and costs; Finance approves, declines or discusses.
+  // Most are approved; one waits for Finance, one is being discussed, one
+  // declined, one still a draft. The month after next has none yet.
+  const special: Record<string, { status: "draft" | "submitted" | "discussing" | "declined"; remarks?: string }> = {
+    thanksgiving: { status: "submitted" },
+    prague: { status: "discussing", remarks: "The bus is €200 more than last year – can we ask a second company? Let's talk in the Chat space." },
+    christmasOpening: { status: "declined", remarks: "Mulled wine for everyone is not covered by the ticket price – make it optional or raise the price to €8." },
+    karaoke: { status: "draft" },
+  };
+  const eventBudgets: Database["public"]["Tables"]["event_budgets"]["Insert"][] = [];
+  for (const b of built) {
+    if (b.spec.cycle > 1 || !b.oc || ["dropped", "cancelled"].includes(b.status)) continue;
+    const plan = EVENTS[b.spec.plan];
+    const price = plan.priceCents ?? 0;
+    const people = b.spec.attendance?.count ?? 30;
+    const costs = price ? [{ label: "Tickets / entry", amount_cents: Math.round(price * people * 0.8) }, { label: "Snacks and small things", amount_cents: 2500 }] : [{ label: "Snacks and small things", amount_cents: 2500 }];
+    const sp = special[b.spec.key];
+    const status = sp?.status ?? "approved";
+    const submitted = iso(Math.min(now - 3 * DAY, Date.parse(b.startsAt) - 20 * DAY));
+    eventBudgets.push({
+      event_id: b.id, price_cents: price, expected_participants: people, expected_income_cents: price * people, costs: json(costs),
+      reason: price ? `Ticket price covers the entry for ${people} people; the rest is snacks.` : "Free event – only snacks.",
+      status, remarks: sp?.remarks ?? "",
+      submitted_at: status === "draft" ? null : submitted, submitted_by: status === "draft" ? null : email(b.oc),
+      reviewed_at: ["approved", "declined", "discussing"].includes(status) ? iso(Date.parse(submitted) + DAY) : null,
+      reviewed_by: ["approved", "declined", "discussing"].includes(status) ? finance : null,
+      updated_by: email(b.oc),
+    });
+  }
+  check(await db.from("event_budgets").insert(eventBudgets), "event budgets");
+
+  // 11c. University rooms through HR (round 2026-12-19): one booked, one waiting, one declined.
+  const hr = email("ines");
+  const roomFor = (key: string, people: number, size: "small" | "medium" | "large" | "hall", requirements: string, extra: Partial<Database["public"]["Tables"]["room_requests"]["Insert"]> = {}) => {
+    const b = byKey.get(key)!;
+    return {
+      event_id: b.id, starts_at: iso(Date.parse(b.startsAt) - HOUR), ends_at: b.endsAt ?? iso(Date.parse(b.startsAt) + 3 * HOUR), people, size, requirements,
+      requested_by: email(b.oc ?? "amara"), requested_at: iso(Math.min(now - 2 * DAY, Date.parse(b.startsAt) - 14 * DAY)), ...extra,
+    };
+  };
+  check(
+    await db.from("room_requests").insert([
+      roomFor("erasmusTalk", 60, "large", "Projector and microphone", {
+        status: "booked", room: "Hörsaal B 101", address_street: "Geschwister-Scholl-Platz 1", address_postal_code: "80539", address_city: "München",
+        hr_note: "Key at the porter's desk from 17:30.", handled_by: hr, handled_at: iso(now - DAY),
+      }),
+      roomFor("thanksgiving", 40, "medium", "Tables for a dinner, a kitchen nearby would help"),
+      roomFor("christmasDinner", 50, "large", "Tables and chairs for 50", { status: "declined", hr_note: "No university room that evening – the semester's last day. Try the student union café?", handled_by: hr, handled_at: iso(now - 2 * DAY) }),
+    ], { defaultToNull: false }),
+    "room requests"
+  );
+
   // A month's batch may exist already (local stack): its claims join it.
   const existingBatches = check(await db.from("payout_batches").select("id, month, status, paid_at").in("month", [...months.values()]), "existing batches");
   const batches = new Map<string, { id: string; month: string; status: "open" | "paid"; paid_at: string | null }>();
@@ -1079,108 +1069,32 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   check(await db.from("fake_chat_messages").upsert(messages, { onConflict: "name" }), "fake chat messages");
   check(await db.from("jobs").upsert(jobs, { onConflict: "idempotency_key" }), "jobs");
 
-  // 13. The publishing schedule: posts published, skipped, planned and overdue
-  // on Telegram, Instagram and pretix, one Telegram post bundling two events.
-  // Round 2026-11-09: the content planning on them – titles, post / story /
-  // reel, who makes them, how far they are, captions and Canva links – posts
-  // without an event ("This week", the month's calendar, a recap), a trip's
-  // whole campaign weeks ahead, and pretix pages ticked for some upcoming events.
-  // Planned Telegram posts publish themselves (a job at their time, as the
-  // schedule board enqueues it); published ones are in the fake channel.
+  // 13. Comms (round 2026-12-19): pretix pages set up for some events (the
+  // link is on the event), and the advertising to-do list – done, open,
+  // one overdue, one for anyone of Comms and one without an event.
   const tenAm = (date: string, hour = "10:00") => Date.parse(berlinInputToIso(`${date}T${hour}`));
   const eventDay = (key: string, days: number) => plusDays(berlinDate(byKey.get(key)!.startsAt), days);
-  const posts: Database["public"]["Tables"]["publication_posts"]["Insert"][] = [];
-  const postEvents: Database["public"]["Tables"]["publication_post_events"]["Insert"][] = [];
-  const telegramMessages: Database["public"]["Tables"]["fake_telegram_messages"]["Insert"][] = [];
-  let telegramId = TELEGRAM_IDS[0];
-  const post = (channel: string, when: number, keys: string[], status: "planned" | "published" | "skipped", extra: Record<string, unknown> = {}) => {
-    const id = rng.uuid();
-    const by = ((extra.assignees as string[] | undefined) ?? [])[0] ?? comms[0]!;
-    const row: Database["public"]["Tables"]["publication_posts"]["Insert"] = {
-      id, channel, scheduled_for: iso(when), status, created_by: by, created_at: iso(Math.min(when, now) - 2 * DAY), updated_at: iso(Math.min(when, now)),
-      ...(status === "published" ? { published_at: iso(when), published_by: by } : {}),
-      ...extra,
-    };
-    if (channel === "telegram" && status === "published") {
-      const items = keys.map((k) => fieldsOf(byKey.get(k)!));
-      const html = eventMessage(items[0]!).html;
-      telegramId += 1;
-      telegramMessages.push({ chat_id: TELEGRAM_CHAT, message_id: telegramId, kind: "text", text: html, created_at: iso(when), updated_at: iso(when) });
-      Object.assign(row, { link: `https://t.me/${TELEGRAM_CHAT.slice(1)}/${telegramId}`, telegram: json({ chatId: TELEGRAM_CHAT, picture: null, messages: [{ layout: "text", textMessageId: telegramId }], messageId: telegramId }) });
-    }
-    if (channel === "telegram" && status === "planned") {
-      jobs.push({ kind: "telegram.publish_post", payload: json({ post_id: id, version: 1 }), idempotency_key: `telegram.publish_post:${id}:1`, status: "pending", run_after: iso(when), created_at: row.created_at! });
-    }
-    posts.push(row);
-    keys.forEach((k, position) => postEvents.push({ post_id: id, event_id: byKey.get(k)!.id, position }));
-    return id;
-  };
-  const [sofia, kenji] = comms as [string, string];
-  const canva = (name: string) => `https://www.canva.com/design/staging-${name}/edit`;
-  // Not before now for planned ones (the board would show them overdue).
-  const ahead = (date: string, hour = "10:00") => Math.max(now + 2 * HOUR, tenAm(date, hour));
   const slug = (key: string) => byKey.get(key)!.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  post("pretix", tenAm(eventDay("pubQuiz", -8)), ["pubQuiz"], "published", { link: `https://pretix.eu/esnmesa/${slug("pubQuiz")}/` });
-  post("instagram", tenAm(eventDay("pubQuiz", -5)), ["pubQuiz"], "published", {
-    link: "https://www.instagram.com/p/staging-pub-quiz/", format: "post", assignees: [kenji], progress: "ready",
-    caption: "🧠 Pub quiz night is back! Teams of up to five, prizes for the top three. Sign up via the link in our bio.", design_link: canva("pub-quiz"),
-  });
-  post("telegram", tenAm(eventDay("pubQuiz", -4)), ["pubQuiz"], "published");
-  post("pretix", tenAm(eventDay("languageCafePast", -5)), ["languageCafePast"], "skipped", { skip_reason: "No pretix for free events" });
-  post("telegram", tenAm(eventDay("bouldering", -3)), ["bouldering"], "published");
-  post("instagram", tenAm(eventDay("brunchMarket", -6)), ["brunchMarket"], "published", { link: "https://www.instagram.com/p/staging-sunday-brunch/", format: "post", assignees: [sofia], progress: "ready" });
-  post("telegram", Math.min(now - HOUR, tenAm(eventDay("movieNight", 0), "09:00")), ["movieNight"], "published");
-  post("instagram", Math.min(now - HOUR, tenAm(eventDay("movieNight", -1))), ["movieNight"], "published", { link: "https://www.instagram.com/p/staging-movie-night/", format: "story", title: "Tonight!", assignees: [sofia], progress: "ready" });
-  post("pretix", tenAm(eventDay("pubCrawl", -7)), ["pubCrawl"], "published", { link: `https://pretix.eu/esnmesa/${slug("pubCrawl")}/` });
-  // Overdue: planned for yesterday morning, not posted yet.
-  post("instagram", tenAm(plusDays(today, -1)), ["boardGames"], "planned", { format: "post", assignees: [kenji], progress: "in_progress", design_link: canva("board-games") });
-  // Planned this week, one of them a bundle.
-  post("instagram", ahead(plusDays(today, 1), "12:00"), ["pubCrawl"], "planned", {
-    note: "Costume ideas carousel", title: "Costume ideas", format: "reel", assignees: [sofia, kenji], progress: "in_progress",
-    caption: "👻 Need a costume for the pub crawl? Five last-minute ideas – which one are you?", design_link: canva("pub-crawl-costumes"),
-  });
-  post("telegram", Math.max(now + 3 * HOUR, tenAm(plusDays(today, 1))), ["boardGames", "pubCrawl"], "planned", { note: "This week at ESN MESA" });
-  // Next month, planned before the description is approved (the board warns).
-  post("telegram", tenAm(eventDay("stammtisch", -3)), ["stammtisch"], "planned");
-  post("instagram", tenAm(eventDay("thanksgiving", -7)), ["thanksgiving"], "planned", { format: "post", assignees: [kenji] });
-  // Next month's events posted together in one Instagram story.
-  post("instagram", ahead(eventDay("swing", -5), "18:00"), ["swing", "escapeRoom"], "planned", { title: "Coming up", format: "story", assignees: [sofia] });
-
-  // A trip's campaign, weeks ahead (several posts of one event, planned in one go).
-  const tripPosts: Array<[string, number, "post" | "story" | "reel" | null, string, Record<string, unknown>]> = [
-    ["instagram", -24, "post", "Save the date", { progress: "ready", caption: "🇨🇿 Prague, here we come! Save the weekend – tickets go on sale soon.", design_link: canva("prague-save-the-date") }],
-    ["instagram", -16, "story", "Sales open soon", { progress: "in_progress" }],
-    ["instagram", -14, "story", "Sales NOW", { progress: "todo" }],
-    ["telegram", -14, null, "", {}],
-    ["instagram", -3, "story", "Last chance", { progress: "todo" }],
+  const [sofia, kenji] = comms as [string, string];
+  for (const k of ["pubQuiz", "pubCrawl", "prague", "boardGames"]) {
+    check(
+      await db.from("events").update({ pretix_url: `https://pretix.eu/esnmesa/${slug(k)}/`, pretix_slug: slug(k), pretix_set_at: iso(now - 2 * DAY), pretix_set_by: sofia }).eq("id", byKey.get(k)!.id),
+      "pretix links"
+    );
+  }
+  // Not before now for open ones that are not meant to be overdue.
+  const ahead = (date: string, hour = "10:00") => Math.max(now + 2 * HOUR, tenAm(date, hour));
+  const todos: Database["public"]["Tables"]["comms_todos"]["Insert"][] = [
+    { event_id: byKey.get("pubQuiz")!.id, what: "Instagram post", assignee_email: kenji, due_at: iso(tenAm(eventDay("pubQuiz", -5))), done_at: iso(tenAm(eventDay("pubQuiz", -5))), done_by: kenji, created_by: sofia },
+    { event_id: byKey.get("pubQuiz")!.id, what: "Telegram post", assignee_email: sofia, due_at: iso(tenAm(eventDay("pubQuiz", -4))), done_at: iso(tenAm(eventDay("pubQuiz", -4))), done_by: sofia, created_by: sofia },
+    // Overdue: yesterday morning, not posted yet.
+    { event_id: byKey.get("boardGames")!.id, what: "Instagram story", assignee_email: kenji, due_at: iso(tenAm(plusDays(today, -1))), note: "Photo of the game shelf", created_by: sofia },
+    { event_id: byKey.get("pubCrawl")!.id, what: "Instagram reel", assignee_email: sofia, due_at: iso(ahead(plusDays(today, 1), "12:00")), note: "Five last-minute costume ideas", created_by: sofia },
+    { event_id: byKey.get("pubCrawl")!.id, what: "Telegram post", assignee_email: null, due_at: iso(ahead(plusDays(today, 1))), created_by: sofia },
+    { event_id: byKey.get("prague")!.id, what: "Instagram post", assignee_email: sofia, due_at: iso(ahead(eventDay("prague", -14))), note: "Ticket sales open", created_by: sofia },
+    { event_id: null, what: "Instagram story – this week at ESN MESA", assignee_email: kenji, due_at: iso(ahead(plusDays(today, 2), "18:00")), created_by: sofia },
   ];
-  for (const [channel, before, format, title, extra] of tripPosts) {
-    post(channel, ahead(eventDay("prague", before), title === "Sales NOW" ? "18:00" : "10:00"), ["prague"], "planned", {
-      ...(title ? { title } : {}), ...(format ? { format } : {}), ...(channel === "instagram" ? { assignees: [sofia] } : {}), ...extra,
-    });
-  }
-  // pretix pages Comms set up for upcoming events (the others are still to do on the pretix tab).
-  for (const k of ["prague", "nuremberg", "boardGames"]) post("pretix", Math.min(now - HOUR, tenAm(plusDays(today, -2))), [k], "published", { link: `https://pretix.eu/esnmesa/${slug(k)}/` });
-
-  // Posts without an event: the month's "This week" stories, next month's calendar, last month's recap.
-  // The same titles "Regular posts" gives, so planning them again leaves these alone.
-  for (const r of regularPosts(monthOf(iso(now)), today)) {
-    const calendar = r.kind === "calendar";
-    post("instagram", ahead(r.day, calendar ? "17:00" : "18:00"), [], "planned", {
-      title: r.title, format: r.format, assignees: calendar ? [sofia, kenji] : [kenji], progress: calendar ? "in_progress" : "todo",
-      ...(calendar ? { caption: `📅 You got plans for ${r.title.split(" ")[0]}? We certainly do! Save the dates 💙`, design_link: canva("month-calendar") } : {}),
-    });
-  }
-  const lastMonth = addMonths(monthOf(iso(now)), -1);
-  const lastName = new Date(`${lastMonth}T12:00:00Z`).toLocaleString("en-GB", { month: "long", timeZone: "UTC" });
-  post("instagram", Math.min(now - DAY, tenAm(plusDays(monthOf(iso(now)), 1))), [], "published", {
-    title: `${lastName} recap`, format: "reel", assignees: [sofia], progress: "ready", link: "https://www.instagram.com/p/staging-recap/",
-    caption: `A little look back at our ${lastName} moments ✨ #MESAlovesyou`,
-  });
-  check(await db.from("publication_posts").insert(posts, { defaultToNull: false }), "publication posts");
-  check(await db.from("publication_post_events").insert(postEvents), "publication post events");
-  if (telegramMessages.length) check(await db.from("fake_telegram_messages").insert(telegramMessages), "fake Telegram messages");
-  check(await db.from("jobs").upsert(jobs.filter((j) => j.kind === "telegram.publish_post"), { onConflict: "idempotency_key" }), "Telegram jobs");
+  check(await db.from("comms_todos").insert(todos, { defaultToNull: false }), "Comms to-dos");
 
   // 14. History from the description bot's Sheet ("Get inspired" on /ideas),
   // as `npm run import:bot-archive` brings it in: the same kinds of events
@@ -1204,12 +1118,6 @@ We can’t wait to ${plan.closing}! ✨`;
   // 14b. Categories and formats (round 2026-11-01) for the planned events and
   // the history, as "Save all" on /team/events/formats would; ideas follow.
   await applySuggestedSorting(db, { createdBy: TAG, proposers: DEMO_PEOPLE.map((p) => p.id) });
-
-  // 14c. Mock default pictures (round 2026-11-10; lib/staging/pictures.ts): every event type, every
-  // category and every second format – so the Pictures tab and the Telegram previews show the
-  // defaults and how they fall back (format, else category, else type).
-  const pictures = await seedMockPictures(db);
-  log(`Mock default pictures: ${pictures.types} event types, ${pictures.categories} categories, ${pictures.formats} formats.`);
 
   // 15. Internal events, office hours, cash boxes, the ledger, personal settings.
   const internal = await seedInternalStaging(db, {
@@ -1346,13 +1254,12 @@ export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise
   const own = check(await db.from("events").select("id").in("created_by", tags), "old events").map((e) => e.id);
   const inCycles = cycles.length ? check(await db.from("events").select("id").in("cycle_id", cycles), "old cycle events").map((e) => e.id) : [];
   const ids = [...new Set([...own, ...inCycles])];
-  const demoIds = DEMO_PEOPLE.map((p) => p.id);
-  const demoEmails = DEMO_PEOPLE.map((p) => demoEmail(p, domain));
+  // The members of the larger cast before round 2026-12-19 go too (their accounts at the end).
+  const demoIds = [...DEMO_PEOPLE, ...RETIRED_DEMO_PEOPLE].map((p) => p.id);
+  const demoEmails = [...DEMO_PEOPLE, ...RETIRED_DEMO_PEOPLE].map((p) => demoEmail(p, domain));
 
-  // Posts without an event (round 2026-11-09) are not found through the events: the demo Comms team's go.
-  const theirs = check(await db.from("publication_posts").select("id, publication_post_events(event_id)").in("created_by", demoEmails), "old posts without events");
-  const loose = theirs.filter((p) => !p.publication_post_events.length).map((p) => p.id);
-  if (loose.length) check(await db.from("publication_posts").delete().in("id", loose), "old posts without events");
+  // Comms to-dos without an event are not found through the events: the demo Comms team's go.
+  check(await db.from("comms_todos").delete().in("created_by", demoEmails), "old Comms to-dos");
 
   for (let i = 0; i < ids.length; i += 100) {
     const chunk = ids.slice(i, i + 100);
@@ -1365,10 +1272,6 @@ export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise
     }
     const folders = check(await db.from("event_photo_folders").select("folder_id").in("event_id", chunk).not("folder_id", "is", null), "old photo folders");
     if (folders.length) check(await db.from("fake_drive_folders").delete().in("id", folders.map((f) => f.folder_id!)), "old drive folders");
-    const oldPosts = check(await db.from("publication_post_events").select("post_id").in("event_id", chunk), "old posts").map((p) => p.post_id);
-    for (const id of new Set(oldPosts)) check(await db.from("jobs").delete().like("idempotency_key", `telegram.publish_post:${id}:%`), "old post jobs");
-    if (oldPosts.length) check(await db.from("publication_posts").delete().in("id", [...new Set(oldPosts)]), "old posts");
-    check(await db.from("finance_entries").delete().in("event_id", chunk), "old ledger entries");
     check(await db.from("cash_reports").delete().in("event_id", chunk), "old cash boxes");
     check(await db.from("reimbursements").delete().in("event_id", chunk), "old claims");
     check(await db.from("receipts").delete().in("event_id", chunk), "old receipts");
@@ -1377,23 +1280,17 @@ export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise
     check(await db.from("event_ideas").delete().in("event_id", chunk), "old linked ideas");
     check(await db.from("events").delete().in("id", chunk), "old events");
   }
-  // Internal events (planned by the HR persona) with their cash boxes and ledger entries, and the local demo seed's.
+  // Internal events (planned by the HR persona) with their cash boxes, and the local demo seed's.
   const internal = check(await db.from("internal_events").select("id").in("created_by", [...tags, ...demoEmails]), "old internal events").map((e) => e.id);
   for (let i = 0; i < internal.length; i += 100) {
     const chunk = internal.slice(i, i + 100);
-    check(await db.from("finance_entries").delete().in("internal_event_id", chunk), "old internal ledger entries");
     check(await db.from("cash_reports").delete().in("internal_event_id", chunk), "old internal cash boxes");
     check(await db.from("internal_events").delete().in("id", chunk), "old internal events");
   }
-  check(await db.from("finance_entries").delete().in("created_by", tags), "old ledger entries");
   // Cash box history, extra boxes, saved payout details, calendar links.
   await removeInternalStaging(db, demoEmails, demoIds, tags);
   // Sugar notes by and to demo members (ratings went with their events).
   await removeAppreciationStaging(db, demoIds);
-  // The mock default pictures (lib/staging/pictures.ts); the ones Comms chose stay.
-  await removeMockPictures(db);
-  // The seed's messages in the fake Telegram channel.
-  check(await db.from("fake_telegram_messages").delete().eq("chat_id", TELEGRAM_CHAT).gte("message_id", TELEGRAM_IDS[0]).lte("message_id", TELEGRAM_IDS[1]), "old Telegram messages");
   // Event folders of an earlier run that stopped half-way.
   check(await db.from("fake_drive_folders").delete().like("id", `${EVENT_FOLDER_PREFIX}%`), "old event folders");
   // Direct messages to demo members, their ideas, their ESN tokens.
@@ -1413,6 +1310,12 @@ export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise
   const batches = check(await db.from("payout_batches").select("id, reimbursements(id)"), "batches");
   const empty = batches.filter((b) => !(b.reimbursements as unknown[] | null)?.length).map((b) => b.id);
   if (empty.length) check(await db.from("payout_batches").delete().in("id", empty), "empty batches");
+  // Former demo members: their roles and accounts (the profile goes with the account).
+  check(await db.from("role_members").delete().in("email", RETIRED_DEMO_PEOPLE.map((p) => demoEmail(p, domain))), "former demo roles");
+  for (const p of RETIRED_DEMO_PEOPLE) {
+    const { error } = await db.auth.admin.deleteUser(p.id);
+    if (error && error.status !== 404) throw new Error(`Staging seed – remove former demo member ${p.key}: ${error.message}`);
+  }
   return ids.length;
 }
 

@@ -18,54 +18,62 @@ export interface DemoPerson {
 
 const id = (n: number) => `d5000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
-// Order matters for nothing but the ids, which stay stable across resets.
-const CAST: Array<Omit<DemoPerson, "id">> = [
-  { key: "amara", name: "Amara Okafor", handle: "amara.okafor", roles: ["events"], active: true },
-  { key: "lukas", name: "Lukas Brandt", handle: "lukas.brandt", roles: ["events"] },
-  { key: "sofia", name: "Sofia Marino", handle: "sofia.marino", roles: ["comms"], active: true },
-  { key: "kenji", name: "Kenji Watanabe", handle: "kenji.watanabe", roles: ["comms"] },
-  { key: "priya", name: "Priya Raman", handle: "priya.raman", roles: ["finance"] },
-  { key: "mateo", name: "Mateo Álvarez", handle: "mateo.alvarez", roles: ["treasurer"] },
-  { key: "elif", name: "Elif Yıldız", handle: "elif.yildiz", roles: ["executive"] },
-  { key: "jonas", name: "Jonas Lindqvist", handle: "jonas.lindqvist", roles: ["executive", "events"] },
-  { key: "nadia", name: "Nadia Haddad", handle: "nadia.haddad", roles: ["admin"] },
-  { key: "chloe", name: "Chloé Dubois", handle: "chloe.dubois", roles: [], active: true },
-  { key: "tomasz", name: "Tomasz Nowicki", handle: "tomasz.nowicki", roles: [], active: true },
-  { key: "aisha", name: "Aisha Bello", handle: "aisha.bello", roles: [] },
-  { key: "diego", name: "Diego Fernández", handle: "diego.fernandez", roles: [], active: true },
-  { key: "ingrid", name: "Ingrid Solberg", handle: "ingrid.solberg", roles: [] },
-  { key: "hamza", name: "Hamza Qureshi", handle: "hamza.qureshi", roles: [] },
-  { key: "lea", name: "Léa Fontaine", handle: "lea.fontaine", roles: [] },
-  { key: "mei", name: "Mei Lin Chen", handle: "meilin.chen", roles: [] },
-  { key: "oskar", name: "Oskar Virtanen", handle: "oskar.virtanen", roles: [] },
-  { key: "zeynep", name: "Zeynep Arslan", handle: "zeynep.arslan", roles: [] },
-  { key: "rafael", name: "Rafael Costa", handle: "rafael.costa", roles: [] },
-  { key: "hannah", name: "Hannah Becker", handle: "hannah.becker", roles: [] },
-  { key: "kwame", name: "Kwame Mensah", handle: "kwame.mensah", roles: [] },
-  { key: "anna", name: "Anna Kowalska", handle: "anna.kowalska", roles: [] },
-  { key: "yusuf", name: "Yusuf Demir", handle: "yusuf.demir", roles: [] },
-  { key: "camila", name: "Camila Rojas", handle: "camila.rojas", roles: [] },
-  { key: "felix", name: "Felix Hartmann", handle: "felix.hartmann", roles: [] },
-  { key: "ana", name: "Ana Petrović", handle: "ana.petrovic", roles: [] },
-  { key: "liam", name: "Liam O'Connor", handle: "liam.oconnor", roles: [] },
-  { key: "sara", name: "Sara Nilsson", handle: "sara.nilsson", roles: [] },
-  { key: "arjun", name: "Arjun Mehta", handle: "arjun.mehta", roles: [] },
-  { key: "giulia", name: "Giulia Ferri", handle: "giulia.ferri", roles: [] },
-  { key: "nikos", name: "Nikos Papadakis", handle: "nikos.papadakis", roles: [] },
-  { key: "fatima", name: "Fatima Zahra El Idrissi", handle: "fatima.elidrissi", roles: [] },
-  { key: "emil", name: "Emil Novák", handle: "emil.novak", roles: ["newbie"] },
-  { key: "isabel", name: "Isabel Moreau", handle: "isabel.moreau", roles: [] },
-  { key: "thanh", name: "Thanh Nguyen", handle: "thanh.nguyen", roles: [] },
-  { key: "marta", name: "Marta Kovač", handle: "marta.kovac", roles: ["newbie"] },
-  { key: "pedro", name: "Pedro Santos", handle: "pedro.santos", roles: ["newbie"] },
-  { key: "hiro", name: "Hiro Takeda", handle: "hiro.takeda", roles: ["newbie"] },
-  { key: "noor", name: "Noor Al-Sayed", handle: "noor.alsayed", roles: [], newcomer: true },
+// `n` gives the id (stable across resets; never reuse one).
+const CAST: Array<Omit<DemoPerson, "id"> & { n: number }> = [
+  { n: 1, key: "amara", name: "Amara Okafor", handle: "amara.okafor", roles: ["events"], active: true },
+  { n: 3, key: "sofia", name: "Sofia Marino", handle: "sofia.marino", roles: ["comms"], active: true },
+  { n: 4, key: "kenji", name: "Kenji Watanabe", handle: "kenji.watanabe", roles: ["comms"] },
+  { n: 5, key: "priya", name: "Priya Raman", handle: "priya.raman", roles: ["finance"] },
+  { n: 6, key: "mateo", name: "Mateo Álvarez", handle: "mateo.alvarez", roles: ["treasurer"] },
+  // The Board (round 2026-12-19): sees every team page.
+  { n: 7, key: "elif", name: "Elif Yıldız", handle: "elif.yildiz", roles: ["board"] },
+  { n: 8, key: "jonas", name: "Jonas Lindqvist", handle: "jonas.lindqvist", roles: ["executive", "events"] },
+  { n: 9, key: "nadia", name: "Nadia Haddad", handle: "nadia.haddad", roles: ["admin"] },
+  { n: 10, key: "chloe", name: "Chloé Dubois", handle: "chloe.dubois", roles: [], active: true },
+  { n: 11, key: "tomasz", name: "Tomasz Nowicki", handle: "tomasz.nowicki", roles: [], active: true },
+  { n: 13, key: "diego", name: "Diego Fernández", handle: "diego.fernandez", roles: [], active: true },
+  { n: 16, key: "lea", name: "Léa Fontaine", handle: "lea.fontaine", roles: [] },
+  { n: 18, key: "oskar", name: "Oskar Virtanen", handle: "oskar.virtanen", roles: [] },
+  { n: 19, key: "zeynep", name: "Zeynep Arslan", handle: "zeynep.arslan", roles: [] },
+  { n: 21, key: "hannah", name: "Hannah Becker", handle: "hannah.becker", roles: [] },
+  { n: 22, key: "kwame", name: "Kwame Mensah", handle: "kwame.mensah", roles: [] },
+  { n: 31, key: "giulia", name: "Giulia Ferri", handle: "giulia.ferri", roles: [] },
+  { n: 34, key: "emil", name: "Emil Novák", handle: "emil.novak", roles: ["newbie"] },
+  { n: 37, key: "marta", name: "Marta Kovač", handle: "marta.kovac", roles: ["newbie"] },
+  { n: 39, key: "hiro", name: "Hiro Takeda", handle: "hiro.takeda", roles: ["newbie"] },
+  { n: 40, key: "noor", name: "Noor Al-Sayed", handle: "noor.alsayed", roles: [], newcomer: true },
   // Added later: new ids at the end, the earlier ones stay.
-  { key: "ines", name: "Ines Kraft", handle: "ines.kraft", roles: ["hr"], active: true },
-  { key: "marco", name: "Marco Bianchi", handle: "marco.bianchi", roles: ["vice_president", "executive"] },
+  { n: 41, key: "ines", name: "Ines Kraft", handle: "ines.kraft", roles: ["hr"], active: true },
+  { n: 42, key: "marco", name: "Marco Bianchi", handle: "marco.bianchi", roles: ["vice_president", "executive"] },
 ];
 
-export const DEMO_PEOPLE: DemoPerson[] = CAST.map((p, i) => ({ ...p, id: id(i + 1) }));
+/**
+ * Members of the larger demo cast before round 2026-12-19: no longer seeded.
+ * The seed still removes them from a database seeded before, by these ids.
+ */
+export const RETIRED_DEMO_PEOPLE: Array<Pick<DemoPerson, "key" | "id" | "handle">> = [
+  { key: "lukas", n: 2, handle: "lukas.brandt" },
+  { key: "aisha", n: 12, handle: "aisha.bello" },
+  { key: "ingrid", n: 14, handle: "ingrid.solberg" },
+  { key: "hamza", n: 15, handle: "hamza.qureshi" },
+  { key: "mei", n: 17, handle: "meilin.chen" },
+  { key: "rafael", n: 20, handle: "rafael.costa" },
+  { key: "anna", n: 23, handle: "anna.kowalska" },
+  { key: "yusuf", n: 24, handle: "yusuf.demir" },
+  { key: "camila", n: 25, handle: "camila.rojas" },
+  { key: "felix", n: 26, handle: "felix.hartmann" },
+  { key: "ana", n: 27, handle: "ana.petrovic" },
+  { key: "liam", n: 28, handle: "liam.oconnor" },
+  { key: "sara", n: 29, handle: "sara.nilsson" },
+  { key: "arjun", n: 30, handle: "arjun.mehta" },
+  { key: "nikos", n: 32, handle: "nikos.papadakis" },
+  { key: "fatima", n: 33, handle: "fatima.elidrissi" },
+  { key: "isabel", n: 35, handle: "isabel.moreau" },
+  { key: "thanh", n: 36, handle: "thanh.nguyen" },
+  { key: "pedro", n: 38, handle: "pedro.santos" },
+].map((p) => ({ key: p.key, id: id(p.n), handle: p.handle }));
+
+export const DEMO_PEOPLE: DemoPerson[] = CAST.map(({ n, ...p }) => ({ ...p, id: id(n) }));
 
 export function demoEmail(p: Pick<DemoPerson, "handle">, domain: string): string {
   return `${p.handle}.demo@${domain}`.toLowerCase();
@@ -134,7 +142,7 @@ export const PERSONAS: Persona[] = [
     key: "finance",
     person: "priya",
     label: "Finance team",
-    sees: "Receipts and paper receipts (Belege), checks claims, monthly payout batches and early payouts.",
+    sees: "A to-do list: approves event budgets, checks claims and paper receipts (Belege), pays the monthly batches, checks cash boxes. Attendance numbers on the Team dashboard.",
     start: "/team/finance",
   },
   {
@@ -148,7 +156,7 @@ export const PERSONAS: Persona[] = [
     key: "hr",
     person: "ines",
     label: "HR",
-    sees: "Plans internal events, office hours, Stammtisch, Tuesday Talks and board meetings, and staffs office hours and Stammtisch.",
+    sees: "Plans internal events, office hours, Stammtisch, Tuesday Talks and board meetings; books university rooms the OCs ask for; members sign up for duties themselves.",
     start: "/team/internal",
   },
   {
@@ -161,9 +169,9 @@ export const PERSONAS: Persona[] = [
   {
     key: "executive",
     person: "elif",
-    label: "Executive (board)",
-    sees: "Reads everything: all team pages, Finance read-only, names on closed attendance lists.",
-    start: "/",
+    label: "Board",
+    sees: "Sees every team page (read-only where it is another team's job), the Team dashboard, budgets and room bookings; names on closed attendance lists.",
+    start: "/team/shared",
   },
   {
     key: "admin",

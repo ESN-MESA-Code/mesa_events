@@ -20,9 +20,9 @@ attendance list, which our general privacy notice covers.
 own device or on an organiser's (and whose), and which version of the participation terms and
 of this information you were shown.
 
-**What we only count:** if you answer the optional questions (nationality, university,
-exchange programme, whether you have an ESNcard), we add your answers to the event's counts
-(for example “Italy: 12”). They are never stored with your name or your sign-in.
+**What we only count:** your answers to the four questions on the form (nationality,
+university, exchange programme, whether you have an ESNcard). We add them to the event's
+counts (for example “Italy: 12”); they are never stored with your name or your sign-in.
 
 **Why and on what legal basis:**
 
@@ -33,13 +33,17 @@ exchange programme, whether you have an ESNcard), we add your answers to the eve
 - To show our finance team that an event took place and how many people came, so the organisers
   get their expenses back. Only counts are used for this, no names. Legal basis: our
   legitimate interest in proper accounts (Art. 6(1)(f) GDPR).
-- Statistics without names for planning our events and for reports, from the counts of the
-  optional answers. They are shown once the list is closed (at the sign-off, or 24 hours
-  after the event). Legal basis: our legitimate interest in planning our events (Art. 6(1)(f)
-  GDPR).
+- Statistics without names for our funding applications, reports and planning, from the
+  counted answers. MESA is funded by the universities and other sponsors, who ask how many
+  students – from which university, programme and country – our events reach; without these
+  numbers we cannot apply. That is why the four questions must be answered. They are shown
+  once the list is closed (at the sign-off, or 24 hours after the event). Legal basis: our
+  legitimate interest in funding our work and planning our events (Art. 6(1)(f) GDPR). As
+  the answers are only counted, the numbers cannot be traced back to you.
 
 **Do you have to sign in?** No law obliges you to. If you do not want to sign in digitally,
-ask the organisers for a paper list. The optional questions can be left out.
+ask the organisers for a paper list. To sign in digitally, the four questions must be
+answered (see above, funding).
 
 **Who sees it:** MESA organisers with their @esnmesa.org account see the names while the event
 is on (from 2 hours before it until the sign-off, at the latest 24 hours after it). After
@@ -53,7 +57,7 @@ settled.
 
 ## 3. “Save my details” on your device
 
-If you click “Save my details” after signing in, your name and any optional answers you gave
+If you click “Save my details” after signing in, your name and your answers
 are saved in your browser's storage. They stay on your device, are never sent to our servers
 and are forgotten after 12 months. Legal basis: your consent (§ 25(1) TDDDG, Art. 6(1)(a)
 GDPR). You can withdraw it at any time with “Not you? Remove saved details” or “Remove them”
@@ -112,6 +116,13 @@ The app is hosted by {{processors.hosting}} on servers in the EU; the database i
 {{processors.database}} in Frankfurt am Main. When you open the app, they process your IP
 address, the time, the page requested and your browser to deliver the app and keep it secure,
 and keep this only briefly in their logs (legitimate interest, Art. 6(1)(f) GDPR).
+
+**Backups:** every night the app copies the database to MESA's own Google Workspace Drive
+({{processors.login}}), so our work does not depend on one provider. Only MESA's IT and board
+can open them. Daily copies are kept {{backups.daily_days}} days, one copy per month
+{{backups.monthly_months}} months; a name deleted from the app disappears from the backups
+when they are replaced. Bank details are not copied. Legal basis: our legitimate interest
+in not losing our records (Art. 6(1)(f) GDPR, Art. 32 GDPR).
 
 Vercel, Supabase and Google act on our behalf under data processing agreements (Art. 28
 GDPR). They or their subcontractors may access data from outside the EU, in particular the

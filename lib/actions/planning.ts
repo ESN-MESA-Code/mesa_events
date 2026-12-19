@@ -265,7 +265,7 @@ export const setEventBig = defineAction(z.object({ event_id: uuid, big: z.boolea
   const { error, count } = await ctx.supabase.from("events").update({ big: i.big }, { count: "exact" }).eq("id", i.event_id);
   dbError(error);
   if (!count) throw notFound();
-}, { revalidate: [PAGES.eventsTeam, PAGES.event, PAGES.comms, PAGES.schedule, PAGES.pretix] });
+}, { revalidate: [PAGES.eventsTeam, PAGES.event, PAGES.comms, PAGES.pretix] });
 
 export const openForm = defineAction(z.object({ cycle_id: uuid, closes_at: localDateTime }), async (ctx, i) => {
   requireRole(ctx, "events");

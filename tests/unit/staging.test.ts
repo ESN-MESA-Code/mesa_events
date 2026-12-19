@@ -141,7 +141,7 @@ describe("stagingConfigProblems (boot check)", () => {
     expect(run({ ...env, GOOGLE_MODE: undefined }).join()).toMatch(/GOOGLE_MODE must be "fake" on staging \(is unset\)/);
   });
 
-  it.each(["GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_KEY", "TELEGRAM_BOT_TOKEN"])("refuses real credentials: %s", (name) => {
+  it.each(["GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_KEY"])("refuses real credentials: %s", (name) => {
     expect(run({ ...env, [name]: "something" }).join()).toContain(`${name} must not be set`);
     expect(run({ ...env, [name]: "  " })).toEqual([]);
   });

@@ -65,12 +65,12 @@ describe("cancellation requests", () => {
 });
 
 describe("a description sent back", () => {
-  it("has 4 days to come back after the deadline passed, else the event is cancelled", async () => {
+  it("has 4 days to come back after the deadline passed, else it is late – nothing is cancelled by itself (round 2026-12-19)", async () => {
     const cycle = await createCycle({ status: "confirmed", description_deadline: daysFromNow(-1) });
     cycles.push(cycle.id);
     const recent = await event({ cycle_id: cycle.id });
-    const old = await event({ cycle_id: cycle.id });
-    for (const [e, ago] of [[recent, 1], [old, 5]] as const) {
+    const oldEvent = await event({ cycle_id: cycle.id });
+    for (const [e, ago] of [[recent, 1], [oldEvent, 5]] as const) {
       await admin.from("descriptions").upsert({ event_id: e.id, status: "changes_requested", submitted_at: daysFromNow(-ago - 1) });
       await admin.from("reviews").insert({ event_id: e.id, reviewer: USERS.comms.email, decision: "changes_requested", comment: "Add the price", version: 1, created_at: daysFromNow(-ago) });
     }
@@ -78,10 +78,9 @@ describe("a description sent back", () => {
     expect(due?.[0]).toMatchObject({ sent_back: true });
     expect(Date.parse(due![0].due_at!)).toBeGreaterThan(Date.now());
 
-    await admin.rpc("cancel_overdue_descriptions");
-    const { data: rows } = await admin.from("events").select("id, status, cancel_reason, cancelled_by").in("id", [recent.id, old.id]);
-    const byId = new Map((rows ?? []).map((r) => [r.id, r]));
-    expect(byId.get(recent.id)?.status).toBe("confirmed");
-    expect(byId.get(old.id)).toMatchObject({ status: "cancelled", cancel_reason: "Description not sent again in time after Comms asked for changes", cancelled_by: "description deadline" });
+    const { data: old } = await (await as(USERS.events)).rpc("description_due", { events: [oldEvent.id] });
+    expect(Date.parse(old![0].due_at!)).toBeLessThan(Date.now());
+    const { data: rows } = await admin.from("events").select("id, status").in("id", [recent.id, oldEvent.id]);
+    expect(rows!.map((r) => r.status)).not.toContain("cancelled");
   });
 });

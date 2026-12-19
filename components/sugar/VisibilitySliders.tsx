@@ -10,7 +10,8 @@ import { LEVEL_LABELS, SETTING_LABELS, levelExplanation, type VisibilityLevel, t
 import { cn } from "@/lib/utils";
 
 export const LEVELS: VisibilityLevel[] = ["public", "members", "hidden"];
-export const SETTINGS: VisibilitySetting[] = ["quilt", "constellation", "screens"];
+// Only the notes setting is shown since round 2026-12-19 (no Quilt, Constellation or show mode any more).
+export const SETTINGS: VisibilitySetting[] = ["screens"];
 export type VisibilityValues = Record<VisibilitySetting, VisibilityLevel>;
 
 /** The tiny preview: a dot with the name, a dot without, or nothing. */

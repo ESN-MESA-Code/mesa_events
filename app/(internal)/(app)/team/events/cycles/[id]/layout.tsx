@@ -14,7 +14,7 @@ import { CycleNav } from "./CycleNav";
 export default async function CycleLayout({ children, params }: { children: React.ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  await requirePageRole(["events"], { executiveMayRead: true, hide: true });
+  await requirePageRole(["events"], { boardMayRead: true, hide: true });
   const supabase = await createSessionClient();
   const { data: rows } = await supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline").order("month");
   const cycles = await cyclesWithProgress(supabase, rows ?? []);

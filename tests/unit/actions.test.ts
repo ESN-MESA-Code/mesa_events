@@ -28,7 +28,8 @@ describe("generated actions", () => {
 
 describe("revalidation", () => {
   it("finds every action", () => {
-    expect(actions.length).toBe(84);
+    // 85 before round 2026-12-19; the posting schedule's actions went, the to-do list's came.
+    expect(actions.length).toBe(67);
   });
 
   it("autosave revalidates nothing", () => {

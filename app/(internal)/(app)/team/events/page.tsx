@@ -107,7 +107,7 @@ function TodoLink({ href, icon: Icon, label, todo, note, tone, testId }: { href:
 // a dashed card; ideas for later months and the done months (by year) below.
 // ?month=YYYY-MM (older links) opens that month.
 export default async function EventsTeamPage({ searchParams }: { searchParams: Promise<{ month?: string; new?: string }> }) {
-  const viewer = await requirePageRole(["events"], { executiveMayRead: true, page: "Events team" });
+  const viewer = await requirePageRole(["events"], { boardMayRead: true, page: "Events team" });
   const canEdit = hasRole(viewer.roles, "events");
   const sp = await searchParams;
   const supabase = await createSessionClient();

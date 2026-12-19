@@ -7,14 +7,14 @@
 // rls-matrix.test.ts.
 import crypto from "node:crypto";
 import { TEST_TAG, USERS, admin } from "../helpers/local";
-import { MEMBERS, NOBODY, PLANNERS, ROLE_USER, type Role, type World } from "./world";
+import { EXECUTIVE_BOARD, MEMBERS, NOBODY, PLANNERS, ROLE_USER, type Role, type World } from "./world";
 import { insertRow } from "./rls-specs";
 import type { Match, Spec } from "./rls-matrix.test";
 
 const uid = () => crypto.randomUUID();
 const userOf = (role: Role) => (role === "anon" ? USERS.member : ROLE_USER[role]);
-const FINANCE_READ: Role[] = ["finance", "treasurer", "executive"];
-const FINANCE: Role[] = ["finance", "treasurer"];
+// Finance and the Board (round 2026-12-19: no longer every executive).
+const FINANCE_READ: Role[] = ["finance", "treasurer", "board"];
 
 const internalOf = (kind: string) => insertRow("internal_events", { kind, title: "RLS internal", starts_at: "2999-01-05T18:00:00Z", created_by: TEST_TAG });
 async function attendeeOf(): Promise<Match> {
@@ -46,13 +46,8 @@ async function boxChangeOf(): Promise<Match> {
   const box = await boxOf();
   return insertRow("cash_box_changes", { box_id: box.id, kind: "in", counts: { "200": 1 }, cents_before: 0, cents_after: 200 });
 }
-const category = () => insertRow("finance_categories", { direction: "expense", name: `RLS ${uid()}` });
 const eventCategory = () => insertRow("event_categories", { name: `RLS ${uid()}` });
 const eventFormat = () => insertRow("event_formats", { name: `RLS ${uid()}` });
-async function entryOf(): Promise<Match> {
-  const cat = await category();
-  return insertRow("finance_entries", { direction: "expense", category_id: cat.id, amount_cents: 100, booked_on: "2999-01-05", description: "RLS", created_by: TEST_TAG });
-}
 async function feedOf(): Promise<Match> {
   await admin.from("calendar_feeds").upsert({ profile_id: USERS.member.id, token_hash: crypto.randomBytes(32).toString("hex"), token_prefix: "mesa_cal_RLS" });
   return { profile_id: USERS.member.id };
@@ -84,7 +79,7 @@ export const SPECS_INTERNAL: Spec[] = [
     table: "internal_events",
     select: [
       { name: "a Tuesday Talk", make: () => internalOf("tuesday_talk"), allowed: MEMBERS },
-      { name: "an executive board meeting", make: () => internalOf("board_meeting"), allowed: ["executive", ...PLANNERS] },
+      { name: "an executive board meeting", make: () => internalOf("board_meeting"), allowed: EXECUTIVE_BOARD },
     ],
     insert: [{ payload: () => ({ id: uid(), kind: "stammtisch", title: "RLS new", starts_at: "2999-01-06T18:00:00Z", created_by: TEST_TAG }), allowed: PLANNERS, match: (p) => ({ id: p.id as string }) }],
     update: [{ name: "a Stammtisch", make: () => internalOf("stammtisch"), patch: () => ({ note: "changed" }), allowed: PLANNERS }],
@@ -113,7 +108,7 @@ export const SPECS_INTERNAL: Spec[] = [
   {
     // Written only through the check-in functions; read by the member themself, the planners and the board.
     table: "internal_attendance",
-    select: [{ name: "a member's own check-in", make: () => checkInOf(), allowed: ["member", "executive", ...PLANNERS] }],
+    select: [{ name: "a member's own check-in", make: () => checkInOf(), allowed: ["member", ...EXECUTIVE_BOARD] }],
     insert: [
       {
         name: "checking oneself in straight to the table",
@@ -150,26 +145,6 @@ export const SPECS_INTERNAL: Spec[] = [
     delete: [{ name: "money put into a box", make: () => boxChangeOf(), allowed: NOBODY }],
   },
   {
-    table: "finance_categories",
-    select: [{ name: "a category", make: () => category(), allowed: FINANCE_READ }],
-    insert: [{ payload: () => ({ id: uid(), direction: "income", name: `RLS ${uid()}` }), allowed: FINANCE, match: (p) => ({ id: p.id as string }) }],
-    update: [{ name: "a category", make: () => category(), patch: () => ({ active: false }), allowed: FINANCE }],
-    delete: [{ name: "a category", make: () => category(), allowed: NOBODY }],
-  },
-  {
-    table: "finance_entries",
-    select: [{ name: "an entry", make: () => entryOf(), allowed: FINANCE_READ }],
-    insert: [
-      {
-        payload: async () => ({ id: uid(), direction: "expense", category_id: (await category()).id, amount_cents: 1, booked_on: "2999-01-05", description: "RLS", created_by: TEST_TAG }),
-        allowed: FINANCE,
-        match: (p) => ({ id: p.id as string }),
-      },
-    ],
-    update: [{ name: "an entry", make: () => entryOf(), patch: () => ({ amount_cents: 2 }), allowed: FINANCE }],
-    delete: [{ name: "an entry", make: () => entryOf(), allowed: FINANCE }],
-  },
-  {
     table: "calendar_feeds",
     select: [{ name: "member's feed", make: () => feedOf(), allowed: ["member"] }],
     insert: [{ payload: (_w, role) => ({ profile_id: userOf(role).id, token_hash: "1".repeat(64), token_prefix: "x" }), allowed: NOBODY, match: (p) => ({ profile_id: p.profile_id as string }) }],
@@ -179,8 +154,6 @@ export const SPECS_INTERNAL: Spec[] = [
 ];
 
 export async function cleanupInternal(w: World) {
-  await admin.from("finance_entries").delete().eq("description", "RLS");
-  await admin.from("finance_categories").delete().like("name", "RLS %");
   await admin.from("event_categories").delete().like("name", "RLS %");
   await admin.from("event_formats").delete().like("name", "RLS %");
   await admin.from("cash_reports").delete().eq("event_id", w.eventA.id);

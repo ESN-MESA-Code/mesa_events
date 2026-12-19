@@ -1,6 +1,6 @@
-// Seeded randomness for the appreciation visuals: the Constellation's layout
-// and stardust and show mode's note rotation must be the same on every
-// visit and every server, so nothing here uses Math.random(). Pure.
+// Seeded randomness: the same result on every visit and every server, so
+// nothing here uses Math.random() (the note cards on the website tilt by
+// their id). Pure.
 
 /** A 32-bit FNV-1a hash of a string (seeds from ids). */
 export function hashString(text: string): number {

@@ -73,14 +73,13 @@ export function difference(r: CashFigures): number | null {
   return expected === null || r.closing_cents === null ? null : r.closing_cents - expected;
 }
 
-export type CashStatus = "not_started" | "counting" | "signed_off" | "checked" | "booked";
+export type CashStatus = "not_started" | "counting" | "signed_off" | "checked";
 
 export const CASH_STATUS_LABELS: Record<CashStatus, string> = {
   not_started: "Not started",
   counting: "Counting",
   signed_off: "Signed off",
   checked: "Checked by Finance",
-  booked: "Booked",
 };
 
 export const CASH_STATUS_TONES: Record<CashStatus, "gray" | "blue" | "green" | "amber" | "purple"> = {
@@ -88,12 +87,10 @@ export const CASH_STATUS_TONES: Record<CashStatus, "gray" | "blue" | "green" | "
   counting: "amber",
   signed_off: "blue",
   checked: "green",
-  booked: "purple",
 };
 
-export function cashStatus(r: { closed_at: string | null; checked_at: string | null } | null, booked = false): CashStatus {
+export function cashStatus(r: { closed_at: string | null; checked_at: string | null } | null): CashStatus {
   if (!r) return "not_started";
-  if (booked) return "booked";
   if (r.checked_at) return "checked";
   if (r.closed_at) return "signed_off";
   return "counting";

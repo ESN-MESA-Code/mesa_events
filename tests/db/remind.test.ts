@@ -62,7 +62,7 @@ describe("automatic reminders to the OC", () => {
     await runDueJobs(deps, HANDLERS, { worker: "remind-test" });
     const { data: inSpace } = await admin.from("fake_chat_messages").select("text").eq("space", space);
     expect(inSpace![0].text).toContain(`✍️ <users/${USERS.oc.email}> A reminder: please write the description of *Remind ahead* – due `);
-    expect(inSpace![0].text).toContain("otherwise the event is cancelled");
+    expect(inSpace![0].text).toContain("after that it is late and the Events team decides whether the event still runs");
   });
 
   it("stops once the description is in", async () => {

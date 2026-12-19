@@ -1,3 +1,4 @@
+import { isBoard } from "@/lib/roles";
 import type { Metadata } from "next";
 import { loadEventForPage } from "@/lib/events";
 import { Card, EmptyState } from "@/components/ui";
@@ -64,7 +65,7 @@ export default async function AttendanceTabPage({ params }: { params: Promise<{ 
           canSignOff={isOc || (isEvents && !ocEmail)}
           canOrganise={isStaff || isEvents}
           ocEmail={ocEmail}
-          isExecutive={viewer.roles.includes("executive")}
+          isExecutive={isBoard(viewer.roles)}
           attendanceUrl={`${base}/event/${list.public_token}`}
       />
     </div>

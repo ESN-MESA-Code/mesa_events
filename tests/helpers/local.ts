@@ -38,6 +38,7 @@ export const USERS = {
   signout: { id: "a0000000-0000-4000-8000-00000000000d", email: "signout@esnmesa.org", name: "Sam Signout" },
   hr: { id: "a0000000-0000-4000-8000-00000000000e", email: "hr@esnmesa.org", name: "Hana HR" },
   vp: { id: "a0000000-0000-4000-8000-00000000000f", email: "vp@esnmesa.org", name: "Valentin Vice" },
+  board: { id: "a0000000-0000-4000-8000-000000000010", email: "board@esnmesa.org", name: "Bea Board" },
 } as const;
 
 export type SeedUser = (typeof USERS)[keyof typeof USERS];
@@ -152,9 +153,11 @@ export interface EventSetup {
   cycle_id?: string | null;
   oc?: SeedUser | null;
   helpers?: SeedUser[];
+  /** Finance's decision on the budget (round 2026-12-19); default "approved", so Comms can approve the description. null: no budget. */
+  budget?: "approved" | "submitted" | "draft" | null;
 }
 
-/** An event (service role) with its OC and helpers. Defaults: confirmed, in a week, no cycle. */
+/** An event (service role) with its OC and helpers. Defaults: confirmed, in a week, no cycle, budget approved by Finance. */
 export async function createEvent(setup: EventSetup = {}) {
   const event = check(
     await admin
@@ -179,20 +182,24 @@ export async function createEvent(setup: EventSetup = {}) {
     ...(setup.helpers ?? []).map((h) => ({ event_id: event.id, profile_id: h.id, role: "helper", source: "manual" })),
   ];
   if (rows.length) check(await admin.from("assignments").insert(rows), "assignments");
+  const budget = setup.budget === undefined ? "approved" : setup.budget;
+  if (budget) {
+    check(
+      await admin.from("event_budgets").insert({
+        event_id: event.id,
+        price_cents: 1000,
+        expected_participants: 20,
+        expected_income_cents: 20000,
+        costs: [{ label: "Test costs", amount_cents: 15000 }],
+        reason: "Test budget",
+        status: budget,
+        ...(budget === "draft" ? {} : { submitted_at: new Date().toISOString(), submitted_by: setup.oc?.email ?? TEST_TAG }),
+        ...(budget === "approved" ? { reviewed_at: new Date().toISOString(), reviewed_by: "finance@esnmesa.org" } : {}),
+      }),
+      "event budget"
+    );
+  }
   return event;
-}
-
-/**
- * Sets the event types' default pictures aside (the demo data has mock ones,
- * lib/staging/pictures.ts) and returns how to put them back: for tests whose
- * Telegram posts must go out as plain text, on a database that holds the demo.
- */
-export async function setAsideTypePictures(): Promise<() => Promise<void>> {
-  const { data } = await admin.from("advertising_pictures").select("event_type, picture").not("event_type", "is", null);
-  if (data?.length) check(await admin.from("advertising_pictures").delete().not("event_type", "is", null), "type pictures aside");
-  return async () => {
-    if (data?.length) check(await admin.from("advertising_pictures").upsert(data, { onConflict: "event_type" }), "type pictures back");
-  };
 }
 
 export async function deleteEvent(id: string) {

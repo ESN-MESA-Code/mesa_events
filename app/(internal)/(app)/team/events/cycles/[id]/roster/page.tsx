@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Roster" };
 export default async function RosterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const viewer = await requirePageRole(["events"], { executiveMayRead: true, hide: true });
+  const viewer = await requirePageRole(["events"], { boardMayRead: true, hide: true });
   const supabase = await createSessionClient();
   const { data: cycle } = await supabase.from("planning_cycles").select("*").eq("id", id).maybeSingle();
   if (!cycle) notFound();
@@ -112,7 +112,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
         {blacklisted.size > 0 && people.size > 0 && [...people.keys()].some((p) => blacklisted.has(p)) && (
           <Alert tone="info" className="rounded-xl px-4 py-3" data-testid="blacklist-note">
             People marked <Badge tone="red">Blacklisted</Badge> are left out of the automatic allocation. Add them by hand, only as helpers on events marked non-crucial.{" "}
-            <Link href="/team/reliability" className="font-semibold underline">
+            <Link href="/team/shared?tab=reliability" className="font-semibold underline">
               Reliability and blacklist
             </Link>
           </Alert>

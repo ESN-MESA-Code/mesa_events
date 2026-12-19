@@ -4,15 +4,17 @@
 // draft event D. Built once per test file with the service role.
 import { USERS, admin, as, anonClient, createCycle, createEvent, daysFromNow, type Db, type SeedUser } from "../helpers/local";
 
-export const ROLES = ["anon", "newcomer", "member", "oc", "helper", "events", "comms", "finance", "treasurer", "executive", "admin", "hr", "vp"] as const;
+export const ROLES = ["anon", "newcomer", "member", "oc", "helper", "events", "comms", "finance", "treasurer", "executive", "board", "admin", "hr", "vp"] as const;
 export type Role = (typeof ROLES)[number];
 
 /** Members who accepted the rules (everyone but anon and the newcomer). */
-export const MEMBERS: Role[] = ["member", "oc", "helper", "events", "comms", "finance", "treasurer", "executive", "admin", "hr", "vp"];
+export const MEMBERS: Role[] = ["member", "oc", "helper", "events", "comms", "finance", "treasurer", "executive", "board", "admin", "hr", "vp"];
 /** HR and the Vice President plan internal events (public.is_internal_planner()). */
 export const PLANNERS: Role[] = ["hr", "vp"];
-/** public.is_team(): Events, Comms, Finance (incl. Treasurer) and executives. */
-export const TEAM: Role[] = ["events", "comms", "finance", "treasurer", "executive"];
+/** public.is_team(): every position – Events, Comms, Finance (incl. Treasurer), HR, the Vice President – the executives group and the Board (round 2026-12-19). */
+export const TEAM: Role[] = ["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vp"];
+/** The executive board (public.has_role('executive')): every position, the executives group and the Board (round 2026-12-19). */
+export const EXECUTIVE_BOARD: Role[] = ["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vp"];
 export const NOBODY: Role[] = [];
 
 export const ROLE_USER: Record<Exclude<Role, "anon">, SeedUser> = {
@@ -25,6 +27,7 @@ export const ROLE_USER: Record<Exclude<Role, "anon">, SeedUser> = {
   finance: USERS.finance,
   treasurer: USERS.treasurer,
   executive: USERS.executive,
+  board: USERS.board,
   admin: USERS.admin,
   hr: USERS.hr,
   vp: USERS.vp,

@@ -1,12 +1,11 @@
-// Internal events, meetings and office hours, cash boxes, the ledger and the
-// calendar feed (round 2026-10-30). The RLS matrix covers the tables row by
+// Internal events, meetings and office hours, cash boxes and the calendar
+// feed (round 2026-10-30; the ledger went in round 2026-12-19). The RLS matrix covers the tables row by
 // row (rls-specs.ts); this file covers the rules and flows.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TEST_TAG, USERS, admin, anonClient, as, createEvent, daysFromNow, hoursFromNow, type SeedUser } from "../helpers/local";
 import { actionContext } from "./actionContext";
 import * as I from "@/lib/actions/internal";
 import * as C from "@/lib/actions/cash";
-import * as L from "@/lib/actions/ledger";
 import * as F from "@/lib/actions/calendar";
 import { isoToBerlinInput } from "@/lib/dates";
 import { parseFeedSegment, renderFeed } from "@/lib/calendarFeed";
@@ -38,8 +37,6 @@ beforeAll(async () => {
   eventId = (await createEvent({ title: "Cash box test event", starts_at: hoursFromNow(-2), oc: USERS.oc, helpers: [USERS.helper], helpers_needed: 1 })).id;
 });
 afterAll(async () => {
-  await admin.from("finance_entries").delete().or(`event_id.eq.${eventId},created_by.eq.${TEST_TAG}`);
-  if (internalIds.length) await admin.from("finance_entries").delete().in("internal_event_id", internalIds);
   await admin.from("cash_reports").delete().eq("event_id", eventId);
   if (internalIds.length) {
     await admin.from("cash_reports").delete().in("internal_event_id", internalIds);
@@ -104,9 +101,10 @@ describe("who sees what", () => {
       [USERS.executive, true],
       [USERS.hr, true],
       [USERS.vp, true],
+      // Every position is on the executive board (round 2026-12-19).
+      [USERS.events, true],
+      [USERS.finance, true],
       [USERS.member, false],
-      [USERS.events, false],
-      [USERS.finance, false],
       [USERS.admin, false],
       [USERS.newcomer, false],
     ] as const) {
@@ -205,15 +203,11 @@ describe("the office hour's cash box", () => {
     ]);
   });
 
-  it("Finance checks and books the takings once; booked boxes cannot be reopened", async () => {
-    const { data: cat } = await admin.from("finance_categories").select("id").eq("name", "ESNcard sales").single();
-    expect(await C.bookCashBox(await actionContext(USERS.executive), { report_id: report, category_id: cat!.id })).toMatchObject({ ok: false, error: "forbidden" });
+  it("Finance checks the box (no booking any more, round 2026-12-19); the Board only reads", async () => {
+    expect(await C.checkCashBox(await actionContext(USERS.board), { report_id: report })).toMatchObject({ ok: false, error: "forbidden" });
     ok(await C.checkCashBox(await actionContext(USERS.finance), { report_id: report }));
-    const entry = ok(await C.bookCashBox(await actionContext(USERS.treasurer), { report_id: report, category_id: cat!.id })).entry_id;
-    const { data } = await admin.from("finance_entries").select("direction, amount_cents, payment_method, internal_event_id, description").eq("id", entry).single();
-    expect(data).toEqual({ direction: "income", amount_cents: 2000, payment_method: "cash", internal_event_id: office, description: "Cash box: Test office_hour" });
-    expect(await C.bookCashBox(await actionContext(USERS.finance), { report_id: report, category_id: cat!.id })).toMatchObject({ ok: false, message: /booked already/ });
-    expect(await C.reopenCashBox(await actionContext(USERS.finance), { report_id: report })).toMatchObject({ ok: false, message: /booked/ });
+    const { data } = await admin.from("cash_reports").select("checked_by").eq("id", report).single();
+    expect(data).toEqual({ checked_by: USERS.finance.email });
   });
 
   it("who reads cash boxes", async () => {
@@ -221,9 +215,10 @@ describe("the office hour's cash box", () => {
       [USERS.oc, true],
       [USERS.helper, true],
       [USERS.finance, true],
-      [USERS.executive, true],
+      [USERS.board, true],
       [USERS.hr, true],
       [USERS.member, false],
+      [USERS.executive, false],
       [USERS.events, false],
       [USERS.comms, false],
     ] as const) {
@@ -242,10 +237,9 @@ describe("an event's cash box (drinks and the like)", () => {
     ok(await C.saveCashCount(await actionContext(USERS.helper), { report_id: report, phase: "closing", counts: { "1000": 3, "200": 10 } }));
     ok(await C.setCashNote(await actionContext(USERS.helper), { report_id: report, note: "20 drinks at € 1" }));
     ok(await C.closeCashBox(await actionContext(USERS.oc), { report_id: report }));
-    const { data: cat } = await admin.from("finance_categories").select("id").eq("name", "Cash box takings").single();
-    ok(await C.bookCashBox(await actionContext(USERS.finance), { report_id: report, category_id: cat!.id }));
-    const { data } = await admin.from("finance_entries").select("amount_cents, event_id").eq("cash_report_id", report).single();
-    expect(data).toEqual({ amount_cents: 2000, event_id: eventId });
+    ok(await C.checkCashBox(await actionContext(USERS.finance), { report_id: report }));
+    const { data } = await admin.from("cash_reports").select("opening_cents, closing_cents, event_id").eq("id", report).single();
+    expect(data).toEqual({ opening_cents: 3000, closing_cents: 5000, event_id: eventId });
     // The event's staff read their box; Events does too, other members not.
     expect((await (await as(USERS.events)).from("cash_reports").select("note").eq("id", report)).data).toEqual([{ note: "20 drinks at € 1" }]);
     expect((await (await as(USERS.volunteer1)).from("cash_reports").select("id").eq("id", report)).data).toEqual([]);
@@ -298,7 +292,8 @@ describe("the cash boxes themselves (round 2026-10-31)", () => {
     for (const [user, history] of [
       [USERS.member, false],
       [USERS.oc, false],
-      [USERS.executive, true],
+      [USERS.executive, false],
+      [USERS.board, true],
       [USERS.finance, true],
     ] as const) {
       expect((await (await as(user)).from("cash_boxes").select("id").eq("id", box)).data, user.email).toHaveLength(1);
@@ -328,40 +323,6 @@ describe("the cash boxes themselves (round 2026-10-31)", () => {
     expect(await C.startCashBox(await actionContext(USERS.helper), { internal_event_id: office, box_id: box })).toMatchObject({ ok: false, message: /removed/ });
     // Its history stays.
     expect((await admin.from("cash_box_changes").select("id").eq("box_id", box)).data!.length).toBeGreaterThan(0);
-  });
-});
-
-describe("the ledger", () => {
-  it("Finance books income and spending with categories of the right direction", async () => {
-    const { data: cats } = await admin.from("finance_categories").select("id, name, direction");
-    const merch = cats!.find((c) => c.name === "Merchandise")!;
-    const revenue = cats!.find((c) => c.name === "Event revenue")!;
-    const base = { booked_on: "2041-03-05", payment_method: "bank" as const, description: "Test merch" };
-    expect(await L.addEntry(await actionContext(USERS.finance), { ...base, direction: "income", category_id: merch.id, amount_cents: 100 })).toMatchObject({ ok: false, message: /other direction/ });
-    const id = ok(await L.addEntry(await actionContext(USERS.finance), { ...base, direction: "expense", category_id: merch.id, amount_cents: 25_000, beleg_ref: "B-17", beleg_received: true })).id;
-    await admin.from("finance_entries").update({ created_by: TEST_TAG }).eq("id", id);
-    const rev = ok(await L.addEntry(await actionContext(USERS.treasurer), { ...base, direction: "income", category_id: revenue.id, amount_cents: 30_000, event_id: eventId, description: "Ticket sales" })).id;
-    await admin.from("finance_entries").update({ created_by: TEST_TAG }).eq("id", rev);
-    for (const user of [USERS.executive, USERS.member, USERS.events, USERS.oc, USERS.hr]) {
-      expect(await L.addEntry(await actionContext(user), { ...base, direction: "expense", category_id: merch.id, amount_cents: 1 }), user.email).toMatchObject({ ok: false, error: "forbidden" });
-    }
-    expect((await (await as(USERS.executive)).from("finance_entries").select("id").eq("id", id)).data).toHaveLength(1);
-    for (const user of [USERS.member, USERS.oc, USERS.events, USERS.hr]) {
-      expect((await (await as(user)).from("finance_entries").select("id").eq("id", id)).data, user.email).toEqual([]);
-    }
-    ok(await L.updateEntry(await actionContext(USERS.finance), { id, ...base, direction: "expense", category_id: merch.id, amount_cents: 26_000 }));
-    expect((await admin.from("finance_entries").select("amount_cents, updated_by").eq("id", id).single()).data).toEqual({ amount_cents: 26_000, updated_by: USERS.finance.email });
-    ok(await L.deleteEntry(await actionContext(USERS.finance), { id }));
-  });
-
-  it("categories: Finance adds and hides them, names are unique per direction", async () => {
-    const name = `Test category ${Date.now()}`;
-    ok(await L.addCategory(await actionContext(USERS.finance), { direction: "expense", name }));
-    expect(await L.addCategory(await actionContext(USERS.finance), { direction: "expense", name: name.toUpperCase() })).toMatchObject({ ok: false, message: /already/ });
-    const { data } = await admin.from("finance_categories").select("id").eq("name", name).single();
-    ok(await L.setCategoryActive(await actionContext(USERS.finance), { id: data!.id, active: false }));
-    expect(await L.addCategory(await actionContext(USERS.executive), { direction: "income", name: "x" })).toMatchObject({ ok: false, error: "forbidden" });
-    await admin.from("finance_categories").delete().eq("id", data!.id);
   });
 });
 

@@ -23,11 +23,12 @@ import {
 } from "lucide-react";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { addMonths, cycleLabel, formatCents, formatShortDate, monthOf, monthStartIso, nextMonthStartIso, nowMs } from "@/lib/dates";
+import { berlinDate, berlinInputToIso } from "@/lib/dates";
 import { TIME_ZONE } from "@/lib/env";
 import { monthParam } from "@/lib/month";
 import { volunteerForms } from "@/lib/eventStatus";
 import { cyclesWithProgress } from "@/lib/cycleFacts";
-import { hasRole, isInternalPlanner, roleGroups, APP_ROLES } from "@/lib/roles";
+import { APP_ROLES, hasRole, isExecutive, isInternalPlanner, roleGroups, isBoard } from "@/lib/roles";
 import { STAFFED_KINDS, internalStaffing } from "@/lib/internal";
 import { peopleOf } from "@/lib/internalEvents";
 import { loadEsn } from "@/lib/esn/load";
@@ -45,7 +46,7 @@ import { itemTimed, loadMyDuties, loadMyEvents, myItems } from "@/lib/myEventsLo
 import { dutyTimed } from "@/lib/myDuties";
 import { cycleTimeline, upcomingCycleMonth } from "@/lib/timeline";
 import { loadTimelineDays } from "@/lib/timelineLoad";
-import { loadStillToPlan } from "@/lib/publishingLoad";
+import { AHEAD_MONTHS, PUBLISHABLE_STATUSES } from "@/lib/publishing";
 import { appreciationEnabled } from "@/lib/features";
 import { loadLastSugarSent, loadLatestSugar, loadSugarUnread } from "@/lib/sugar/load";
 import { sugarReminder } from "@/lib/sugar/reminder";
@@ -53,6 +54,9 @@ import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
 import { unreadPill } from "@/lib/sugar/ui";
 import { LatestSugarCard } from "@/components/sugar/LatestSugarCard";
 import { TodoCap } from "@/components/TodoCap";
+import { MembershipCheck } from "@/components/duties/MembershipCheck";
+import { loadMyMembership } from "@/lib/dutiesLoad";
+import { semesterFor } from "@/lib/internal";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -111,7 +115,12 @@ export default async function HomePage() {
   const isEvents = hasRole(viewer.roles, "events");
   const isComms = hasRole(viewer.roles, "comms");
   const isFinance = hasRole(viewer.roles, "finance");
-  const isExec = viewer.roles.includes("executive");
+  const isExec = isExecutive(viewer.roles);
+  // Every team's queue for the Board; the executive board gets ESN Activities (round 2026-12-19).
+  const board = isBoard(viewer.roles);
+  // A newbie's way to membership this semester (round 2026-12-19).
+  const semester = semesterFor(berlinDate(new Date(now).toISOString()));
+  const membership = viewer.roles.includes("newbie") ? await loadMyMembership(supabase, semester.key) : null;
 
   const [forms, events, duties, { data: slots }, { data: claims }, { count: everAssigned }, { data: payout }, { data: asked }] = await Promise.all([
     volunteerForms(viewer.id),
@@ -318,6 +327,7 @@ export default async function HomePage() {
       </div>
 
       {!everAssigned && <OrientationCard hasPayout={!!payout} />}
+      {membership?.newbie && <MembershipCheck m={membership} semester={semester.name} compact />}
 
       {liveEvents.map(({ event, step }) => (
         <LiveCard
@@ -422,10 +432,10 @@ export default async function HomePage() {
         <section aria-labelledby="teams-title" className="space-y-3 pt-2">
           <SectionHeader id="teams-title" title="Your teams" note="What waits in the teams you're on" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(isEvents || isExec) && <EventsQueue />}
-            {(isComms || isExec) && <CommsQueue />}
-            {(isFinance || isExec) && <FinanceQueue />}
-            {(isPlanner || isExec) && <InternalQueue />}
+            {(isEvents || board) && <EventsQueue />}
+            {(isComms || board) && <CommsQueue />}
+            {(isFinance || board) && <FinanceQueue />}
+            {(isPlanner || board) && <InternalQueue />}
             {isExec && <EsnQueue />}
             {isAdmin && <AdminQueue />}
           </div>
@@ -536,31 +546,36 @@ async function EventsQueue() {
 async function CommsQueue() {
   const supabase = await createSessionClient();
   const now = nowMs();
-  const [{ data }, { data: posts }, work] = await Promise.all([
+  const endOfToday = berlinInputToIso(`${berlinDate(new Date(now + DAY).toISOString())}T00:00`);
+  const [{ data }, { data: noPretix }, { count: todos }] = await Promise.all([
     supabase.rpc("description_overview"),
-    // The advertisement schedule (brief 2026-10-29, E3): planned posts until a week ahead.
-    supabase.from("publication_posts").select("scheduled_for").eq("status", "planned").lte("scheduled_for", new Date(now + 7 * 86_400_000).toISOString()),
-    // Upcoming events not on every channel yet, or without their pretix page (round 2026-11-02, -03).
-    loadStillToPlan(supabase, now),
+    // Upcoming events without their pretix page (round 2026-11-02; a field on the event since 2026-12-19).
+    supabase
+      .from("events")
+      .select("id")
+      .in("status", [...PUBLISHABLE_STATUSES])
+      .eq("source", "platform")
+      .is("pretix_url", null)
+      .gt("starts_at", new Date(now).toISOString())
+      .lt("starts_at", monthStartIso(addMonths(monthOf(new Date(now).toISOString()), AHEAD_MONTHS + 1))),
+    // Advertising to-dos due by the end of today, not ticked off (round 2026-12-19).
+    supabase.from("comms_todos").select("id", { count: "exact", head: true }).is("done_at", null).lt("due_at", endOfToday),
   ]);
-  const overdue = (posts ?? []).filter((p) => Date.parse(p.scheduled_for) < now).length;
-  const thisWeek = (posts ?? []).length - overdue;
+  const pretix = noPretix ?? [];
   // Only what can still be done: no missed events, Late only while the event is ahead (review 2026-10-29 A6).
   const rows = (data ?? []).filter((r) => !r.missed).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   // Each figure leads to the month of its first event, filtered to that stage (brief 2026-10-29, C).
   const link = (list: typeof rows, show: string) => (list.length ? `/team/comms?month=${monthParam(monthOf(list[0].starts_at))}&show=${show}` : undefined);
   const review = rows.filter((r) => r.status === "submitted");
   const late = rows.filter((r) => r.late);
-  const clear = !review.length && !late.length && !work.pretix.length && !work.toPlan.length && !thisWeek && !overdue;
+  const clear = !review.length && !late.length && !pretix.length && !todos;
   return (
     <QueueCard title="Comms" dot="bg-esn-magenta" href={link([...review, ...late].sort((a, b) => a.starts_at.localeCompare(b.starts_at)), "needs") ?? "/team/comms"} testId="queue-comms" clear={clear}>
       <Figure label="Awaiting review" value={review.length} href={link(review, "review")} />
       <Figure label="Late" value={late.length} tone="red" href={link(late, "write")} />
-      {/* Approved descriptions go to the Chat space by themselves; then pretix, then the advertising (round 2026-11-03). */}
-      <Figure label="pretix pages to set up" value={work.pretix.length} tone="amber" href="/team/comms/pretix" />
-      <Figure label="Upcoming events still to advertise" value={work.toPlan.length} tone="amber" href="/team/comms/schedule" />
-      <Figure label="Posts planned this week" value={thisWeek} href="/team/comms/schedule" />
-      <Figure label="Overdue posts" value={overdue} tone="red" href="/team/comms/schedule" />
+      {/* Approved descriptions go to the Chat space by themselves; then the pretix page (round 2026-11-03). */}
+      <Figure label="pretix pages to set up" value={pretix.length} tone="amber" href="/team/comms/pretix" />
+      <Figure label="Posts due today" value={todos ?? 0} tone="amber" href="/team/comms/todo" />
     </QueueCard>
   );
 }
@@ -574,7 +589,7 @@ async function InternalQueue() {
   const supabase = await createSessionClient();
   const now = nowMs();
   const nextMonth = addMonths(monthOf(new Date(now).toISOString()), 1);
-  const [{ data: soon }, { count: planned }] = await Promise.all([
+  const [{ data: soon }, { count: planned }, { count: rooms }] = await Promise.all([
     supabase
       .from("internal_events")
       .select("id, kind, helpers_needed")
@@ -583,6 +598,8 @@ async function InternalQueue() {
       .gte("starts_at", new Date(now).toISOString())
       .lte("starts_at", new Date(now + 28 * DAY).toISOString()),
     supabase.from("internal_events").select("id", { count: "exact", head: true }).gte("starts_at", monthStartIso(nextMonth)).lt("starts_at", nextMonthStartIso(nextMonth)),
+    // University rooms the OCs asked for (round 2026-12-19).
+    supabase.from("room_requests").select("id", { count: "exact", head: true }).eq("status", "requested"),
   ]);
   const people = await peopleOf(supabase, (soon ?? []).map((e) => e.id));
   const staffing = (soon ?? []).map((e) => {
@@ -594,7 +611,8 @@ async function InternalQueue() {
   const short = (soon ?? []).filter((e) => (people.get(e.id) ?? []).filter((p) => p.role === "helper").length < e.helpers_needed).length;
   const empty = !planned;
   return (
-    <QueueCard title="Internal" dot="bg-esn-accent" href="/team/internal" testId="queue-internal" clear={!noOc && !short && !empty}>
+    <QueueCard title="Internal" dot="bg-esn-accent" href="/team/internal" testId="queue-internal" clear={!noOc && !short && !empty && !rooms}>
+      <Figure label="Rooms to book" value={rooms ?? 0} href="/team/internal/rooms" />
       {empty && (
         <Link href={`/team/internal?view=month&month=${monthParam(nextMonth)}`} className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 hover:underline">
           <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -650,16 +668,19 @@ async function AdminQueue() {
 
 async function FinanceQueue() {
   const supabase = await createSessionClient();
-  const [{ data: claims }, { data: batches }] = await Promise.all([
+  const [{ data: claims }, { data: batches }, { count: budgets }] = await Promise.all([
     supabase.from("reimbursements").select("status, batch_id").in("status", ["not_submitted", "beleg_received", "checked"]),
     supabase.from("payout_batches").select("id").eq("status", "open"),
+    // Event budgets to approve (round 2026-12-19).
+    supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
   ]);
   const open = new Set((batches ?? []).map((b) => b.id));
   const toPay = new Set((claims ?? []).filter((c) => c.status === "checked" && c.batch_id && open.has(c.batch_id)).map((c) => c.batch_id));
   const receive = (claims ?? []).filter((c) => c.status === "not_submitted").length;
   const check = (claims ?? []).filter((c) => c.status === "beleg_received").length;
   return (
-    <QueueCard title="Finance" dot="bg-esn-green" href="/team/finance" testId="queue-finance" clear={!receive && !check && !toPay.size}>
+    <QueueCard title="Finance" dot="bg-esn-green" href="/team/finance" testId="queue-finance" clear={!receive && !check && !toPay.size && !budgets}>
+      <Figure label="Budgets to review" value={budgets ?? 0} href="/team/finance/budgets" />
       <Figure label="Paper receipts to receive" value={receive} tone="amber" />
       <Figure label="Claims to check" value={check} />
       <Figure label="Batches to pay" value={toPay.size} />

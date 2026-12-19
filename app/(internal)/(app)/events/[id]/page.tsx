@@ -17,11 +17,15 @@ import { EventChecklist } from "./EventChecklist";
 import { AttendanceReport } from "./AttendanceReport";
 import type { AttendanceOutcome } from "@/lib/reliability";
 import { isAre, plural } from "@/lib/plural";
-import { STATE_MARK, stateLabel, type ChannelState } from "@/lib/publishing";
+import { CHANNEL_NAMES, STATE_MARK, stateLabel, type ChannelState } from "@/lib/publishing";
 import { eventAddress, formatVenue, hasAddress } from "@/lib/address";
 import { eventMeeting, meetingLine } from "@/lib/meeting";
-import { hasRole } from "@/lib/roles";
+import { hasRole, isBoard } from "@/lib/roles";
 import { EventCover } from "@/components/EventCover";
+import { BudgetPanel } from "@/components/budget/BudgetPanel";
+import { RoomRequests } from "@/components/rooms/RoomRequests";
+import { BUDGET_STATUS, loadBudget, loadRooms } from "@/lib/eventPlanning";
+import { Calculator, DoorOpen } from "lucide-react";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -48,9 +52,12 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   // The cover photo for the public website (2026-12-13): the OC, Events and Comms.
   const mayCover = (isOc || isEvents || hasRole(viewer.roles, "comms")) && !["dropped", "draft"].includes(event.status);
   const { data: listed } = mayCover ? await supabase.from("site_events").select("id").eq("id", id).maybeSingle() : { data: null };
+  // Budget for Finance and university rooms from HR (round 2026-12-19).
+  const planning = (isStaff || isTeam) && !["dropped"].includes(event.status);
+  const [budget, rooms] = planning ? await Promise.all([loadBudget(supabase, id), loadRooms(supabase, id)]) : [null, []];
+  const mayReviewBudget = hasRole(viewer.roles, "finance") || hasRole(viewer.roles, "board");
+  const mayPlan = (isOc || hasRole(viewer.roles, "board")) && upcomingOrOpen(event.status);
   const reportOf = new Map((reports ?? []).map((r) => [r.assignment_id, { outcome: r.outcome as AttendanceOutcome, note: r.note }]));
-  const { data: channelNames } = (published ?? []).length ? await supabase.from("publication_channels").select("key, name") : { data: [] };
-  const channelName = new Map((channelNames ?? []).map((c) => [c.key, c.name]));
   const reasonOf = new Map((reasons ?? []).map((r) => [r.assignment_id, r.reason]));
   const active = (roster ?? []).filter((a) => a.status === "active");
   const dropped = (roster ?? []).filter((a) => a.status === "dropped_out");
@@ -70,7 +77,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   const name = (a: (typeof active)[number]) => (a.profiles as { full_name: string } | null)?.full_name ?? "?";
   const names = new Map((roster ?? []).map((a) => [a.profile_id, name(a)]));
   // Plain language for everyone; the raw log for Events, executives and admins.
-  const rawLog = isEvents || viewer.roles.includes("executive") || viewer.roles.includes("admin");
+  const rawLog = isEvents || isBoard(viewer.roles) || viewer.roles.includes("admin");
   const activity = (log ?? [])
     .map((l) => ({ ...l, text: describeActivity({ ...l, details: (l.details ?? {}) as Record<string, unknown> }, (pid) => names.get(pid)) }))
     .filter((l) => l.text)
@@ -311,6 +318,29 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
 
       <div className="space-y-6">
         <EventChecklist eventId={id} />
+        {planning && (
+          <Panel
+            title="Budget"
+            icon={Calculator}
+            id="budget"
+            count={budget ? BUDGET_STATUS[budget.status].label.split(" – ")[0] : undefined}
+            countTone={budget ? ({ gray: "gray", blue: "blue", green: "green", amber: "amber", red: "red" } as const)[BUDGET_STATUS[budget.status].tone] : "gray"}
+          >
+            <BudgetPanel eventId={id} budget={budget} canEdit={mayPlan && !["cancelled", "completed"].includes(event.status)} canReview={mayReviewBudget} chatUrl={event.chat_space_url} />
+          </Panel>
+        )}
+        {planning && (mayPlan || rooms.length > 0) && (
+          <Panel title="University rooms" icon={DoorOpen} id="rooms" description="Booked through HR">
+            <RoomRequests
+              eventId={id}
+              rooms={rooms}
+              canRequest={mayPlan && Date.parse(event.starts_at) > nowMs() && !["cancelled", "completed"].includes(event.status)}
+              defaultStart={isoToBerlinInput(event.starts_at)}
+              defaultEnd={isoToBerlinInput(event.ends_at ?? new Date(Date.parse(event.starts_at) + 3 * 3600_000).toISOString())}
+              defaultPeople={event.capacity}
+            />
+          </Panel>
+        )}
         {mayCover && (
           <Panel title="Cover photo for the public website" icon={ImageIcon} id="cover">
             <EventCover eventId={id} path={event.cover_image_path} listed={!!listed} />
@@ -345,7 +375,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
                 const state = p.state as ChannelState;
                 return (
                   <li key={p.channel} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 first:pt-0 last:pb-0">
-                    <span className="w-28 font-medium text-gray-700">{channelName.get(p.channel) ?? p.channel}</span>
+                    <span className="w-28 font-medium text-gray-700">{CHANNEL_NAMES[p.channel] ?? p.channel}</span>
                     <span className={state === "published" ? "text-emerald-700" : state === "planned" ? "text-esn" : "text-gray-500"}>
                       {STATE_MARK[state]} {stateLabel(p.channel, state)}
                       {p.at && state !== "not_planned" ? ` ${formatShortDate(p.at)}` : ""}
@@ -406,4 +436,9 @@ function Fact({ icon: Icon, label, testId, wide, children }: { icon: LucideIcon;
       </div>
     </div>
   );
+}
+
+/** Planning is possible until the event is over or gone. */
+function upcomingOrOpen(status: string) {
+  return !["dropped", "cancelled", "completed"].includes(status);
 }

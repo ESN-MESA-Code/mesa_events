@@ -1,4 +1,4 @@
-import { hasRole, isInternalPlanner, type AppRole } from "@/lib/roles";
+import { hasRole, isBoard, isExecutive, isInternalPlanner, type AppRole } from "@/lib/roles";
 
 export interface NavItem {
   href: string;
@@ -30,8 +30,10 @@ function sugarBadgeLabel({ unread, pending }: AppreciationNav): string {
 
 /**
  * The main navigation for a member with `roles` (pages check access again).
- * Volunteer appears only while a form is open, marked until they answered.
- * Executives see every team page (read-only where they cannot act).
+ * Volunteer is always there (round 2026-12-19: office hours and Stammtisch
+ * to sign up for), marked while a form is open and not answered.
+ * The Board sees every team page (read-only where they cannot act); the
+ * executive board – every position – gets the shared Team dashboard.
  * Order (round 2026-11-03 (2)): the member's own things first – their events,
  * reimbursements, the open form – then the pages to browse.
  * The ranking ("Ranking", /leaderboard) is gone (appreciation M1, 2026-12-13);
@@ -45,7 +47,7 @@ export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { 
     { href: "/me", label: "My events" },
     // Claims follow the money, not the events.
     { href: "/me/reimbursements", label: "Expenses" },
-    ...(volunteer.open ? [{ href: "/volunteer", label: "Volunteer", badge: volunteer.submitted ? undefined : "1" }] : []),
+    { href: "/volunteer", label: "Volunteer", ...(volunteer.open && !volunteer.submitted ? { badge: "1" } : {}) },
     { href: "/ideas", label: "Ideas" },
     { href: "/calendar", label: "Calendar" },
   ];
@@ -53,19 +55,21 @@ export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { 
     const n = appreciation.unread + appreciation.pending;
     personal.push({ href: "/sugar", label: "Sugar", ...(n > 0 ? { badge: n > 9 ? "9+" : String(n), badgeLabel: sugarBadgeLabel(appreciation) } : {}) });
   }
-  const exec = roles.includes("executive");
+  // Round 2026-12-19: the Board sees every team page; the executive board
+  // (every position) shares one Team dashboard across positions.
+  const board = isBoard(roles);
+  const exec = isExecutive(roles);
   const team: NavItem[] = [];
-  if (hasRole(roles, "events") || exec) team.push({ href: "/team/events", label: "Events" });
-  if (hasRole(roles, "comms") || exec) team.push({ href: "/team/comms", label: "Comms" });
-  if (hasRole(roles, "finance") || exec) team.push({ href: "/team/finance", label: "Finance" });
-  // Internal events, meetings and office hours are planned by HR and the Vice President (round 2026-10-30).
-  if (isInternalPlanner(roles) || exec) team.push({ href: "/team/internal", label: "Internal" });
-  // Who shows up, and the blacklist: HR and the Events team (2026-11-07).
-  if (hasRole(roles, "hr") || hasRole(roles, "events") || exec) team.push({ href: "/team/reliability", label: "Reliability" });
+  if (exec) team.push({ href: "/team/shared", label: "Team dashboard" });
+  if (hasRole(roles, "events") || board) team.push({ href: "/team/events", label: "Events" });
+  if (hasRole(roles, "comms") || board) team.push({ href: "/team/comms", label: "Comms" });
+  if (hasRole(roles, "finance") || board) team.push({ href: "/team/finance", label: "Finance" });
+  // Internal events, meetings, office hours and room bookings: HR and the Vice President (round 2026-10-30, 2026-12-19).
+  if (isInternalPlanner(roles) || board) team.push({ href: "/team/internal", label: "HR" });
   // Uploading to ESN Activities is the executive board's (round 2026-10-30).
   if (exec) team.push({ href: "/team/esn-activities", label: "ESN Activities" });
   // Reported sugar notes and participant notes awaiting approval: Board and HR (appreciation M1).
-  if (appreciation && (exec || roles.includes("hr"))) team.push({ href: "/admin/sugar", label: "Sugar queue" });
+  if (appreciation && (board || roles.includes("hr"))) team.push({ href: "/admin/sugar", label: "Sugar queue" });
   if (hasRole(roles, "admin")) team.push({ href: "/admin", label: "Admin" });
   return { personal, team };
 }

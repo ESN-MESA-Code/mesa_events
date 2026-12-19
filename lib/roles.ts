@@ -6,7 +6,15 @@ import type { Database } from "@/types/database";
 
 export type AppRole = Database["public"]["Enums"]["app_role"];
 
-export const APP_ROLES: AppRole[] = ["events", "comms", "finance", "treasurer", "executive", "hr", "vice_president", "newbie", "admin"];
+export const APP_ROLES: AppRole[] = ["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vice_president", "newbie", "admin"];
+
+/**
+ * Positions (round 2026-12-19): everyone who holds one of these is on the
+ * executive board – hasRole(roles, "executive") is true for them, as
+ * public.has_role('executive'). The executives group (GROUP_EXECUTIVES)
+ * stays for positions without a team of their own in the app.
+ */
+export const POSITION_ROLES: AppRole[] = ["events", "comms", "finance", "treasurer", "hr", "vice_president", "board"];
 
 /**
  * Roles whose members are invited to every event's Chat space, next to its
@@ -20,6 +28,7 @@ export const ROLE_GROUP_ENV: Record<AppRole, string> = {
   finance: "GROUP_FINANCE",
   treasurer: "GROUP_TREASURER",
   executive: "GROUP_EXECUTIVES",
+  board: "GROUP_BOARD",
   hr: "GROUP_HR",
   vice_president: "GROUP_VICE_PRESIDENT",
   newbie: "GROUP_NEWBIES",
@@ -31,7 +40,8 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   comms: "Comms team",
   finance: "Finance team",
   treasurer: "Treasurer",
-  executive: "Executive",
+  executive: "Executive board",
+  board: "Board",
   hr: "HR",
   vice_president: "Vice President",
   newbie: "Newbie",
@@ -48,15 +58,29 @@ export function roleGroups(env: Record<string, string | undefined> = process.env
   return out;
 }
 
-/** Whether `roles` include `wanted`; the Treasurer counts as Finance (as public.has_role()). */
+/**
+ * Whether `roles` include `wanted`; the Treasurer counts as Finance and
+ * every position as executive board (as public.has_role()).
+ */
 export function hasRole(roles: readonly AppRole[], wanted: AppRole): boolean {
+  if (wanted === "executive") return isExecutive(roles);
   return roles.includes(wanted) || (wanted === "finance" && roles.includes("treasurer"));
 }
 
-/** Roles that do not see every event: IT, the internal planners and newbies. */
-const NOT_TEAM: AppRole[] = ["admin", "hr", "vice_president", "newbie"];
+/** On the executive board: any position, or the executives group (public.has_role('executive')). */
+export function isExecutive(roles: readonly AppRole[]): boolean {
+  return roles.includes("executive") || roles.some((r) => POSITION_ROLES.includes(r));
+}
 
-/** Events, Comms, Finance and the executives see every event (public.is_team()). */
+/** The Board sees every team page (public.is_board()). */
+export function isBoard(roles: readonly AppRole[]): boolean {
+  return roles.includes("board");
+}
+
+/** Roles that do not see every event: IT and newbies. */
+const NOT_TEAM: AppRole[] = ["admin", "newbie"];
+
+/** Every position sees every event (public.is_team()). */
 export function isTeam(roles: readonly AppRole[]): boolean {
   return roles.some((r) => !NOT_TEAM.includes(r));
 }
@@ -68,5 +92,5 @@ export function isInternalPlanner(roles: readonly AppRole[]): boolean {
 
 /** Executive board meetings: the executives and the planners (public.sees_board_meetings()). */
 export function seesBoardMeetings(roles: readonly AppRole[]): boolean {
-  return roles.includes("executive") || isInternalPlanner(roles);
+  return isExecutive(roles) || isInternalPlanner(roles);
 }

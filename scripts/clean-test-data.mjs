@@ -61,17 +61,14 @@ export async function removeTestData(db) {
     if (folders.length) check(await db.from("fake_drive_folders").delete().in("id", folders.map((f) => f.folder_id)), "drive folders");
   }
 
-  // Internal events, meetings and office hours the tests tagged (round 2026-10-30), with their cash boxes and ledger entries.
+  // Internal events, meetings and office hours the tests tagged (round 2026-10-30), with their cash boxes.
   const internalIds = check(await db.from("internal_events").select("id").eq("created_by", TEST_TAG), "tagged internal events").map((e) => e.id);
   for (const part of chunks(internalIds)) {
-    check(await db.from("finance_entries").delete().in("internal_event_id", part), "internal ledger entries");
     check(await db.from("cash_reports").delete().in("internal_event_id", part), "internal cash boxes");
     check(await db.from("internal_events").delete().in("id", part), "internal events");
   }
-  check(await db.from("finance_entries").delete().eq("created_by", TEST_TAG), "tagged ledger entries");
 
   for (const part of chunks(eventIds)) {
-    check(await db.from("finance_entries").delete().in("event_id", part), "event ledger entries");
     check(await db.from("cash_reports").delete().in("event_id", part), "event cash boxes");
     check(await db.from("reimbursements").delete().in("event_id", part), "claims");
     check(await db.from("receipts").delete().in("event_id", part), "receipts");
@@ -142,28 +139,14 @@ async function removeOrphans(db) {
   const emptySemesters = folders.filter((f) => /^(SoSe|WiSe)_/.test(f.name) && !parents.has(f.id)).map((f) => f.id);
   for (const part of chunks(emptySemesters)) check(await db.from("fake_drive_folders").delete().in("id", part), "empty semester folders");
 
-  // Posts whose events are all gone, then fake Telegram messages no post points to.
-  const posts = check(await db.from("publication_posts").select("id, telegram, publication_post_events(event_id)"), "posts");
-  const emptyPosts = posts.filter((p) => !p.publication_post_events.length).map((p) => p.id);
-  for (const part of chunks(emptyPosts)) check(await db.from("publication_posts").delete().in("id", part), "empty posts");
-  const kept = new Set(
-    posts
-      .filter((p) => p.publication_post_events.length && p.telegram)
-      // One message per event since round 2026-11-03 (`messages`); older posts kept the ids at the top.
-      .flatMap((p) => [p.telegram, ...(p.telegram.messages ?? [])].flatMap((m) => [m.photoMessageId, m.textMessageId]).filter(Boolean).map((id) => `${p.telegram.chatId}|${id}`))
-  );
-  const messages = check(await db.from("fake_telegram_messages").select("id, chat_id, message_id"), "fake Telegram messages");
-  const orphanMessages = messages.filter((m) => !kept.has(`${m.chat_id}|${m.message_id}`)).map((m) => m.id);
-  for (const part of chunks(orphanMessages)) check(await db.from("fake_telegram_messages").delete().in("id", part), "orphan Telegram messages");
-
-  return orphanJobs.length + orphanSpaces.length + orphanDms.length + orphanFolders.length + emptyPosts.length + orphanMessages.length;
+  return orphanJobs.length + orphanSpaces.length + orphanDms.length + orphanFolders.length;
 }
 
 // Run directly (no import.meta: Playwright loads this file through its CommonJS transform).
 if (/clean-test-data\.mjs$/.test(process.argv[1] ?? "")) {
   const db = createClient(LOCAL_ENV.NEXT_PUBLIC_SUPABASE_URL, LOCAL_ENV.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   removeTestData(db)
-    .then((n) => console.log(`Removed test data: ${n.cycles} cycles, ${n.events} events, ${n.ideas} ideas, ${n.orphans} orphaned jobs, posts and fake Chat/Drive/Telegram rows, ${n.batches} empty payout batches.`))
+    .then((n) => console.log(`Removed test data: ${n.cycles} cycles, ${n.events} events, ${n.ideas} ideas, ${n.orphans} orphaned jobs and fake Chat/Drive rows, ${n.batches} empty payout batches.`))
     .catch((err) => {
       console.error(err.message ?? err);
       console.error("Is the local stack running? npm run supabase:start");

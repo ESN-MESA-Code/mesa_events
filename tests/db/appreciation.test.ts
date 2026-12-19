@@ -6,7 +6,7 @@
 //   only their recipient / team; pending anonymous notes only the recipient
 //   until approved; reactions not on private/pending/own notes; rate limits;
 //   a report hides the note; the admin queue reveals authors to Board/HR only;
-// * a hidden member's name is absent from together_data / show_data / site_*
+// * a hidden member's name is absent from wrapped_me / site_*
 //   for every role including anon; public show mode and site_notes leave
 //   out notes whose recipient's screens setting is not Public; no attendee
 //   name, key or row in any of them;
@@ -294,12 +294,9 @@ describe("sugar notes", () => {
         const board = await call<Json[]>(c, "sugar_board", { board_kind: "member", board_id: USERS.oc.id });
         const latest = await call<Json[]>(c, "sugar_latest", { max_rows: 12 });
         const reactors = await call(c, "sugar_note_reactors", { note });
-        const together = await call(c, "together_data", { semester });
-        const show = await call(c, "show_data", { audience: "members" });
-        const showPublic = await call(c, "show_data", { audience: "public" });
         const member = !["anon", "newcomer"].includes(role);
         expect((board.data ?? []).some((n) => n.id === note), role).toBe(member);
-        for (const d of [board.data, latest.data, reactors.data, together.data, show.data, showPublic.data]) clean(d);
+        for (const d of [board.data, latest.data, reactors.data]) clean(d);
       }
       const [seen] = (await ok<Json[]>(await as(author), "sugar_board", { board_kind: "member", board_id: USERS.oc.id })).filter((n) => n.id === note);
       // The author learns only that it is theirs.
@@ -315,7 +312,7 @@ describe("sugar notes", () => {
       expect(((await anonClient().from("site_notes").select("id")).data ?? []).some((n) => n.id === note)).toBe(false);
       for (const role of ROLES) {
         const res = await call<Json[]>(await clientFor(role), "sugar_admin_queue");
-        if (role === "executive" || role === "hr") {
+        if (role === "board" || role === "hr") {
           const item = res.data.find((n) => n.id === note)!;
           expect(item).toMatchObject({ queue: "report", revealed_author_id: author.id, revealed_author_name: author.name, status_before_report: "visible" });
           expect((item.reports as Json[])[0]).toMatchObject({ reason: "Just checking the queue", reporter_name: USERS.helper.name });
@@ -412,9 +409,9 @@ describe("sugar notes", () => {
     it("a removed note stays removed", async () => {
       const bad = await ok<string>(await as(USERS.helper), "send_sugar", { recipient_member: USERS.volunteer1.id, message: "Not nice" });
       await ok(await as(USERS.oc), "sugar_report", { note: bad, reason: "Rude" });
-      await ok(await as(USERS.executive), "sugar_resolve_report", { note: bad, decision: "remove" });
+      await ok(await as(USERS.board), "sugar_resolve_report", { note: bad, decision: "remove" });
       expect((await sql<Json>("sugar_notes", (q) => q.eq("id", bad)))[0]).toMatchObject({ status: "removed", status_before_report: null });
-      expect((await call(await as(USERS.executive), "sugar_resolve_report", { note: bad, decision: "keep" })).error?.code).toBe("22023");
+      expect((await call(await as(USERS.board), "sugar_resolve_report", { note: bad, decision: "keep" })).error?.code).toBe("22023");
     });
   });
 
@@ -433,70 +430,33 @@ describe("sugar notes", () => {
 });
 
 // ── Visibility in the visuals, show mode and the public site ────────────────
-describe("visibility in together_data, show_data and site_*", () => {
+describe("visibility in wrapped_me and site_* (round 2026-12-19: no Quilt, Constellation or show mode)", () => {
   const helperTraces = [USERS.helper.id, "Hugo", "Helper", USERS.helper.email];
   const allResponses = async (role: (typeof ROLES)[number]) => {
     const c = await clientFor(role);
     const out: unknown[] = [];
     for (const [fn, args] of [
-      ["together_data", { semester }],
-      ["show_data", { audience: "members" }],
-      ["show_data", { audience: "public" }],
       ["wrapped_me", { semester }],
     ] as const) {
       out.push((await call(c, fn, args)).data);
     }
-    for (const view of ["site_events", "site_notes", "site_semester_stats", "site_quilt"]) out.push((await c.from(view as "site_events").select("*")).data);
+    for (const view of ["site_events", "site_notes", "site_semester_stats"]) out.push((await c.from(view as "site_events").select("*")).data);
     return out;
   };
 
-  it("a hidden member is an unnamed dot for members and absent from every response, for every role", async () => {
+  it("a hidden member is absent from every response, for every role", async () => {
     await setVisibility(USERS.helper, { visibility_quilt: "hidden", visibility_constellation: "hidden", visibility_screens: "hidden" });
-    const together = await ok<{ events: { id: string; contributors: Json[] }[] }>(await as(USERS.member), "together_data", { semester });
-    const e = together.events.find((x) => x.id === event.id)!;
-    expect(e.contributors).toEqual([
-      { role: "oc", id: USERS.oc.id, name: USERS.oc.name, star_id: USERS.oc.id, star_name: USERS.oc.name },
-      { role: "oc", id: USERS.volunteer1.id, name: USERS.volunteer1.name, star_id: USERS.volunteer1.id, star_name: USERS.volunteer1.name },
-      { role: "helper", id: null, name: null, star_id: null, star_name: null },
-    ]);
     for (const role of ROLES) {
       const text = JSON.stringify(await allResponses(role));
       for (const t of helperTraces) expect(text, `${role}: ${t}`).not.toContain(t);
     }
+    await setVisibility(USERS.helper, { visibility_quilt: "public", visibility_constellation: "public", visibility_screens: "public" });
   });
 
-  it("changes apply at once (nothing is cached)", async () => {
-    await setVisibility(USERS.helper, { visibility_quilt: "public" });
-    const together = await ok<{ events: { id: string; contributors: Json[] }[] }>(await as(USERS.oc), "together_data", { semester });
-    expect(together.events.find((x) => x.id === event.id)!.contributors[2]).toMatchObject({ id: USERS.helper.id, name: USERS.helper.name });
-    const { data } = await anonClient().from("site_quilt").select("contributors").eq("event_id", event.id).single();
-    expect(data!.contributors).toEqual([
-      { role: "oc", name: "Olga" },
-      { role: "oc", name: "Vera" },
-      { role: "helper", name: "Hugo" },
-    ]);
-  });
-
-  it("'members only' is named inside the app and unnamed in public; public names need the onboarding step", async () => {
-    await setVisibility(USERS.helper, { visibility_quilt: "members" });
+  it("public organiser names need the onboarding step", async () => {
     await setVisibility(USERS.volunteer1, { onboarding_completed_at: null });
-    const members = await ok<{ events: { id: string; contributors: Json[] }[] }>(await as(USERS.member), "together_data", { semester });
-    expect(members.events.find((x) => x.id === event.id)!.contributors.map((c) => c.name)).toEqual([USERS.oc.name, USERS.volunteer1.name, USERS.helper.name]);
-    const quilt = (await anonClient().from("site_quilt").select("contributors").eq("event_id", event.id).single()).data!.contributors as Json[];
-    expect(quilt).toEqual([
-      { role: "oc", name: "Olga" },
-      { role: "oc", name: null },
-      { role: "helper", name: null },
-    ]);
     const site = (await anonClient().from("site_events").select("organisers").eq("id", event.id).single()).data!;
     expect(site.organisers).toEqual(["Olga"]);
-    const show = await ok<{ quilt: { event_id: string; contributors: Json[] }[] }>(anonClient(), "show_data", { audience: "public" });
-    const shown = show.quilt.find((q) => q.event_id === event.id);
-    if (shown) {
-      expect(shown.contributors.map((c) => c.name)).toEqual(["Olga", null, null]);
-      expect(shown.contributors.every((c) => c.id === null)).toBe(true);
-    }
-    await setVisibility(USERS.helper, { visibility_quilt: "public" });
     await setVisibility(USERS.volunteer1, { onboarding_completed_at: new Date().toISOString() });
   });
 
@@ -505,22 +465,14 @@ describe("visibility in together_data, show_data and site_*", () => {
     beforeAll(async () => {
       note = await ok<string>(await as(USERS.member), "send_sugar", { recipient_member: USERS.oc.id, message: "On the big screen", event: event.id });
     });
-    const inPublic = async () => {
-      const site = (await anonClient().from("site_notes").select("*")).data!.find((n) => n.id === note);
-      const show = (await ok<{ notes: Json[] }>(anonClient(), "show_data", { audience: "public" })).notes.find((n) => n.id === note);
-      return { site, show };
-    };
-    const inMembersShow = async () => (await ok<{ notes: Json[] }>(await as(USERS.helper), "show_data", { audience: "members" })).notes.find((n) => n.id === note);
+    const inPublic = async () => ({ site: (await anonClient().from("site_notes").select("*")).data!.find((n) => n.id === note) });
 
     it("appear in public only when the recipient's screens setting is Public", async () => {
       expect((await inPublic()).site).toMatchObject({ text: "On the big screen", author_label: "Mia", recipient_label: "Olga", event_title: "Appreciation Lake Trip" });
       await setVisibility(USERS.oc, { visibility_screens: "members" });
-      const pub = await inPublic();
-      expect(pub.site).toBeUndefined();
-      expect(pub.show).toBeUndefined();
-      expect(await inMembersShow()).toMatchObject({ author_label: "Mia", recipient_label: "Olga" });
+      expect((await inPublic()).site).toBeUndefined();
       await setVisibility(USERS.oc, { visibility_screens: "hidden" });
-      expect(await inMembersShow()).toBeUndefined();
+      expect((await inPublic()).site).toBeUndefined();
       await setVisibility(USERS.oc, { visibility_screens: "public" });
     });
 
@@ -529,10 +481,8 @@ describe("visibility in together_data, show_data and site_*", () => {
       const pub = await inPublic();
       expect(pub.site).toMatchObject({ author_label: "A member" });
       expect(JSON.stringify(pub)).not.toContain("Mia");
-      expect(await inMembersShow()).toMatchObject({ author_label: "Mia" });
       await setVisibility(USERS.member, { visibility_screens: "hidden" });
       expect((await inPublic()).site).toBeUndefined();
-      expect(await inMembersShow()).toBeUndefined();
       await setVisibility(USERS.member, { visibility_screens: "public" });
     });
 
@@ -546,7 +496,7 @@ describe("visibility in together_data, show_data and site_*", () => {
       const ids = [priv, pending, hidden, reported];
       for (const role of ROLES) {
         const c = await clientFor(role);
-        const text = JSON.stringify([(await c.from("site_notes").select("*")).data, (await call(c, "show_data", { audience: "public" })).data, (await call(c, "show_data", { audience: "members" })).data]);
+        const text = JSON.stringify((await c.from("site_notes").select("*")).data);
         for (const id of ids) expect(text, `${role} ${id}`).not.toContain(id);
         expect(text).not.toMatch(/Private screen test|Pending screen test|Hidden screen test|Reported screen test/);
       }
@@ -560,7 +510,7 @@ describe("visibility in together_data, show_data and site_*", () => {
       expect(text, role).not.toMatch(/@esnmesa\.org/);
     }
     const anon = anonClient();
-    const site = JSON.stringify([(await anon.from("site_events").select("*")).data, (await anon.from("site_notes").select("*")).data, (await anon.from("site_quilt").select("*")).data]);
+    const site = JSON.stringify([(await anon.from("site_events").select("*")).data, (await anon.from("site_notes").select("*")).data]);
     for (const last of ["Organiser", "Volunteer", "Helper", "Member"]) expect(site).not.toMatch(new RegExp(`"[^"]*\\b${last}\\b`));
   });
 
@@ -593,15 +543,13 @@ describe("visibility in together_data, show_data and site_*", () => {
     expect(totals.at(-1)?.code === "other" || totals.every((c) => c.code !== "other")).toBe(true);
   });
 
-  it("with the flag off: no notes, no Quilt, no organiser names, no public show", async () => {
+  it("with the flag off: no notes, no organiser names", async () => {
     await admin.from("app_settings").upsert({ key: "appreciation", value: false });
     try {
       const anon = anonClient();
       expect((await anon.from("site_notes").select("id")).data).toEqual([]);
-      expect((await anon.from("site_quilt").select("event_id")).data).toEqual([]);
       expect((await anon.from("site_events").select("organisers").eq("id", event.id).single()).data!.organisers).toEqual([]);
       expect((await anon.from("site_semester_stats").select("notes").eq("semester_id", semester).single()).data!.notes).toBeNull();
-      expect((await call(anon, "show_data", { audience: "public" })).error?.code).toBe("42501");
       expect((await call(anon, "feedback_recent_events")).error?.code).toBe("42501");
     } finally {
       await admin.from("app_settings").upsert({ key: "appreciation", value: true });
@@ -618,7 +566,7 @@ describe("participant feedback", () => {
     const live = await createEvent({ title: "Appreciation Live Event", starts_at: hoursFromNow(-1), oc: USERS.oc });
     const key = uid();
     const anon = anonClient();
-    const base = { event: live.id, last_name: "Testperson", notice_version: "2026-01-01", terms_version: "2026-01-01" };
+    const base = { event: live.id, last_name: "Testperson", notice_version: "2026-01-01", terms_version: "2026-01-01", nationality: "IT", university: "TUM", exchange_program: "Erasmus+", esn_card: false };
     expect((await anon.rpc("sign_in", { ...base, first_name: "Keyed", attendee_key: key })).error).toBeNull();
     // The current form without a key keeps working.
     expect((await anon.rpc("sign_in", { ...base, first_name: "Keyless" })).error).toBeNull();
@@ -733,7 +681,7 @@ describe("participant feedback", () => {
   it("ratings reach only the event's OC and the Board, averages from 3 responses", async () => {
     for (const role of ROLES) {
       const res = await call<Json>(await clientFor(role), "event_feedback_summary", { event: event.id });
-      expect(res.error === null, role).toBe(role === "oc" || role === "executive");
+      expect(res.error === null, role).toBe(role === "oc" || role === "board");
     }
     const summary = await ok<Json>(await as(USERS.oc), "event_feedback_summary", { event: event.id });
     // Verified: Zebulon 5, Marisol 2, Ottoline 5 → 3 responses; unverified: 1.
@@ -741,7 +689,7 @@ describe("participant feedback", () => {
     expect(summary.comments).toEqual([{ text: "More snacks", verified: true, created_at: expect.any(String) }]);
     expect(JSON.stringify(summary)).not.toMatch(/Zebulon|Quixotefield|participant_id|attendee_key/);
     await admin.from("event_feedback").delete().eq("event_id", event.id).eq("participant_id", participant("Ottoline").id);
-    const fewer = await ok<Json>(await as(USERS.executive), "event_feedback_summary", { event: event.id });
+    const fewer = await ok<Json>(await as(USERS.board), "event_feedback_summary", { event: event.id });
     expect(fewer).toMatchObject({ verified: { count: 2, average: null, distribution: null } });
   });
 
@@ -760,17 +708,6 @@ describe("participant feedback", () => {
 
 // ── Contributions and Wrapped ───────────────────────────────────────────────
 describe("contributions", () => {
-  it("together_data orders events by time and counts people, never per person", async () => {
-    const data = await ok<{ semester: Json; totals: Json; events: { id: string; starts_at: string; week: number; family: string; checkins: number; countries: number }[] }>(await as(USERS.helper), "together_data", { semester });
-    expect(data.semester).toMatchObject({ id: semester, weeks: expect.any(Number) });
-    const starts = data.events.map((e) => e.starts_at);
-    expect([...starts].sort()).toEqual(starts);
-    expect(data.events.find((e) => e.id === event.id)).toMatchObject({ family: "trip", checkins: ATTENDEES.length, countries: 2 });
-    expect(Object.keys(data.totals).sort()).toEqual(["attendees_approx", "checkins", "countries", "events", "people"]);
-    expect((await call(anonClient(), "together_data", { semester })).error).not.toBeNull();
-    expect((await call(await as(USERS.newcomer), "together_data", { semester })).error?.code).toBe("42501");
-  });
-
   it("wrapped_me is the member's own and opens at the end of the semester", async () => {
     const past = semester.endsWith("-1") ? `${Number(semester.slice(0, 4)) - 1}-2` : `${semester.slice(0, 4)}-1`;
     const wrapped = await ok<Json>(await as(USERS.oc), "wrapped_me", { semester: past });

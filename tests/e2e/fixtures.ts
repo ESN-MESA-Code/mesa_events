@@ -85,3 +85,16 @@ export async function answerConfirm(page: Page, accept = true): Promise<string> 
   await (accept ? dialog.getByTestId("confirm-yes") : dialog.getByRole("button", { name: /Cancel|Keep it|No/ }).first()).click();
   return text;
 }
+
+/**
+ * The attendance form's funding questions, required since round 2026-12-19:
+ * nationality, university, exchange programme, ESNcard.
+ */
+export async function answerFundingQuestions(page: Page, country = "Italy") {
+  const questions = page.getByTestId("funding-questions");
+  await questions.getByRole("combobox").fill(country.slice(0, 4));
+  await page.getByRole("option", { name: country }).click();
+  await questions.getByRole("radiogroup", { name: "University" }).getByRole("radio", { name: "TUM" }).check();
+  await questions.getByRole("radiogroup", { name: "Exchange programme" }).getByRole("radio", { name: "Erasmus+" }).check();
+  await questions.getByRole("radiogroup", { name: "ESNcard" }).getByRole("radio", { name: "Yes" }).check();
+}

@@ -25,17 +25,19 @@ import type { FormTexts, PublicEvent } from "@/types/attendance";
 const UNIVERSITIES = ["LMU", "TUM", "Other"] as const;
 const EXCHANGE_PROGRAMS = ["Erasmus+", "LMUexchange", "Full-time degree", "Other"] as const;
 
-// The statistics questions are optional: "" (or nothing picked) means not given.
+// The statistics questions are required (round 2026-12-19): MESA reports
+// the counts in funding applications. They are still only counted, never
+// stored with the name (public.sign_in()).
 const schema = z.object({
   first_name: z.string().trim().min(1, "First name is required").max(200, "Please shorten your first name"),
   last_name: z.string().trim().min(1, "Last name is required").max(200, "Please shorten your last name"),
   nationality: z
     .string()
     // ISO code from the country picker (raw text while nothing matches).
-    .refine((v) => v === "" || isCountryCode(v), "Please pick a country from the list, or leave it empty"),
-  university: z.enum(["", ...UNIVERSITIES]).nullish(),
-  exchange_program: z.enum(["", ...EXCHANGE_PROGRAMS]).nullish(),
-  esn_card: z.enum(["", "yes", "no"]).nullish(),
+    .refine((v) => isCountryCode(v), "Please pick your country from the list"),
+  university: z.enum(UNIVERSITIES, { error: "Please pick your university" }),
+  exchange_program: z.enum(EXCHANGE_PROGRAMS, { error: "Please pick your programme" }),
+  esn_card: z.enum(["yes", "no"], { error: "Please say whether you have an ESNcard" }),
   terms_accepted: z.boolean().refine((v) => v === true, {
     message: "Please accept the participation terms to sign in.",
   }),
@@ -159,8 +161,12 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
         nationality: !saved.nationality || isCountryCode(saved.nationality)
           ? saved.nationality ?? ""
           : (matchCountry(saved.nationality) ?? ""),
+        // Answers saved before they were required may be "" – then they are asked again.
+        university: saved.university || null,
+        exchange_program: saved.exchange_program || null,
+        esn_card: saved.esn_card || null,
         terms_accepted: false,
-      } as FormData);
+      } as unknown as FormData);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- once, after reading browser storage
       setUsedSaved(true);
     }
@@ -194,7 +200,7 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
       exchange_program: null,
       esn_card: null,
       terms_accepted: false,
-    } as FormData);
+    } as unknown as FormData);
   }
 
   async function submitAttendance(data: FormData) {
@@ -205,9 +211,9 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
       first_name: data.first_name,
       last_name: data.last_name,
       nationality: data.nationality,
-      university: data.university ?? "",
-      exchange_program: data.exchange_program ?? "",
-      esn_card: data.esn_card ?? "",
+      university: data.university,
+      exchange_program: data.exchange_program,
+      esn_card: data.esn_card,
     };
 
     // The key only with the participant's yes; a no withdraws an earlier yes.
@@ -215,8 +221,8 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
     if (withKey && !remember) forgetAttendeeKey();
 
     try {
-      // public.sign_in() stores the name and counts the optional answers for
-      // the event's statistics – they are never stored with the name.
+      // public.sign_in() stores the name and counts the answers for the
+      // event's statistics – they are never stored with the name.
       const { error: insertError } = await supabase.rpc("sign_in", {
         event: event.id,
         first_name: details.first_name,
@@ -224,11 +230,11 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
         // What this person was shown and accepted (Art. 5(2) GDPR, § 305(2) BGB).
         notice_version: noticeVersion(withKey),
         terms_version: TERMS_VERSION,
-        // Optional answers: left out (null in the database) when not given.
-        nationality: details.nationality || undefined,
-        university: details.university || undefined,
-        exchange_program: details.exchange_program || undefined,
-        esn_card: details.esn_card ? details.esn_card === "yes" : undefined,
+        // Required answers (round 2026-12-19), only counted.
+        nationality: details.nationality,
+        university: details.university,
+        exchange_program: details.exchange_program,
+        esn_card: details.esn_card === "yes",
         // Recorded under the signed-in organiser's email by the database.
         kiosk: isKiosk,
         // Made at the first check-in they opted in to, then the same every time (lib/feedback/attendeeKey.ts).
@@ -435,17 +441,18 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
               </div>
             </div>
 
-            {/* Optional details, only ever counted */}
-            <fieldset className="rounded-lg border border-gray-200 p-4 space-y-4">
-              <legend className="px-1 text-sm font-semibold text-gray-700">Optional</legend>
+            {/* Funding statistics: required, only ever counted (round 2026-12-19) */}
+            <fieldset className="rounded-lg border border-gray-200 p-4 space-y-4" data-testid="funding-questions">
+              <legend className="px-1 text-sm font-semibold text-gray-700">For our funding</legend>
               <p className="text-xs text-gray-500 -mt-2">
-                For anonymous statistics only: we count your answers for this event and never
-                store them with your name.
+                ESN MESA is funded by the universities and other sponsors, who ask how many
+                students from where we reach. We only count your answers for this event – they are
+                never stored with your name.
               </p>
 
               {/* Nationality – type to search, validated against the list */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nationality</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Nationality *</label>
                 <Controller
                   name="nationality"
                   control={control}
@@ -466,7 +473,7 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
               </div>
 
               <div role="radiogroup" aria-label="University">
-                <p className="block text-sm font-medium text-gray-700 mb-1">University</p>
+                <p className="block text-sm font-medium text-gray-700 mb-1">University *</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {UNIVERSITIES.map((uni) => (
                     <label key={uni} className={option}>
@@ -474,15 +481,12 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                       {uni}
                     </label>
                   ))}
-                  <label className={option}>
-                    <input {...register("university")} type="radio" value="" className={radio} />
-                    Prefer not to say
-                  </label>
                 </div>
+                {errors.university && <p className="text-red-500 text-xs mt-1">{errors.university.message}</p>}
               </div>
 
               <div role="radiogroup" aria-label="Exchange programme">
-                <p className="block text-sm font-medium text-gray-700 mb-1">Exchange programme</p>
+                <p className="block text-sm font-medium text-gray-700 mb-1">Exchange programme *</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   {EXCHANGE_PROGRAMS.map((prog) => (
                     <label key={prog} className={option}>
@@ -490,15 +494,12 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                       {prog}
                     </label>
                   ))}
-                  <label className={option}>
-                    <input {...register("exchange_program")} type="radio" value="" className={radio} />
-                    Prefer not to say
-                  </label>
                 </div>
+                {errors.exchange_program && <p className="text-red-500 text-xs mt-1">{errors.exchange_program.message}</p>}
               </div>
 
               <div role="radiogroup" aria-label="ESNcard">
-                <p className="block text-sm font-medium text-gray-700 mb-1">Do you have an ESNcard?</p>
+                <p className="block text-sm font-medium text-gray-700 mb-1">Do you have an ESNcard? *</p>
                 <div className="flex flex-wrap gap-x-4 gap-y-2">
                   <label className={option}>
                     <input {...register("esn_card")} type="radio" value="yes" className={radio} />
@@ -508,11 +509,8 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                     <input {...register("esn_card")} type="radio" value="no" className={radio} />
                     No
                   </label>
-                  <label className={option}>
-                    <input {...register("esn_card")} type="radio" value="" className={radio} />
-                    Prefer not to say
-                  </label>
                 </div>
+                {errors.esn_card && <p className="text-red-500 text-xs mt-1">{errors.esn_card.message}</p>}
               </div>
             </fieldset>
 

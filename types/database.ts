@@ -5,21 +5,7 @@ export type Database = {
   
   "public": {
           Tables: {
-            "account_balances": {
-                  Row: {
-                    "account": string,"as_of": string,"cents": number,"created_at": string,"created_by": string | null,"id": string,"note": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "account": string,"as_of": string,"cents": number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string
-                  }
-                  Update: {
-                    "account"?: string,"as_of"?: string,"cents"?: number,"created_at"?: string,"created_by"?: string | null,"id"?: string,"note"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"activity_log": {
+            "activity_log": {
                   Row: {
                     "action": string,"actor_email": string | null,"at": string,"cycle_id": string | null,"details": NonNullable<Json>,"entity": string,"entity_id": string | null,"event_id": string | null,"id": number
                   }
@@ -32,32 +18,6 @@ export type Database = {
                   }
                   Relationships: [
                     
-                  ]
-                },"advertising_pictures": {
-                  Row: {
-                    "category_id": string | null,"event_type": Database["public"]['Enums']["event_type"] | null,"format_id": string | null,"id": string,"picture": string,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "category_id"?: string | null,"event_type"?: Database["public"]['Enums']["event_type"] | null,"format_id"?: string | null,"id"?: string,"picture": string,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "category_id"?: string | null,"event_type"?: Database["public"]['Enums']["event_type"] | null,"format_id"?: string | null,"id"?: string,"picture"?: string,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "advertising_pictures_category_id_fkey"
-      columns: ["category_id"]
-isOneToOne: true
-      referencedRelation: "event_categories"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "advertising_pictures_format_id_fkey"
-      columns: ["format_id"]
-isOneToOne: true
-      referencedRelation: "event_formats"
-      referencedColumns: ["id"]
-    }
                   ]
                 },"app_settings": {
                   Row: {
@@ -177,31 +137,19 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"budget_lines": {
+                },"backup_runs": {
                   Row: {
-                    "category_id": string,"created_at": string,"created_by": string | null,"event_id": string | null,"id": string,"label": string,"note": string,"planned_cents": number,"semester": string,"set_aside": boolean,"updated_at": string,"updated_by": string | null
+                    "error": string | null,"files": number,"finished_at": string | null,"folder_url": string | null,"id": number,"rows_total": number,"started_at": string,"status": string,"tables": number,"targets": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"label"?: string,"note"?: string,"planned_cents": number,"semester": string,"set_aside"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "error"?: string | null,"files"?: number,"finished_at"?: string | null,"folder_url"?: string | null,"id"?: never,"rows_total"?: number,"started_at"?: string,"status"?: string,"tables"?: number,"targets"?: (string)[]
                   }
                   Update: {
-                    "category_id"?: string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"label"?: string,"note"?: string,"planned_cents"?: number,"semester"?: string,"set_aside"?: boolean,"updated_at"?: string,"updated_by"?: string | null
+                    "error"?: string | null,"files"?: number,"finished_at"?: string | null,"folder_url"?: string | null,"id"?: never,"rows_total"?: number,"started_at"?: string,"status"?: string,"tables"?: number,"targets"?: (string)[]
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "budget_lines_category_id_fkey"
-      columns: ["category_id"]
-isOneToOne: false
-      referencedRelation: "finance_categories"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "budget_lines_event_id_fkey"
-      columns: ["event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    }
+                    
                   ]
                 },"calendar_feeds": {
                   Row: {
@@ -315,6 +263,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"comms_todos": {
+                  Row: {
+                    "assignee_email": string | null,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"due_at": string,"event_id": string | null,"id": string,"note": string,"updated_at": string,"what": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assignee_email"?: string | null,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_at": string,"event_id"?: string | null,"id"?: string,"note"?: string,"updated_at"?: string,"what": string
+                  }
+                  Update: {
+                    "assignee_email"?: string | null,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_at"?: string,"event_id"?: string | null,"id"?: string,"note"?: string,"updated_at"?: string,"what"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "comms_todos_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"description_versions": {
                   Row: {
                     "created_at": string,"created_by": string | null,"event_id": string,"fields": NonNullable<Json>,"id": number,"kind": string,"text": string | null,"version": number
@@ -389,6 +357,26 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "esn_uploads_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_budgets": {
+                  Row: {
+                    "costs": NonNullable<Json>,"event_id": string,"expected_income_cents": number,"expected_participants": number | null,"price_cents": number | null,"reason": string,"remarks": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"submitted_at": string | null,"submitted_by": string | null,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "costs"?: NonNullable<Json>,"event_id": string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "costs"?: NonNullable<Json>,"event_id"?: string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_budgets_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: true
       referencedRelation: "events"
@@ -595,14 +583,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "address_city": string | null,"address_country": string,"address_postal_code": string | null,"address_street": string | null,"archive_ref": string | null,"big": boolean | null,"cancel_reason": string | null,"cancellation_noted_at": string | null,"cancellation_noted_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"capacity": number | null,"category_id": string | null,"chat_space_name": string | null,"chat_space_requested_at": string | null,"chat_space_url": string | null,"cover_image_path": string | null,"created_at": string,"created_by": string | null,"cycle_id": string | null,"ends_at": string | null,"format_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_city": string | null,"meeting_country": string,"meeting_point": string | null,"meeting_postal_code": string | null,"meeting_street": string | null,"meeting_time": string | null,"non_crucial": boolean,"ocs_needed": number,"pretix_slug": string | null,"price_cents": number | null,"proposed_by": string | null,"public_hidden": boolean,"series_id": string | null,"slug": string,"source": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"type": Database["public"]['Enums']["event_type"],"understaffed_decided_at": string | null,"understaffed_decided_by": string | null,"understaffed_decision": string | null,"updated_at": string,"visibility": string
+                    "address_city": string | null,"address_country": string,"address_postal_code": string | null,"address_street": string | null,"archive_ref": string | null,"big": boolean | null,"cancel_reason": string | null,"cancellation_noted_at": string | null,"cancellation_noted_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"capacity": number | null,"category_id": string | null,"chat_space_name": string | null,"chat_space_requested_at": string | null,"chat_space_url": string | null,"cover_image_path": string | null,"created_at": string,"created_by": string | null,"cycle_id": string | null,"ends_at": string | null,"format_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_city": string | null,"meeting_country": string,"meeting_point": string | null,"meeting_postal_code": string | null,"meeting_street": string | null,"meeting_time": string | null,"non_crucial": boolean,"ocs_needed": number,"pretix_set_at": string | null,"pretix_set_by": string | null,"pretix_slug": string | null,"pretix_url": string | null,"price_cents": number | null,"proposed_by": string | null,"public_hidden": boolean,"series_id": string | null,"slug": string,"source": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"type": Database["public"]['Enums']["event_type"],"understaffed_decided_at": string | null,"understaffed_decided_by": string | null,"understaffed_decision": string | null,"updated_at": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_slug"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_set_at"?: string | null,"pretix_set_by"?: string | null,"pretix_slug"?: string | null,"pretix_url"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_slug"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_set_at"?: string | null,"pretix_set_by"?: string | null,"pretix_slug"?: string | null,"pretix_url"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -733,20 +721,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"fake_telegram_messages": {
-                  Row: {
-                    "chat_id": string,"created_at": string,"deleted": boolean,"edits": number,"id": number,"kind": string,"message_id": number,"photo": string | null,"text": string,"thread_id": number | null,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "chat_id": string,"created_at"?: string,"deleted"?: boolean,"edits"?: number,"id"?: never,"kind": string,"message_id": number,"photo"?: string | null,"text"?: string,"thread_id"?: number | null,"updated_at"?: string
-                  }
-                  Update: {
-                    "chat_id"?: string,"created_at"?: string,"deleted"?: boolean,"edits"?: number,"id"?: never,"kind"?: string,"message_id"?: number,"photo"?: string | null,"text"?: string,"thread_id"?: number | null,"updated_at"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"feedback_throttle": {
                   Row: {
                     "at": string,"bucket": string
@@ -760,64 +734,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     
-                  ]
-                },"finance_categories": {
-                  Row: {
-                    "active": boolean,"created_at": string,"direction": string,"id": string,"name": string,"sort": number,"sphere": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "active"?: boolean,"created_at"?: string,"direction": string,"id"?: string,"name": string,"sort"?: number,"sphere"?: string
-                  }
-                  Update: {
-                    "active"?: boolean,"created_at"?: string,"direction"?: string,"id"?: string,"name"?: string,"sort"?: number,"sphere"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"finance_entries": {
-                  Row: {
-                    "amount_cents": number,"beleg_received": boolean,"beleg_ref": string,"booked_on": string,"cash_report_id": string | null,"category_id": string,"counterparty": string,"created_at": string,"created_by": string | null,"description": string,"direction": string,"event_id": string | null,"id": string,"internal_event_id": string | null,"is_fee": boolean,"note": string,"payment_id": string | null,"payment_method": string,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "amount_cents": number,"beleg_received"?: boolean,"beleg_ref"?: string,"booked_on": string,"cash_report_id"?: string | null,"category_id": string,"counterparty"?: string,"created_at"?: string,"created_by"?: string | null,"description": string,"direction": string,"event_id"?: string | null,"id"?: string,"internal_event_id"?: string | null,"is_fee"?: boolean,"note"?: string,"payment_id"?: string | null,"payment_method"?: string,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "amount_cents"?: number,"beleg_received"?: boolean,"beleg_ref"?: string,"booked_on"?: string,"cash_report_id"?: string | null,"category_id"?: string,"counterparty"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"direction"?: string,"event_id"?: string | null,"id"?: string,"internal_event_id"?: string | null,"is_fee"?: boolean,"note"?: string,"payment_id"?: string | null,"payment_method"?: string,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "finance_entries_cash_report_id_fkey"
-      columns: ["cash_report_id"]
-isOneToOne: true
-      referencedRelation: "cash_reports"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "finance_entries_category_id_fkey"
-      columns: ["category_id"]
-isOneToOne: false
-      referencedRelation: "finance_categories"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "finance_entries_event_id_fkey"
-      columns: ["event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "finance_entries_internal_event_id_fkey"
-      columns: ["internal_event_id"]
-isOneToOne: false
-      referencedRelation: "internal_events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "finance_entries_payment_id_fkey"
-      columns: ["payment_id"]
-isOneToOne: false
-      referencedRelation: "payments"
-      referencedColumns: ["id"]
-    }
                   ]
                 },"idea_partners": {
                   Row: {
@@ -985,108 +901,6 @@ isOneToOne: false
       referencedColumns: ["event_id"]
     }
                   ]
-                },"payment_imports": {
-                  Row: {
-                    "balance_cents": number | null,"balance_on": string | null,"created_at": string,"created_by": string | null,"filename": string,"id": string,"period_from": string | null,"period_to": string | null,"rows_new": number,"rows_skipped": number,"rows_total": number,"source": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "balance_cents"?: number | null,"balance_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"filename"?: string,"id"?: string,"period_from"?: string | null,"period_to"?: string | null,"rows_new"?: number,"rows_skipped"?: number,"rows_total"?: number,"source": string
-                  }
-                  Update: {
-                    "balance_cents"?: number | null,"balance_on"?: string | null,"created_at"?: string,"created_by"?: string | null,"filename"?: string,"id"?: string,"period_from"?: string | null,"period_to"?: string | null,"rows_new"?: number,"rows_skipped"?: number,"rows_total"?: number,"source"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"payment_links": {
-                  Row: {
-                    "active": boolean,"amount_cents": number | null,"category_id": string,"created_at": string,"created_by": string | null,"event_id": string | null,"id": string,"internal_event_id": string | null,"note": string,"preset": string | null,"reference": string,"title": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "active"?: boolean,"amount_cents"?: number | null,"category_id": string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"internal_event_id"?: string | null,"note"?: string,"preset"?: string | null,"reference": string,"title": string
-                  }
-                  Update: {
-                    "active"?: boolean,"amount_cents"?: number | null,"category_id"?: string,"created_at"?: string,"created_by"?: string | null,"event_id"?: string | null,"id"?: string,"internal_event_id"?: string | null,"note"?: string,"preset"?: string | null,"reference"?: string,"title"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "payment_links_category_id_fkey"
-      columns: ["category_id"]
-isOneToOne: false
-      referencedRelation: "finance_categories"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payment_links_event_id_fkey"
-      columns: ["event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payment_links_internal_event_id_fkey"
-      columns: ["internal_event_id"]
-isOneToOne: false
-      referencedRelation: "internal_events"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"payments": {
-                  Row: {
-                    "booked_on": string,"checked_at": string | null,"created_at": string,"currency": string,"decided_at": string | null,"decided_by": string | null,"email": string,"external_id": string,"fee_cents": number,"gross_cents": number,"id": string,"ignore_reason": string,"import_id": string | null,"invoice": string,"link_id": string | null,"matched_by": string | null,"name": string,"note": string,"occurred_at": string,"reference_txn": string,"reimbursement_id": string | null,"source": string,"status": string,"subject": string,"suggested_category_id": string | null,"suggested_event_id": string | null,"suggested_ignore": string,"suggested_internal_event_id": string | null,"suggested_link_id": string | null,"suggestion": string,"type": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "booked_on": string,"checked_at"?: string | null,"created_at"?: string,"currency"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"external_id": string,"fee_cents"?: number,"gross_cents": number,"id"?: string,"ignore_reason"?: string,"import_id"?: string | null,"invoice"?: string,"link_id"?: string | null,"matched_by"?: string | null,"name"?: string,"note"?: string,"occurred_at": string,"reference_txn"?: string,"reimbursement_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"suggested_category_id"?: string | null,"suggested_event_id"?: string | null,"suggested_ignore"?: string,"suggested_internal_event_id"?: string | null,"suggested_link_id"?: string | null,"suggestion"?: string,"type"?: string
-                  }
-                  Update: {
-                    "booked_on"?: string,"checked_at"?: string | null,"created_at"?: string,"currency"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"email"?: string,"external_id"?: string,"fee_cents"?: number,"gross_cents"?: number,"id"?: string,"ignore_reason"?: string,"import_id"?: string | null,"invoice"?: string,"link_id"?: string | null,"matched_by"?: string | null,"name"?: string,"note"?: string,"occurred_at"?: string,"reference_txn"?: string,"reimbursement_id"?: string | null,"source"?: string,"status"?: string,"subject"?: string,"suggested_category_id"?: string | null,"suggested_event_id"?: string | null,"suggested_ignore"?: string,"suggested_internal_event_id"?: string | null,"suggested_link_id"?: string | null,"suggestion"?: string,"type"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "payments_import_id_fkey"
-      columns: ["import_id"]
-isOneToOne: false
-      referencedRelation: "payment_imports"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_link_id_fkey"
-      columns: ["link_id"]
-isOneToOne: false
-      referencedRelation: "payment_links"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_reimbursement_id_fkey"
-      columns: ["reimbursement_id"]
-isOneToOne: false
-      referencedRelation: "reimbursements"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_suggested_category_id_fkey"
-      columns: ["suggested_category_id"]
-isOneToOne: false
-      referencedRelation: "finance_categories"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_suggested_event_id_fkey"
-      columns: ["suggested_event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_suggested_internal_event_id_fkey"
-      columns: ["suggested_internal_event_id"]
-isOneToOne: false
-      referencedRelation: "internal_events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "payments_suggested_link_id_fkey"
-      columns: ["suggested_link_id"]
-isOneToOne: false
-      referencedRelation: "payment_links"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"payout_batches": {
                   Row: {
                     "created_at": string,"id": string,"month": string,"paid_at": string | null,"paid_by": string | null,"status": string
@@ -1161,44 +975,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"pretix_orders": {
-                  Row: {
-                    "code": string,"created_at": string,"email": string,"event_id": string | null,"event_slug": string,"fees_cents": number,"finance_entry_id": string | null,"id": string,"import_id": string | null,"name": string,"ordered_at": string | null,"paid_on": string | null,"payment_id": string | null,"provider": string,"status": string,"tickets": number,"total_cents": number,"updated_at": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "code": string,"created_at"?: string,"email"?: string,"event_id"?: string | null,"event_slug": string,"fees_cents"?: number,"finance_entry_id"?: string | null,"id"?: string,"import_id"?: string | null,"name"?: string,"ordered_at"?: string | null,"paid_on"?: string | null,"payment_id"?: string | null,"provider"?: string,"status": string,"tickets"?: number,"total_cents": number,"updated_at"?: string
-                  }
-                  Update: {
-                    "code"?: string,"created_at"?: string,"email"?: string,"event_id"?: string | null,"event_slug"?: string,"fees_cents"?: number,"finance_entry_id"?: string | null,"id"?: string,"import_id"?: string | null,"name"?: string,"ordered_at"?: string | null,"paid_on"?: string | null,"payment_id"?: string | null,"provider"?: string,"status"?: string,"tickets"?: number,"total_cents"?: number,"updated_at"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "pretix_orders_event_id_fkey"
-      columns: ["event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "pretix_orders_finance_entry_id_fkey"
-      columns: ["finance_entry_id"]
-isOneToOne: false
-      referencedRelation: "finance_entries"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "pretix_orders_import_id_fkey"
-      columns: ["import_id"]
-isOneToOne: false
-      referencedRelation: "payment_imports"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "pretix_orders_payment_id_fkey"
-      columns: ["payment_id"]
-isOneToOne: false
-      referencedRelation: "payments"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"profile_payout_details": {
                   Row: {
                     "account_holder": string | null,"iban": string | null,"paypal_email": string | null,"profile_id": string,"updated_at": string
@@ -1232,66 +1008,6 @@ isOneToOne: true
                   }
                   Relationships: [
                     
-                  ]
-                },"publication_channels": {
-                  Row: {
-                    "enabled": boolean,"key": string,"kind": string,"name": string,"position": number,"required": boolean,"schedulable": boolean
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "enabled"?: boolean,"key": string,"kind": string,"name": string,"position"?: number,"required"?: boolean,"schedulable"?: boolean
-                  }
-                  Update: {
-                    "enabled"?: boolean,"key"?: string,"kind"?: string,"name"?: string,"position"?: number,"required"?: boolean,"schedulable"?: boolean
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"publication_post_events": {
-                  Row: {
-                    "event_id": string,"picture": string | null,"position": number,"post_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "event_id": string,"picture"?: string | null,"position"?: number,"post_id": string
-                  }
-                  Update: {
-                    "event_id"?: string,"picture"?: string | null,"position"?: number,"post_id"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "publication_post_events_event_id_fkey"
-      columns: ["event_id"]
-isOneToOne: false
-      referencedRelation: "events"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "publication_post_events_post_id_fkey"
-      columns: ["post_id"]
-isOneToOne: false
-      referencedRelation: "publication_posts"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"publication_posts": {
-                  Row: {
-                    "assignees": (string)[],"caption": string,"channel": string,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"created_by": string | null,"design_link": string | null,"format": string | null,"id": string,"last_error": string | null,"link": string | null,"note": string,"picture": string | null,"progress": string,"published_at": string | null,"published_by": string | null,"scheduled_for": string,"skip_reason": string | null,"status": string,"telegram": Json | null,"title": string | null,"updated_at": string,"version": number
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "assignees"?: (string)[],"caption"?: string,"channel": string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"design_link"?: string | null,"format"?: string | null,"id"?: string,"last_error"?: string | null,"link"?: string | null,"note"?: string,"picture"?: string | null,"progress"?: string,"published_at"?: string | null,"published_by"?: string | null,"scheduled_for": string,"skip_reason"?: string | null,"status"?: string,"telegram"?: Json | null,"title"?: string | null,"updated_at"?: string,"version"?: number
-                  }
-                  Update: {
-                    "assignees"?: (string)[],"caption"?: string,"channel"?: string,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"design_link"?: string | null,"format"?: string | null,"id"?: string,"last_error"?: string | null,"link"?: string | null,"note"?: string,"picture"?: string | null,"progress"?: string,"published_at"?: string | null,"published_by"?: string | null,"scheduled_for"?: string,"skip_reason"?: string | null,"status"?: string,"telegram"?: Json | null,"title"?: string | null,"updated_at"?: string,"version"?: number
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "publication_posts_channel_fkey"
-      columns: ["channel"]
-isOneToOne: false
-      referencedRelation: "publication_channels"
-      referencedColumns: ["key"]
-    }
                   ]
                 },"receipts": {
                   Row: {
@@ -1442,6 +1158,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"room_requests": {
+                  Row: {
+                    "address_city": string,"address_postal_code": string,"address_street": string,"ends_at": string,"event_id": string,"handled_at": string | null,"handled_by": string | null,"hr_note": string,"id": string,"people": number,"requested_at": string,"requested_by": string | null,"requirements": string,"room": string,"size": string,"starts_at": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_city"?: string,"address_postal_code"?: string,"address_street"?: string,"ends_at": string,"event_id": string,"handled_at"?: string | null,"handled_by"?: string | null,"hr_note"?: string,"id"?: string,"people": number,"requested_at"?: string,"requested_by"?: string | null,"requirements"?: string,"room"?: string,"size"?: string,"starts_at": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "address_city"?: string,"address_postal_code"?: string,"address_street"?: string,"ends_at"?: string,"event_id"?: string,"handled_at"?: string | null,"handled_by"?: string | null,"hr_note"?: string,"id"?: string,"people"?: number,"requested_at"?: string,"requested_by"?: string | null,"requirements"?: string,"room"?: string,"size"?: string,"starts_at"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "room_requests_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"sugar_notes": {
                   Row: {
@@ -1724,14 +1460,6 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"site_quilt": {
-                  Row: {
-                    "checkins": number | null,"contributors": Json | null,"event_id": string | null,"family": string | null,"semester_id": string | null,"slug": string | null,"starts_at": string | null,"title": string | null,"week": number | null
-                  }
-                  ComputedFields: never
-                  Relationships: [
-                    
-                  ]
                 },"site_semester_stats": {
                   Row: {
                     "attendees_approx": number | null,"checkins": number | null,"countries": number | null,"country_totals": Json | null,"ends_on": string | null,"events": number | null,"label": string | null,"notes": number | null,"semester_id": string | null,"starts_on": string | null,"volunteers": number | null
@@ -1752,9 +1480,6 @@ isOneToOne: false
 "add_cash_box":
 { Args: { "name": string }; Returns: string
                            },
-"add_to_post":
-{ Args: { "event": string,"post": string }; Returns: undefined
-                           },
 "adjust_cash_box":
 { Args: { "box": string,"counts": Json,"mode": string,"note"?: string }; Returns: number
                            },
@@ -1763,23 +1488,28 @@ isOneToOne: false
               "past_events": number,"profile_id": string,"recent_events": number,"unplaced_last_cycle": boolean
             }[]
                            },
+"attendance_overview":
+{ Args: { "from_date": string,"to_date": string }; Returns: {
+              "answers": Json,"event_id": string,"event_type": string,"signins": number,"starts_at": string,"title": string
+            }[]
+                           },
 "auth_email":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"backup_auth_users":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"backup_table":
+{ Args: { "name": string }; Returns: Json
+                           },
+"backup_tables":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "blacklist_add":
 { Args: { "profile": string,"reason": string }; Returns: string
                            },
 "blacklist_remove":
 { Args: { "note"?: string,"profile": string }; Returns: undefined
-                           },
-"book_cash_report":
-{ Args: { "category": string,"report": string }; Returns: string
-                           },
-"book_payment":
-{ Args: { "category": string,"description"?: string,"event"?: string,"internal_event"?: string,"link"?: string,"matched_by"?: string,"payment": string }; Returns: undefined
-                           },
-"book_pretix_orders":
-{ Args: { "category": string,"event": string }; Returns: number
                            },
 "bump_esncards":
 { Args: { "card": string,"delta": number,"report": string }; Returns: Json
@@ -1801,8 +1531,8 @@ isOneToOne: false
 "cancel_event":
 { Args: { "event": string,"reason"?: string }; Returns: undefined
                            },
-"cancel_overdue_descriptions":
-{ Args: Record<PropertyKey, never>; Returns: number
+"cancel_room_request":
+{ Args: { "request": string }; Returns: undefined
                            },
 "chat_space_roster":
 { Args: { "event": string }; Returns: {
@@ -1811,6 +1541,9 @@ isOneToOne: false
                            },
 "check_cash_report":
 { Args: { "report": string }; Returns: undefined
+                           },
+"check_comms_todo":
+{ Args: { "done": boolean,"task": string }; Returns: undefined
                            },
 "check_in_internal":
 { Args: { "code"?: string,"internal_event": string,"token"?: string }; Returns: string
@@ -1886,20 +1619,11 @@ isOneToOne: false
 "confirm_allocation":
 { Args: { "cycle": string }; Returns: undefined
                            },
-"confirm_post":
-{ Args: { "post": string }; Returns: undefined
-                           },
 "create_calendar_feed":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "create_esn_token":
 { Args: { "label": string,"valid_days"?: number }; Returns: string
-                           },
-"create_payment_link_here":
-{ Args: { "link_cents"?: number,"link_kind"?: string,"link_title"?: string,"target_event"?: string,"target_internal"?: string }; Returns: Json
-                           },
-"create_post":
-{ Args: { "channel": string,"events": (string)[],"format"?: string,"scheduled_for": string,"title"?: string }; Returns: string
                            },
 "cycle_deadline_limits":
 { Args: { "cycle": string }; Returns: {
@@ -1938,6 +1662,9 @@ isOneToOne: false
 "declare_no_photos":
 { Args: { "declared": boolean,"event": string,"reason"?: string }; Returns: undefined
                            },
+"delete_comms_todo":
+{ Args: { "task": string }; Returns: undefined
+                           },
 "delete_expired_acknowledgements":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -1950,9 +1677,6 @@ isOneToOne: false
 "delete_my_payout_details":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
-"delete_post":
-{ Args: { "post": string }; Returns: undefined
-                           },
 "description_due":
 { Args: { "events": (string)[] }; Returns: {
               "due_at": string,"event_id": string,"sent_back": boolean
@@ -1963,11 +1687,11 @@ isOneToOne: false
               "cycle_id": string,"cycle_month": string,"deadline": string,"event_id": string,"late": boolean,"missed": boolean,"published_at": string,"starts_at": string,"status": string,"submitted_at": string,"title": string
             }[]
                            },
+"drop_duty":
+{ Args: { "internal_event": string }; Returns: undefined
+                           },
 "drop_out":
 { Args: { "assignment": string,"reason"?: string }; Returns: undefined
-                           },
-"edit_post":
-{ Args: { "note": string,"picture": string,"post": string }; Returns: undefined
                            },
 "enqueue_job":
 { Args: { "coalescing"?: boolean,"job_event"?: string,"job_kind": string,"job_payload": Json,"key": string }; Returns: number
@@ -1985,6 +1709,9 @@ isOneToOne: false
                            },
 "event_accepts_signins":
 { Args: { "event": string }; Returns: boolean
+                           },
+"event_budget_costs":
+{ Args: { "costs": Json }; Returns: number
                            },
 "event_claims_summary":
 { Args: { "event": string }; Returns: Json
@@ -2051,16 +1778,19 @@ isOneToOne: false
               "closed": boolean,"closes_at": string,"event_date": string,"id": string,"opens_at": string,"risk_notice": string,"title": string
             }[]
                            },
+"handle_room_request":
+{ Args: { "city"?: string,"decision": string,"note"?: string,"postal_code"?: string,"request": string,"room"?: string,"street"?: string }; Returns: undefined
+                           },
 "has_role":
 { Args: { "wanted": Database["public"]['Enums']["app_role"] }; Returns: boolean
-                           },
-"ignore_payment":
-{ Args: { "payment": string,"reason": string }; Returns: undefined
                            },
 "inspiration_events":
 { Args: Record<PropertyKey, never>; Returns: {
               "category_id": string,"ends_at": string,"event_id": string,"format_id": string,"headcount": number,"helpers_needed": number,"hook": string,"intro": string,"photo_folder_url": string,"price": string,"source": string,"starts_at": string,"title": string,"type": Database["public"]['Enums']["event_type"],"venue": string
             }[]
+                           },
+"is_board":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_event_oc":
 { Args: { "event": string }; Returns: boolean
@@ -2103,9 +1833,6 @@ isOneToOne: false
               "full_name": string,"helper_count": number,"newbie": boolean,"oc_count": number,"office_hour_count": number,"profile_id": string
             }[]
                            },
-"link_pretix_event":
-{ Args: { "event": string,"slug": string }; Returns: undefined
-                           },
 "mark_beleg_received":
 { Args: { "claim": string }; Returns: undefined
                            },
@@ -2121,15 +1848,12 @@ isOneToOne: false
 "mark_photos_uploaded":
 { Args: { "event": string,"uploaded": boolean }; Returns: undefined
                            },
-"mark_post_published":
-{ Args: { "link": string,"post": string }; Returns: undefined
-                           },
 "may_edit_event_cover":
 { Args: { "object_name": string }; Returns: boolean
                            },
 "member_activity":
 { Args: { "semester": string }; Returns: {
-              "email": string,"full_name": string,"helper_count": number,"meeting_count": number,"newbie": boolean,"oc_count": number,"office_hour_count": number,"profile_id": string,"talk_count": number
+              "email": string,"full_name": string,"helper_count": number,"meeting_count": number,"membership_duties": number,"membership_events": number,"membership_met": boolean,"newbie": boolean,"oc_count": number,"office_hour_count": number,"profile_id": string,"stammtisch_count": number,"talk_count": number
             }[]
                            },
 "member_incidents":
@@ -2145,11 +1869,13 @@ isOneToOne: false
 "merge_formats":
 { Args: { "from_format": string,"into_format": string }; Returns: number
                            },
-"move_post":
-{ Args: { "post": string,"scheduled_for": string }; Returns: undefined
-                           },
 "my_context":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_membership":
+{ Args: { "semester": string }; Returns: {
+              "duties": number,"duties_needed": number,"events": number,"events_needed": number,"newbie": boolean
+            }[]
                            },
 "my_roles":
 { Args: Record<PropertyKey, never>; Returns: (Database["public"]['Enums']["app_role"])[]
@@ -2179,14 +1905,8 @@ isOneToOne: false
 "pay_early":
 { Args: { "claim": string }; Returns: undefined
                            },
-"plan_everywhere":
-{ Args: { "event": string,"scheduled_for": string }; Returns: string[]
-                           },
 "policy_for":
 { Args: { "day": string }; Returns: string
-                           },
-"post_published":
-{ Args: { "by_whom": string,"link": string,"post": string,"telegram": Json,"version": number }; Returns: boolean
                            },
 "publication_status":
 { Args: { "events": (string)[] }; Returns: {
@@ -2198,9 +1918,6 @@ isOneToOne: false
                            },
 "publish_policy":
 { Args: { "effective_from": string,"notes"?: string,"rules": Json }; Returns: number
-                           },
-"publish_post_now":
-{ Args: { "post": string }; Returns: undefined
                            },
 "purge_auth_ip_addresses":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -2214,17 +1931,11 @@ isOneToOne: false
 "remove_cash_box":
 { Args: { "box": string }; Returns: undefined
                            },
-"remove_from_post":
-{ Args: { "event": string,"post": string }; Returns: undefined
-                           },
 "reopen_cash_report":
 { Args: { "report": string }; Returns: undefined
                            },
 "reopen_event":
 { Args: { "event": string }; Returns: string
-                           },
-"reorder_post":
-{ Args: { "events": (string)[],"post": string }; Returns: undefined
                            },
 "replace_group_role":
 { Args: { "emails": (string)[],"member_role": Database["public"]['Enums']["app_role"] }; Returns: number
@@ -2244,6 +1955,9 @@ isOneToOne: false
 "request_preapproval":
 { Args: { "description": string,"estimated": number,"event": string }; Returns: string
                            },
+"request_room":
+{ Args: { "ends_at": string,"event": string,"people": number,"request"?: string,"requirements": string,"size": string,"starts_at": string }; Returns: string
+                           },
 "respond_idea_partner":
 { Args: { "accept": boolean,"idea": string }; Returns: undefined
                            },
@@ -2252,6 +1966,9 @@ isOneToOne: false
                            },
 "review_description":
 { Args: { "comment": string,"decision": string,"event": string,"rendered"?: string }; Returns: undefined
+                           },
+"review_event_budget":
+{ Args: { "decision": string,"event": string,"remarks"?: string }; Returns: undefined
                            },
 "revoke_calendar_feed":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -2268,10 +1985,16 @@ isOneToOne: false
 "save_cash_count":
 { Args: { "counts": Json,"phase": string,"report": string }; Returns: number
                            },
+"save_comms_todo":
+{ Args: { "assignee"?: string,"due_at": string,"event"?: string,"note"?: string,"task"?: string,"what": string }; Returns: string
+                           },
 "save_description":
 { Args: { "event": string,"patch": Json }; Returns: {
               "fields": Json,"status": string,"version": number
             }[]
+                           },
+"save_event_budget":
+{ Args: { "costs": Json,"event": string,"expected_income_cents": number,"expected_participants": number,"price_cents": number,"reason": string,"submit"?: boolean }; Returns: string
                            },
 "save_event_report":
 { Args: { "access_needs"?: boolean,"access_note"?: string,"could_be_better"?: string,"event": string,"goals_reached": boolean,"intl_participants": number,"local_participants": number,"organizers": number,"went_well": string }; Returns: undefined
@@ -2312,11 +2035,8 @@ isOneToOne: false
 "set_cash_note":
 { Args: { "note": string,"report": string }; Returns: undefined
                            },
-"set_channel_enabled":
-{ Args: { "channel": string,"enabled": boolean }; Returns: undefined
-                           },
-"set_default_picture":
-{ Args: { "category"?: string,"format": string,"picture": string,"type": string }; Returns: undefined
+"set_duty_guide":
+{ Args: { "url": string }; Returns: undefined
                            },
 "set_esncard_prices":
 { Args: { "external_cents": number,"internal_cents": number }; Returns: undefined
@@ -2336,26 +2056,14 @@ isOneToOne: false
 "set_my_visibility":
 { Args: { "constellation"?: Database["public"]['Enums']["visibility_level"],"quilt"?: Database["public"]['Enums']["visibility_level"],"screens"?: Database["public"]['Enums']["visibility_level"] }; Returns: undefined
                            },
-"set_payment_link_active":
-{ Args: { "link": string,"on_off": boolean }; Returns: undefined
-                           },
 "set_payout_details":
 { Args: { "account_holder"?: string,"claim": string,"iban"?: string,"method": string,"paypal_email"?: string }; Returns: undefined
-                           },
-"set_paypal_settings":
-{ Args: { "account_name": string,"handle": string }; Returns: undefined
-                           },
-"set_post_event_picture":
-{ Args: { "event": string,"picture": string,"post": string }; Returns: undefined
                            },
 "set_pretix_ready":
 { Args: { "event": string,"link"?: string,"ready": boolean }; Returns: undefined
                            },
 "set_trip_budget":
 { Args: { "amount": number,"event": string,"note"?: string }; Returns: undefined
-                           },
-"show_data":
-{ Args: { "audience"?: string,"time_window"?: string }; Returns: Json
                            },
 "sign_in":
 { Args: { "attendee_key"?: string,"esn_card"?: boolean,"event": string,"exchange_program"?: string,"first_name": string,"kiosk"?: boolean,"last_name": string,"nationality"?: string,"notice_version": string,"terms_version": string,"university"?: string }; Returns: undefined
@@ -2368,9 +2076,6 @@ isOneToOne: false
                            },
 "signins_open_at":
 { Args: { "event_date": string }; Returns: string
-                           },
-"skip_post":
-{ Args: { "post": string,"reason": string }; Returns: undefined
                            },
 "sort_past_events":
 { Args: { "items": Json }; Returns: number
@@ -2462,6 +2167,9 @@ isOneToOne: false
               "flags": (string)[],"suggested_cents": number
             }[]
                            },
+"take_duty":
+{ Args: { "duty": string,"internal_event": string }; Returns: undefined
+                           },
 "test_close_due_forms":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -2473,20 +2181,8 @@ isOneToOne: false
 "test_invoke_job_runner":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
-"together_data":
-{ Args: { "semester"?: string }; Returns: Json
-                           },
-"together_details":
-{ Args: { "semester"?: string }; Returns: Json
-                           },
-"unbook_payment":
-{ Args: { "payment": string }; Returns: undefined
-                           },
 "unmark_esn_uploaded":
 { Args: { "event": string }; Returns: undefined
-                           },
-"update_post_content":
-{ Args: { "assignees": (string)[],"caption": string,"design_link": string,"format": string,"post": string,"progress": string,"title": string }; Returns: undefined
                            },
 "withdraw_internal":
 { Args: { "internal_event": string }; Returns: undefined
@@ -2502,7 +2198,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "events"|"comms"|"finance"|"treasurer"|"executive"|"admin"|"hr"|"vice_president"|"newbie","cycle_status": "planning"|"form_open"|"form_closed"|"allocated"|"confirmed","event_status": "draft"|"scheduled"|"understaffed"|"confirmed"|"cancelled"|"dropped"|"completed","event_type": "standard"|"special"|"day_trip"|"weekend_trip","internal_kind": "internal"|"stammtisch"|"tuesday_talk"|"board_meeting"|"office_hour","sugar_reaction_kind": "heart"|"clap"|"laugh"|"sparkle","sugar_source": "member"|"participant","sugar_status": "pending"|"visible"|"hidden"|"reported"|"removed","sugar_visibility": "public"|"private","visibility_level": "public"|"members"|"hidden"
+            "app_role": "events"|"comms"|"finance"|"treasurer"|"executive"|"admin"|"hr"|"vice_president"|"newbie"|"board","cycle_status": "planning"|"form_open"|"form_closed"|"allocated"|"confirmed","event_status": "draft"|"scheduled"|"understaffed"|"confirmed"|"cancelled"|"dropped"|"completed","event_type": "standard"|"special"|"day_trip"|"weekend_trip","internal_kind": "internal"|"stammtisch"|"tuesday_talk"|"board_meeting"|"office_hour","sugar_reaction_kind": "heart"|"clap"|"laugh"|"sparkle","sugar_source": "member"|"participant","sugar_status": "pending"|"visible"|"hidden"|"reported"|"removed","sugar_visibility": "public"|"private","visibility_level": "public"|"members"|"hidden"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2618,7 +2314,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "app_role": ["events", "comms", "finance", "treasurer", "executive", "admin", "hr", "vice_president", "newbie"],"cycle_status": ["planning", "form_open", "form_closed", "allocated", "confirmed"],"event_status": ["draft", "scheduled", "understaffed", "confirmed", "cancelled", "dropped", "completed"],"event_type": ["standard", "special", "day_trip", "weekend_trip"],"internal_kind": ["internal", "stammtisch", "tuesday_talk", "board_meeting", "office_hour"],"sugar_reaction_kind": ["heart", "clap", "laugh", "sparkle"],"sugar_source": ["member", "participant"],"sugar_status": ["pending", "visible", "hidden", "reported", "removed"],"sugar_visibility": ["public", "private"],"visibility_level": ["public", "members", "hidden"]
+            "app_role": ["events", "comms", "finance", "treasurer", "executive", "admin", "hr", "vice_president", "newbie", "board"],"cycle_status": ["planning", "form_open", "form_closed", "allocated", "confirmed"],"event_status": ["draft", "scheduled", "understaffed", "confirmed", "cancelled", "dropped", "completed"],"event_type": ["standard", "special", "day_trip", "weekend_trip"],"internal_kind": ["internal", "stammtisch", "tuesday_talk", "board_meeting", "office_hour"],"sugar_reaction_kind": ["heart", "clap", "laugh", "sparkle"],"sugar_source": ["member", "participant"],"sugar_status": ["pending", "visible", "hidden", "reported", "removed"],"sugar_visibility": ["public", "private"],"visibility_level": ["public", "members", "hidden"]
           }
         }
 } as const

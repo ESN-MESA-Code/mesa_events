@@ -15,9 +15,12 @@ import { isFree, longDate, mapLink, priceLabel, timeRange } from "@/lib/site/for
 import { textParagraphs } from "@/lib/site/markdown";
 import { isOver } from "@/lib/site/events";
 import { TINT, toneOf } from "@/lib/site/bright";
+import { fetchPretixText } from "@/lib/site/pretixText";
 
 // An event page: statically generated on its first visit and revalidated
 // every 10 minutes (the internal tool's changes show up within one cycle).
+// The description comes from the event's pretix page when it has one
+// (round 2026-12-19): that is what Comms keeps up to date for the students.
 
 export const revalidate = 600;
 
@@ -56,6 +59,7 @@ export default async function EventPage({ params }: Props) {
   // The pretix page the Events and Comms teams saved for the event.
   const tickets = event.status === "upcoming" && !over ? event.ticketUrl : null;
   const ticketLabel = isFree(event) ? "Get your free ticket" : "Get tickets";
+  const pretixText = await fetchPretixText(event.ticketUrl);
 
   return (
     <article>
@@ -161,7 +165,7 @@ export default async function EventPage({ params }: Props) {
             </GlowField>
           )}
 
-          <EventDescription event={event} />
+          <EventDescription event={event} pretixText={pretixText} />
 
           {event.organisers.length > 0 && (
             <section aria-labelledby="organisers" className="flex flex-col gap-3">

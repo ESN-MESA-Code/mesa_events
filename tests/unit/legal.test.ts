@@ -78,9 +78,10 @@ describe("legal texts", () => {
     expect(dataProcessing).toMatch(/<strong>You can object at any time, on grounds relating to your particular situation/);
     // Names for organisers while the event is on, then executives; no funders.
     expect(dataProcessing).toContain("afterwards only our executives");
-    // The optional answers are only counted.
+    // The funding answers are required (round 2026-12-19) and only counted: funders get numbers, never names.
     expect(dataProcessing).toContain("never stored with your name");
-    expect(dataProcessing).not.toMatch(/funder|auditor|signature/i);
+    expect(dataProcessing).toMatch(/our funders[^.]*ask how many students/);
+    expect(dataProcessing).not.toMatch(/auditor|signature|names? (to|with) (our )?funders/i);
     expect(dataProcessing).toContain("paper list");
     // The full notice is one click away, in a new tab.
     expect(dataProcessing).toContain('<a target="_blank" rel="noopener" href="/privacy">');

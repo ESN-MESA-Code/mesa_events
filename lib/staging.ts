@@ -108,7 +108,7 @@ export function stagingSignInEnabled(env: StagingGateEnv & { STAGING_ACCESS_CODE
 }
 
 // Real credentials of external services: none of them may be set on staging.
-export const REAL_CREDENTIAL_VARS = ["GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_KEY", "TELEGRAM_BOT_TOKEN"] as const;
+export const REAL_CREDENTIAL_VARS = ["GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_KEY"] as const;
 
 /**
  * What is wrong with a staging configuration (checked at boot by

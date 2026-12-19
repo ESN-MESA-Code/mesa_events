@@ -68,11 +68,11 @@ try {
   console.log("  Claims:", JSON.stringify(summary.claimStatuses));
   console.log("  Ideas:", JSON.stringify(summary.ideaStatuses));
   console.log("  Internal events:", JSON.stringify(summary.internal.internalEvents));
-  console.log("  Cash reports:", JSON.stringify(summary.internal.cashReports), "– ledger entries:", summary.internal.ledgerEntries);
+  console.log("  Cash reports:", JSON.stringify(summary.internal.cashReports));
   console.log(remote ? "Demo sign-in personas (after the access code):" : "Personas (npm run dev:local → Local test sign-in):");
   for (const p of PERSONAS) console.log(`  ${p.label.padEnd(18)} ${demoEmail(person(p.person), domain)}`);
 } catch (err) {
-  console.error(err instanceof Error ? err.message : err);
+  console.error(err instanceof Error ? (process.env.SEED_DEBUG ? err.stack : err.message) : err);
   if (!remote) console.error("Is the local stack running? npm run supabase:start");
   process.exit(1);
 }

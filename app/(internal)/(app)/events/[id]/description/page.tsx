@@ -13,6 +13,8 @@ import { DescriptionEditor } from "./DescriptionEditor";
 import { eventAddress, hasAddress } from "@/lib/address";
 import { eventMeeting } from "@/lib/meeting";
 import { loadSorting } from "@/lib/sortingLoad";
+import { loadBudget, loadRooms } from "@/lib/eventPlanning";
+import { isoToBerlinInput } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Description" };
 
@@ -66,6 +68,8 @@ export default async function DescriptionPage({ params }: { params: Promise<{ id
           .not("status", "in", "(dropped,cancelled)")
       : Promise.resolve({ count: 0 }),
   ]);
+  // Finance's budget decision and the university rooms from HR (round 2026-12-19).
+  const [budget, rooms] = await Promise.all([loadBudget(supabase, id), loadRooms(supabase, id)]);
   const category = categories.find((c) => c.id === event.category_id);
   const format = formats.find((f) => f.id === event.format_id);
   const pool: SearchEntry[] = (published ?? []).map((p) => {
@@ -87,7 +91,7 @@ export default async function DescriptionPage({ params }: { params: Promise<{ id
   const deadline = cycle?.description_deadline ?? null;
   const now = nowMs();
   const late = deadline !== null && Date.parse(deadline) < now && (!description || ["draft", "changes_requested"].includes(description.status));
-  // Never submitted by the deadline: the event is cancelled (round 2026-10-30; usability review #1).
+  // Never submitted by the deadline: late, the Events team decides (round 2026-12-19).
   const notSubmitted = !description || description.status === "draft";
   const urgency = deadline ? dueUrgency(deadline, now) : "later";
 
@@ -102,10 +106,10 @@ export default async function DescriptionPage({ params }: { params: Promise<{ id
         >
           {notSubmitted
             ? Date.parse(deadline) < now
-              ? "The deadline has passed."
-              : "If this one is not submitted for Comms review by then, the event is cancelled automatically."
+              ? "The deadline has passed – send it as soon as you can; the Events team may cancel the event."
+              : "If this one is not submitted for Comms review by then, it is late – the Events team then decides whether the event still runs."
             : description.status === "changes_requested"
-              ? "It was submitted, so it is not cancelled – but fix it soon, it counts as late after the deadline."
+              ? "It was submitted – but fix it soon, it counts as late after the deadline."
               : null}
         </Callout>
       )}
@@ -129,6 +133,14 @@ export default async function DescriptionPage({ params }: { params: Promise<{ id
         reviews={(reviews ?? []).map((r) => ({ ...r, when: formatDateTime(r.created_at) }))}
         place={{ location: event.location ?? "", address: hasAddress(eventAddress(event)) ? eventAddress(event) : null, meeting: eventMeeting(event), canSaveEvent: isOc || isEvents }}
         eventPriceCents={event.price_cents}
+        budgetStatus={budget?.status ?? null}
+        rooms={{
+          list: rooms,
+          canRequest: (isOc || hasRole(viewer.roles, "board")) && Date.parse(event.starts_at) > nowMs() && !["cancelled", "completed", "dropped"].includes(event.status),
+          defaultStart: isoToBerlinInput(event.starts_at),
+          defaultEnd: isoToBerlinInput(event.ends_at ?? new Date(Date.parse(event.starts_at) + 3 * 3600_000).toISOString()),
+          defaultPeople: event.capacity,
+        }}
         lastRequest={
           lastReview?.decision === "changes_requested"
             ? { reviewer: lastReview.reviewer, comment: lastReview.comment, when: formatDateTime(lastReview.created_at), fields: reviewed ? coerceFields(reviewed.fields) : null }

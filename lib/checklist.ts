@@ -8,7 +8,7 @@ import { plural } from "@/lib/plural";
 export type EventTab = "" | "description" | "attendance" | "hand-in" | "cash";
 
 /** Ids of the sections the next step points to (review 2026-10-29 B4). */
-export type StepAnchor = "decide" | "chat-space" | "description" | "sign-off" | "hand-in-status" | "register-receipt" | "your-receipts" | "event" | "cash-box";
+export type StepAnchor = "decide" | "budget" | "chat-space" | "description" | "sign-off" | "hand-in-status" | "register-receipt" | "your-receipts" | "event" | "cash-box";
 
 export interface ChecklistInput {
   status: string;
@@ -39,7 +39,21 @@ export interface ChecklistInput {
    * signed off by the OC yet, or signed off. Optional for older callers.
    */
   cashBox?: "none" | "open" | "closed";
+  /**
+   * The event's budget (round 2026-12-19): Finance approves it before Comms
+   * approves the description. Optional for older callers (then not shown).
+   */
+  budget?: "missing" | "draft" | "submitted" | "approved" | "declined" | "discussing";
 }
+
+const BUDGET_DETAIL: Record<NonNullable<ChecklistInput["budget"]>, string> = {
+  missing: "propose price and costs",
+  draft: "draft – not sent to Finance",
+  submitted: "waiting for Finance",
+  approved: "",
+  declined: "Finance declined – change it",
+  discussing: "Finance wants to talk – see the Chat space",
+};
 
 export interface ChecklistItem {
   key: string;
@@ -71,6 +85,17 @@ export function eventChecklist(i: ChecklistInput): ChecklistItem[] {
       detail: i.chatSpace === "requested" ? "being created" : i.chatSpace === "none" ? "after the roster is confirmed" : undefined,
       tab: "",
     },
+    ...(i.budget
+      ? [
+          {
+            key: "budget",
+            label: "Budget approved by Finance",
+            state: i.budget === "approved" ? ("done" as const) : started ? ("late" as const) : ("todo" as const),
+            detail: BUDGET_DETAIL[i.budget] || undefined,
+            tab: "" as const,
+          },
+        ]
+      : []),
     {
       key: "description",
       label: "Description published",
@@ -128,21 +153,21 @@ export interface NextStep {
   anchor: StepAnchor;
   /** Deadline (ISO). */
   due?: string;
-  /** What happens when the deadline passes ("after that the event is cancelled"). */
+  /** What happens when the deadline passes (DEADLINE_CANCELS). */
   dueNote?: string;
   /** action: theirs to do · waiting: on someone else · done: nothing left. */
   kind: "action" | "waiting" | "done";
 }
 
 /**
- * At the description deadline, events whose description was never submitted
- * are cancelled (round 2026-10-30); the OC is told so wherever the deadline
- * shows (usability review #1).
+ * After the description deadline the event counts as late: the OC is
+ * reminded and the Events team decides whether it still runs (round
+ * 2026-12-19: no automatic cancelling any more).
  */
-export const DEADLINE_CANCELS = "after that the event is cancelled";
+export const DEADLINE_CANCELS = "after that it is late and the Events team decides whether it still runs";
 
-/** The same note once the deadline has passed and the event still stands (review 2026-12-12). */
-export const DEADLINE_PASSED = "the event can be cancelled any moment – send it now";
+/** The same note once the deadline has passed. */
+export const DEADLINE_PASSED = "it is late – send it now, the Events team may cancel the event";
 
 /**
  * The one thing the OC (or a helper) should do next for this event, in the
@@ -186,6 +211,12 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
     if (i.description === "changes_requested") {
       return { label: "Fix the description (Comms asked for changes)", tab: "description", anchor: "description", due: i.descriptionDeadline ?? undefined, kind: "action" };
     }
+    // Comms approves only with Finance's yes to the budget (round 2026-12-19).
+    if (i.budget === "missing" || i.budget === "draft" || i.budget === "declined") {
+      return { label: i.budget === "declined" ? "Change the budget (Finance declined it)" : "Propose the budget to Finance", tab: "", anchor: "budget", kind: "action" };
+    }
+    if (i.description === "submitted" && i.budget === "discussing") return { label: "Finance wants to talk about the budget – see the Chat space", tab: "", anchor: "budget", kind: "action" };
+    if (i.description === "submitted" && i.budget === "submitted") return { label: "Description and budget are with Comms and Finance", tab: "description", anchor: "description", kind: "waiting" };
     if (i.description === "submitted" || i.description === "approved") return { label: "Description is with Comms", tab: "description", anchor: "description", kind: "waiting" };
     return { label: "All set – the attendance list opens on the day", tab: "attendance", anchor: "sign-off", kind: "done" };
   }

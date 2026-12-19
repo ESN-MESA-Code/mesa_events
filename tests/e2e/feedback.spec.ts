@@ -6,7 +6,8 @@
 // Needs the `appreciation` flag on (the local demo).
 import type { Page } from "@playwright/test";
 import { USERS, admin, createEvent, hoursFromNow } from "../helpers/local";
-import { expect, signInAs, test } from "./fixtures";
+import { NOTICE_VERSION_WITHOUT_KEY } from "../../lib/legal";
+import { answerFundingQuestions, expect, signInAs, test } from "./fixtures";
 
 const created: string[] = [];
 test.afterAll(async () => {
@@ -27,6 +28,7 @@ async function checkIn(page: Page, token: string, first: string, last: string, r
   await expect(page.getByText(/this browser keeps a random ID/)).toBeVisible();
   await page.locator('input[name="first_name"]').fill(first);
   await page.locator('input[name="last_name"]').fill(last);
+  await answerFundingQuestions(page);
   await page.getByRole("checkbox", { name: /I accept the participation terms/ }).check();
   // Opt-in (§ 25 TDDDG): unticked by default.
   const optIn = page.getByRole("checkbox", { name: /Recognise me on the feedback page/ });
@@ -142,10 +144,11 @@ test("kiosk check-ins get no key and no feedback prompt", async ({ page, context
   await expect(page.getByText("random ID")).toHaveCount(0);
   await page.locator('input[name="first_name"]').fill("Kiosk");
   await page.locator('input[name="last_name"]').fill("Person");
+  await answerFundingQuestions(page);
   await page.getByRole("checkbox", { name: /I accept the participation terms/ }).check();
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Please hand the device back")).toBeVisible();
   await expect(page.getByTestId("feedback-prompt")).toHaveCount(0);
   const { data } = await admin.from("participants").select("attendee_key, notice_version").eq("event_id", ev.id).single();
-  expect(data).toEqual({ attendee_key: null, notice_version: "2026-10-23" });
+  expect(data).toEqual({ attendee_key: null, notice_version: NOTICE_VERSION_WITHOUT_KEY });
 });

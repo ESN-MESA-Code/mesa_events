@@ -195,7 +195,7 @@ export const withdrawInternal = defineAction(
 // ── Attendance of Tuesday Talks and internal events (round 2026-11-03 (2)) ──
 // Members check in with the rotating code on HR's screen; HR adds and removes
 // anyone and closes the list. The database checks every rule again.
-const ATTENDANCE = [PAGES.internalEvent, PAGES.activity] as const;
+const ATTENDANCE = [PAGES.internalEvent, PAGES.shared] as const;
 
 /** The code HR's screen shows now (changes every 20 seconds). */
 export const checkinCode = defineAction(

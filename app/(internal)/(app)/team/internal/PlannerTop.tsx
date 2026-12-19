@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, UserCheck } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, UserCheck } from "lucide-react";
 import { Badge, PageHeader, buttonVariants } from "@/components/ui";
 import { MonthSelector } from "@/components/MonthSelector";
 import { monthLabel } from "@/lib/dates";
@@ -8,11 +8,12 @@ import { cn } from "@/lib/utils";
 import { dayLabel } from "./plannerFormat";
 import type { PlannerData } from "./planner";
 
-export type PlannerTab = "calendar" | "roster" | "activity";
+export type PlannerTab = "calendar" | "roster" | "rooms";
 
 /**
  * The title and the tabs of the internal planning (split 2026-11-11):
- * Calendar, Duty roster and Activity – each its own page, the period carried
+ * Calendar, Duty roster and Room bookings (round 2026-12-19; what members
+ * did moved to the Team dashboard) – each its own page, the period carried
  * from tab to tab.
  */
 export function PlannerTabs({
@@ -21,23 +22,26 @@ export function PlannerTabs({
   open,
   readOnly,
   description,
+  rooms,
 }: {
   tab: PlannerTab;
   links: Record<PlannerTab, string>;
   /** Dates not fully staffed, on the Duty roster tab. */
   open?: number;
+  /** Room requests waiting for HR, on the Room bookings tab. */
+  rooms?: number;
   readOnly: boolean;
   description: string;
 }) {
   const tabs: Array<{ key: PlannerTab; label: string; icon: React.ReactNode; testId: string }> = [
     { key: "calendar", label: "Calendar", icon: <CalendarDays className="size-4" aria-hidden="true" />, testId: "tab-calendar" },
     { key: "roster", label: "Duty roster", icon: <UserCheck className="size-4" aria-hidden="true" />, testId: "tab-roster" },
-    { key: "activity", label: "Activity", icon: <ClipboardList className="size-4" aria-hidden="true" />, testId: "activity-link" },
+    { key: "rooms", label: "Room bookings", icon: <DoorOpen className="size-4" aria-hidden="true" />, testId: "tab-rooms" },
   ];
   return (
     <>
       <PageHeader title="Internal planning" description={description}>
-        {readOnly && <Badge data-testid="read-only">Read-only (executive)</Badge>}
+        {readOnly && <Badge data-testid="read-only">Read-only</Badge>}
       </PageHeader>
       <nav aria-label="Internal planning" className="-mt-2 mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200">
         {tabs.map((t) => (
@@ -53,6 +57,11 @@ export function PlannerTabs({
           >
             {t.icon}
             {t.label}
+            {t.key === "rooms" && !!rooms && (
+              <span className="rounded-full bg-esn px-1.5 text-[11px] font-semibold tabular-nums text-white" aria-label={`${rooms} waiting`}>
+                {rooms}
+              </span>
+            )}
             {t.key === "roster" && !!open && (
               <span className="rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold tabular-nums text-amber-800" aria-label={`${open} not fully staffed`}>
                 {open}
@@ -75,7 +84,8 @@ export function PlannerTop({ data, tab, path }: { data: PlannerData; tab: "calen
     <>
       <PlannerTabs
         tab={tab}
-        links={{ calendar: data.href(calendar), roster: data.href(roster), activity: `/team/internal/activity?semester=${semester.key}` }}
+        links={{ calendar: data.href(calendar), roster: data.href(roster), rooms: "/team/internal/rooms" }}
+        rooms={data.roomsWaiting}
         open={summary.open}
         readOnly={!data.canEdit}
         description={

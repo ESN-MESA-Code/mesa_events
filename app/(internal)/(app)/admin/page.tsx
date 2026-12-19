@@ -3,15 +3,14 @@ import { createSessionClient } from "@/lib/supabase/session";
 import { requirePageRole } from "@/lib/access";
 import { APP_ROLES, ROLE_GROUP_ENV, ROLE_LABELS, roleGroups } from "@/lib/roles";
 import { googleMode } from "@/lib/google";
-import { formatDateTime } from "@/lib/dates";
+import { formatDateTime, nowMs } from "@/lib/dates";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui";
 import { ActionButton } from "@/components/ActionButton";
 import { AddRoleForm, SettingsForm } from "./forms";
-import { removeManualRole, retryJob, syncRolesNow } from "@/app/actions/admin";
+import { backupNow, removeManualRole, retryJob, syncRolesNow } from "@/app/actions/admin";
+import { backupStores } from "@/lib/backup/job";
 import { isStaging } from "@/lib/staging";
 import { StagingCard } from "./StagingCard";
-import { setChannelEnabled } from "@/app/actions/publishing";
-import { telegramMode } from "@/lib/telegram";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -21,12 +20,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requirePageRole(["admin"], { page: "Admin" });
   const { demo } = await searchParams;
   const supabase = await createSessionClient();
-  const [{ data: members }, { data: jobs }, { data: settings }, { data: channels }] = await Promise.all([
+  const [{ data: members }, { data: jobs }, { data: settings }, { data: backups }] = await Promise.all([
     supabase.from("role_members").select("*").order("role").order("email"),
     supabase.from("jobs").select("id, kind, status, attempts, max_attempts, last_error, run_after, updated_at, idempotency_key").order("id", { ascending: false }).limit(50),
     supabase.from("app_settings").select("key, value").order("key"),
-    supabase.from("publication_channels").select("key, name, kind, enabled").order("position"),
+    supabase.from("backup_runs").select("id, started_at, finished_at, status, targets, folder_url, tables, rows_total, files, error").order("id", { ascending: false }).limit(5),
   ]);
+  // Where the nightly backup goes (round 2026-12-19): Drive and/or a server folder, from the environment.
+  const backupTargets = backupStores(process.env).map((s) => (s.kind === "drive" ? "Google Drive" : "server folder"));
+  const lastGood = (backups ?? []).find((b) => b.status === "done");
+  const backupStale = !lastGood || Date.parse(lastGood.started_at) < nowMs() - 2 * 86_400_000;
   const groups = roleGroups();
   const mode = googleMode();
 
@@ -42,6 +45,47 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             photo folders are recorded in the database only (<code>npm run fake:drive</code> puts files into a folder).
           </Alert>
         )}
+        <Card data-testid="backups">
+          <CardHeader>
+            <CardTitle>Backups</CardTitle>
+            <ActionButton action={backupNow} input={{}} variant="outline" done="Backup started – it shows here when done." disabled={!backupTargets.length}>
+              Back up now
+            </ActionButton>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {!backupTargets.length ? (
+              <Alert tone="warning">
+                No backup target: set <code>BACKUP_DRIVE_FOLDER_ID</code> (a Google Drive folder the service account may write) or <code>BACKUP_LOCAL_DIR</code>. Until then only the provider&apos;s own backups exist.
+              </Alert>
+            ) : (
+              <p className="text-gray-600">
+                Every night at 01:30 UTC to {backupTargets.join(" and ")}: the whole database (for a restore), every table as CSV, and readable Sheets and a Doc in the
+                folder <em>Current</em>. Daily copies 30 days, monthly ones a year. See README → Backups for the restore.
+              </p>
+            )}
+            {backupTargets.length > 0 && backupStale && <Alert tone="error">No successful backup in the last two days – check the jobs below.</Alert>}
+            <ul className="divide-y divide-gray-100" data-testid="backup-runs">
+              {(backups ?? []).map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
+                  <Badge tone={b.status === "done" ? "green" : b.status === "failed" ? "red" : "gray"}>{b.status}</Badge>
+                  <span>{formatDateTime(b.started_at)}</span>
+                  {b.status === "done" && (
+                    <span className="text-gray-600">
+                      {b.tables} tables · {b.rows_total} rows · {b.files} files
+                    </span>
+                  )}
+                  {b.folder_url && (
+                    <a href={b.folder_url} target="_blank" rel="noopener noreferrer" className="text-esn hover:underline">
+                      Open ↗
+                    </a>
+                  )}
+                  {b.error && <span className="w-full break-words text-xs text-red-700">{b.error}</span>}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Role groups</CardTitle>
@@ -91,30 +135,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       Remove
                     </ActionButton>
                   )}
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Publishing channels</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-sm text-gray-500">
-              Where Comms publishes events. Telegram runs {telegramMode() === "fake" ? <strong>on the fake (no token configured)</strong> : "on the configured bot"}; the manual channels are marked by hand.
-            </p>
-            <ul className="divide-y divide-gray-100 text-sm" data-testid="channels">
-              {(channels ?? []).map((c) => (
-                <li key={c.key} className="flex items-center gap-2 py-2">
-                  <span className="font-medium text-gray-900">{c.name}</span>
-                  <Badge tone={c.kind === "auto" ? "blue" : "gray"}>{c.kind === "auto" ? "by the platform" : "by hand"}</Badge>
-                  <span className="ml-auto">
-                    <ActionButton action={setChannelEnabled} input={{ channel: c.key, enabled: !c.enabled }} variant={c.enabled ? "outline" : "default"}>
-                      {c.enabled ? "Switch off" : "Switch on"}
-                    </ActionButton>
-                  </span>
                 </li>
               ))}
             </ul>

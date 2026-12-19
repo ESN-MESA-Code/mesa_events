@@ -12,8 +12,9 @@ import { ProfileVisibility } from "@/components/sugar/ProfileVisibility";
 export const metadata: Metadata = { title: "Profile" };
 
 // The member's profile (appreciation M1): who they are in the app and,
-// at #visibility, how visible they are on the Quilt, the Constellation and
-// screens – the same sliders as the first-start step, saved on change.
+// at #visibility, whether their notes may appear on the website – the same
+// setting as the first-start step, saved on change (round 2026-12-19: the
+// Quilt, Constellation and show mode are gone).
 export default async function ProfilePage() {
   if (!(await appreciationEnabled())) notFound();
   const viewer = (await getViewer())!;
@@ -38,7 +39,7 @@ export default async function ProfilePage() {
             Appreciation &amp; visibility
           </h2>
           <p className="text-sm text-gray-600">
-            Where your name may appear on the Semester Quilt, the Constellation map and the screens of show mode. Your notes on your{" "}
+            Whether thank-you notes to or from you may appear on our website. Your notes on your{" "}
             <Link href="/sugar" className="font-medium text-esn hover:underline">
               Sugar Board
             </Link>{" "}

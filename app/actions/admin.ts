@@ -20,6 +20,10 @@ export async function syncRolesNow(input: unknown) {
   return run(A.syncRolesNow, input);
 }
 
+export async function backupNow(input: unknown) {
+  return run(A.backupNow, input);
+}
+
 export async function updateSetting(input: unknown) {
   return run(A.updateSetting, input);
 }

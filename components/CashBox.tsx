@@ -6,7 +6,7 @@ import type { LucideIcon } from "lucide-react";
 import { Badge, Button, Select, Textarea } from "@/components/ui";
 import { ProgressTrack, Stat, type TrackStep } from "@/components/EventKit";
 import { ActionButton, useAction } from "@/components/ActionButton";
-import { bookCashBox, bumpEsncards, checkCashBox, closeCashBox, reopenCashBox, saveCashCount, setCashNote, startCashBox } from "@/app/actions/cash";
+import { bumpEsncards, checkCashBox, closeCashBox, reopenCashBox, saveCashCount, setCashNote, startCashBox } from "@/app/actions/cash";
 import { CASH_STATUS_LABELS, CASH_STATUS_TONES, DENOMINATIONS, cardRevenue, cashStatus, countTotal, denominationLabel, difference, expectedClosing, isNote, takings, type CashCounts } from "@/lib/cash";
 import { formatCents } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -43,10 +43,6 @@ export interface CashBoxOption {
 
 export interface CashFinance {
   canAct: boolean;
-  booked: boolean;
-  categories: Array<{ id: string; name: string }>;
-  /** The category to suggest for booking ("ESNcard sales" / "Cash box takings"). */
-  suggested: string | null;
 }
 
 function Figure({ icon, label, value, tone }: { icon: LucideIcon; label: string; value: string; tone?: "red" | "green" }) {
@@ -245,26 +241,6 @@ function StartForm({ target, boxes, officeHour }: { target: { event_id: string }
   );
 }
 
-function BookForm({ reportId, finance }: { reportId: string; finance: CashFinance }) {
-  const { run, pending, error } = useAction();
-  const [category, setCategory] = useState(finance.categories.find((c) => c.name === finance.suggested)?.id ?? finance.categories[0]?.id ?? "");
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <Select aria-label="Book as" className="h-8 py-1 w-48" value={category} onChange={(e) => setCategory(e.target.value)}>
-        {finance.categories.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.name}
-          </option>
-        ))}
-      </Select>
-      <Button size="sm" variant="success" disabled={pending || !category} onClick={() => run(bookCashBox, { report_id: reportId, category_id: category })}>
-        Book takings into the ledger
-      </Button>
-      {error && <span className="text-xs text-red-600">{error}</span>}
-    </span>
-  );
-}
-
 /** Where the cash box is: count at the start → running → count at the end → sign off → done. */
 export type CashPhase = "start" | "running" | "end" | "signoff" | "closed";
 
@@ -319,9 +295,8 @@ function Summary({ report, officeHour }: { report: CashReportView; officeHour: b
 /**
  * The cash box of an office hour or an event, one step at a time (round
  * 2026-11-11 (2)): count the box at the start and confirm it; while it
- * runs, count the ESNcards sold, show the PayPal QR codes and note what
- * was sold; count it at the end; the OC signs it off on a summary.
- * Finance checks, reopens or books it. Earlier steps can be corrected
+ * runs, count the ESNcards sold and note what was sold; count it at the end; the OC signs it off on a summary.
+ * Finance checks or reopens it. Earlier steps can be corrected
  * until the sign-off.
  */
 export function CashBox({
@@ -332,7 +307,6 @@ export function CashBox({
   isOc,
   finance,
   boxes,
-  payments,
 }: {
   report: CashReportView | null;
   target: { event_id: string } | { internal_event_id: string };
@@ -343,7 +317,6 @@ export function CashBox({
   /** The cash boxes to pick from (round 2026-10-31). */
   boxes: CashBoxOption[];
   /** The PayPal QR codes, shown while the box runs (round 2026-11-11 (2)). */
-  payments?: React.ReactNode;
 }) {
   const [ending, setEnding] = useState(false);
   const [correcting, setCorrecting] = useState<"opening" | "closing" | null>(null);
@@ -358,7 +331,7 @@ export function CashBox({
               : "Using the cash box (selling drinks or the like)? Count it at the start and at the end; the OC signs it off and Finance sees the takings."}
           </p>
           <div className="rounded-xl bg-gray-50/70 px-2 py-4">
-            <ProgressTrack label="How the cash box works" steps={trackSteps(null, false, false)} className="mx-auto max-w-2xl" />
+            <ProgressTrack label="How the cash box works" steps={trackSteps(null, false)} className="mx-auto max-w-2xl" />
           </div>
           {canCount ? (
             <StartForm target={target} boxes={boxes} officeHour={officeHour} />
@@ -368,19 +341,12 @@ export function CashBox({
               The OC and helpers start it.
             </p>
           )}
-          {/* Office hours show their QR codes only while the box runs (round 2026-11-11 (3)); events may sell without a cash box. */}
-          {payments && !officeHour && (
-            <div className="border-t border-gray-100 pt-4">
-              <p className="mb-2 text-sm font-semibold text-gray-900">PayPal QR codes</p>
-              {payments}
-            </div>
-          )}
         </div>
       </Shell>
     );
   }
 
-  const status = cashStatus(report, finance?.booked ?? false);
+  const status = cashStatus(report);
   const phase = cashPhase(report);
   const editable = canCount && phase !== "closed";
   // What is on screen: the phase, or a step the staff went back to.
@@ -434,7 +400,7 @@ export function CashBox({
       }
     >
       <div className="border-y border-gray-100 bg-gray-50/60 px-2 py-4 sm:px-6">
-        <ProgressTrack label="Cash box steps" steps={trackSteps(report, finance?.booked ?? false, screen === "end")} className="mx-auto max-w-2xl" />
+        <ProgressTrack label="Cash box steps" steps={trackSteps(report, screen === "end")} className="mx-auto max-w-2xl" />
       </div>
       <div className="space-y-5 p-4 sm:p-5" data-phase={screen}>
         {screen === "correct" && (
@@ -488,12 +454,6 @@ export function CashBox({
                 </p>
               </>
             )}
-            {payments && (
-              <div className="rounded-xl border border-gray-200 p-3 sm:p-4">
-                <p className="mb-2 text-sm font-semibold text-gray-900">PayPal QR codes</p>
-                {payments}
-              </div>
-            )}
             <NoteForm reportId={report.id} note={report.note} disabled={!editable} />
             {editable && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl border border-esn/20 bg-esn/5 p-4">
@@ -541,7 +501,7 @@ export function CashBox({
                     size="default"
                     confirm={{
                       title: "Sign off the cash box?",
-                      body: `Start: ${formatCents(report.opening_cents)}\nEnd: ${formatCents(report.closing_cents)}${officeHour ? `\nESNcards: ${report.esncards_internal} internal, ${report.esncards_external} external` : ""}\n\n${report.box ? `The ${report.box.name} then holds ${formatCents(report.closing_cents)}. ` : ""}Finance checks and books it next; only Finance can reopen it.`,
+                      body: `Start: ${formatCents(report.opening_cents)}\nEnd: ${formatCents(report.closing_cents)}${officeHour ? `\nESNcards: ${report.esncards_internal} internal, ${report.esncards_external} external` : ""}\n\n${report.box ? `The ${report.box.name} then holds ${formatCents(report.closing_cents)}. ` : ""}Finance checks it next; only Finance can reopen it.`,
                       confirmLabel: "Sign off",
                     }}
                     done="Cash box signed off – Finance checks it next."
@@ -571,13 +531,9 @@ export function CashBox({
                     Mark checked
                   </ActionButton>
                 )}
-                {!finance.booked && (takings(report) ?? 0) > 0 && <BookForm reportId={report.id} finance={finance} />}
-                {!finance.booked && (
-                  <ActionButton action={reopenCashBox} input={{ report_id: report.id }} variant="outline" confirm="Reopen the cash box? The OC has to sign it off again.">
-                    Reopen
-                  </ActionButton>
-                )}
-                {finance.booked && <span className="text-sm text-gray-600">The takings are in the ledger.</span>}
+                <ActionButton action={reopenCashBox} input={{ report_id: report.id }} variant="outline" confirm="Reopen the cash box? The OC has to sign it off again.">
+                  Reopen
+                </ActionButton>
               </div>
             )}
           </Step>
@@ -587,8 +543,8 @@ export function CashBox({
   );
 }
 
-/** Start count → running → end count → signed off → checked by Finance (or booked). */
-function trackSteps(report: CashReportView | null, booked: boolean, ending: boolean): TrackStep[] {
+/** Start count → running → end count → signed off → checked by Finance. */
+function trackSteps(report: CashReportView | null, ending: boolean): TrackStep[] {
   const before = report?.opening_cents != null;
   const after = report?.closing_cents != null;
   const closed = !!report?.closed_at;
@@ -597,9 +553,9 @@ function trackSteps(report: CashReportView | null, booked: boolean, ending: bool
   const state = (i: number): TrackStep["state"] => (!report ? "todo" : i < current ? "done" : i === current ? "current" : "todo");
   return [
     { label: "Start count", note: report?.opening_counted ?? "before selling", state: state(0) },
-    { label: "Running", note: "cards, QR codes", state: state(1) },
+    { label: "Running", note: "cards sold", state: state(1) },
     { label: "End count", note: report?.closing_counted ?? "at the end", state: state(2) },
     { label: "Signed off", note: report?.closed ?? "by the OC", state: state(3) },
-    { label: booked ? "Booked" : "Checked", note: report?.checked ?? "by Finance", state: checked || booked ? "done" : state(4) },
+    { label: "Checked", note: report?.checked ?? "by Finance", state: checked ? "done" : state(4) },
   ];
 }

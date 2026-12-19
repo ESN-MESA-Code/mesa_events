@@ -42,7 +42,9 @@ describe("seed:staging", () => {
     expect(second.removed).toBe(first.events + first.history);
     expect(second).toEqual({ ...first, removed: second.removed });
     expect(eventIds.length).toBe(first.events);
-    expect(first.events).toBeGreaterThanOrEqual(30);
+    // Small on purpose (round 2026-12-19): four months, about 35 events.
+    expect(first.events).toBeGreaterThanOrEqual(25);
+    expect(first.events).toBeLessThanOrEqual(45);
     const profiles = await rows(admin.from("profiles").select("id").like("email", "%.demo@esnmesa.org"));
     expect(profiles.length).toBe(DEMO_PEOPLE.length);
     // No leftovers from the first run: one space per event that has one, one list each.
@@ -53,10 +55,8 @@ describe("seed:staging", () => {
     expect(lists.length).toBe(eventIds.length);
   });
 
-  it("has every cycle phase: twelve done months, now, next (adjusting), after (form open)", () => {
-    expect(Object.values(first.cycles)).toEqual([...Array(13).fill("confirmed"), "allocated", "form_open"]);
-    // Fifteen months in a row: every month of the year has a cycle.
-    expect(new Set(Object.keys(first.cycles).map((m) => m.slice(5, 7))).size).toBe(12);
+  it("has every cycle phase: last month done, now, next (adjusting), after (form open)", () => {
+    expect(Object.values(first.cycles)).toEqual(["confirmed", "confirmed", "allocated", "form_open"]);
   });
 
   it("has every event status, a decided and a waiting under-staffed event, a reopenable cancellation", async () => {
@@ -155,19 +155,21 @@ describe("seed:staging", () => {
     expect(log.filter((l) => l.actor_email?.endsWith(".demo@esnmesa.org")).length).toBeGreaterThan(100);
   });
 
-  it("has a publishing schedule: published, skipped, planned and overdue posts, a bundle, Telegram in the fake", async () => {
-    const links = await rows(admin.from("publication_post_events").select("post_id, event_id").in("event_id", eventIds));
-    const posts = await rows(admin.from("publication_posts").select("id, channel, status, scheduled_for, link").in("id", [...new Set(links.map((l) => l.post_id))]));
-    for (const c of ["telegram", "instagram", "pretix"]) expect(posts.some((p) => p.channel === c), c).toBe(true);
-    for (const s of ["planned", "published", "skipped"]) expect(posts.some((p) => p.status === s), s).toBe(true);
-    expect(posts.some((p) => p.status === "planned" && Date.parse(p.scheduled_for) < Date.now())).toBe(true);
-    expect(posts.some((p) => links.filter((l) => l.post_id === p.id).length > 1)).toBe(true);
-    const published = posts.filter((p) => p.channel === "telegram" && p.status === "published");
-    const fake = await rows(admin.from("fake_telegram_messages").select("message_id").gte("message_id", 90_000).lte("message_id", 90_999));
-    expect(fake.length).toBe(published.length);
-    const planned = posts.filter((p) => p.channel === "telegram" && p.status === "planned").map((p) => `telegram.publish_post:${p.id}:1`);
-    const jobs = await rows(admin.from("jobs").select("status").in("idempotency_key", planned));
-    expect(jobs.length).toBe(planned.length);
+  it("has pretix links and the advertising to-do list: done, open, overdue, one without an event (round 2026-12-19)", async () => {
+    const linked = await rows(admin.from("events").select("id").in("id", eventIds).not("pretix_url", "is", null));
+    expect(linked.length).toBeGreaterThanOrEqual(3);
+    const todos = await rows(admin.from("comms_todos").select("event_id, done_at, due_at").or(`event_id.in.(${eventIds.join(",")}),event_id.is.null`));
+    expect(todos.some((t) => t.done_at)).toBe(true);
+    expect(todos.some((t) => !t.done_at && Date.parse(t.due_at) < Date.now())).toBe(true);
+    expect(todos.some((t) => !t.done_at && Date.parse(t.due_at) > Date.now())).toBe(true);
+    expect(todos.some((t) => t.event_id === null)).toBe(true);
+  });
+
+  it("has event budgets in every state and room requests booked, waiting and declined (round 2026-12-19)", async () => {
+    const budgets = await rows(admin.from("event_budgets").select("status").in("event_id", eventIds));
+    expect(new Set(budgets.map((b) => b.status))).toEqual(new Set(["approved", "submitted", "discussing", "declined", "draft"]));
+    const rooms = await rows(admin.from("room_requests").select("status").in("event_id", eventIds));
+    expect(new Set(rooms.map((r) => r.status))).toEqual(new Set(["booked", "requested", "declined"]));
   });
 
   it("has history from the bot archive for \"Get inspired\"", async () => {
@@ -225,26 +227,21 @@ describe("seed:staging", () => {
     expect(internal.some((e) => e.kind === "office_hour" && Date.parse(e.starts_at) <= Date.now() && Date.parse(e.starts_at) > Date.now() - 2 * 3_600_000)).toBe(true);
   });
 
-  it("has cash boxes with history and reports in every state, and a ledger", async () => {
+  it("has cash boxes with history and reports in every state", async () => {
     const reports = await rows(admin.from("cash_reports").select("id, opening_cents, closing_cents, closed_at, checked_at, event_id, internal_event_id"));
-    const booked = await rows(admin.from("finance_entries").select("cash_report_id").not("cash_report_id", "is", null));
     expect(reports.some((r) => r.closing_cents === null)).toBe(true);
     expect(reports.some((r) => r.closing_cents !== null && !r.closed_at)).toBe(true);
     expect(reports.some((r) => r.closed_at && !r.checked_at)).toBe(true);
-    expect(reports.some((r) => r.checked_at && !booked.some((b) => b.cash_report_id === r.id))).toBe(true);
-    expect(booked.length).toBeGreaterThan(5);
+    expect(reports.some((r) => r.checked_at)).toBe(true);
     expect(reports.some((r) => r.event_id) && reports.some((r) => r.internal_event_id)).toBe(true);
     const changes = await rows(admin.from("cash_box_changes").select("kind"));
     for (const k of ["in", "out", "recount", "report"]) expect(changes.some((c) => c.kind === k), k).toBe(true);
     expect((await rows(admin.from("cash_boxes").select("id").not("removed_at", "is", null))).length).toBeGreaterThan(0);
-    const ledger = await rows(admin.from("finance_entries").select("direction, beleg_received").like("created_by", "%.demo@esnmesa.org"));
-    expect(ledger.some((l) => l.direction === "income") && ledger.some((l) => l.direction === "expense" && !l.beleg_received)).toBe(true);
-    expect(first.internal.ledgerEntries).toBeGreaterThan(30);
   });
 
   it("has a member per role, a newcomer who has not accepted the rules", async () => {
     const roles = await rows(admin.from("role_members").select("role").like("email", "%.demo@esnmesa.org"));
-    expect(new Set(roles.map((r) => r.role))).toEqual(new Set(["events", "comms", "finance", "treasurer", "executive", "hr", "vice_president", "newbie", "admin"]));
+    expect(new Set(roles.map((r) => r.role))).toEqual(new Set(["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vice_president", "newbie", "admin"]));
     const noor = demoEmail(person("noor"), "esnmesa.org");
     expect((await rows(admin.from("organiser_acknowledgements").select("email").eq("email", noor))).length).toBe(0);
   });
@@ -252,9 +249,9 @@ describe("seed:staging", () => {
   it("has appreciation: the flag on, visibility choices, Sugar notes in every state, reactions, participants' thanks and ratings (2026-12-13)", async () => {
     expect((await rows(admin.from("app_settings").select("value").eq("key", "appreciation")))[0]?.value).toBe(true);
     const ids = DEMO_PEOPLE.map((p) => p.id);
-    const profiles = await rows(admin.from("profiles").select("visibility_quilt, visibility_screens, onboarding_completed_at").in("id", ids));
+    const profiles = await rows(admin.from("profiles").select("visibility_screens, onboarding_completed_at").in("id", ids));
     expect(profiles.some((p) => p.onboarding_completed_at) && profiles.some((p) => !p.onboarding_completed_at)).toBe(true);
-    expect(new Set(profiles.map((p) => p.visibility_quilt))).toEqual(new Set(["public", "members", "hidden"]));
+    expect(new Set(profiles.map((p) => p.visibility_screens))).toEqual(new Set(["public", "members", "hidden"]));
     const notes = await rows(admin.from("sugar_notes").select("source, status, visibility, is_anonymous, drawing_svg, recipient_team").in("event_id", eventIds));
     const all = [...notes, ...(await rows(admin.from("sugar_notes").select("source, status, visibility, is_anonymous, drawing_svg, recipient_team").is("event_id", null).in("author_member_id", ids)))];
     expect(new Set(all.map((n) => n.status))).toEqual(new Set(["visible", "pending", "reported"]));

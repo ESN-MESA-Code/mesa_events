@@ -179,8 +179,8 @@ describe("participant thank-yous waiting for an OK", () => {
     const [n] = (await call<Json[]>(await as(USERS.oc), "sugar_event_pending", { event: pub.id })).data;
     expect(n).toMatchObject({ source: "participant", status: "pending", body: "Thank you, team!", author_label: "Coverina", batch_size: 1, recipients: ["Olga"], can_approve: true });
     note = n!.id as string;
-    for (const u of [USERS.executive, USERS.hr]) expect((await call<Json[]>(await as(u), "sugar_event_pending", { event: pub.id })).data, u.email).toHaveLength(1);
-    for (const u of [USERS.helper, USERS.member, USERS.events, USERS.volunteer1]) expect((await call<Json[]>(await as(u), "sugar_event_pending", { event: pub.id })).data, u.email).toEqual([]);
+    for (const u of [USERS.board, USERS.hr]) expect((await call<Json[]>(await as(u), "sugar_event_pending", { event: pub.id })).data, u.email).toHaveLength(1);
+    for (const u of [USERS.helper, USERS.member, USERS.events, USERS.executive, USERS.volunteer1]) expect((await call<Json[]>(await as(u), "sugar_event_pending", { event: pub.id })).data, u.email).toEqual([]);
     expect((await call(anonClient(), "sugar_event_pending", { event: pub.id })).error).not.toBeNull();
     // Nothing of the participant's check-in in the response.
     expect(JSON.stringify((await call(await as(USERS.oc), "sugar_event_pending", { event: pub.id })).data)).not.toMatch(/Testerton|author_participant_id/);

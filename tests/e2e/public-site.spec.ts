@@ -131,13 +131,10 @@ test.describe("public website", () => {
     const pretix = `https://pretix.eu/esnmesa/e2e-${tag}/`;
     const fields = { hook: "Ready for the lake?", intro: "A day at the lake.", program: "10:00 Meet at the station\nSwim", bring: "Towel, Sun cream", importantHeading: "Good to know", important: "Swim at your own risk", closing: "See you there", esnGoal: "internal goal, never public" };
     const event = await createEvent({ title: `Site lake day ${tag}`, starts_at: daysFromNow(6), oc: USERS.oc });
-    let postId = "";
     try {
       expect((await admin.from("descriptions").upsert({ event_id: event.id, status: "published", fields, approved_fields: fields, approved_text: "Ready for the lake?", published_at: new Date().toISOString() })).error).toBeNull();
-      const post = await admin.from("publication_posts").insert({ channel: "pretix", scheduled_for: new Date().toISOString(), status: "published", link: pretix, published_at: new Date().toISOString() }).select("id").single();
-      expect(post.error).toBeNull();
-      postId = post.data!.id;
-      expect((await admin.from("publication_post_events").insert({ post_id: postId, event_id: event.id })).error).toBeNull();
+      // The pretix link is a field on the event (round 2026-12-19).
+      expect((await admin.from("events").update({ pretix_url: pretix, pretix_slug: `e2e-${tag}` }).eq("id", event.id)).error).toBeNull();
       const { data: row } = await admin.from("events").select("slug").eq("id", event.id).single();
 
       const res = await page.goto(`${SITE}/events/${row!.slug}`);
@@ -150,19 +147,14 @@ test.describe("public website", () => {
       expect(await page.content()).not.toContain("internal goal");
       await expect(page.getByTestId("get-tickets")).toHaveAttribute("href", pretix);
     } finally {
-      if (postId) await admin.from("publication_posts").delete().eq("id", postId);
       await admin.from("events").delete().eq("id", event.id).eq("created_by", TEST_TAG);
     }
   });
 
-  test("Together: numbers, Constellation, notes, then the Quilt with its dots", async ({ page }) => {
+  test("Together: the semester's numbers, then the notes (no Quilt or Constellation since round 2026-12-19)", async ({ page }) => {
     await page.goto(`${SITE}/together`);
-    const tops = await page.locator("#numbers-title, #sky-title, #wall-title, #quilt-title").evaluateAll((els) => els.map((e) => e.id));
-    expect(tops).toEqual(["numbers-title", "sky-title", "wall-title", "quilt-title"]);
-    for (const patch of (await page.getByTestId("quilt-patch").all()).slice(0, 10)) {
-      const dots = Number(await patch.getAttribute("data-oc")) + Number(await patch.getAttribute("data-helpers"));
-      await expect(patch.locator("[data-dot]")).toHaveCount(dots);
-    }
+    const tops = await page.locator("#numbers-title, #wall-title, #sky-title, #quilt-title").evaluateAll((els) => els.map((e) => e.id));
+    expect(tops).toEqual(["numbers-title", "wall-title"]);
     // Never how often someone helped.
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/\b\d+\s*(events?|times)\s+(helped|organised)/i);

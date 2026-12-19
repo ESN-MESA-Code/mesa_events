@@ -19,11 +19,10 @@ const KIND_BADGE: Record<OutboxEntry["kind"], { label: string; tone: "blue" | "g
   dm: { label: "Direct message", tone: "amber" },
   space: { label: "Chat space", tone: "green" },
   folder: { label: "Drive folder", tone: "gray" },
-  telegram: { label: "Telegram", tone: "blue" },
 };
 
 // What the platform would have sent: Chat spaces and messages, Drive
-// folders and Telegram posts, from the fakes' tables (service role – they
+// folders, from the fakes' tables (service role – they
 // hold fake data only). Staging and development only; any signed-in member
 // may look, because presenters switch roles.
 export default async function DemoOutboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -33,14 +32,13 @@ export default async function DemoOutboxPage({ searchParams }: { searchParams: P
   const kind = parseOutboxKind((await searchParams).kind);
 
   const admin = supabaseAdmin();
-  const [spaces, members, messages, folders, files, people, telegram] = await Promise.all([
+  const [spaces, members, messages, folders, files, people] = await Promise.all([
     admin.from("fake_chat_spaces").select("name, display_name, description, created_at").order("created_at", { ascending: false }).limit(LIMIT),
     admin.from("fake_chat_members").select("space"),
     admin.from("fake_chat_messages").select("name, space, text, edits, created_at, updated_at").order("updated_at", { ascending: false }).limit(LIMIT),
     admin.from("fake_drive_folders").select("id, name, parent_id, created_at").order("created_at", { ascending: false }).limit(500),
     admin.from("fake_drive_files").select("folder_id"),
     admin.from("profiles").select("email, full_name"),
-    admin.from("fake_telegram_messages").select("chat_id, kind, text, photo, edits, deleted, updated_at").order("updated_at", { ascending: false }).limit(LIMIT),
   ]);
 
   const names = new Map((people.data ?? []).map((p) => [p.email.toLowerCase(), p.full_name || p.email]));
@@ -87,17 +85,6 @@ export default async function DemoOutboxPage({ searchParams }: { searchParams: P
       meta: [plural(fileCount.get(f.id) ?? 0, "photo")],
     });
   }
-  for (const t of telegram.data ?? []) {
-    entries.push({
-      kind: "telegram",
-      at: t.updated_at,
-      where: t.chat_id,
-      title: t.kind === "photo" ? "Photo post" : "Post",
-      // Telegram HTML, shown as text.
-      body: t.text.replace(/<\/?(b|i|u|s|a)[^>]*>/g, ""),
-      meta: [...(t.edits > 0 ? [`edited ${t.edits}×`] : []), ...(t.deleted ? ["deleted"] : [])],
-    });
-  }
 
   const shown = sortOutbox(kind === "all" ? entries : entries.filter((e) => e.kind === kind));
   const counts = new Map<string, number>();
@@ -107,7 +94,7 @@ export default async function DemoOutboxPage({ searchParams }: { searchParams: P
     <>
       <PageHeader
         title="Demo outbox"
-        description="Everything the platform would have sent to Google Chat, Google Drive and Telegram – on this demo site nothing leaves the database."
+        description="Everything the platform would have sent to Google Chat and Google Drive – on this demo site nothing leaves the database."
       />
       <nav aria-label="Filter" className="flex flex-wrap gap-2 mb-4">
         {OUTBOX_KINDS.map((k) => (

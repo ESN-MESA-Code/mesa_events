@@ -2,7 +2,7 @@
 // chat, descriptions, attendance, reimbursements). See rls-matrix.test.ts.
 import crypto from "node:crypto";
 import { USERS, admin } from "../helpers/local";
-import { MEMBERS, NOBODY, ROLE_USER, TEAM, type Role, type World } from "./world";
+import { EXECUTIVE_BOARD, MEMBERS, NOBODY, ROLE_USER, TEAM, type Role, type World } from "./world";
 import type { Match, Spec } from "./rls-matrix.test";
 
 const uid = () => crypto.randomUUID();
@@ -54,14 +54,14 @@ export const SPECS_EXTRA: Spec[] = [
   },
   {
     table: "volunteer_responses",
-    select: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), allowed: ["member", "events", "executive"] }],
+    select: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), allowed: ["member", "events", "board"] }],
     insert: [{ payload: (w, role) => ({ id: uid(), cycle_id: w.draftCycle.id, profile_id: userOf(role).id }), allowed: NOBODY, match: (p) => ({ id: p.id as string }) }],
     update: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), patch: () => ({ note: "x" }), allowed: NOBODY }],
     delete: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), allowed: NOBODY }],
   },
   {
     table: "volunteer_choices",
-    select: [{ name: "member's choice", make: (w) => choice(w), allowed: ["member", "events", "executive"] }],
+    select: [{ name: "member's choice", make: (w) => choice(w), allowed: ["member", "events", "board"] }],
     insert: [{ payload: async (w) => ({ response_id: await response(w), event_id: w.eventB.id, oc_rank: 1 }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string, response_id: p.response_id as string }) }],
     update: [{ name: "member's choice", make: (w) => choice(w), patch: () => ({ oc_rank: 3 }), allowed: NOBODY }],
     delete: [{ name: "member's choice", make: (w) => choice(w), allowed: NOBODY }],
@@ -144,8 +144,8 @@ SPECS_EXTRA.push(
   {
     table: "participants",
     select: [
-      { name: "sign-in at event A (open list)", make: (w) => participantOf(w.eventA.id), allowed: ["oc", "helper", "events", "executive"] },
-      { name: "sign-in at event B (open list)", make: (w) => participantOf(w.eventB.id), allowed: ["events", "executive"] },
+      { name: "sign-in at event A (open list)", make: (w) => participantOf(w.eventA.id), allowed: ["oc", "helper", "events", "board"] },
+      { name: "sign-in at event B (open list)", make: (w) => participantOf(w.eventB.id), allowed: ["events", "board"] },
     ],
     insert: [
       {
@@ -169,7 +169,8 @@ SPECS_EXTRA.push(
 const FINANCE: Role[] = ["finance", "treasurer"];
 const CLAIMANT_A: Role[] = [...FINANCE, "helper"];
 /** Finance's records: executives read them too (review C4) – not the bank details. */
-const OVERSIGHT_A: Role[] = [...CLAIMANT_A, "executive"];
+// Claims: Finance, the claimant and the Board (round 2026-12-19: no longer every executive).
+const OVERSIGHT_A: Role[] = [...CLAIMANT_A, "board"];
 
 async function policyV1() {
   const { data: pol } = await admin.from("reimbursement_policies").select("id, version").eq("version", 1).single();
@@ -269,14 +270,14 @@ SPECS_EXTRA.push(
   readOnly(
     "trip_budgets",
     [
-      { name: "budget of event A", make: (w) => budgetOf(w.eventA.id), allowed: [...FINANCE, "executive", "oc", "helper"] },
-      { name: "budget of event B", make: (w) => budgetOf(w.eventB.id), allowed: [...FINANCE, "executive"] },
+      { name: "budget of event A", make: (w) => budgetOf(w.eventA.id), allowed: [...FINANCE, "board", "oc", "helper"] },
+      { name: "budget of event B", make: (w) => budgetOf(w.eventB.id), allowed: [...FINANCE, "board"] },
     ],
     (w) => budgetOf(w.eventA.id),
     (w) => ({ event_id: w.eventD.id, amount_cents: 1 }),
     { amount_cents: 999999 }
   ),
-  readOnly("payout_batches", [{ name: "a batch", make: () => batch(), allowed: [...FINANCE, "executive"] }], () => batch(), () => ({ month: "2999-01-01" }), { status: "paid" }),
+  readOnly("payout_batches", [{ name: "a batch", make: () => batch(), allowed: [...FINANCE, "board"] }], () => batch(), () => ({ month: "2999-01-01" }), { status: "paid" }),
   // The event's Drive folder and photo count (brief 2026-10-29, A): written by jobs and definer functions only.
   {
     table: "event_photo_folders",
@@ -307,7 +308,8 @@ const tokenOf = async (owner: string): Promise<Match> => {
   const hash = crypto.createHash("sha256").update(uid()).digest("hex");
   return insertRow("esn_access_tokens", { profile_id: owner, label: "RLS", token_hash: hash, token_prefix: "mesa_esn_RLS", expires_at: "2999-01-01T00:00:00Z" });
 };
-const ESN_READERS: Role[] = ["comms", "events", "executive"];
+/** ESN Activities: the executive board (every position, round 2026-12-19). */
+const ESN_READERS: Role[] = EXECUTIVE_BOARD;
 
 SPECS_EXTRA.push(
   {
@@ -355,41 +357,27 @@ export async function cleanupExtra() {
   await admin.from("esn_access_tokens").delete().eq("label", "RLS");
 }
 
-// Publishing (brief 2026-10-29, E): channels for every member; posts for
-// Comms, Events and executives; written only through Comms' functions.
-const postOf = async (eventId: string): Promise<Match> => {
-  const { data } = await admin.from("publication_posts").insert({ channel: "instagram", scheduled_for: "2999-01-01T10:00:00Z", note: "RLS" }).select("id").single();
-  await admin.from("publication_post_events").insert({ post_id: data!.id, event_id: eventId });
+// Comms' advertising to-do list (round 2026-12-19): Comms, Events and the
+// Board read it, the person a task is for too; written only through
+// Comms' functions.
+const todoOf = async (eventId: string, assignee: string | null = null): Promise<Match> => {
+  const { data } = await admin.from("comms_todos").insert({ event_id: eventId, what: "RLS", assignee_email: assignee, due_at: "2999-01-01T10:00:00Z" }).select("id").single();
   return { id: data!.id };
 };
-const postEventOf = async (eventId: string): Promise<Match> => ({ post_id: (await postOf(eventId)).id as string, event_id: eventId });
 
-SPECS_EXTRA.push(
-  {
-    table: "publication_channels",
-    select: [{ name: "Telegram", make: async () => ({ key: "telegram" }), allowed: MEMBERS }],
-    insert: [{ payload: () => ({ key: "rlschannel", name: "x", kind: "manual" }), allowed: NOBODY, match: (p) => ({ key: p.key as string }) }],
-    update: [{ name: "Telegram", make: async () => ({ key: "telegram" }), patch: () => ({ enabled: true }), allowed: NOBODY }],
-    delete: [{ name: "pretix", make: async () => ({ key: "pretix" }), allowed: NOBODY }],
-  },
-  {
-    table: "publication_posts",
-    select: [{ name: "a post of A", make: (w) => postOf(w.eventA.id), allowed: ESN_READERS }],
-    insert: [{ payload: () => ({ id: uid(), channel: "instagram", scheduled_for: "2999-01-01T10:00:00Z", note: "RLS" }), allowed: NOBODY, match: (p) => ({ id: p.id as string }) }],
-    update: [{ name: "a post of A", make: (w) => postOf(w.eventA.id), patch: () => ({ status: "published" }), allowed: NOBODY }],
-    delete: [{ name: "a post of A", make: (w) => postOf(w.eventA.id), allowed: NOBODY }],
-  },
-  {
-    table: "publication_post_events",
-    select: [{ name: "A in a post", make: (w) => postEventOf(w.eventA.id), allowed: ESN_READERS }],
-    insert: [{ payload: async (w) => ({ post_id: (await postOf(w.eventB.id)).id, event_id: w.eventA.id }), allowed: NOBODY, match: (p) => ({ post_id: p.post_id as string, event_id: p.event_id as string }) }],
-    update: [{ name: "A in a post", make: (w) => postEventOf(w.eventA.id), patch: () => ({ position: 9 }), allowed: NOBODY }],
-    delete: [{ name: "A in a post", make: (w) => postEventOf(w.eventA.id), allowed: NOBODY }],
-  }
-);
+SPECS_EXTRA.push({
+  table: "comms_todos",
+  select: [
+    { name: "a to-do of A", make: (w) => todoOf(w.eventA.id), allowed: ["comms", "events", "board"] },
+    { name: "a to-do for the member", make: (w) => todoOf(w.eventA.id, USERS.member.email), allowed: ["comms", "events", "board", "member"] },
+  ],
+  insert: [{ payload: (w) => ({ id: uid(), event_id: w.eventA.id, what: "RLS", due_at: "2999-01-01T10:00:00Z" }), allowed: NOBODY, match: (p) => ({ id: p.id as string }) }],
+  update: [{ name: "a to-do of A", make: (w) => todoOf(w.eventA.id), patch: () => ({ what: "changed" }), allowed: NOBODY }],
+  delete: [{ name: "a to-do of A", make: (w) => todoOf(w.eventA.id), allowed: NOBODY }],
+});
 
 export async function cleanupPublishing() {
-  await admin.from("publication_posts").delete().eq("note", "RLS");
+  await admin.from("comms_todos").delete().in("what", ["RLS", "changed"]);
 }
 
 // Appreciation (2026-12-13): sugar notes, their reactions, reports and

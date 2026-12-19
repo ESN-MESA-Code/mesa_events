@@ -1,24 +1,24 @@
 import { createSessionClient } from "@/lib/supabase/session";
 import { FinanceTabBar } from "@/components/FinanceTabBar";
 
-export type FinanceTab = "overview" | "inbox" | "import" | "links" | "claims" | "rules" | "planned" | "budget" | "ledger" | "cash" | "reports";
+export type FinanceTab = "overview" | "budgets" | "claims" | "rules" | "cash";
 
 /**
- * The Finance pages in five groups (round 2026-12-14; nine tabs side by
- * side before): the overview, payments that come in, reimbursements, the
- * planning with the planned balance, and the books. The pages of a group
- * are a second row. "Payments" and "Reimbursements" carry a dot while
- * something waits.
+ * The Finance pages (round 2026-12-19: slimmed down to a to-do list – no
+ * ledger, budget planning or imports any more): To do, event budgets to
+ * approve, reimbursements (claims and rules) and cash boxes. A group
+ * carries a note while something waits there.
  */
 export async function FinanceTabs({ current }: { current: FinanceTab }) {
   const supabase = await createSessionClient();
-  const [{ count: toLabel }, { count: toCheck }] = await Promise.all([
-    supabase.from("payments").select("id", { count: "exact", head: true }).eq("status", "open"),
+  const [{ count: budgets }, { count: toCheck }, { count: boxes }] = await Promise.all([
+    supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
     supabase.from("reimbursements").select("id", { count: "exact", head: true }).eq("status", "beleg_received"),
+    supabase.from("cash_reports").select("id", { count: "exact", head: true }).not("closed_at", "is", null).is("checked_at", null),
   ]);
   return (
     <div className="mb-6" data-testid="finance-tabs">
-      <FinanceTabBar current={current} toLabel={toLabel ?? 0} toCheck={toCheck ?? 0} />
+      <FinanceTabBar current={current} waiting={{ budgets: budgets ?? 0, claims: toCheck ?? 0, cash: boxes ?? 0 }} />
     </div>
   );
 }

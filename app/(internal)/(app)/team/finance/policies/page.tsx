@@ -7,7 +7,7 @@ import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/c
 import { PolicyEditor } from "./PolicyEditor";
 import { FoldCard } from "@/components/Fold";
 import { FinanceTabs } from "@/components/FinanceTabs";
-import { hasRole } from "@/lib/roles";
+import { hasRole, isBoard } from "@/lib/roles";
 
 export const metadata: Metadata = { title: "Reimbursement rules" };
 
@@ -24,7 +24,7 @@ export default async function PoliciesPage() {
   const latest = policies?.[0];
   const isTreasurer = viewer.roles.includes("treasurer");
   // Every member reads the rules; the Finance pages are for those who may open them.
-  const isFinance = hasRole(viewer.roles, "finance") || viewer.roles.includes("executive");
+  const isFinance = hasRole(viewer.roles, "finance") || isBoard(viewer.roles);
 
   return (
     <>

@@ -2002,3 +2002,109 @@ From the user's feedback on the running site.
   ledgers were added up short before.
 - The demo data has a bank import and no "Stammtisch float" box any more: only the office hour box
   and the events box, as on a fresh database.
+
+## 2026-12-19 – Simpler Finance, budget approval, rooms, duties, roles, backups
+
+Asked for by the board: Finance as a to-do list, Finance approving every event's budget, HR
+booking university rooms, members taking office hours and Stammtisch themselves, one shared
+dashboard for the executive board, the pretix page as the public text, and backups that stay
+readable without the app. Branch `feat/org-simplification`; migrations `20261219000100`–`001100`.
+
+- **Roles.** *Executive board* = every position (Events, Comms, Finance, Treasurer, HR, Vice
+  President) plus the `executive` group: `has_role('executive')` is true for all of them, and
+  `is_team()` now includes HR and the VP. *Board* is a new role (`GROUP_BOARD`) that reads every
+  team's data – what `executive` used to read: claims and receipts, cash box history, payout
+  batches, Comms' posts, volunteers' answers, the activity log, names on closed attendance lists,
+  participant feedback (`public.is_board()`, migration `20261219001100`, which swaps the check in
+  15 policies and 6 functions in place). The executive board shares only what spans the
+  positions: the Team dashboard, ESN Activities, board meetings, internal check-ins, attendance
+  reports and the blacklist. Why: before, giving someone a position silently gave them, or
+  withheld, other teams' data depending on the group they were in.
+- **Finance is a to-do list.** The ledger, bank / PayPal / pretix imports, categories, budget
+  lines, planned balance and reports are gone (tables dropped in `20261219000300`; the WIP of the
+  imports is in `git stash`). Finance keeps reimbursements (claims, payouts, rules), the cash boxes
+  (counting, checking; "book" became "checked") and the new budget review. The money is kept in
+  the bank and the treasurer's own books; the app no longer tries to be them.
+- **Budgets.** The OC (or Events) proposes price, expected participants, expected income, cost
+  lines and a reason (`event_budgets`, `save_event_budget`); Finance or the Board approves,
+  declines with remarks, or marks it "discussing", which posts to the event's Chat space
+  (`review_event_budget`, job `chat.budget_review`). Approving sets the event's price. Changing
+  the money of an approved budget sends it back to Finance. **Comms cannot approve a description
+  until the budget is approved** (`review_description`), so nothing is advertised with an
+  unapproved price; the checklist and next step say so.
+- **Description in stages.** Basics → Intro → Program → Extras → ESN → Hand-off, with error counts
+  per stage and "All on one page" (the default for Comms reviewing). Same fields, same checks.
+- **Room booking** belongs to the description's location: "It is in a university room" opens
+  requests (several per event: from–to, people, size, requirements). HR sees them on the planner's
+  **Room bookings** tab, books (room, address, note) or declines with a reason. Booking writes the
+  room into the event's location and into a description that is not approved yet (`venue`). The
+  OC can withdraw a request; HR may correct a booked one; a cancelled one is final.
+- **Duties.** Members take office hours and Stammtisch themselves on **Volunteer → Duties**
+  (`take_duty`, `drop_duty` until 48 h before; after that HR finds someone). A newbie is never OC
+  – enforced by a trigger, so not even HR can add one. The how-to guide is a link HR sets (a Google
+  Doc): it changes rarely, and a document is easier to keep up than a page in the app.
+- **Membership check.** A newbie becomes a member after, per semester, 5 events helped and 1
+  office hour or Stammtisch duty (`private.membership_rule()`, `lib/duties.ts`
+  `MEMBERSHIP_RULE`). Newbies see their progress on Home and Volunteer; the Team dashboard lists
+  everyone's, with a "Newbies not on track" filter.
+- **Team dashboard** (`/team/shared`, the executive board): Members (activity and membership,
+  from HR's old activity page), Reliability (moved from `/team/reliability`; the old addresses
+  redirect), Attendance (counts per answer for the semester's closed lists, CSV for funding
+  applications – never names; `attendance_overview`).
+- **Attendance answers are required** (university, programme, nationality, ESNcard; "Prefer not
+  to say" removed). They are needed for funding; still only counted per event, never stored with
+  a name. Legal basis: legitimate interest (Art. 6(1)(f)) in the funding the events depend on;
+  notice version 2026-12-19. **The board should confirm the wording before it goes live.**
+- **The website shows the pretix text.** An event page reads the text of its pretix page
+  (public widget endpoint, cached 10 minutes, 4 s timeout) and falls back to the approved
+  description when pretix is unreachable or the event has no pretix page. Only pages of the
+  configured pretix host (and organiser, when set) are read.
+- **Backups.** Nightly to Google Drive: JSON + CSV of every table (restorable,
+  `npm run backup:restore`) and Google Sheets / a Google Doc to read (see README "Backups"). 30
+  daily + 12 monthly folders. No bank details, tokens, calendar links or jobs. Why both: the JSON
+  brings the app back; the Sheets let the team work on without it.
+- **Next.js 16.4.3 → 16.5.3** (and `eslint-config-next`): 16.0.0–16.4.4 has published advisories
+  (cache disclosure with `use cache`, image optimiser SVG bypass, response injection when
+  self-hosted, among others), and the build refused to run on it. Node.js stays at the current 26.x.
+
+## 2026-12-19 (part 2) – Comms without the posting schedule, a softer monthly cycle, a simpler Together page, smaller demo data
+
+Asked for after the first part: "remove the Comms stuff" but keep the Chat spaces, ESN Activities
+and an overview of each event's description and advertising; keep Sugar notes and feedback but
+drop the flaky parts; soften the monthly cycle; keep the cash box; simplify the demo data.
+Migrations `20261219001200`–`001500`.
+
+- **Comms: a to-do list, not a posting schedule.** The advertisement schedule (posts per day and
+  channel, Telegram auto-posting, the content list, the picture library) was the most fragile
+  part of the app and tied it to the Telegram API. It is gone. What Comms keeps:
+  - **Events by stage**: per event the description's status, the pretix page, the event and its
+    report – and, new, the event's advertising to-dos in its row ("nothing planned yet" and
+    "+ Plan" when there are none). So every event planned by Events shows its description status
+    and what advertising is planned, in one list.
+  - **Advertising to-dos** (`comms_todos`): what and where ("Instagram story"), who, when, a note,
+    a tick. Comms writes it; the person a task is for ticks it off; Events and the Board read it.
+    The platform posts nothing itself – if the list is not used, nothing breaks.
+  - **pretix pages**: the link is now a field on the event (`events.pretix_url`), set by Comms; the
+    website reads the ticket link and the page text from it. Existing links were carried over.
+  - Approved descriptions still go to the event's Chat space by themselves; Chat spaces are still
+    created for events; ESN Activities is unchanged.
+  Alternative considered: keep the board but simplify it. Rejected: a second calendar of posts
+  duplicates what the to-do list says, and the posting automation is what failed.
+- **Monthly cycle: deadlines are soft.** The steps stay. A missed description deadline no longer
+  cancels events by itself (`cancel_overdue_descriptions` and its cron job are gone): the OC keeps
+  getting reminders, the event shows as late, and the Events team decides. A passed deadline may be
+  moved, and an event may be moved before the deadline (its description is then due a day before
+  it). Why: an automatic cancel at midnight is the kind of rule that surprises people when someone
+  is ill or the team is late as a whole.
+- **Together: numbers and notes.** The Constellation, the Semester Quilt and show mode (the
+  projector slideshow, its signed links) are removed, with `show_data`, `together_data`,
+  `together_details` and `site_quilt`. Sugar notes, reactions, feedback and Semester Wrapped stay.
+  The visibility step asks one thing: whether notes to or from you may appear on the website (the
+  Quilt/Constellation settings stay in `profiles`, unused). Reaction counts no longer show an old
+  number after a reload (the action refreshes the board, the card takes over fresh counts).
+- **Demo data: small and stable.** 23 members (was 43; the 19 retired ones are removed from a
+  database seeded before, by their fixed ids), four months (was fifteen), one or two examples of
+  each state, plus budgets, room requests, pretix links and to-dos. With no automatic cancelling,
+  the date-dependent demo checks no longer break.
+- **Cash box**: kept as it is (coin counting included), as asked.
+

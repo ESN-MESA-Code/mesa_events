@@ -116,8 +116,8 @@ describe("registering receipts", () => {
     expect(await sees(USERS.helper)).toEqual({ claim: 1, iban: 1 });
     expect(await sees(USERS.finance)).toEqual({ claim: 1, iban: 1 });
     expect(await sees(USERS.treasurer)).toEqual({ claim: 1, iban: 1 });
-    expect(await sees(USERS.executive)).toEqual({ claim: 1, iban: 0 });
-    for (const u of [USERS.oc, USERS.events, USERS.admin, USERS.member, USERS.comms]) expect(await sees(u), u.email).toEqual({ claim: 0, iban: 0 });
+    expect(await sees(USERS.board)).toEqual({ claim: 1, iban: 0 });
+    for (const u of [USERS.oc, USERS.events, USERS.executive, USERS.admin, USERS.member, USERS.comms]) expect(await sees(u), u.email).toEqual({ claim: 0, iban: 0 });
     expect((await anonClient().from("payout_details").select("iban")).data ?? []).toEqual([]);
     // The event's people see counts only.
     const { data: summary } = await (await as(USERS.oc)).rpc("event_claims_summary", { event: standard });
@@ -273,8 +273,9 @@ describe("the activity log does not leak claims (review B1)", () => {
     expect(await seen(USERS.helper)).toEqual([]);
     for (const u of [USERS.oc, USERS.events, USERS.admin, USERS.comms, USERS.member]) expect(await seen(u), u.email).toEqual([]);
     expect(await seen(USERS.finance)).toHaveLength(all!.length);
-    // Executives oversee Finance read-only (review C4).
-    expect(await seen(USERS.executive)).toHaveLength(all!.length);
+    // The Board oversees Finance read-only (review C4; round 2026-12-19: no longer every executive).
+    expect(await seen(USERS.board)).toHaveLength(all!.length);
+    expect(await seen(USERS.executive)).toEqual([]);
     expect(await seen(USERS.treasurer)).toHaveLength(all!.length);
     // Nothing of a claim reaches the event's staff through the event filter either.
     const { data: viaEvent } = await (await as(USERS.helper)).from("activity_log").select("entity, details").eq("event_id", standard);

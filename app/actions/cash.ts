@@ -32,10 +32,6 @@ export async function reopenCashBox(input: unknown) {
   return run(A.reopenCashBox, input);
 }
 
-export async function bookCashBox(input: unknown) {
-  return run(A.bookCashBox, input);
-}
-
 export async function addCashBox(input: unknown) {
   return run(A.addCashBox, input);
 }

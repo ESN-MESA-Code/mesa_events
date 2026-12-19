@@ -1,9 +1,8 @@
 // The public website's data: the shapes of the database views it reads
-// (site_events, site_notes, site_semester_stats, site_quilt). The views apply
+// (site_events, site_notes, site_semester_stats). The views apply
 // every visibility setting; nothing else is ever read for the website.
 
 import type { EventDetails } from "@/lib/site/description";
-import type { QuiltEvent } from "@/lib/together/quilt";
 
 export type SiteFamily = "party" | "trip" | "culture" | "sport" | "social";
 
@@ -65,22 +64,3 @@ export type SemesterStats = {
   notes: number;
 };
 
-export type QuiltContributor = { role: "oc" | "helper"; name: string | null };
-
-/** What the public Together page draws its Constellation and Quilt from. */
-export type PublicTogether = {
-  semester: { id: string; weeks: number; currentWeek: number };
-  events: QuiltEvent[];
-};
-
-export type QuiltPatch = {
-  semesterId: string;
-  eventId: string;
-  slug: string | null;
-  title: string;
-  startsAt: string;
-  week: number;
-  family: SiteFamily | null;
-  checkins: number;
-  contributors: QuiltContributor[];
-};

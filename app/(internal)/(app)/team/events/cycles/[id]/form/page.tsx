@@ -24,7 +24,7 @@ export const metadata: Metadata = { title: "Volunteer form" };
 export default async function FormPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const viewer = await requirePageRole(["events"], { executiveMayRead: true, hide: true });
+  const viewer = await requirePageRole(["events"], { boardMayRead: true, hide: true });
   const canEdit = hasRole(viewer.roles, "events");
   const supabase = await createSessionClient();
   const { data: cycle } = await supabase.from("planning_cycles").select("*").eq("id", id).maybeSingle();

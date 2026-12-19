@@ -3,7 +3,7 @@
 import type { Page } from "@playwright/test";
 import { NOTICE_VERSION, TERMS_VERSION } from "../../lib/legal";
 import { USERS, admin, createEvent, hoursFromNow } from "../helpers/local";
-import { expect, signInAs, test } from "./fixtures";
+import { answerFundingQuestions, expect, signInAs, test } from "./fixtures";
 
 const created: string[] = [];
 test.afterAll(async () => {
@@ -20,12 +20,7 @@ async function openList(title: string, startsInHours = 0) {
 async function fillForm(page: Page, first = "Erika", last = "Mustermann") {
   await page.locator('input[name="first_name"]').fill(first);
   await page.locator('input[name="last_name"]').fill(last);
-  const country = page.getByRole("combobox");
-  await country.fill("Ital");
-  await page.getByRole("option", { name: "Italy" }).click();
-  await page.getByRole("radiogroup", { name: "University" }).getByRole("radio", { name: "TUM" }).check();
-  await page.getByRole("radiogroup", { name: "Exchange programme" }).getByRole("radio", { name: "Erasmus+" }).check();
-  await page.getByRole("radiogroup", { name: "ESNcard" }).getByRole("radio", { name: "Yes" }).check();
+  await answerFundingQuestions(page);
 }
 
 async function acceptAndSubmit(page: Page) {

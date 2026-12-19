@@ -27,9 +27,22 @@ export interface ReactionState {
   mine: SugarReactionKind[];
 }
 
-/** One note's reactions, shared by its card and its open view. */
+/**
+ * One note's reactions, shared by its card and its open view. Starts from
+ * the server's counts and takes them over again whenever the server sends
+ * new ones (after a refresh), so the optimistic count never sticks.
+ */
 export function useReactionState(initial: Record<SugarReactionKind, number> | null, mine: SugarReactionKind[]) {
-  return useState<ReactionState>({ reactions: initial ?? { heart: 0, clap: 0, laugh: 0, sparkle: 0 }, mine });
+  const fresh = (): ReactionState => ({ reactions: initial ?? { heart: 0, clap: 0, laugh: 0, sparkle: 0 }, mine });
+  const key = JSON.stringify([initial, mine]);
+  const [state, setState] = useState<ReactionState>(fresh);
+  const [seen, setSeen] = useState(key);
+  if (seen !== key) {
+    // React's pattern for state derived from props: adjust during render.
+    setSeen(key);
+    setState(fresh());
+  }
+  return [state, setState] as const;
 }
 
 export function Reactions({

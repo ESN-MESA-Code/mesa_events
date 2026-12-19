@@ -21,10 +21,10 @@ eigenen Gerät oder dem einer Organisatorin bzw. eines Organisators eingetragen 
 wessen), und welche Fassung der Teilnahmebedingungen und dieser Informationen Ihnen angezeigt
 wurde.
 
-**Was wir nur zählen:** Wenn Sie die freiwilligen Fragen beantworten (Staatsangehörigkeit,
-Universität, Austauschprogramm, ob Sie eine ESNcard haben), zählen wir Ihre Antworten zu den
-Zahlen der Veranstaltung hinzu (zum Beispiel „Italien: 12“). Sie werden nie zusammen mit Ihrem
-Namen oder Ihrem Eintrag gespeichert.
+**Was wir nur zählen:** Ihre Antworten auf die vier Fragen im Formular (Staatsangehörigkeit,
+Universität, Austauschprogramm, ob Sie eine ESNcard haben). Wir zählen sie zu den Zahlen der
+Veranstaltung hinzu (zum Beispiel „Italien: 12“); sie werden nie zusammen mit Ihrem Namen oder
+Ihrem Eintrag gespeichert.
 
 **Zwecke und Rechtsgrundlagen:**
 
@@ -37,14 +37,19 @@ Namen oder Ihrem Eintrag gespeichert.
   Auslagen erstattet bekommen. Dafür werden nur Zahlen genutzt, keine Namen. Rechtsgrundlage:
   unser berechtigtes Interesse an einer ordnungsgemäßen Buchführung (Art. 6 Abs. 1 lit. f
   DSGVO).
-- Statistiken ohne Namen für die Planung unserer Veranstaltungen und für Berichte, aus den
-  gezählten freiwilligen Antworten. Sie werden angezeigt, sobald die Liste geschlossen ist
-  (beim Abzeichnen, spätestens 24 Stunden nach der Veranstaltung). Rechtsgrundlage: unser
-  berechtigtes Interesse an der Planung unserer Veranstaltungen (Art. 6 Abs. 1 lit. f DSGVO).
+- Statistiken ohne Namen für unsere Förderanträge, Berichte und die Planung, aus den gezählten
+  Antworten. MESA wird von den Universitäten und weiteren Förderern unterstützt, die wissen
+  wollen, wie viele Studierende – von welcher Universität, aus welchem Programm und Land –
+  unsere Veranstaltungen erreichen; ohne diese Zahlen können wir keine Förderung beantragen.
+  Deshalb müssen die vier Fragen beantwortet werden. Sie werden angezeigt, sobald die Liste
+  geschlossen ist (beim Abzeichnen, spätestens 24 Stunden nach der Veranstaltung).
+  Rechtsgrundlage: unser berechtigtes Interesse an der Finanzierung unserer Arbeit und der
+  Planung unserer Veranstaltungen (Art. 6 Abs. 1 lit. f DSGVO). Da die Antworten nur gezählt
+  werden, lassen sich die Zahlen nicht auf Sie zurückführen.
 
 **Müssen Sie sich eintragen?** Gesetzlich sind Sie nicht dazu verpflichtet. Wenn Sie sich
-nicht digital eintragen möchten, bitten Sie die Organisator*innen um eine Papierliste. Die
-freiwilligen Angaben können Sie weglassen.
+nicht digital eintragen möchten, bitten Sie die Organisator*innen um eine Papierliste. Für den
+digitalen Eintrag müssen die vier Fragen beantwortet werden (siehe oben, Förderung).
 
 **Wer die Daten sieht:** Organisator*innen von MESA mit ihrem @esnmesa.org-Konto sehen die
 Namen, solange die Veranstaltung läuft (ab 2 Stunden vorher bis zum Abzeichnen, spätestens 24
@@ -61,7 +66,7 @@ Vorfall, bewahren wir deren Liste auf, bis die Sache geklärt ist.
 ## 3. „Daten speichern“ auf Ihrem Gerät
 
 Wenn Sie nach dem Eintragen auf „Save my details“ klicken, werden Ihr Name und Ihre
-freiwilligen Antworten im Speicher Ihres Browsers gespeichert. Sie bleiben auf Ihrem Gerät,
+Antworten im Speicher Ihres Browsers gespeichert. Sie bleiben auf Ihrem Gerät,
 werden nie an unsere Server übertragen und nach 12 Monaten vergessen. Rechtsgrundlage: Ihre
 Einwilligung (§ 25 Abs. 1 TDDDG, Art. 6 Abs. 1 lit. a DSGVO). Sie können sie jederzeit
 widerrufen: über „Not you? Remove saved details“ bzw. „Remove them“ im Formular oder indem Sie
@@ -128,6 +133,14 @@ betreibt {{processors.database}} in Frankfurt am Main. Beim Aufruf verarbeiten s
 IP-Adresse, die Uhrzeit, die aufgerufene Seite und Ihren Browser, um die App auszuliefern und
 abzusichern, und speichern dies nur kurz in ihren Logfiles (berechtigtes Interesse, Art. 6
 Abs. 1 lit. f DSGVO).
+
+**Sicherungskopien:** Jede Nacht kopiert die App die Datenbank in das Google-Workspace-Drive
+von MESA ({{processors.login}}), damit unsere Arbeit nicht von einem Anbieter abhängt. Nur die
+IT und der Vorstand von MESA können sie öffnen. Tägliche Kopien werden {{backups.daily_days}}
+Tage aufbewahrt, eine Kopie pro Monat {{backups.monthly_months}} Monate; ein in der App
+gelöschter Name verschwindet aus den Sicherungen, wenn diese ersetzt werden. Bankdaten werden
+nicht kopiert. Rechtsgrundlage: unser berechtigtes Interesse, unsere Unterlagen nicht zu
+verlieren (Art. 6 Abs. 1 lit. f DSGVO, Art. 32 DSGVO).
 
 Vercel, Supabase und Google handeln in unserem Auftrag auf Grundlage von Verträgen zur
 Auftragsverarbeitung (Art. 28 DSGVO). Sie oder ihre Unterauftragnehmer können von außerhalb

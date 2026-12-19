@@ -2,7 +2,7 @@
 // derived passwords, and a cast of demo addresses only.
 import { describe, expect, it } from "vitest";
 import { AttemptLimiter, accessCookieValue, clientKey, codeMatches, hasAccess } from "@/lib/staging/access";
-import { DEMO_PEOPLE, PERSONAS, demoEmail, isDemoEmail, persona, person } from "@/lib/staging/people";
+import { DEMO_PEOPLE, PERSONAS, RETIRED_DEMO_PEOPLE, demoEmail, isDemoEmail, persona, person } from "@/lib/staging/people";
 import { demoPassword } from "@/lib/staging/password";
 
 const CODE = "correct-horse-battery-staple";
@@ -78,8 +78,11 @@ describe("demo passwords", () => {
 describe("the demo cast", () => {
   const emails = DEMO_PEOPLE.map((p) => demoEmail(p, "esnmesa.org"));
 
-  it("has about 40 people with unique demo addresses and ids", () => {
-    expect(DEMO_PEOPLE.length).toBeGreaterThanOrEqual(38);
+  it("has a small cast (round 2026-12-19) with unique demo addresses and ids, none reused from the retired members", () => {
+    expect(DEMO_PEOPLE.length).toBeGreaterThanOrEqual(20);
+    expect(DEMO_PEOPLE.length).toBeLessThanOrEqual(30);
+    const retired = new Set(RETIRED_DEMO_PEOPLE.map((p) => p.id));
+    expect(DEMO_PEOPLE.some((p) => retired.has(p.id))).toBe(false);
     expect(new Set(emails).size).toBe(DEMO_PEOPLE.length);
     expect(new Set(DEMO_PEOPLE.map((p) => p.id)).size).toBe(DEMO_PEOPLE.length);
     for (const e of emails) expect(isDemoEmail(e, "esnmesa.org"), e).toBe(true);

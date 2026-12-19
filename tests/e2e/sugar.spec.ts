@@ -168,7 +168,7 @@ test("the ranking is gone", async ({ page, as }) => {
 });
 
 test("the visibility step shows once, then never again", async ({ page, as }) => {
-  const { data: before } = await admin.from("profiles").select("onboarding_completed_at, visibility_quilt").eq("id", USERS.newcomer.id).single();
+  const { data: before } = await admin.from("profiles").select("onboarding_completed_at, visibility_screens").eq("id", USERS.newcomer.id).single();
   await admin.from("profiles").update({ onboarding_completed_at: null }).eq("id", USERS.newcomer.id);
   // The newcomer has not accepted the confidentiality rules, which come first.
   const version = (await admin.rpc("confidentiality_version")).data!;
@@ -182,10 +182,10 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     await page.goto("/privacy");
     await expect(page).toHaveURL(/\/privacy/);
     await page.goto("/");
-    const quilt = page.getByTestId("visibility-quilt").getByRole("slider");
-    await quilt.focus();
+    const notes = page.getByTestId("visibility-screens").getByRole("slider");
+    await notes.focus();
     await page.keyboard.press("ArrowRight");
-    await expect(quilt).toHaveAttribute("aria-valuetext", "Members only");
+    await expect(notes).toHaveAttribute("aria-valuetext", "Members only");
     await page.getByTestId("onboarding-continue").click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { name: /^Hi / })).toBeVisible();
@@ -195,9 +195,9 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     expect(data!.onboarding_completed_at).not.toBeNull();
     // Saved, and shown on the profile.
     await page.goto("/profile#visibility");
-    await expect(page.getByTestId("visibility-quilt").getByRole("slider")).toHaveAttribute("aria-valuetext", "Members only");
+    await expect(page.getByTestId("visibility-screens").getByRole("slider")).toHaveAttribute("aria-valuetext", "Members only");
   } finally {
     await admin.from("organiser_acknowledgements").delete().eq("email", USERS.newcomer.email);
-    await admin.from("profiles").update({ onboarding_completed_at: before!.onboarding_completed_at, visibility_quilt: before!.visibility_quilt }).eq("id", USERS.newcomer.id);
+    await admin.from("profiles").update({ onboarding_completed_at: before!.onboarding_completed_at, visibility_screens: before!.visibility_screens }).eq("id", USERS.newcomer.id);
   }
 });
