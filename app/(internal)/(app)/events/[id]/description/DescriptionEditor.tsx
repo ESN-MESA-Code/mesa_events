@@ -27,7 +27,7 @@ import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, 
 import { describeError, useAction } from "@/components/ActionButton";
 import { reviewDescription, saveDescription, submitDescription } from "@/app/actions/descriptions";
 import { cn } from "@/lib/utils";
-import { AlertCircle, ArrowLeft, ArrowRight, Calculator, CheckCircle2, History, LayoutList, Loader2, PencilLine, Send, Users } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Calculator, CheckCircle2, LayoutList, Loader2, PencilLine, Send, Users } from "lucide-react";
 import { RoomRequests } from "@/components/rooms/RoomRequests";
 import { BUDGET_STATUS, type BudgetStatus, type RoomRequest } from "@/lib/eventPlanning";
 import type { EventAddress } from "@/lib/address";
@@ -104,7 +104,9 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   const [saveState, setSaveState] = useState<"new" | "saved" | "saving" | "dirty" | "error">(initial.exists ? "saved" : "new");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [others, setOthers] = useState<string[]>([]);
-  const [showTemplates, setShowTemplates] = useState(!initial.exists);
+  // A new description starts with one question – start from a previous event, or empty? – and nothing
+  // else; once answered the picker is gone for good (round 2026-12-19: it was looked at once, then in the way).
+  const [showTemplates, setShowTemplates] = useState(!initial.exists && pool.length > 0);
   const dirty = useRef<Set<keyof DescriptionFields>>(new Set());
   const prefillPending = useRef(!initial.exists);
   const fieldsRef = useRef(fields);
@@ -238,7 +240,9 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   async function applyTemplate(id: string, name: string) {
     const t = templates[id];
     if (!t) return;
+    // On the start screen nothing is written yet: no question.
     if (
+      !showTemplates &&
       !(await confirm({
         title: `Use the description of ${name}?`,
         body: "It replaces the current text in every field. The date stays. Change what is different this time before submitting.",
@@ -443,6 +447,55 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
         </Card>
   );
 
+  if (showTemplates) {
+    return (
+      <div id="description" className="mx-auto max-w-2xl scroll-mt-4" data-testid="template-start">
+        <Card>
+        <CardHeader>
+          <CardTitle>How do you want to start?</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-gray-600">Start from the description of a previous event and change what is different this time – or write it from scratch. You choose once; the editor follows.</p>
+          {lastRun && templates[lastRun.eventId] && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-esn/30 bg-esn/5 p-3 text-sm" data-testid="last-run">
+              <span>
+                This is a run of <strong>{lastRun.format}</strong> – start from its last description{lastRun.date ? ` (${lastRun.date})` : ""}?
+              </span>
+              <Button size="sm" className="ml-auto" onClick={() => applyTemplate(lastRun.eventId, `the last ${lastRun.format}`)}>
+                Use the last {lastRun.format}
+              </Button>
+            </div>
+          )}
+          <Input aria-label="Search previous events" placeholder="Search by name, venue or text (e.g. hike, pub quiz)" value={query} onChange={(e) => setQuery(e.target.value)} />
+          {!results.rows.length && <p className="text-sm text-gray-500">{pool.length ? "No match." : "No published descriptions yet."}</p>}
+          <ul className="divide-y divide-gray-100 text-sm" data-testid="template-results">
+            {results.rows.map((r) => (
+              <li key={r.rec.eventId} className="flex items-center gap-2 py-1.5">
+                <span className="font-medium">{r.rec.published.title || r.rec.eventTitle}</span>
+                <span className="text-xs text-gray-500">{r.rec.published.dateIso}</span>
+                {r.earlier.length > 0 && (
+                  <button type="button" className="text-xs text-esn hover:underline" onClick={() => setExpand(r.key)}>
+                    +{r.earlier.length} earlier
+                  </button>
+                )}
+                <Button size="sm" variant="outline" className="ml-auto" onClick={() => applyTemplate(r.rec.eventId, r.rec.published.title || r.rec.eventTitle)}>
+                  Use
+                </Button>
+              </li>
+            ))}
+          </ul>
+          {results.totalGroups > results.shownGroups && <p className="text-xs text-gray-500">Showing {results.shownGroups} of {results.totalGroups} – refine the search.</p>}
+          <div className="border-t border-gray-100 pt-3">
+            <Button variant="outline" onClick={() => setShowTemplates(false)} data-testid="template-skip">
+              Start with an empty description
+            </Button>
+          </div>
+        </CardContent>
+          </Card>
+      </div>
+    );
+  }
+
   return (
     <div id="description" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] scroll-mt-4">
       {/* Comms' decision at the top, staying in view (usability review #17). */}
@@ -521,51 +574,8 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
               Also editing: {others.join(", ")}
             </span>
           )}
-          <Button size="sm" variant="outline" className="ml-auto" onClick={() => setShowTemplates((v) => !v)}>
-            <History className="h-3.5 w-3.5" aria-hidden="true" />
-            {showTemplates ? "Hide templates" : "Start from a previous event"}
-          </Button>
         </div>
         {saveError && <Alert tone="error">{saveError}</Alert>}
-
-        {showTemplates && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Start from a previous event?</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {lastRun && templates[lastRun.eventId] && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-esn/30 bg-esn/5 p-3 text-sm" data-testid="last-run">
-                  <span>
-                    This is a run of <strong>{lastRun.format}</strong> – start from its last description{lastRun.date ? ` (${lastRun.date})` : ""}?
-                  </span>
-                  <Button size="sm" className="ml-auto" onClick={() => applyTemplate(lastRun.eventId, `the last ${lastRun.format}`)}>
-                    Use the last {lastRun.format}
-                  </Button>
-                </div>
-              )}
-              <Input aria-label="Search previous events" placeholder="Search by name, venue or text (e.g. hike, pub quiz)" value={query} onChange={(e) => setQuery(e.target.value)} />
-              {!results.rows.length && <p className="text-sm text-gray-500">{pool.length ? "No match." : "No published descriptions yet."}</p>}
-              <ul className="divide-y divide-gray-100 text-sm" data-testid="template-results">
-                {results.rows.map((r) => (
-                  <li key={r.rec.eventId} className="flex items-center gap-2 py-1.5">
-                    <span className="font-medium">{r.rec.published.title || r.rec.eventTitle}</span>
-                    <span className="text-xs text-gray-500">{r.rec.published.dateIso}</span>
-                    {r.earlier.length > 0 && (
-                      <button type="button" className="text-xs text-esn hover:underline" onClick={() => setExpand(r.key)}>
-                        +{r.earlier.length} earlier
-                      </button>
-                    )}
-                    <Button size="sm" variant="outline" className="ml-auto" onClick={() => applyTemplate(r.rec.eventId, r.rec.published.title || r.rec.eventTitle)}>
-                      Use
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-              {results.totalGroups > results.shownGroups && <p className="text-xs text-gray-500">Showing {results.shownGroups} of {results.totalGroups} – refine the search.</p>}
-            </CardContent>
-          </Card>
-        )}
 
         <nav aria-label="Stages of the description" className="rounded-2xl border border-gray-200 bg-white p-2 shadow-sm" data-testid="stage-bar">
           <ol className="flex flex-wrap gap-1">

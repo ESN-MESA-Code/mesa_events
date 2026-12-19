@@ -20,7 +20,7 @@ export function SiteHeader() {
       <div className="site-container site-header-bar flex items-center justify-between gap-6 py-2 lg:py-3">
         <Link href="/" className="shrink-0 rounded-md" aria-label="ESN MESA München – home">
           {/* A tenth of the file on every side is clear space: the header's padding stands in for it, so the logo itself can be large. */}
-          <Image src="/esn-mesa-logo.png" alt="" width={600} height={334} loading="eager" className="site-header-logo -mx-2 -my-1 h-[84px] w-auto lg:h-[104px]" />
+          <Image src="/esn-mesa-logo.png" alt="" width={600} height={334} loading="eager" className="site-header-logo -mx-2 -my-1 h-[84px] w-auto lg:h-[76px]" />
         </Link>
         <nav aria-label="Main" className="hidden xl:block">
           <NavLinks items={NAV} />

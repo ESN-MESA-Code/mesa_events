@@ -33,7 +33,7 @@ export function SemesterNumbers({ stats, compact = false }: { stats: SemesterSta
       {figures.map((f) => (
         <div key={f.label} className={cn("flex flex-col-reverse", !compact && `gap-2 rounded-[24px] p-5 sm:p-7 ${f.tile}`)}>
           <dt className="text-[19px] font-bold">{f.label}</dt>
-          <dd className={cn("display leading-none", compact ? `text-[48px] lg:text-[64px] ${f.text}` : "text-[52px] sm:text-[72px] lg:text-[84px]")}>
+          <dd className={cn("display leading-none", compact ? `text-[48px] lg:text-[64px] ${f.text}` : "text-[52px] sm:text-[72px] lg:text-[64px]")}>
             <CountUp value={f.value} />
           </dd>
         </div>

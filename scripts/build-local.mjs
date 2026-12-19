@@ -8,6 +8,8 @@ import { LOCAL_ENV } from "./local-supabase.mjs";
 const res = spawnSync("npx", ["next", "build"], {
   stdio: "inherit",
   shell: process.platform === "win32",
-  env: { ...process.env, ...LOCAL_ENV, NEXT_PUBLIC_LOCAL_LOGIN: "true" },
+  // The caller's app address wins (Playwright serves on another port): the website's pages are
+  // rendered at build time and carry links to the app.
+  env: { ...process.env, ...LOCAL_ENV, ...(process.env.APP_BASE_URL ? { APP_BASE_URL: process.env.APP_BASE_URL } : {}), NEXT_PUBLIC_LOCAL_LOGIN: "true" },
 });
 process.exit(res.status ?? 1);

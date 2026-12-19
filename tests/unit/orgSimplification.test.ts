@@ -3,7 +3,8 @@
 // and the checklist's budget step.
 import { describe, expect, it } from "vitest";
 import { MEMBERSHIP_RULE, dutyActions, dutyGaps, membershipProgress, type DutySlot } from "@/lib/duties";
-import { htmlToText, pretixWidgetUrl } from "@/lib/site/pretixText";
+import { htmlToText, parseEventTimes, parseWidget, pretixDifferences, pretixPriceLabel, pretixWidgetUrl, textToHtml, withPretix, type PretixPage } from "@/lib/site/pretixText";
+import { withPretixText } from "@/lib/esn/api";
 import { toCsv } from "@/lib/backup/readable";
 import { backupsToRemove } from "@/lib/backup/store";
 import { costTotal, parseEuro } from "@/lib/eventPlanning";
@@ -66,6 +67,73 @@ describe("the pretix text on the website", () => {
     expect(htmlToText(html)).toBe("Join us for rafting & a BBQ!\n\n• Bus\n• Lunch\n\nMore: our page (https://esnmesa.org/rafting)\nSee you there €");
     expect(htmlToText(`<a href="javascript:alert(1)">click</a>`)).toBe("click");
     expect(htmlToText("&#x1F600; &#128512; &#0;")).toBe("😀 😀");
+  });
+});
+
+describe("the linked pretix page wins (shop on tickets.esn-germany.de)", () => {
+  it("reads ESN MESA's own shop by default, nothing else", () => {
+    expect(pretixWidgetUrl("https://tickets.esn-germany.de/esnmesamunich/board-games-ws26-6/", {})).toBe("https://tickets.esn-germany.de/esnmesamunich/board-games-ws26-6/widget/product_list");
+    expect(pretixWidgetUrl("https://tickets.esn-germany.de/esnmunich/x/", {})).toBeNull();
+    expect(pretixWidgetUrl("https://pretix.eu/esnmesamunich/x/", {})).toBeNull();
+  });
+
+  // Shaped like the real widget answer of a past MESA event (2026-12-16).
+  const widget = {
+    name: "Candle Craft Night",
+    frontpage_text: "<p>📅 Wednesday, 16 December 2026<br>\n⏰ 18:30</p>\n<p>Dear internationals,</p>",
+    location: "<p>Schellingstraße 3</p>",
+    items_by_category: [{ items: [{ name: "Regular Ticket", price: { gross: "3.50" }, avail: [100, null] }, { name: "ESNcard", price: { gross: "2.50" }, avail: [100, null] }] }],
+    error: "The booking period for this event is over.",
+    waiting_list_enabled: false,
+  };
+
+  it("takes text, place, prices and pretix's booking note from the widget", () => {
+    expect(parseWidget(widget)).toEqual({
+      name: "Candle Craft Night",
+      location: "Schellingstraße 3",
+      text: "📅 Wednesday, 16 December 2026\n⏰ 18:30\n\nDear internationals,",
+      pricesCents: [250, 350],
+      soldOut: false,
+      waitingList: false,
+      closedMessage: "The booking period for this event is over.",
+    });
+    const gone = { items_by_category: [{ items: [{ price: { gross: "5" }, avail: [0, 0] }, { variations: [{ price: { gross: "7" }, avail: [10, 0] }] }] }], waiting_list_enabled: true };
+    expect(parseWidget(gone)).toMatchObject({ pricesCents: [500, 700], soldOut: true, waitingList: true, closedMessage: null, text: null });
+    expect(parseWidget({})).toMatchObject({ pricesCents: [], soldOut: false });
+  });
+
+  it("takes the exact start from the event page's schema.org data", () => {
+    const html = `<script type="application/ld+json">{"@context":"http://schema.org","@type":"Event","name":"Candle Craft Night","startDate":"2026-12-16T17:30:00+00:00"}</script>`;
+    expect(parseEventTimes(html)).toEqual({ startsAt: "2026-12-16T17:30:00.000Z", endsAt: null });
+    expect(parseEventTimes("<script type=\"application/ld+json\">nope</script>")).toEqual({ startsAt: null, endsAt: null });
+  });
+
+  const page: PretixPage = { url: "https://tickets.esn-germany.de/esnmesamunich/x/", name: "X", startsAt: "2026-12-16T17:30:00.000Z", endsAt: null, location: "Schellingstraße 3", text: "Dear internationals, see you!", pricesCents: [250, 350], soldOut: false, waitingList: false, closedMessage: null };
+
+  it("the website: pretix's start, place and lowest price win; the end moves along", () => {
+    const app = { startsAt: "2026-12-16T18:00:00.000Z", endsAt: "2026-12-16T21:00:00.000Z", location: "Room 101", priceCents: 300, priceTba: false, title: "kept" };
+    expect(withPretix(app, page)).toEqual({ ...app, startsAt: "2026-12-16T17:30:00.000Z", endsAt: "2026-12-16T20:30:00.000Z", location: "Schellingstraße 3", priceCents: 250 });
+    expect(withPretix(app, null)).toBe(app);
+    expect(withPretix({ ...app, priceCents: null, priceTba: true }, { ...page, pricesCents: [] })).toMatchObject({ priceCents: null, priceTba: true });
+    expect([pretixPriceLabel([250, 350]), pretixPriceLabel([0]), pretixPriceLabel([0, 500]), pretixPriceLabel([400]), pretixPriceLabel([])]).toEqual(["€ 2.50 – € 3.50", "Free", "Free – € 5.00", "€ 4.00", null]);
+  });
+
+  it("tells Comms where pretix and the app disagree – and nothing when they agree", () => {
+    const fmt = (iso: string) => iso.slice(0, 16);
+    expect(pretixDifferences({ startsAt: "2026-12-16T17:30:00Z", priceCents: 250, approvedText: "Dear internationals – see you!! 🎉" }, page, fmt)).toEqual([]);
+    expect(pretixDifferences({ startsAt: "2026-12-17T17:30:00Z", priceCents: 300, approvedText: "Another text" }, page, fmt).map((d) => d.field)).toEqual(["date", "price", "text"]);
+    expect(pretixDifferences({ startsAt: "2026-12-17T17:30:00Z", priceCents: 300, approvedText: null }, null, fmt).map((d) => d.field)).toEqual(["unreadable"]);
+  });
+
+  it("ESN Activities gets pretix's text (escaped) and link; the description stays without pretix", async () => {
+    expect(textToHtml("A & B\nline\n\n<b>x</b>")).toBe("<p>A &amp; B<br>line</p><p>&lt;b&gt;x&lt;/b&gt;</p>");
+    const data = { description: "<p>app</p>", link: "", missing: [] } as never;
+    const url = "https://tickets.esn-germany.de/esnmesamunich/x/";
+    const fake = (async (u: string) => new Response(u.endsWith("product_list") ? JSON.stringify({ frontpage_text: "<p>From pretix</p>" }) : "<html></html>")) as typeof fetch;
+    expect(await withPretixText(data, url, fake)).toMatchObject({ description: "<p>From pretix</p>", link: url });
+    const down = (async () => new Response("", { status: 503 })) as typeof fetch;
+    expect(await withPretixText(data, url, down)).toMatchObject({ description: "<p>app</p>", link: url });
+    expect(await withPretixText(data, null, fake)).toBe(data);
   });
 });
 

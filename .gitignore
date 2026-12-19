@@ -23,6 +23,7 @@
 # next.js
 /.next/
 /.next-staging/
+/.next-e2e/
 /out/
 
 # production

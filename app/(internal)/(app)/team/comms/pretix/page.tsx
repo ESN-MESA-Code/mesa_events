@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Ticket } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
-import { addMonths, berlinDate, berlinTime, formatShortDate, monthOf, monthStartIso, nowMs } from "@/lib/dates";
+import { addMonths, berlinDate, berlinTime, formatDateTime, formatShortDate, monthOf, monthStartIso, nowMs } from "@/lib/dates";
 import { hasRole, isExecutive } from "@/lib/roles";
 import { dayDiff } from "@/lib/month";
 import { plural } from "@/lib/plural";
@@ -12,6 +12,7 @@ import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { DateTile } from "@/components/DateTile";
 import { CommsTabs } from "@/components/CommsTabs";
 import { DESCRIPTION_STATUS } from "@/components/status";
+import { fetchPretixPage, pretixDifferences } from "@/lib/site/pretixText";
 import { cn } from "@/lib/utils";
 import { PretixSetup } from "./PretixSetup";
 
@@ -36,7 +37,7 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
   const [{ data: rows }, { data: team }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, descriptions(status)")
+      .select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, price_cents, descriptions(status, approved_text)")
       .in("status", ["draft", ...PUBLISHABLE_STATUSES])
       .eq("source", "platform")
       .gte("starts_at", new Date(now).toISOString())
@@ -46,7 +47,7 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
   ]);
   // The event a link named (?event=…, from the stages or the board) is shown however far ahead it is.
   const asked = /^[0-9a-f-]{36}$/.test(sp.event ?? "") && !(rows ?? []).some((e) => e.id === sp.event)
-    ? (await supabase.from("events").select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, descriptions(status)").eq("id", sp.event!).in("status", ["draft", ...PUBLISHABLE_STATUSES]).maybeSingle()).data
+    ? (await supabase.from("events").select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, price_cents, descriptions(status, approved_text)").eq("id", sp.event!).in("status", ["draft", ...PUBLISHABLE_STATUSES]).maybeSingle()).data
     : null;
   const events = [...(rows ?? []).filter((e) => advertisable({ status: e.status, startsAt: e.starts_at }, now)), ...(asked ? [asked] : [])];
   const done = new Map(events.filter((e) => e.pretix_url).map((e) => [e.id, { link: e.pretix_url, at: e.pretix_set_at, by: e.pretix_set_by }]));
@@ -56,6 +57,16 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
     .filter((e) => !done.has(e.id))
     .sort((a, b) => (dueOf(a.id) ?? "9999").localeCompare(dueOf(b.id) ?? "9999") || a.starts_at.localeCompare(b.starts_at));
   const finished = events.filter((e) => done.has(e.id));
+  // Each linked page, read the way the website reads it (cached 10 minutes): where pretix and the app
+  // disagree, Comms decides what to fix – nothing is copied either way (round 2026-12-19).
+  const checks = new Map(
+    await Promise.all(
+      finished.map(async (e) => {
+        const page = await fetchPretixPage(e.pretix_url);
+        return [e.id, pretixDifferences({ startsAt: e.starts_at, priceCents: e.price_cents, approvedText: e.descriptions?.approved_text ?? null }, page, formatDateTime)] as const;
+      }),
+    ),
+  );
   const listed = show === "todo" ? todo : show === "done" ? finished : events;
   // The event a link named stays in view whatever the filter (round 2026-11-10): it used to vanish from
   // "To set up" the moment it was ticked – no "Set up by", no Undo – and a link to one already set up showed nothing.
@@ -131,7 +142,19 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
                             ✓ Set up{state.by ? ` by ${namesOf([state.by], team ?? [])}` : ""}
                             {state.at ? `, ${formatShortDate(state.at)}` : ""}
                           </p>
+                        ) : null}
+                        {state && (checks.get(e.id)?.length ? (
+                          <ul className="space-y-0.5 text-xs font-semibold text-amber-800" data-testid="pretix-differences">
+                            {checks.get(e.id)!.map((d) => (
+                              <li key={d.field}>⚠ {d.message}</li>
+                            ))}
+                          </ul>
                         ) : (
+                          <p className="text-xs text-gray-500" data-testid="pretix-matches">
+                            pretix and the app agree – the website shows pretix&apos;s text, date and prices.
+                          </p>
+                        ))}
+                        {!state && (
                           <p className={cn("text-xs", dueIn === null ? "text-gray-500" : dueIn <= 3 ? "font-semibold text-red-700" : dueIn <= 7 ? "font-semibold text-amber-700" : "text-gray-600")} data-testid="pretix-due">
                             <Ticket className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden="true" />
                             {due ? (dueIn! <= 0 ? "Due today – the event is today" : `Due before the event, ${formatShortDate(due)}`) : "Set it up before the event"}

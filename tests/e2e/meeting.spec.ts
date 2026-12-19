@@ -3,7 +3,7 @@
 // details; the event page and the helper's Home show it; a new description
 // has it on its own line, and the venue check does not complain about it.
 import { USERS, admin, createEvent, deleteEvent, hoursFromNow } from "../helpers/local";
-import { expect, signInAs, test } from "./fixtures";
+import { expect, signInAs, startEmptyDescription, test } from "./fixtures";
 
 test("the OC sets a meeting point; the event page, the post and the helper's Home show it", async ({ page, context, baseURL, browser }) => {
   const event = await createEvent({ title: `Tegernsee hike ${Math.random().toString(36).slice(2, 7)}`, starts_at: hoursFromNow(72), oc: USERS.oc, helpers: [USERS.helper], helpers_needed: 1 });
@@ -34,6 +34,7 @@ test("the OC sets a meeting point; the event page, the post and the helper's Hom
 
   await test.step("a new description has the meeting point on its own line; no venue warning", async () => {
     await page.goto(`/events/${event.id}/description`);
+    await startEmptyDescription(page);
     await expect(page.getByTestId("preview")).toContainText("🤝 08:15 · München Hauptbahnhof (Bayerstraße 10a, 80335 München)");
     await expect(page.getByTestId("preview")).toContainText("· Bahnhof Tegernsee (Bahnhofplatz 1, 83684 Tegernsee)");
     await expect(page.getByTestId("meets-elsewhere")).toBeChecked();

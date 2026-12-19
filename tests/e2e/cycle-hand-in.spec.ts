@@ -45,9 +45,6 @@ test("a past cycle: hand-in, then done", async ({ page, context, baseURL }) => {
   await expect(page.getByTestId(`month-event-${open.id}`).getByTestId("handin")).toHaveText("Hand-in: missing attendance list, photos, event report");
   await expect(page.getByTestId(`month-event-${done.id}`).getByTestId("handin")).toHaveText("Hand-in: ✓ handed in");
 
-  await page.goto("/");
-  // Home lists three months; with more of them (the demo data) the rest is behind a link.
-  await expect(page.getByTestId("queue-events")).toContainText(new RegExp(`${label}|\\d+ more months? on the Events page`));
 
   // The last event is handed in: done.
   await handIn(open.id);
@@ -57,6 +54,7 @@ test("a past cycle: hand-in, then done", async ({ page, context, baseURL }) => {
   await expect(page.getByTestId("cycle-stepper").locator('[aria-current="step"]')).toHaveCount(0);
   await expect(page.getByLabel("Month", { exact: true }).locator(`option[value="${month.slice(0, 7)}"]`)).toHaveText(`${monthLabel(month)} · done`);
 
+  // Home names only late months (round 2026-12-19): a done month is never there.
   await page.goto("/");
-  await expect(page.getByTestId("queue-events")).not.toContainText(label);
+  await expect(page.getByTestId("queue-events").filter({ hasText: label })).toHaveCount(0);
 });

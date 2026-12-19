@@ -12,6 +12,8 @@ import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { loadEsn } from "@/lib/esn/load";
+import type { EsnFormData } from "@/lib/esn/formData";
+import { fetchPretixPage, textToHtml } from "@/lib/site/pretixText";
 
 export const ESN_ORIGIN = "https://activities.esn.org";
 export const TOKEN_PATTERN = /^mesa_esn_[A-Za-z0-9_-]{43}$/;
@@ -95,15 +97,26 @@ async function authenticate(request: Request, admin: SupabaseClient<Database>): 
   return { ok: true, hash, email: owner.email };
 }
 
+/**
+ * Once the event is linked to pretix, ESN Activities gets pretix's text and
+ * link (round 2026-12-19: pretix is the final version); the approved
+ * description stays the fallback when pretix cannot be read.
+ */
+export async function withPretixText(data: EsnFormData, pretixUrl: string | null, fetchFn: typeof fetch = fetch): Promise<EsnFormData> {
+  if (!pretixUrl) return data;
+  const page = await fetchPretixPage(pretixUrl, fetchFn);
+  return { ...data, link: pretixUrl, ...(page?.text ? { description: textToHtml(page.text) } : {}) };
+}
+
 export async function getEsnEvent(request: Request, eventId: string, admin: SupabaseClient<Database>): Promise<Response> {
   const origin = request.headers.get("origin");
   const auth = await authenticate(request, admin);
   if (!auth.ok) return auth.response;
   if (!UUID.test(eventId)) return json({ ok: false, error: "No such event." }, 404, origin);
-  const { data: event } = await admin.from("events").select("id, status").eq("id", eventId).maybeSingle();
+  const { data: event } = await admin.from("events").select("id, status, pretix_url").eq("id", eventId).maybeSingle();
   if (!event || ["draft", "dropped"].includes(event.status)) return json({ ok: false, error: "No such event." }, 404, origin);
   const entry = (await loadEsn(admin, [eventId])).get(eventId)!;
-  return json({ ok: true, data: entry.data, uploaded: entry.upload?.activity_url ?? null }, 200, origin);
+  return json({ ok: true, data: await withPretixText(entry.data, event.pretix_url), uploaded: entry.upload?.activity_url ?? null }, 200, origin);
 }
 
 export async function linkEsnEvent(request: Request, eventId: string, admin: SupabaseClient<Database>): Promise<Response> {

@@ -2108,3 +2108,42 @@ Migrations `20261219001200`–`001500`.
   the date-dependent demo checks no longer break.
 - **Cash box**: kept as it is (coin counting included), as asked.
 
+
+## 2026-12-19 (part 3) – pretix wins after the hand-off; calmer Home and website
+
+- **The real shop.** ESN MESA's tickets are on ESN Germany's pretix,
+  `https://tickets.esn-germany.de/esnmesamunich/` (the national website's
+  events page embeds it). `pretix.eu/esnmesa` exists but is empty. The app
+  reads only that shop by default (`PRETIX_URL` / `PRETIX_ORGANIZER` override).
+- **pretix wins, read-only.** Once Comms links an event's pretix page, the
+  website shows pretix's text, start, place, prices and "sold out" / booking
+  note; the ESN Activities upload gets pretix's text and link. Read from two
+  public pages (the widget's `product_list`, the event page's schema.org data),
+  no token, cached 10 minutes, the app's values as fallback.
+  **Nothing is written back into the app's data.** A date in the app drives
+  the calendar, Chat messages, reminders, rooms and the roster; pretix's data
+  does not map one to one (several prices, "Room TBD" places); and the app must
+  stay right on its own if pretix changes or goes. Instead the Comms pretix tab
+  lists where pretix and the app disagree (date, price, text, unreadable link)
+  and a person decides what to fix. Rejected: pushing text to pretix through
+  its API (a write token, more to break, hand edits on pretix overwritten).
+- **Description: the template question once.** A new description starts with
+  "How do you want to start?" (a previous event's text, or empty) and nothing
+  else; after the choice the editor follows and the picker is gone.
+- **Home, calmer.** No summary sentence (it repeated the sections), no rotating
+  latest-sugar card (the pill and the Sugar page have the notes); the member's
+  things on the left (To do, My events, Help wanted as one-line rows), the
+  team figures and a shorter Coming up (4) on the right.
+- **Website on desktop.** Smaller header and headlines from 1024 px, less side
+  padding, a lower hero picture; the event page's hero is compact so the
+  description and the facts box start on the first screen. Phones unchanged.
+- **Tests build into `.next-e2e`** (`NEXT_DIST_DIR`) when the dev server runs,
+  so the two never share a build folder.
+
+## 2026-12-19 (part 3, later) – one event-page layout, on one screen
+
+- **Home:** the "My events" cards are gone; one "Next: …" line under the greeting links to My events (every step on one's events is in To do). The team section is one card, "Waiting in your teams", listing only teams with something waiting; hidden when nothing waits.
+- **Event page, desktop:** two columns from the top – title, hook, date and the description on the left; the facts, ticket button, calendar and share (and on past events the feedback ask) in a right column that stays in view. Built for 1366×768: the essentials need no scrolling. Phones unchanged.
+- **No placeholder pictures:** without a real cover (covers only come from a past event's photos) the event page shows none, and event cards show a slim strip in the category colour with date and category.
+- **The pretix text laid out like the fields:** `detailsFromText` (lib/site/description.ts) reads the template's shape from the pretix text – fact lines and greeting dropped, "Are you ready for …?" as the hook, capitalised headings ("WHAT SHOULD I BRING?", "WHAT DOES THE EVENT LOOK LIKE?", other headings as the notes box), "We can't wait to …" as the closing, signature dropped. So a pretix-linked event looks like one written in the app. Text without that shape stays plain paragraphs.
+- **Events page:** month calendar and "Coming up" fit 1440×900 (filters in the month row, lower day rows).

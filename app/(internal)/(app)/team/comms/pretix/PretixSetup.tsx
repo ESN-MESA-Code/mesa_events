@@ -35,7 +35,7 @@ export function PretixSetup({ event, state, editable }: { event: { id: string; t
     >
       <Input
         aria-label={`pretix link of ${event.title}`}
-        placeholder="https://pretix.eu/esnmesa/<event>/"
+        placeholder="https://tickets.esn-germany.de/esnmesamunich/<event>/"
         required
         className="h-8 min-w-0 flex-1 text-xs sm:w-64"
         value={link}

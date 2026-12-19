@@ -5,7 +5,7 @@
 import type { Page } from "@playwright/test";
 import { USERS, admin, createEvent, daysFromNow, type SeedUser } from "../helpers/local";
 import { cycleLabel } from "../../lib/dates";
-import { answerConfirm, expect, freshMonth, signInAs, test } from "./fixtures";
+import { answerConfirm, expect, freshMonth, signInAs, startEmptyDescription, test } from "./fixtures";
 
 test.describe("Home per role", () => {
   const cases: Array<[string, SeedUser, string[]]> = [
@@ -26,11 +26,15 @@ test.describe("Home per role", () => {
       await signInAs(context, baseURL!, user);
       await page.goto("/");
       await expect(page.getByRole("heading", { name: `Hi ${user.name.split(" ")[0]}` })).toBeVisible();
-      await expect(page.getByRole("heading", { name: "My events" })).toBeVisible();
+      // The very next event as one line (round 2026-12-19: no event cards on Home – their steps are in To do).
+      await expect(page.getByTestId("home-next")).toContainText("My events →");
       await expect(page.getByRole("heading", { name: "Coming up in MESA" })).toBeVisible();
+      // A team's figures only for its members, and only when something waits there (so: never for the others).
       for (const q of ["queue-events", "queue-comms", "queue-finance"]) {
-        await expect(page.getByTestId(q), q).toHaveCount(queues.includes(q) ? 1 : 0);
+        if (!queues.includes(q)) await expect(page.getByTestId(q), q).toHaveCount(0);
       }
+      // No team at all (the executive board and IT have their own queues: ESN Activities, Admin).
+      if (!queues.length && name !== "executive" && name !== "admin") await expect(page.getByTestId("home-teams")).toBeHidden();
       // The logo leads Home; team pages are their own group in the navigation.
       await expect(page.getByRole("link", { name: "MESA Events – home" })).toHaveAttribute("href", "/");
       const team = page.getByTestId("nav-team");
@@ -52,6 +56,7 @@ test.describe("Home per role", () => {
       await card.getByTestId("next-step").click();
       await expect(page).toHaveURL(new RegExp(`/events/${ev.id}/description\\?from=home$`));
       await expect(page.getByTestId("breadcrumb")).toHaveText("← Home");
+      await startEmptyDescription(page);
       // A new description is prefilled, not "unsaved" (review C10).
       await expect(page.getByTestId("save-state")).toContainText("Not saved yet");
       await expect(page.getByTestId("save-state")).not.toHaveText("Unsaved changes");

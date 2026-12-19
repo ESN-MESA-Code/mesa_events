@@ -98,3 +98,15 @@ export async function answerFundingQuestions(page: Page, country = "Italy") {
   await questions.getByRole("radiogroup", { name: "Exchange programme" }).getByRole("radio", { name: "Erasmus+" }).check();
   await questions.getByRole("radiogroup", { name: "ESNcard" }).getByRole("radio", { name: "Yes" }).check();
 }
+
+/**
+ * A new description first asks how to start (round 2026-12-19): from a
+ * previous event, or empty. Tests that write one from scratch answer "empty";
+ * nothing happens when the editor is already there.
+ */
+export async function startEmptyDescription(page: Page) {
+  const skip = page.getByTestId("template-skip");
+  await expect(skip.or(page.getByTestId("save-state")).first()).toBeVisible();
+  if (await skip.isVisible()) await skip.click();
+  await expect(page.getByTestId("save-state")).toBeVisible();
+}

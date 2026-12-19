@@ -4,7 +4,7 @@
 // Finance → paid.
 import { TEST_TAG, USERS, admin, hoursFromNow } from "../helpers/local";
 import { cycleLabel } from "../../lib/dates";
-import { answerConfirm, drag, expect, freshMonth, runJobs, signInAs, test, waitSaved, answerFundingQuestions } from "./fixtures";
+import { answerConfirm, drag, expect, startEmptyDescription, freshMonth, runJobs, signInAs, test, waitSaved, answerFundingQuestions } from "./fixtures";
 
 test("a month from idea to paid reimbursement", async ({ page, context, baseURL, browser }) => {
   test.setTimeout(480_000);
@@ -134,6 +134,7 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
 
   await test.step("the OC writes the description and submits it", async () => {
     await page.goto(`/events/${quizId}/description`);
+    await startEmptyDescription(page);
     // The venue: search the place, pick it – name and address are filled in (round 2026-10-30).
     await page.getByRole("combobox", { name: "Search a place or address" }).fill("shamrock");
     await page.getByTestId("address-suggestions").getByRole("button", { name: /Shamrock Irish Pub/ }).click();

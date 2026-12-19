@@ -6,10 +6,9 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { ChevronRight, QrCode } from "lucide-react";
-import { berlinTime, dueUrgency } from "@/lib/dates";
+import { berlinTime, dueUrgency, formatShortDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui";
-import { DateTile } from "@/components/DateTile";
 
 /** Colours of a deadline: red within 24 hours or past, amber within 48, else ESN blue. */
 const URGENCY_TONE = {
@@ -163,24 +162,25 @@ export function TileHeading({ overline, children }: { overline: React.ReactNode;
   );
 }
 
-/** An event that needs people, with the way to its page to claim the slot. */
+/** An event that needs people: one line, with the way to its page to claim the slot. */
 export function SlotCard({ id, title, startsAt, need }: { id: string; title: string; startsAt: string; need: string }) {
   const href = `/events/${id}?from=home`;
   return (
-    <li className="w-64 shrink-0 snap-start sm:w-auto">
-      <div className="flex h-full flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4">
-        <div className="flex gap-3">
-          <DateTile iso={startsAt} tone="open" />
-          <TileHeading overline={`${berlinTime(startsAt)} · ${need}`}>
-            <Link href={href} className="hover:text-esn" title={title}>
-              {title}
-            </Link>
-          </TileHeading>
-        </div>
-        <Link href={href} className={cn(buttonVariants({ variant: "outline" }), "mt-auto w-full")}>
-          View and claim
+    <li className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
+      <span className="w-20 shrink-0 text-xs font-semibold tabular-nums text-gray-600">
+        {formatShortDate(startsAt)}
+        <span className="block font-normal">{berlinTime(startsAt)}</span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <Link href={href} className="block truncate font-semibold text-gray-900 hover:text-esn" title={title}>
+          {title}
         </Link>
-      </div>
+        <span className="block text-xs text-amber-800">{need}</span>
+      </span>
+      <Link href={href} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}>
+        <span className="sm:hidden">Claim</span>
+        <span className="hidden sm:inline">View and claim</span>
+      </Link>
     </li>
   );
 }

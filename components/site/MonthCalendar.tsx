@@ -67,12 +67,12 @@ export function MonthCalendar({
   const arrow = "inline-flex size-12 items-center justify-center rounded-full bg-paper text-blue ring-1 ring-line transition-colors hover:bg-blue hover:text-paper disabled:opacity-40 disabled:hover:bg-paper disabled:hover:text-blue";
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 sm:gap-6 sm:px-8" data-testid="month-calendar">
+    <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5 px-4 sm:gap-6 sm:px-8 lg:gap-4" data-testid="month-calendar">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
-        <h2 id="month-title" className="display flex items-baseline gap-x-2 text-[31px] leading-none sm:gap-x-3 text-blue sm:text-[52px]" aria-live="polite">
+        <h2 id="month-title" className="display flex items-baseline gap-x-2 text-[31px] leading-none sm:gap-x-3 text-blue sm:text-[52px] lg:text-[36px]" aria-live="polite">
           {name} <span className="text-[0.55em] text-quiet">{year}</span>
         </h2>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 lg:order-last">
           {month !== thisMonth && (
             <button type="button" onClick={() => go(thisMonth)} className="hidden min-h-12 items-center rounded-full bg-paper px-5 text-[16px] font-black text-blue ring-1 ring-line hover:ring-blue sm:inline-flex">
               This month
@@ -85,9 +85,9 @@ export function MonthCalendar({
             <Chevron dir="right" />
           </button>
         </div>
+        {/* From 1024 px the filters share the line with the month: the whole month fits on one screen. */}
+        <div className="order-last w-full lg:order-none lg:w-auto lg:flex-1">{filters}</div>
       </div>
-
-      {filters}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-8">
         <div className="overflow-hidden rounded-[22px] bg-paper shadow-[0_16px_50px_rgba(46,49,146,.12)] ring-1 ring-line sm:rounded-[26px]">
@@ -113,7 +113,7 @@ export function MonthCalendar({
                 ))}
               </div>
 
-              <ul className="relative grid min-h-[60px] grid-cols-7 content-start gap-y-1 pb-2 pt-10 sm:min-h-[104px] sm:gap-y-1.5 sm:pt-11">
+              <ul className="relative grid min-h-[60px] grid-cols-7 content-start gap-y-1 pb-2 pt-10 sm:min-h-[104px] sm:gap-y-1.5 sm:pt-11 lg:min-h-[84px] lg:pt-10">
                 {w.bars.map((b) => {
                   const e = byId.get(b.id)!;
                   const c = familyColour(e.family);
@@ -129,12 +129,12 @@ export function MonthCalendar({
                         onFocus={() => setActive(b.id)}
                         onBlur={() => setActive(null)}
                         aria-label={`${mediumDate(e.startsAt)}, ${time(e.startsAt)}: ${e.title}${cancelled ? " (cancelled)" : ""}`}
-                        className={cn("hidden min-h-11 rounded-[10px] px-2 py-1.5 sm:block", pale && "border-l-4 text-quiet", b.id === active && "outline-[3px] outline-ink")}
+                        className={cn("hidden min-h-11 rounded-[10px] px-2 py-1.5 sm:block lg:min-h-0 lg:py-1", pale && "border-l-4 text-quiet", b.id === active && "outline-[3px] outline-ink")}
                         style={pale ? { backgroundColor: `color-mix(in srgb, ${c.bg} 14%, white)`, borderColor: c.bg } : { backgroundColor: c.bg, color: c.smallFg }}
                         data-testid="month-event"
                       >
                         <span className="block text-[13px] font-black leading-tight">{cancelled ? "Cancelled" : b.continued ? "Continues" : time(e.startsAt)}</span>
-                        <span className={cn("line-clamp-3 text-[14px] font-bold leading-[1.2] [overflow-wrap:anywhere]", cancelled && "line-through")}>{e.title}</span>
+                        <span className={cn("line-clamp-3 text-[14px] font-bold leading-[1.2] [overflow-wrap:anywhere] lg:line-clamp-2 lg:text-[13px]", cancelled && "line-through")}>{e.title}</span>
                       </Link>
                     </li>
                   );

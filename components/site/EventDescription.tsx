@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { splitUrls } from "@/lib/description/template";
 import type { SiteEvent } from "@/lib/public-data";
-import { plainDescription } from "@/lib/site/description";
+import { detailsFromText, plainDescription } from "@/lib/site/description";
 import { textParagraphs } from "@/lib/site/markdown";
 import { BRIGHT_STYLES, toneOf } from "@/lib/site/bright";
 import { GlowField } from "./GlowField";
@@ -22,8 +22,8 @@ function Linked({ children }: { children: string }) {
 
 function Block({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-5">
-      <h2 id={id} className="display text-[28px] leading-tight text-blue sm:text-[34px]">
+    <section aria-labelledby={id} className="flex flex-col gap-5 lg:gap-3">
+      <h2 id={id} className="display text-[28px] leading-tight text-blue sm:text-[34px] lg:text-[24px]">
         {title}
       </h2>
       {children}
@@ -39,7 +39,8 @@ function Block({ id, title, children }: { id: string; title: string; children: R
  * 2026-12-19): Comms keeps the pretix page current for the students.
  */
 export function EventDescription({ event, pretixText = null }: { event: SiteEvent; pretixText?: string | null }) {
-  const d = pretixText ? null : event.details;
+  // The pretix text laid out like the app's fields when it has their shape; plain paragraphs otherwise.
+  const d = pretixText ? detailsFromText(pretixText) : event.details;
   if (!d) {
     const paragraphs = textParagraphs(pretixText ?? plainDescription(event.description));
     return (
@@ -61,9 +62,9 @@ export function EventDescription({ event, pretixText = null }: { event: SiteEven
 
   const c = BRIGHT_STYLES[event.family ?? "social"];
   return (
-    <div className="flex flex-col gap-12 sm:gap-14" data-testid="event-description">
+    <div className="flex flex-col gap-12 sm:gap-14 lg:gap-7" data-testid="event-description">
       {d.intro.length > 0 && (
-        <section aria-label="About this event" className="flex max-w-[34em] flex-col gap-4 text-[20px] leading-relaxed sm:text-[23px] sm:leading-[1.55]">
+        <section aria-label="About this event" className="flex max-w-[34em] flex-col gap-4 text-[20px] leading-relaxed sm:text-[23px] sm:leading-[1.55] lg:gap-3 lg:text-[17px] lg:leading-relaxed">
           {d.intro.map((p, i) => (
             <p key={i}>
               <Linked>{p}</Linked>
@@ -76,14 +77,14 @@ export function EventDescription({ event, pretixText = null }: { event: SiteEven
         <Block id="plan-title" title="The plan">
           <ol className="flex flex-col">
             {d.program.map((s, i) => (
-              <li key={i} className="relative flex gap-5 pb-7 last:pb-0">
+              <li key={i} className="relative flex gap-5 pb-7 last:pb-0 lg:gap-4 lg:pb-3">
                 {i < d.program.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[11px] top-6 w-0.5 rounded-full" style={{ background: `${c.color}66` }} />}
                 <span aria-hidden="true" className="relative mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full" style={{ background: `${c.color}33` }}>
                   <span className="size-3 rounded-full" style={{ background: c.color }} />
                 </span>
                 <div className="flex min-w-0 flex-col gap-0.5">
                   {s.when && <span className="text-[15px] font-black uppercase tracking-[0.06em] text-blue">{s.when}</span>}
-                  <span className="text-[18px] font-bold leading-snug lg:text-[20px]">
+                  <span className="text-[18px] font-bold leading-snug lg:text-[16px]">
                     <Linked>{s.text}</Linked>
                   </span>
                 </div>
@@ -95,9 +96,9 @@ export function EventDescription({ event, pretixText = null }: { event: SiteEven
 
       {d.bring.length > 0 && (
         <Block id="bring-title" title="Bring along">
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:gap-2">
             {d.bring.map((b, i) => (
-              <li key={i} className="flex items-start gap-3 rounded-[18px] bg-mist p-4 text-[17px] font-bold leading-snug">
+              <li key={i} className="flex items-start gap-3 rounded-[18px] bg-mist p-4 text-[17px] font-bold leading-snug lg:rounded-[14px] lg:px-3 lg:py-2 lg:text-[15px]">
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true" className="shrink-0">
                   <circle cx="12" cy="12" r="12" fill="#2E3192" />
                   <path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -112,11 +113,11 @@ export function EventDescription({ event, pretixText = null }: { event: SiteEven
       )}
 
       {(d.important || d.weather) && (
-        <section aria-labelledby="important-title" className="flex flex-col gap-4 rounded-[24px] border-2 border-orange bg-orange/[0.08] p-6 sm:p-7">
-          <h2 id="important-title" className="display text-[24px] leading-tight text-ink sm:text-[28px]">
+        <section aria-labelledby="important-title" className="flex flex-col gap-4 rounded-[24px] border-2 border-orange bg-orange/[0.08] p-6 sm:p-7 lg:gap-2 lg:p-5">
+          <h2 id="important-title" className="display text-[24px] leading-tight text-ink sm:text-[28px] lg:text-[22px]">
             {d.important?.title ?? "Good to know"}
           </h2>
-          <ul className="flex flex-col gap-2.5 text-[17px] leading-relaxed lg:text-[18px]">
+          <ul className="flex flex-col gap-2.5 text-[17px] leading-relaxed lg:gap-1.5 lg:text-[16px]">
             {d.important?.items.map((t, i) => (
               <li key={i} className="flex gap-3">
                 <span aria-hidden="true" className="mt-[0.6em] size-2 shrink-0 rounded-full bg-orange" />
@@ -136,8 +137,8 @@ export function EventDescription({ event, pretixText = null }: { event: SiteEven
       )}
 
       {d.closing && (
-        <GlowField as="div" card tone={toneOf(event.family)} className="rounded-[24px] p-7 sm:p-9">
-          <p className="display max-w-[24ch] text-[28px] leading-[1.1] text-blue sm:text-[36px]">We can’t wait to {d.closing}!</p>
+        <GlowField as="div" card tone={toneOf(event.family)} className="rounded-[24px] p-7 sm:p-9 lg:p-6">
+          <p className="display max-w-[30ch] text-[28px] leading-[1.1] text-blue sm:text-[36px] lg:text-[24px]">We can’t wait to {d.closing}!</p>
           <p className="mt-3 text-[17px] text-quiet">With lots of love, Team ESN MESA</p>
         </GlowField>
       )}

@@ -52,7 +52,7 @@ body {
 }
 @media (width >= 64rem) {
   body {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
   }
 }
 
@@ -75,8 +75,8 @@ body {
     padding-inline: 32px;
   }
   @media (width >= 64rem) {
-    max-width: calc(1200px + 2 * 80px);
-    padding-inline: 80px;
+    max-width: calc(1200px + 2 * 48px);
+    padding-inline: 48px;
   }
 }
 @utility site-grid {
@@ -245,7 +245,7 @@ body {
 }
 @keyframes site-logo-compact {
   to {
-    height: 72px;
+    height: 60px;
   }
 }
 @supports (animation-timeline: scroll()) {

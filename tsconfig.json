@@ -38,7 +38,9 @@
     ".next-staging/types/**/*.ts",
     ".next-staging/dev/types/**/*.ts",
     ".next-finance/types/**/*.ts",
-    ".next-finance/dev/types/**/*.ts"
+    ".next-finance/dev/types/**/*.ts",
+    ".next-e2e/types/**/*.ts",
+    ".next-e2e/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

@@ -42,15 +42,28 @@ export function TicketLink({ event }: { event: Pick<SiteEvent, "ticketUrl" | "st
 }
 
 /**
- * An event as a card, photo first: the cover at 4:5 (or the category colour
- * with the star), the date block and category on it; title, time and place,
- * price below. The whole card links to the event page.
+ * An event as a card: with a cover photo, the photo first (4:5) with the date
+ * block and category on it; without one (most events – covers come from a
+ * past event's photos), a slim strip in the category colour with the date and
+ * category instead of a placeholder picture (round 2026-12-19). Title, time
+ * and place, price below. The whole card links to the event page.
  */
 export function EventCard({ event, headingLevel = 3, className, sizes = "(min-width: 1024px) 300px, (min-width: 640px) 50vw, 85vw" }: { event: SiteEvent; headingLevel?: 2 | 3 | 4; className?: string; sizes?: string }) {
   const H = `h${headingLevel}` as "h2" | "h3" | "h4";
   const meta = [`${dateBlock(event.startsAt).weekday} ${time(event.startsAt)}`, event.location].filter(Boolean).join(" · ");
   return (
     <article className={cn("group relative flex h-full flex-col gap-4", className)}>
+      {!event.coverImageUrl ? (
+        <div className="flex items-center gap-3 rounded-[20px] p-2 pr-3" style={{ backgroundColor: familyColour(event.family).bg }} data-testid="event-card-strip">
+          <div className="rounded-[18px] bg-paper p-1">
+            <DateBlock event={event} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <FamilyChip family={event.family} />
+            <StatusBadge event={event} />
+          </div>
+        </div>
+      ) : (
       <div className="relative overflow-hidden rounded-[20px]">
         <EventCover
           url={event.coverImageUrl}
@@ -67,6 +80,7 @@ export function EventCard({ event, headingLevel = 3, className, sizes = "(min-wi
           <DateBlock event={event} />
         </div>
       </div>
+      )}
       <div className="flex flex-1 flex-col gap-1.5 px-1">
         <H className="display text-[22px] leading-tight text-ink">
           <Link href={`/events/${event.slug}`} className="after:absolute after:inset-0 after:content-[''] group-hover:underline group-hover:underline-offset-4">

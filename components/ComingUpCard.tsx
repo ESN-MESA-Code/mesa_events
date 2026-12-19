@@ -46,7 +46,7 @@ export async function ComingUpCard({ viewerId, now }: { viewerId: string; now: n
   ]);
   const myRole = new Map((mine ?? []).map((p) => [p.internal_event_id, p.role]));
   // The member's own duties are under My events (round 2026-11-03 (2)).
-  const next = (upcoming ?? []).filter((e) => !["oc", "helper"].includes(myRole.get(e.id) ?? "")).slice(0, 6);
+  const next = (upcoming ?? []).filter((e) => !["oc", "helper"].includes(myRole.get(e.id) ?? "")).slice(0, 4);
   const weeks: { label: string; items: typeof next }[] = [];
   for (const item of next) {
     const label = weekLabel(item.starts_at, now);

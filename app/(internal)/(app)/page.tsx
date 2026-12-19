@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { addMonths, cycleLabel, formatCents, formatShortDate, monthOf, monthStartIso, nextMonthStartIso, nowMs } from "@/lib/dates";
-import { berlinDate, berlinInputToIso } from "@/lib/dates";
+import { berlinDate, berlinInputToIso, berlinTime } from "@/lib/dates";
 import { TIME_ZONE } from "@/lib/env";
 import { monthParam } from "@/lib/month";
 import { volunteerForms } from "@/lib/eventStatus";
@@ -33,26 +33,24 @@ import { STAFFED_KINDS, internalStaffing } from "@/lib/internal";
 import { peopleOf } from "@/lib/internalEvents";
 import { loadEsn } from "@/lib/esn/load";
 import type { NextStep } from "@/lib/checklist";
-import { EmptyState } from "@/components/ui";
 import { DueLabel } from "@/components/status";
 import { cn } from "@/lib/utils";
-import { isAre, plural } from "@/lib/plural";
+import { plural } from "@/lib/plural";
 import { OrientationCard } from "@/components/Orientation";
-import { HomeDutyCard, HomeEventCard, dutyHref, stepHref } from "@/components/MyEventCard";
+import { dutyHref, stepHref } from "@/components/MyEventCard";
 import { ComingUpCard } from "@/components/ComingUpCard";
 import { LiveCard, SectionHeader, SlotCard, TodoRow } from "@/components/home";
-import { byUrgency, eventGroup, needsYou } from "@/lib/myEvents";
+import { byUrgency, needsYou } from "@/lib/myEvents";
 import { itemTimed, loadMyDuties, loadMyEvents, myItems } from "@/lib/myEventsLoad";
 import { dutyTimed } from "@/lib/myDuties";
 import { cycleTimeline, upcomingCycleMonth } from "@/lib/timeline";
 import { loadTimelineDays } from "@/lib/timelineLoad";
 import { AHEAD_MONTHS, PUBLISHABLE_STATUSES } from "@/lib/publishing";
 import { appreciationEnabled } from "@/lib/features";
-import { loadLastSugarSent, loadLatestSugar, loadSugarUnread } from "@/lib/sugar/load";
+import { loadLastSugarSent, loadSugarUnread } from "@/lib/sugar/load";
 import { sugarReminder } from "@/lib/sugar/reminder";
 import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
 import { unreadPill } from "@/lib/sugar/ui";
-import { LatestSugarCard } from "@/components/sugar/LatestSugarCard";
 import { TodoCap } from "@/components/TodoCap";
 import { MembershipCheck } from "@/components/duties/MembershipCheck";
 import { loadMyMembership } from "@/lib/dutiesLoad";
@@ -61,19 +59,8 @@ import { semesterFor } from "@/lib/internal";
 export const metadata: Metadata = { title: "Home" };
 
 const DAY = 86_400_000;
-/** Home lists this many of the member's next events; the rest are on My events. */
-const NEXT_UP = 3;
 /** Open slots shown on Home; the rest are on the Calendar. */
 const OPEN_SLOTS = 3;
-/**
- * Home's order on phones with the appreciation features on (spec "Homepage
- * order"): header, To do, Latest sugar, Help wanted, My
- * events, Coming up – Latest sugar first when nothing is to do. From 1024 px
- * two columns (about 2:1) whose wrappers are blocks again, so these only
- * order the phone column (their wrappers are `display: contents` there).
- */
-const ORDER = ["order-1", "order-2", "order-3", "order-4", "order-5"] as const;
-
 /** What a next step is about, as an icon. */
 function stepIcon(step: Pick<NextStep, "tab" | "anchor">): LucideIcon {
   if (step.anchor === "register-receipt" || step.anchor === "your-receipts") return Receipt;
@@ -84,18 +71,6 @@ function stepIcon(step: Pick<NextStep, "tab" | "anchor">): LucideIcon {
   if (step.anchor === "chat-space") return MessagesSquare;
   if (step.anchor === "decide") return CircleHelp;
   return CalendarDays;
-}
-
-/** "One event is running right now, 3 things need you and 2 events are looking for people." */
-function summary(live: number, todo: number, slots: number): string {
-  const parts = [
-    live && (live === 1 ? "one event is running right now" : `${live} events are running right now`),
-    todo && `${plural(todo, "thing")} ${todo === 1 ? "needs" : "need"} you`,
-    slots && `${plural(slots, "event")} ${isAre(slots)} looking for people`,
-  ].filter(Boolean) as string[];
-  if (!parts.length) return "Nothing is waiting for you.";
-  const text = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
-  return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 
 // "What's next for me" (round 2026-11-03 (2)), laid out anew on 2026-11-04
@@ -138,14 +113,13 @@ export default async function HomePage() {
     supabase.from("idea_partners").select("role, event_ideas(id, title, status, profiles:proposer_id(full_name))").eq("profile_id", viewer.id).eq("status", "invited"),
   ]);
   // Latest sugar and the unread pill (appreciation M1).
-  const [latestSugar, sugarUnread, lastSugar] = appreciation
+  const [sugarUnread, lastSugar] = appreciation
     ? await Promise.all([
-        loadLatestSugar(supabase, 3).catch(() => []),
         loadSugarUnread(supabase).catch(() => ({ unread: 0, pending: 0 })),
         // Unknown (an error): no reminder rather than a wrong one.
         loadLastSugarSent(supabase).catch(() => undefined),
       ])
-    : [[], { unread: 0, pending: 0 }, undefined];
+    : [{ unread: 0, pending: 0 }, undefined];
   const pill = appreciation ? unreadPill(sugarUnread.unread, sugarUnread.pending) : null;
   // Ideas still open (or accepted, before the roster) where someone named the member as partner.
   const partnerRequests = (asked ?? [])
@@ -164,14 +138,13 @@ export default async function HomePage() {
   const notesWaiting = appreciation ? await loadParticipantNotesWaiting(supabase, mine.map((a) => a.event.id)).catch(() => []) : [];
   // Duties at office hours and Stammtisch: on duty now, or a cash box to sign off (round 2026-11-03 (2)).
   const neededDuties = duties.filter((d) => needsYou(dutyTimed(d.duty), d.step, now));
-  const neededKeys = new Set(neededDuties.map((d) => d.key));
-  // The next events and duties not already under Now or To do.
-  const nextUp = myItems(
-    mine.filter((a) => !neededIds.has(a.event.id)),
-    duties.filter((d) => !neededKeys.has(d.key))
-  )
-    .filter((x) => eventGroup(itemTimed(x), now) !== "past")
-    .sort((a, b) => itemTimed(a).starts_at.localeCompare(itemTimed(b).starts_at));
+
+  // Home names only the very next one (round 2026-12-19); every step on it is in To do, the rest on My events.
+  const next = myItems(mine, duties)
+    .filter((x) => Date.parse(itemTimed(x).starts_at) > now)
+    .sort((a, b) => itemTimed(a).starts_at.localeCompare(itemTimed(b).starts_at))[0];
+  const nextHref = next ? (next.type === "event" ? `/events/${next.item.event.id}?from=home` : dutyHref(next.item)) : null;
+  const nextTitle = next ? (next.type === "event" ? next.item.event.title : next.item.duty.title) : null;
 
   const myIds = new Set(mine.map((a) => a.event.id));
   const claimable = (slots ?? []).filter((s) => !myIds.has(s.event_id));
@@ -310,8 +283,21 @@ export default async function HomePage() {
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-600">{format(new TZDate(now, TIME_ZONE), "EEEE, d MMMM")}</p>
           <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight text-gray-900">Hi {viewer.name.split(" ")[0]}</h1>
-          <p className="mt-1 text-gray-700" data-testid="home-summary">
-            {summary(live, todo, claimable.length)}
+          <p className="mt-1 text-sm text-gray-700" data-testid="home-next">
+            {next && nextHref ? (
+              <>
+                Next:{" "}
+                <Link href={nextHref} className="font-semibold text-gray-900 hover:text-esn">
+                  {nextTitle}
+                </Link>
+                , {formatShortDate(itemTimed(next).starts_at)}, {berlinTime(itemTimed(next).starts_at)} ·{" "}
+              </>
+            ) : (
+              mine.length || duties.length ? "Nothing else coming up for you · " : "Nothing planned for you yet · "
+            )}
+            <Link href="/me" className="font-semibold text-esn hover:underline">
+              My events →
+            </Link>
           </p>
         </div>
         {pill && (
@@ -355,23 +341,18 @@ export default async function HomePage() {
         />
       ))}
 
-      <div
-        className={cn(
-          appreciation
-            ? "flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start"
-            : "grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_22rem]"
-        )}
-      >
-        <div className={appreciation ? "contents lg:block lg:min-w-0 lg:space-y-6" : "min-w-0 space-y-6"}>
+      {/* The member's own things on the left; the teams' figures and what is coming in MESA on the right (round 2026-12-19: calmer Home). */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <div className="min-w-0 space-y-6">
           {todo > 0 ? (
-            <section aria-labelledby="todo-title" className={cn("overflow-hidden rounded-2xl border border-gray-200 bg-white", appreciation && ORDER[0])} data-testid="home-needs-you">
+            <section aria-labelledby="todo-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white" data-testid="home-needs-you">
               <div className="px-4 pb-2 pt-4 sm:px-5">
                 <SectionHeader id="todo-title" title="To do" count={todo} note="Most urgent first" />
               </div>
-              {appreciation ? <TodoCap rows={todoRows} /> : <ul className="border-t border-gray-100">{todoRows}</ul>}
+              <TodoCap rows={todoRows} />
             </section>
           ) : (
-            <section aria-label="To do" className={cn("overflow-hidden rounded-2xl border border-emerald-200 bg-white", appreciation && ORDER[1])} data-testid="home-needs-you">
+            <section aria-label="To do" className="overflow-hidden rounded-2xl border border-emerald-200 bg-white" data-testid="home-needs-you">
               <p className="flex items-center gap-2 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 sm:px-5">
                 <CircleCheck className="h-5 w-5" aria-hidden="true" />
                 {live ? "Nothing else waiting for you" : "Nothing waiting for you"}
@@ -381,14 +362,14 @@ export default async function HomePage() {
           )}
 
           {claimable.length > 0 && (
-            <section aria-labelledby="help-title" className={cn("space-y-3", appreciation && ORDER[2])} data-testid="home-open-slots">
+            <section aria-labelledby="help-title" className="space-y-3" data-testid="home-open-slots">
               <SectionHeader
                 id="help-title"
                 title="Help wanted"
                 note="Claim an open slot"
                 link={{ href: "/calendar", label: claimable.length > OPEN_SLOTS ? `${plural(claimable.length - OPEN_SLOTS, "more")} on the Calendar →` : "Calendar →" }}
               />
-              <ul className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-3">
+              <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
                 {(slotEvents ?? []).slice(0, OPEN_SLOTS).map((e) => {
                   const s = slotOf.get(e.id);
                   return <SlotCard key={e.id} id={e.id} title={e.title} startsAt={e.starts_at} need={s?.open_oc ? "Needs an OC" : `Needs ${plural(s?.open_helpers || 1, "helper")}`} />;
@@ -396,59 +377,37 @@ export default async function HomePage() {
               </ul>
             </section>
           )}
-
-          <section aria-labelledby="mine-title" className={cn("space-y-3", appreciation && ORDER[3])}>
-            <SectionHeader id="mine-title" title="My events" link={{ href: "/me", label: "All my events →" }} />
-            {!nextUp.length ? (
-              <div className="rounded-2xl border border-gray-200 bg-white">
-                <EmptyState>{needed.length || neededDuties.length ? "Nothing else coming up." : "Nothing planned. Volunteer when the next form opens, or claim an open slot."}</EmptyState>
-              </div>
-            ) : (
-              <ul className="grid gap-3 md:grid-cols-3" data-testid="home-my-events">
-                {nextUp.slice(0, NEXT_UP).map((x) => (x.type === "event" ? <HomeEventCard key={x.key} item={x.item} now={now} /> : <HomeDutyCard key={x.key} item={x.item} />))}
-              </ul>
-            )}
-            {nextUp.length > NEXT_UP && (
-              <Link href="/me" className="block text-sm font-semibold text-esn hover:underline">
-                {plural(nextUp.length - NEXT_UP, "more event")} on My events →
-              </Link>
-            )}
-          </section>
         </div>
 
-        <div className={appreciation ? "contents lg:block lg:min-w-0 lg:space-y-6" : "min-w-0"}>
-          {appreciation && (
-            <div className={cn("space-y-6", todo > 0 ? ORDER[1] : ORDER[0])}>
-              <LatestSugarCard notes={latestSugar} viewerId={viewer.id} />
-            </div>
+        <div className="min-w-0 space-y-6">
+          {hasTeam && (
+            <section aria-labelledby="teams-title" className="hidden space-y-3 has-[[data-queue]]:block" data-testid="home-teams">
+              <SectionHeader id="teams-title" title="Waiting in your teams" />
+              <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                {(isEvents || board) && <EventsQueue />}
+                {(isComms || board) && <CommsQueue />}
+                {(isFinance || board) && <FinanceQueue />}
+                {(isPlanner || board) && <InternalQueue />}
+                {isExec && <EsnQueue />}
+                {isAdmin && <AdminQueue />}
+              </div>
+            </section>
           )}
-          <aside className={cn("min-w-0", appreciation && ORDER[4])}>
+          <aside className="min-w-0">
             <ComingUpCard viewerId={viewer.id} now={now} />
           </aside>
         </div>
       </div>
-
-      {hasTeam && (
-        <section aria-labelledby="teams-title" className="space-y-3 pt-2">
-          <SectionHeader id="teams-title" title="Your teams" note="What waits in the teams you're on" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(isEvents || board) && <EventsQueue />}
-            {(isComms || board) && <CommsQueue />}
-            {(isFinance || board) && <FinanceQueue />}
-            {(isPlanner || board) && <InternalQueue />}
-            {isExec && <EsnQueue />}
-            {isAdmin && <AdminQueue />}
-          </div>
-        </section>
-      )}
     </div>
   );
 }
 
 /** A team's card in the band; `clear` when nothing in it waits (figures at zero are hidden). */
 function QueueCard({ title, dot, href, testId, clear, children }: { title: string; dot: string; href: string; testId: string; clear?: boolean; children: React.ReactNode }) {
+  // Nothing waiting: the team is left out (round 2026-12-19, a calmer Home); its page has the rest.
+  if (clear) return null;
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5" data-testid={testId}>
+    <div className="flex flex-col gap-1.5 px-4 py-3 sm:px-5" data-testid={testId} data-queue>
       <div className="flex items-center gap-2.5">
         <span className={cn("h-2.5 w-2.5 rounded-[3px]", dot)} aria-hidden="true" />
         <h3 className="font-bold text-gray-900">{title}</h3>
@@ -456,12 +415,6 @@ function QueueCard({ title, dot, href, testId, clear, children }: { title: strin
           Open →
         </Link>
       </div>
-      {clear && (
-        <p className="flex flex-1 flex-col items-center justify-center gap-1.5 py-3 text-sm font-semibold text-emerald-700">
-          <CircleCheck className="h-7 w-7" aria-hidden="true" />
-          All clear
-        </p>
-      )}
       {children}
     </div>
   );
@@ -499,14 +452,14 @@ async function EventsQueue() {
   const now = nowMs();
   const thisMonth = monthOf(new Date(now).toISOString());
   const near = progress.filter((c) => c.month >= addMonths(thisMonth, -1) && c.month <= addMonths(thisMonth, 2));
-  const more = progress.length - near.length;
   // The month the timeline plans now needs a cycle (round 2026-11-02).
   const upcoming = upcomingCycleMonth(now, days);
   const missing = !(cycles ?? []).some((c) => c.month === upcoming);
   const late = Date.parse(cycleTimeline(upcoming, days).formOpens) < now;
   const short = (slots ?? []).length;
+  const lateCycles = near.filter((c) => c.progress.late);
   return (
-    <QueueCard title="Events team" dot="bg-esn" href="/team/events" testId="queue-events">
+    <QueueCard title="Events team" dot="bg-esn" href="/team/events" testId="queue-events" clear={!missing && !short && !lateCycles.length}>
       {missing && (
         <Link
           href="/team/events?new=1"
@@ -516,10 +469,9 @@ async function EventsQueue() {
           No cycle for {cycleLabel(upcoming)} yet – plan it
         </Link>
       )}
-      {!near.length && !missing && <p className="text-sm text-gray-600">No cycle running – start the next month.</p>}
-      {near.length > 0 && (
+      {lateCycles.length > 0 && (
         <ul>
-          {near.map((c) => (
+          {lateCycles.map((c) => (
             <li key={c.id}>
               <Link href={`/team/events/cycles/${c.id}`} className="-mx-2 block rounded-md px-2 py-1 hover:bg-gray-50">
                 <span className={cn("block text-sm font-semibold", c.progress.late ? "text-red-700" : "text-gray-900")}>{cycleLabel(c.month)}</span>
@@ -529,16 +481,7 @@ async function EventsQueue() {
           ))}
         </ul>
       )}
-      {more > 0 && (
-        <Link href="/team/events" className="text-sm font-semibold text-esn hover:underline">
-          {plural(more, "more month")} on the Events page →
-        </Link>
-      )}
-      {short > 0 && (
-        <div className="mt-auto border-t border-gray-100 pt-2">
-          <Figure label="Upcoming events short of people" value={short} tone="amber" />
-        </div>
-      )}
+      <Figure label="Upcoming events short of people" value={short} tone="amber" href="/team/events" />
     </QueueCard>
   );
 }

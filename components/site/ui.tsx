@@ -61,7 +61,7 @@ export function SectionHeading({ eyebrow, title, id, accent = "cyan", tone = "da
           {eyebrow}
         </p>
       )}
-      <As id={id} className={cn("display text-balance leading-[1.05]", As === "h1" ? "text-[40px] sm:text-[56px] lg:text-[72px]" : "text-[32px] sm:text-[40px] lg:text-[52px]", tone === "light" ? "text-paper" : "text-blue")}>
+      <As id={id} className={cn("display text-balance leading-[1.05]", As === "h1" ? "text-[40px] sm:text-[56px] lg:text-[56px]" : "text-[32px] sm:text-[40px] lg:text-[42px]", tone === "light" ? "text-paper" : "text-blue")}>
         {title}
       </As>
       {children}
@@ -78,16 +78,16 @@ export function PageHero({ title, lead, colour = "blue", eyebrow, photo, compact
   const t = TINT[colour];
   return (
     <GlowField as="header" tone={colour}>
-      <div className={cn("site-container grid items-center gap-10", compact ? "pb-6 pt-8 sm:pt-10" : "pb-10 pt-10 sm:pb-14 sm:pt-14 lg:gap-14 lg:pb-16", photo && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
-        <div className="flex min-w-0 flex-col gap-5">
+      <div className={cn("site-container grid items-center gap-10", compact ? "pb-6 pt-8 sm:pt-10 lg:gap-6 lg:pb-4 lg:pt-6" : "pb-10 pt-10 sm:pb-14 sm:pt-14 lg:gap-14 lg:pb-16", photo && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
+        <div className={cn("flex min-w-0 flex-col gap-5", compact && "lg:gap-3")}>
           {eyebrow && (
             <p className="eyebrow" style={{ color: t.strong }}>
               {eyebrow}
             </p>
           )}
-          <h1 className={cn("display text-[44px] leading-[1.02] text-blue [overflow-wrap:anywhere] sm:text-[60px]", photo ? "lg:text-[64px] xl:text-[72px]" : "max-w-[18ch] lg:text-[80px]")}>{title}</h1>
-          <span aria-hidden="true" className="h-2 w-20 rounded-full" style={{ background: t.glow }} />
-          {lead && <div className="max-w-[56ch] text-[19px] leading-normal text-ink lg:text-[21px]">{lead}</div>}
+          <h1 className={cn("display text-[44px] leading-[1.02] text-blue [overflow-wrap:anywhere] sm:text-[60px]", photo ? "lg:text-[52px] xl:text-[56px]" : compact ? "max-w-[18ch] lg:text-[44px]" : "max-w-[18ch] lg:text-[60px]")}>{title}</h1>
+          <span aria-hidden="true" className={cn("h-2 w-20 rounded-full", compact && "lg:hidden")} style={{ background: t.glow }} />
+          {lead && <div className={cn("max-w-[56ch] text-[19px] leading-normal text-ink", compact ? "lg:max-w-[90ch] lg:text-[17px]" : "lg:text-[21px]")}>{lead}</div>}
           {children}
         </div>
         {photo && <Photo photo={photo} priority sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[4/3] w-full rounded-[28px] shadow-[0_24px_60px_rgba(46,49,146,.2)]" />}

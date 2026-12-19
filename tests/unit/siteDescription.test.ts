@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventDetails, plainDescription, programStep } from "@/lib/site/description";
+import { detailsFromText, eventDetails, plainDescription, programStep } from "@/lib/site/description";
 
 describe("an event's description on the website", () => {
   it("splits the plan into times and texts", () => {
@@ -26,5 +26,34 @@ describe("an event's description on the website", () => {
   });
   it("drops the Chat markers from the published text", () => {
     expect(plainDescription("*TITLE*\n\nText 2 * 3\n*🗺️ THE PLAN*\n→ a")).toBe("TITLE\n\nText 2 * 3\n🗺️ THE PLAN\n→ a");
+  });
+});
+
+describe("detailsFromText: the pretix text laid out like the fields (round 2026-12-19)", () => {
+  const text = [
+    "🗓️ Monday, 21 December 2026\n⏰ 19:00\n📍 Boulderwelt Ost\n💸 €11.90",
+    "Dear Internationals,",
+    "Are you ready for Bouldering? 🎉",
+    "Join us for an exciting evening of bouldering.",
+    "🤔 WHAT DOES THE EVENT LOOK LIKE?\n- We meet at 19:00.\n- We climb together",
+    "🎒 WHAT SHOULD I BRING?\n- Sportswear\n- Water bottle",
+    "⚠️ IMPORTANT\n- Bring your student ID",
+    "We can’t wait to climb with you! ✨",
+    "With lots of love,\nTeam ESN MESA\n#MESAlovesYOU",
+  ].join("\n\n");
+
+  it("finds hook, intro, plan, bring along, notes and closing; drops the fact lines, greeting and signature", () => {
+    const d = detailsFromText(text)!;
+    expect(d.hook).toBe("Bouldering");
+    expect(d.intro).toEqual(["Join us for an exciting evening of bouldering."]);
+    expect(d.program.map((s) => s.text)).toEqual(["We meet at 19:00.", "We climb together"]);
+    expect(d.bring).toEqual(["Sportswear", "Water bottle"]);
+    expect(d.important).toEqual({ title: "Important", items: ["Bring your student ID"] });
+    expect(d.closing).toBe("climb with you");
+  });
+
+  it("keeps text without headings as plain paragraphs (null)", () => {
+    expect(detailsFromText("Just come by.\n\nSee you there.")).toBeNull();
+    expect(detailsFromText(null)).toBeNull();
   });
 });
