@@ -100,11 +100,11 @@ test("Comms: a month by stage, filters, inline actions, switching months", async
   await page.goto("/team/comms");
   await expect(page).toHaveURL(new RegExp(`month=${month}`));
 
-  // Phones: the track is the current stage and "n of 6"; nothing scrolls sideways.
+  // Phones: the track is the current stage and "n of 5"; nothing scrolls sideways.
   await as(USERS.comms);
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(`/team/comms?month=${month}&show=all`);
-  await expect(row(review.id).getByTestId("stage-compact")).toHaveText("In review 2 of 6");
+  await expect(row(review.id).getByTestId("stage-compact")).toHaveText("In review 2 of 5");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.setViewportSize({ width: 1280, height: 800 });
   await admin.from("fake_chat_messages").delete().like("text", `%${tag}%`);

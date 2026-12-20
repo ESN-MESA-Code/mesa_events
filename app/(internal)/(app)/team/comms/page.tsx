@@ -64,10 +64,8 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
   const rows = ((data ?? []) as Row[]).filter((r) => monthOf(r.starts_at) >= from).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const ids = rows.map((r) => r.event_id);
   // The pretix page per event (round 2026-11-03; the advertising schedule is gone since 2026-12-19).
-  const [esn, { data: requested }, { data: statusRows }, { data: todoRows }, { data: team }] = await Promise.all([
+  const [esn, { data: statusRows }, { data: todoRows }, { data: team }] = await Promise.all([
     loadEsn(supabase, ids),
-    // Approved descriptions go to the Chat space by a job: until it ran, the row says so.
-    supabase.from("descriptions").select("event_id").eq("status", "approved").not("publish_requested_at", "is", null).in("event_id", ids),
     supabase.rpc("publication_status", { events: ids }),
     // The advertising planned per event (round 2026-12-19): the to-do list's entries, shown in each row.
     ids.length ? supabase.from("comms_todos").select("id, event_id, what, assignee_email, due_at, done_at").in("event_id", ids).order("due_at") : Promise.resolve({ data: [] }),
@@ -76,7 +74,6 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
   const todosOf = new Map<string, NonNullable<typeof todoRows>>();
   for (const t of todoRows ?? []) todosOf.set(t.event_id!, [...(todosOf.get(t.event_id!) ?? []), t]);
   const firstName = (email: string | null) => (email ? ((team ?? []).find((m) => m.email.toLowerCase() === email.toLowerCase())?.name ?? email.split("@")[0]).split(" ")[0] : "anyone");
-  const publishing = new Set((requested ?? []).map((d) => d.event_id));
   const statusOf = new Map((statusRows ?? []).map((x) => [`${x.event_id}|${x.channel}`, x]));
   const views = new Map(
     rows.map((r) => {
@@ -256,10 +253,6 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-xs font-medium tabular-nums text-gray-600">
                                 {berlinTime(r.starts_at)}
-                                {/* Approved = published by itself (round 2026-11-03); until the job ran, the row says so. */}
-                                {r.status === "approved" && (
-                                  <span data-testid="chat-publishing"> · {publishing.has(r.event_id) ? "Going to the Chat space…" : "Goes to the Chat space once it exists"}</span>
-                                )}
                               </p>
                               <div className="flex flex-wrap items-center gap-2">
                                 <Link href={`/events/${r.event_id}/description?from=comms`} className="font-semibold leading-snug text-gray-900 hover:text-esn">

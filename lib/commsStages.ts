@@ -1,18 +1,18 @@
 // The Comms page by stage (brief 2026-10-29, C; round 2026-11-03): one track per event,
-//   Description To write → In review → Approved (it goes to the Chat space by
-//   itself) → pretix page → Event happened → Report
-// (round 2026-12-19: the advertising schedule is gone, so no "Advertised"),
+//   Description To write → In review → pretix page → Event happened → Report
+// (round 2026-12-19: the advertising schedule is gone, so no "Advertised";
+// round 2026-12-20: no "In the Chat space" either – the approved description
+// goes there by itself, so the stage only repeated "In review" being done),
 // the current stage with Comms' action, marks (late, missed), the filter it
 // falls under and whether it needs Comms. "Publish" is the description in
 // the Chat space; ESN Activities is the executive board's and has its own tab. Pure (tests/unit/month.test.ts).
 import type { StepView } from "@/components/status";
 
-export type StageId = "write" | "review" | "approved" | "pretix" | "happened" | "report";
+export type StageId = "write" | "review" | "pretix" | "happened" | "report";
 
 export const STAGES: Array<{ id: StageId; label: string }> = [
   { id: "write", label: "To write" },
   { id: "review", label: "In review" },
-  { id: "approved", label: "In the Chat space" },
   { id: "pretix", label: "pretix page" },
   { id: "happened", label: "Event happened" },
   { id: "report", label: "Report" },
@@ -45,7 +45,7 @@ export interface StageView {
   steps: StepView[];
   /** null: everything done (the report is in). */
   current: StageId | null;
-  /** 1-based position of the current stage ("3 of 6"); 6 when done. */
+  /** 1-based position of the current stage ("3 of 5"); 5 when done. */
   position: number;
   filter: Exclude<FilterId, "all" | "needs">;
   /** Comms has something to do: review, pretix, or chase a late description. */
@@ -71,7 +71,6 @@ export function eventStage(i: StageInput): StageView {
   const reached: Record<StageId, boolean> = {
     write: IN.includes(i.description),
     review: approved,
-    approved,
     pretix: i.pretix,
     happened: started,
     report: i.reportIn,

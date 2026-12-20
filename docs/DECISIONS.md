@@ -2344,3 +2344,7 @@ Review of the Finance screens. Problems found on Reimbursements: four cards by s
 - **Done:** paid claims by the month they were paid, then rejected ones with the reason; a search by name, event or shop; the newest 60.
 - **Elsewhere:** pre-approvals stay on top while there are any. The Finance overview has four figure cards (budgets to review, claims to check, transfers to make with the sum, cash boxes) above the to-do list, which now also says "trip budgets for the Treasurer" and "people without bank details". Home's Finance card: "Claims to check", "Transfers to make", "Paper receipts to receive". The Reimbursements tab counts claims to check **or** pay. Members see "Approved – transfer coming"; the hand-in tip no longer promises a monthly payout.
 - Migration `20261220000900_reimbursement_flow.sql`.
+
+## 2026-12-20 (later) – Comms: no "In the Chat space" stage
+
+- The Comms track is To write → In review → pretix page → Event happened → Report. "In the Chat space" only repeated that the review was done: an approved description goes to the event's Chat space by itself (once Finance approved the pricing). The row's "Goes to the Chat space…" note is gone with it; the description editor still says where its post stands.
