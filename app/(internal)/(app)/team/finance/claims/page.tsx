@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
-import { formatCents, formatDate, formatDateTime } from "@/lib/dates";
+import { formatCents, formatDate, formatDateTime, nowMs } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
@@ -28,7 +28,7 @@ export default async function ReimbursementsPage({ searchParams }: { searchParam
     supabase
       .from("reimbursements")
       .select(
-        "id, status, suggested_cents, approved_cents, flags, claimant_role, policy_version, payout_method, created_at, checked_at, checked_by, paid_at, rejected_reason, claimant_id, profiles:claimant_id(full_name, email), events(id, title, type, starts_at), receipts(expense_kind, description, vendor, amount_cents, purchased_on, beleg_received_at, beleg_received_by), payout_details(account_holder, iban, paypal_email)"
+        "id, status, suggested_cents, approved_cents, flags, claimant_role, policy_version, payout_method, created_at, checked_at, checked_by, paid_at, paid_by, rejected_reason, claimant_id, profiles:claimant_id(full_name, email), events(id, title, type, starts_at), receipts(expense_kind, description, vendor, amount_cents, purchased_on, beleg_received_at, beleg_received_by), payout_details(account_holder, iban, paypal_email)"
       )
       .order("created_at", { ascending: false })
       .limit(500),
@@ -38,6 +38,7 @@ export default async function ReimbursementsPage({ searchParams }: { searchParam
   ]);
   const rulesOf = (version: number) => (rules ?? []).filter((x) => (x.reimbursement_policies as { version: number } | null)?.version === version) as unknown as Rule[];
 
+  const now = nowMs();
   const rows: ClaimRow[] = (claims ?? []).map((c) => {
     const r = c.receipts as unknown as { expense_kind: string; description: string; vendor: string; amount_cents: number; purchased_on: string; beleg_received_at: string | null; beleg_received_by: string | null };
     // Null for an expense outside any event.
@@ -72,6 +73,8 @@ export default async function ReimbursementsPage({ searchParams }: { searchParam
       hasPayout: !!d || !!c.payout_method,
       checked: c.checked_at ? `${formatDateTime(c.checked_at)} · ${c.checked_by}` : null,
       paidAt: c.paid_at,
+      paidLabel: c.paid_at ? `${formatDateTime(c.paid_at)}${c.paid_by ? ` · ${c.paid_by}` : ""}` : null,
+      paidRecently: !!c.paid_at && now - Date.parse(c.paid_at) < 7 * 86_400_000,
       paidMonth: c.paid_at ? c.paid_at.slice(0, 7) : null,
       rejectedReason: c.rejected_reason,
     };

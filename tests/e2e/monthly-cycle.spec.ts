@@ -306,12 +306,17 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
 
     // Pay: one transfer per person, with where it goes.
     await page.goto("/team/finance/claims?step=pay");
-    const transfer = page.getByTestId("transfer").filter({ hasText: "Vera Volunteer" });
+    // A run through a queue, one person after the other (round 2026-12-20): open Vera's row.
+    const transfer = page.getByTestId("pay-queue").getByTestId("transfer").filter({ hasText: "Vera Volunteer" });
+    const header = transfer.getByRole("button", { name: /Vera Volunteer/ });
+    if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
     await expect(transfer).toContainText("DE89 3704 0044 0532 0130 00");
     await expect(transfer.getByTestId("transfer-total")).toHaveText("€ 10.00");
     await transfer.getByTestId("transfer-paid").click();
     expect(await answerConfirm(page)).toMatch(/Did you send €\s10\.00 to Vera Volunteer\?/);
-    await expect(page.getByTestId("transfer").filter({ hasText: "Vera Volunteer" })).toHaveCount(0);
+    await expect(page.getByTestId("pay-queue").getByTestId("transfer").filter({ hasText: "Vera Volunteer" })).toHaveCount(0);
+    // Ticked off below the queue and counted in the run's progress.
+    await expect(page.getByTestId("pay-sent").getByTestId("sent-row").filter({ hasText: "Vera Volunteer" })).toContainText(/€\s10\.00/);
     expect((await admin.from("payout_details").select("reimbursement_id").eq("reimbursement_id", (await admin.from("reimbursements").select("id").eq("event_id", quizId).single()).data!.id)).data).toEqual([]);
   });
 

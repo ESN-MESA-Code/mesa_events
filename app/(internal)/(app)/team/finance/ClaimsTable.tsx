@@ -13,8 +13,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Banknote, Check, CheckCircle2, ClipboardCheck, Copy, FileCheck2, History, Receipt, Search } from "lucide-react";
-import { Alert, Button, Card, EmptyState, Input } from "@/components/ui";
+import { AlertTriangle, Banknote, Check, CheckCircle2, ChevronDown, ClipboardCheck, Copy, FileCheck2, History, Receipt, Search } from "lucide-react";
+import { Button, Card, EmptyState, Input } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";
 import { checkReimbursement, markBelegReceived, payClaims, rejectReimbursement } from "@/app/actions/handin";
 import { claimKindLabel, FLAG_LABELS, type Flag } from "@/lib/reimbursement";
@@ -54,6 +54,10 @@ export interface ClaimRow {
   hasPayout: boolean;
   checked: string | null;
   paidAt: string | null;
+  /** "Fri, 18 Dec 2026, 14:02 · priya@…" once paid. */
+  paidLabel: string | null;
+  /** Paid in the last 7 days: part of the payout run that is going on. */
+  paidRecently: boolean;
   paidMonth: string | null;
   rejectedReason: string | null;
 }
@@ -127,10 +131,7 @@ export function Reimbursements({ rows, readOnly = false, step }: { rows: ClaimRo
         </section>
       )}
       {current === "pay" && (
-        <section aria-label="Pay" className="space-y-3" data-testid="claims-pay">
-          <p className="text-sm text-gray-600">One transfer per person. Send it from MESA&apos;s account, then mark it paid – their bank details are deleted then. Paying once a month keeps it simple; there is no need to wait.</p>
-          {payPeople.length ? payPeople.map((p) => <Transfer key={p.id} p={p} readOnly={readOnly} />) : <EmptyState icon={CheckCircle2} title="Nothing to pay">Approved claims show here, one transfer per person.</EmptyState>}
-        </section>
+        <PayRun people={payPeople} sent={byPerson(done.filter((r) => r.status === "paid" && r.paidRecently))} readOnly={readOnly} />
       )}
       {current === "done" && <Done rows={done} />}
     </div>
@@ -310,79 +311,189 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Transfer({ p, readOnly }: { p: Person; readOnly: boolean }) {
+/**
+ * Paying is a run through a list (round 2026-12-20, after feedback): one
+ * person after the other, each marked paid when sent, so it is clear how far
+ * the run got – and a run left half-done is simply picked up next time: the
+ * people still to pay stay in the queue, the ones sent in the last 7 days are
+ * ticked off below it and counted in the progress.
+ */
+const CLOSED = "closed";
+
+function PayRun({ people, sent, readOnly }: { people: Person[]; sent: Person[]; readOnly: boolean }) {
+  const queue = people.filter(payable);
+  const waiting = people.filter((p) => !payable(p));
+  const [openId, setOpenId] = useState<string | null>(null);
+  // The first in the queue is open unless another was opened.
+  const open = openId === CLOSED ? null : (queue.find((p) => p.id === openId)?.id ?? queue[0]?.id ?? null);
+  const sentSum = sent.reduce((s, p) => s + p.total, 0);
+  const leftSum = queue.reduce((s, p) => s + p.total, 0);
+  const all = queue.length + sent.length;
+  const lastSent = sent.flatMap((p) => p.claims).sort((x, y) => (y.paidAt ?? "").localeCompare(x.paidAt ?? ""))[0];
+
+  if (!all && !waiting.length) {
+    return (
+      <section aria-label="Pay" data-testid="claims-pay">
+        <EmptyState icon={CheckCircle2} title="Nothing to pay">
+          Approved claims show here, one transfer per person.
+        </EmptyState>
+      </section>
+    );
+  }
+  return (
+    <section aria-label="Pay" className="space-y-3" data-testid="claims-pay">
+      {all > 0 && (
+        <Card className="px-5 py-4" data-testid="pay-progress">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h3 className="font-semibold text-gray-900">{queue.length ? `${plural(queue.length, "transfer")} to send` : "All sent"}</h3>
+            <span className="text-sm text-gray-500" data-testid="pay-progress-count">
+              {sent.length} of {all} sent{sent.length ? " (last 7 days)" : ""}
+            </span>
+            <span className="ml-auto text-sm tabular-nums text-gray-700">
+              {formatCents(sentSum)} sent · <strong className="font-semibold text-gray-900">{formatCents(leftSum)} left</strong>
+            </span>
+          </div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Transfers sent" aria-valuemin={0} aria-valuemax={all} aria-valuenow={sent.length}>
+            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${all ? (sent.length / all) * 100 : 0}%` }} />
+          </div>
+          <p className="mt-2 text-xs text-gray-500">
+            {lastSent?.paidLabel ? `Last sent ${lastSent.paidLabel}. ` : ""}
+            Send each transfer from MESA&apos;s account, then mark it paid – the next one opens. Stop any time: what is left stays here.
+          </p>
+        </Card>
+      )}
+
+      {queue.length > 0 && (
+        <ol className="space-y-2" data-testid="pay-queue">
+          {queue.map((p, i) => (
+            <QueueRow key={p.id} p={p} n={i + 1} open={p.id === open} readOnly={readOnly} onToggle={() => setOpenId(p.id === open ? CLOSED : p.id)} onPaid={() => setOpenId(queue[i + 1]?.id ?? null)} />
+          ))}
+        </ol>
+      )}
+
+      {waiting.length > 0 && (
+        <Card className="overflow-hidden" data-testid="pay-waiting">
+          <div className="flex items-baseline gap-2 border-b border-gray-100 px-5 py-3">
+            <h3 className="font-semibold text-gray-900">Waiting for bank details</h3>
+            <span className="text-sm text-gray-500">{plural(waiting.length, "person", "people")}</span>
+          </div>
+          <ul className="divide-y divide-gray-100">
+            {waiting.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm" data-testid="transfer">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                <span className="font-medium text-gray-900">{p.name}</span>
+                <span className="text-gray-500">{plural(p.claims.length, "approved claim")} · they see a reminder on their Expenses page</span>
+                <span className="ml-auto flex items-center gap-3">
+                  {p.email && !readOnly && (
+                    <a href={`mailto:${p.email}?subject=${encodeURIComponent("Your ESN MESA reimbursement")}`} className="text-sm font-semibold text-esn hover:underline">
+                      Email
+                    </a>
+                  )}
+                  <span className="font-semibold tabular-nums text-gray-900">{formatCents(p.total)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {sent.length > 0 && (
+        <Card className="overflow-hidden" data-testid="pay-sent">
+          <div className="flex items-baseline gap-2 border-b border-gray-100 px-5 py-3">
+            <h3 className="font-semibold text-gray-900">Sent</h3>
+            <span className="text-sm text-gray-500">last 7 days</span>
+          </div>
+          <ul className="divide-y divide-gray-100">
+            {sent.map((p) => {
+              const last = p.claims.map((c) => c.paidLabel).filter(Boolean).sort().at(-1);
+              return (
+                <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 text-sm" data-testid="sent-row">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <span className="font-medium text-gray-700">{p.name}</span>
+                  <span className="text-xs text-gray-500">{last}</span>
+                  <span className="ml-auto tabular-nums text-gray-700">{formatCents(p.total)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+    </section>
+  );
+}
+
+function QueueRow({ p, n, open, readOnly, onToggle, onPaid }: { p: Person; n: number; open: boolean; readOnly: boolean; onToggle: () => void; onPaid: () => void }) {
+  const { run, pending, error, confirm } = useAction();
   const details = p.claims.find((c) => c.payout)?.payout ?? null;
-  const missing = p.claims.filter((c) => !c.hasPayout);
-  const ready = p.claims.filter((c) => !!c.payout);
-  const total = ready.reduce((s, c) => s + pay(c), 0);
   const iban = details?.iban ? details.iban.replace(/\s+/g, "").replace(/(.{4})/g, "$1 ").trim() : null;
   const events = [...new Set(p.claims.map((c) => c.event).filter(Boolean))];
   const reference = `ESN MESA reimbursement${events.length ? ` – ${events.slice(0, 2).join(", ")}${events.length > 2 ? " …" : ""}` : ""}`;
+  const markPaid = async () => {
+    const ok = await confirm({
+      title: `Did you send ${formatCents(p.total)} to ${p.name}?`,
+      body: "Their claims are marked paid and the bank or PayPal details are deleted.",
+      confirmLabel: "Yes, it's sent",
+    });
+    if (ok) run(payClaims, { claim_ids: p.claims.map((c) => c.id) }, onPaid, `${p.name}: marked paid.`);
+  };
   return (
-    <Card className="overflow-hidden" data-testid="transfer">
-      <div className="flex flex-wrap items-start gap-4 px-5 py-4">
-        <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-gray-900">{p.name}</h3>
-          <p className="text-sm text-gray-500">{plural(p.claims.length, "approved claim")}</p>
-        </div>
-        <p className="text-xl font-bold tabular-nums text-gray-900" data-testid="transfer-total">
+    <li className={cn("overflow-hidden rounded-2xl border bg-white shadow-card", open ? "border-esn/40 ring-2 ring-esn/10" : "border-gray-200")} data-testid="transfer">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-5 py-3 text-left">
+        <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold", open ? "bg-esn text-white" : "bg-gray-100 text-gray-600")}>{n}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-gray-900">{p.name}</span>
+          <span className="block text-xs text-gray-500">
+            {details?.method === "paypal" ? "PayPal" : "Bank transfer"} · {plural(p.claims.length, "claim")}
+          </span>
+        </span>
+        <span className="text-lg font-bold tabular-nums text-gray-900" data-testid="transfer-total">
           {formatCents(p.total)}
-        </p>
-      </div>
-      {details && !readOnly ? (
-        <dl className="mx-5 mb-4 grid gap-3 rounded-xl bg-gray-50 p-3 sm:grid-cols-3">
-          {details.method === "paypal" ? (
-            <CopyField label="PayPal" value={details.paypal ?? "–"} />
+        </span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", open && "rotate-180")} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="border-t border-gray-100">
+          {details && !readOnly ? (
+            <dl className="mx-5 mt-4 grid gap-3 rounded-xl bg-gray-50 p-3 sm:grid-cols-3">
+              {details.method === "paypal" ? (
+                <CopyField label="PayPal" value={details.paypal ?? "–"} />
+              ) : (
+                <>
+                  <CopyField label="Account holder" value={details.holder ?? p.name} />
+                  <CopyField label="IBAN" value={iban ?? "–"} />
+                </>
+              )}
+              <CopyField label="Reference" value={reference} />
+            </dl>
           ) : (
-            <>
-              <CopyField label="Account holder" value={details.holder ?? p.name} />
-              <CopyField label="IBAN" value={iban ?? "–"} />
-            </>
+            <p className="mx-5 mt-4 text-xs text-gray-500">Bank details: Finance only.</p>
           )}
-          <CopyField label="Reference" value={reference} />
-        </dl>
-      ) : readOnly ? (
-        <p className="mx-5 mb-4 text-xs text-gray-500">Bank details: Finance only.</p>
-      ) : null}
-      {missing.length > 0 && (
-        <Alert tone="warning" className="mx-5 mb-4">
-          {missing.length === p.claims.length ? "No bank or PayPal details yet" : `${plural(missing.length, "claim")} without bank or PayPal details`} – {p.name.split(" ")[0]} sees a reminder on their Expenses page.{" "}
-          {p.email && (
-            <a href={`mailto:${p.email}?subject=${encodeURIComponent("Your ESN MESA reimbursement")}`} className="font-semibold underline">
-              Email them
-            </a>
+          <ul className="mt-2 divide-y divide-gray-100">
+            {p.claims.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-start gap-4 px-5 py-2.5 text-sm">
+                <ClaimInfo c={c} />
+                <Amount c={c} />
+              </li>
+            ))}
+          </ul>
+          {!readOnly && (
+            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 bg-gray-50/60 px-5 py-3">
+              {error && (
+                <p className="mr-auto text-xs text-red-600" role="alert">
+                  {error}
+                </p>
+              )}
+              <span className="text-xs text-gray-500">Sent {formatCents(p.total)}?</span>
+              <Button variant="success" disabled={pending} onClick={markPaid} data-testid="transfer-paid">
+                <Check className="h-4 w-4" aria-hidden="true" /> Mark paid
+              </Button>
+            </div>
           )}
-        </Alert>
-      )}
-      <ul className="divide-y divide-gray-100 border-t border-gray-100">
-        {p.claims.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-start gap-4 px-5 py-2.5 text-sm">
-            <ClaimInfo c={c} />
-            <Amount c={c} />
-          </li>
-        ))}
-      </ul>
-      {!readOnly && ready.length > 0 && (
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 bg-gray-50/60 px-5 py-3">
-          <span className="text-xs text-gray-500">Sent {formatCents(total)}?</span>
-          <ActionButton
-            action={payClaims}
-            input={{ claim_ids: ready.map((c) => c.id) }}
-            variant="success"
-            size="default"
-            testId="transfer-paid"
-            confirm={{
-              title: `Did you send ${formatCents(total)} to ${p.name}?`,
-              body: "The claims are marked paid and their bank or PayPal details are deleted.",
-              confirmLabel: "Yes, it's sent",
-            }}
-            done={`${p.name}: marked paid.`}
-          >
-            <Check className="h-4 w-4" aria-hidden="true" /> Mark paid
-          </ActionButton>
         </div>
       )}
-    </Card>
+    </li>
   );
 }
 
