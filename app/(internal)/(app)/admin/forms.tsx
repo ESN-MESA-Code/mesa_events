@@ -47,7 +47,6 @@ export function AddRoleForm() {
 export function SettingsForm({ settings }: { settings: Record<string, unknown> }) {
   const { run, pending, error } = useAction();
   const [helpers, setHelpers] = useState(String(settings.default_helpers_needed ?? 2));
-  const [threshold, setThreshold] = useState(String(Number(settings.early_payout_threshold_cents ?? 10000) / 100));
   const [notify, setNotify] = useState(settings.chat_notifications !== false);
   const [fixDays, setFixDays] = useState(String(settings.description_fix_days ?? 4));
   return (
@@ -61,20 +60,6 @@ export function SettingsForm({ settings }: { settings: Record<string, unknown> }
         <Label htmlFor="s-helpers">Default helpers per event</Label>
         <div className="flex gap-2">
           <Input id="s-helpers" type="number" min={0} max={50} value={helpers} onChange={(e) => setHelpers(e.target.value)} />
-          <Button variant="outline" disabled={pending}>
-            Save
-          </Button>
-        </div>
-      </form>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(updateSetting, { key: "early_payout_threshold_cents", value: Math.round(Number(threshold) * 100) });
-        }}
-      >
-        <Label htmlFor="s-threshold">Early payout above (€)</Label>
-        <div className="flex gap-2">
-          <Input id="s-threshold" type="number" min={0} step="0.01" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
           <Button variant="outline" disabled={pending}>
             Save
           </Button>

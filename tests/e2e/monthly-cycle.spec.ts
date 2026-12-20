@@ -293,23 +293,26 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await expect(page.getByTestId("payout-line")).toHaveCount(0);
   });
 
-  await test.step("Finance receives the Beleg, checks the claim and pays the month's batch", async () => {
+  await test.step("Finance takes the paper receipt, approves, and sends the transfer (round 2026-12-20)", async () => {
     await as(USERS.finance);
-    await page.goto("/team/finance/claims");
-    const row = page.getByTestId(`claim-${vendor}`);
-    await row.getByRole("button", { name: "Paper receipt received" }).click();
-    await expect(page.getByTestId("claims-to-check").getByTestId(`claim-${vendor}`)).toBeVisible();
-    // One click at the suggested amount (usability review #22).
+    await page.goto("/team/finance/claims?step=check");
+    const row = page.getByTestId("claims-check").getByTestId(`claim-${vendor}`);
+    await expect(row.getByTestId("paper-status")).toHaveText("No paper receipt yet");
+    await row.getByRole("button", { name: "Receipt in", exact: true }).click();
+    await expect(row.getByTestId("paper-status")).toHaveText("Receipt in");
+    // One click at the suggested amount.
     await row.getByRole("button", { name: "Approve € 10.00" }).click();
-    await expect(page.getByTestId("claims-to-pay").getByTestId(`claim-${vendor}`)).toBeVisible();
+    await expect(row).toHaveCount(0);
 
-    const { data: claim } = await admin.from("reimbursements").select("batch_id").eq("event_id", quizId).single();
-    await page.goto(`/team/finance/batches/${claim!.batch_id}`);
-    await expect(page.getByTestId("transfers")).toContainText("DE89 3704 0044 0532 0130 00");
-    await page.getByRole("button", { name: "Mark batch paid" }).click();
-    // Paying asks first (contextual confirm dialogs, round 2026-10-31).
-    expect(await answerConfirm(page)).toContain("Mark every claim of this batch as paid?");
-    await expect(page.getByTestId("transfers")).toContainText("deleted after payout");
+    // Pay: one transfer per person, with where it goes.
+    await page.goto("/team/finance/claims?step=pay");
+    const transfer = page.getByTestId("transfer").filter({ hasText: "Vera Volunteer" });
+    await expect(transfer).toContainText("DE89 3704 0044 0532 0130 00");
+    await expect(transfer.getByTestId("transfer-total")).toHaveText("€ 10.00");
+    await transfer.getByTestId("transfer-paid").click();
+    expect(await answerConfirm(page)).toMatch(/Did you send €\s10\.00 to Vera Volunteer\?/);
+    await expect(page.getByTestId("transfer").filter({ hasText: "Vera Volunteer" })).toHaveCount(0);
+    expect((await admin.from("payout_details").select("reimbursement_id").eq("reimbursement_id", (await admin.from("reimbursements").select("id").eq("event_id", quizId).single()).data!.id)).data).toEqual([]);
   });
 
   await test.step("the helper sees the claim paid", async () => {

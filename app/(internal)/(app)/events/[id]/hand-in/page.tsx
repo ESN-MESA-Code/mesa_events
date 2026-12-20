@@ -338,7 +338,7 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
                 Every expense needs its paper receipt (<strong className="font-semibold text-gray-800">Beleg</strong>) handed to Finance – without it nothing is paid.
               </Tip>
               <Tip icon={Banknote}>
-                Claims are paid monthly, above €100 earlier, to the IBAN or PayPal saved under{" "}
+                Once Finance has your paper receipt and approves, they transfer the money to the IBAN or PayPal saved under{" "}
                 <Link href="/me/reimbursements" className="font-semibold text-esn hover:underline">
                   Expenses
                 </Link>

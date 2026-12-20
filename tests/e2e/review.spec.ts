@@ -190,16 +190,17 @@ test("the Board reads Finance without acting; bank details stay with Finance", a
     await expect(page.getByTestId("read-only")).toBeVisible();
     await page.getByTestId("finance-tabs").getByRole("link", { name: "Reimbursements" }).click();
     await expect(page.getByTestId("read-only")).toBeVisible();
+    await page.getByTestId("claim-step-check").click();
     const row = page.getByTestId(`claim-${vendor}`);
-    await expect(page.getByTestId("claims-waiting").getByTestId(`claim-${vendor}`)).toBeVisible();
+    await expect(page.getByTestId("claims-check").getByTestId(`claim-${vendor}`)).toBeVisible();
     await expect(row.getByRole("button")).toHaveCount(0);
     await expect(page.getByText("DE89370400440532013000")).toHaveCount(0);
 
     // Finance acts on the same row.
     await signInAs(context, baseURL!, USERS.finance);
-    await page.goto("/team/finance/claims");
+    await page.goto("/team/finance/claims?step=check");
     await expect(page.getByTestId("read-only")).toHaveCount(0);
-    await expect(page.getByTestId(`claim-${vendor}`).getByRole("button", { name: "Paper receipt received" })).toBeVisible();
+    await expect(page.getByTestId(`claim-${vendor}`).getByRole("button", { name: "Receipt in", exact: true })).toBeVisible();
   } finally {
     await admin.from("reimbursements").delete().eq("id", claim!.id);
     await admin.from("receipts").delete().eq("id", receipt!.id);

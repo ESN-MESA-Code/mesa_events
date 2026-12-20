@@ -757,16 +757,15 @@ async function loadAdminQueue(): Promise<TeamQueue> {
 
 async function loadFinanceQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
-  const [{ data: claims }, { data: batches }, { count: budgets }, { count: toApprove }] = await Promise.all([
-    supabase.from("reimbursements").select("status, batch_id").in("status", ["not_submitted", "beleg_received", "checked"]),
-    supabase.from("payout_batches").select("id").eq("status", "open"),
+  const [{ data: claims }, { count: budgets }, { count: toApprove }] = await Promise.all([
+    supabase.from("reimbursements").select("status, claimant_id, payout_details(reimbursement_id)").in("status", ["not_submitted", "beleg_received", "checked"]),
     // Event budgets to approve (round 2026-12-19).
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
     // Big events' budgets Finance checked, for the Treasurer (round 2026-12-20).
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "checked"),
   ]);
-  const open = new Set((batches ?? []).map((b) => b.id));
-  const toPay = new Set((claims ?? []).filter((c) => c.status === "checked" && c.batch_id && open.has(c.batch_id)).map((c) => c.batch_id));
+  // One transfer per person with approved claims and bank details (round 2026-12-20).
+  const toPay = new Set((claims ?? []).filter((c) => c.status === "checked" && c.payout_details).map((c) => c.claimant_id));
   return {
     key: "finance",
     title: "Finance",
@@ -776,9 +775,9 @@ async function loadFinanceQueue(): Promise<TeamQueue> {
     figures: [
       { label: "Budgets to review", value: budgets ?? 0, href: "/team/finance/budgets" },
       { label: "Trip budgets for the Treasurer", value: toApprove ?? 0, href: "/team/finance/budgets#for-treasurer" },
-      { label: "Paper receipts to receive", value: (claims ?? []).filter((c) => c.status === "not_submitted").length, tone: "amber", href: "/team/finance/claims" },
-      { label: "Claims to check", value: (claims ?? []).filter((c) => c.status === "beleg_received").length, href: "/team/finance/claims" },
-      { label: "Batches to pay", value: toPay.size, href: "/team/finance/claims" },
+      { label: "Claims to check", value: (claims ?? []).filter((c) => c.status === "beleg_received").length, href: "/team/finance/claims?step=check" },
+      { label: "Transfers to make", value: toPay.size, href: "/team/finance/claims?step=pay" },
+      { label: "Paper receipts to receive", value: (claims ?? []).filter((c) => c.status === "not_submitted").length, tone: "amber", href: "/team/finance/claims?step=check" },
     ],
   };
 }

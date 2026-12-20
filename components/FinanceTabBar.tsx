@@ -35,7 +35,7 @@ export function FinanceTabBar({ current, waiting }: { current: FinanceTab; waiti
     g.label === "Event budgets" && waiting.budgets
       ? `${plural(waiting.budgets, "budget")} to review`
       : g.label === "Reimbursements" && waiting.claims
-        ? `${plural(waiting.claims, "claim")} to check`
+        ? `${plural(waiting.claims, "claim")} to check or pay`
         : g.label === "Cash boxes" && waiting.cash
           ? `${plural(waiting.cash, "box", "boxes")} to check`
           : undefined;

@@ -60,6 +60,10 @@ export async function payEarly(input: unknown) {
   return run(A.payEarly, input);
 }
 
+export async function payClaims(input: unknown) {
+  return run(A.payClaims, input);
+}
+
 export async function payBatch(input: unknown) {
   return run(A.payBatch, input);
 }

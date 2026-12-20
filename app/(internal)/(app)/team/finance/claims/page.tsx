@@ -1,52 +1,55 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
-import { formatCents, formatDate, formatDateTime, monthLabel } from "@/lib/dates";
+import { formatCents, formatDate, formatDateTime } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
-import { FoldCard } from "@/components/Fold";
-import { plural } from "@/lib/plural";
-import { Claims, type ClaimRow } from "../ClaimsTable";
 import { findRule, ruleText, type ClaimRole, type ExpenseKind, type Rule } from "@/lib/reimbursement";
 import { PreapprovalDecision } from "../FinanceClient";
+import { Reimbursements, type ClaimRow, type Step } from "../ClaimsTable";
 
-export const metadata: Metadata = { title: "Claims and payouts" };
+export const metadata: Metadata = { title: "Reimbursements · Finance" };
 
-// Reimbursements: pre-approvals while some wait for the Treasurer, the
-// claims (Beleg, check, payout) and the monthly payout batches. Trip
-// budgets are part of the planned balance (../planned).
-export default async function FinancePage() {
-  // Executives oversee Finance read-only (no bank details, no actions).
+// Reimbursements in three steps (round 2026-12-20, after a review of the
+// Finance screens): 1. Check – the paper receipt and the amount, per member,
+// in one click when the receipt comes in at the same time; 2. Pay – one
+// transfer per person with where it goes, marked paid when it went out;
+// 3. Done. Pre-approvals for the Treasurer above, while there are any.
+export default async function ReimbursementsPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
+  // The Board oversees Finance read-only (no bank details, no actions).
   const viewer = await requirePageRole(["finance"], { boardMayRead: true, page: "Finance" });
   const isTreasurer = viewer.roles.includes("treasurer");
   const canAct = hasRole(viewer.roles, "finance");
+  const { step } = await searchParams;
   const supabase = await createSessionClient();
 
-  const [{ data: claims }, { data: batches }, { data: preapprovals }, { data: rules }] = await Promise.all([
+  const [{ data: claims }, { data: preapprovals }, { data: rules }] = await Promise.all([
     supabase
       .from("reimbursements")
       .select(
-        "id, status, suggested_cents, approved_cents, flags, claimant_role, category, policy_version, payout_method, early_payout, batch_id, created_at, profiles:claimant_id(full_name), events(id, title, type, starts_at), receipts(expense_kind, description, vendor, amount_cents, purchased_on, beleg_received_at, beleg_received_by)"
+        "id, status, suggested_cents, approved_cents, flags, claimant_role, policy_version, payout_method, created_at, checked_at, checked_by, paid_at, rejected_reason, claimant_id, profiles:claimant_id(full_name, email), events(id, title, type, starts_at), receipts(expense_kind, description, vendor, amount_cents, purchased_on, beleg_received_at, beleg_received_by), payout_details(account_holder, iban, paypal_email)"
       )
       .order("created_at", { ascending: false })
       .limit(500),
-    supabase.from("payout_batches").select("id, month, status, paid_at, reimbursements(approved_cents)").order("month", { ascending: false }).limit(12),
     supabase.from("preapprovals").select("id, description, estimated_cents, status, created_at, profiles:requester_id(full_name), events(title)").eq("status", "requested").order("created_at"),
-    // The rules of every version, so a capped claim can say why (usability review #22).
+    // The rules of every version, so a capped claim can say why.
     supabase.from("reimbursement_rules").select("event_type, expense_kind, oc_rate_bp, helper_rate_bp, oc_cap_cents, helper_cap_cents, per_day, reimbursement_policies(version)"),
   ]);
   const rulesOf = (version: number) => (rules ?? []).filter((x) => (x.reimbursement_policies as { version: number } | null)?.version === version) as unknown as Rule[];
 
   const rows: ClaimRow[] = (claims ?? []).map((c) => {
     const r = c.receipts as unknown as { expense_kind: string; description: string; vendor: string; amount_cents: number; purchased_on: string; beleg_received_at: string | null; beleg_received_by: string | null };
-    // Null for an expense outside any event (round 2026-12-20).
+    // Null for an expense outside any event.
     const e = c.events as unknown as { id: string; title: string; type: string; starts_at: string } | null;
+    const p = c.profiles as { full_name: string; email: string } | null;
+    const d = c.payout_details as { account_holder: string | null; iban: string | null; paypal_email: string | null } | null;
     return {
       id: c.id,
       status: c.status,
-      claimant: (c.profiles as { full_name: string } | null)?.full_name ?? "?",
+      claimantId: c.claimant_id,
+      claimant: p?.full_name ?? "Former member",
+      email: p?.email ?? "",
       role: c.claimant_role,
       event: e?.title ?? "",
       eventId: e?.id ?? "",
@@ -54,6 +57,7 @@ export default async function FinancePage() {
       kind: r?.expense_kind ?? "",
       note: !e ? (r?.description ?? "") : "",
       vendor: r?.vendor ?? "",
+      purchasedOn: r?.purchased_on ? formatDate(`${r.purchased_on}T12:00:00Z`) : "",
       amount: r?.amount_cents ?? 0,
       suggested: c.suggested_cents,
       approved: c.approved_cents,
@@ -62,30 +66,35 @@ export default async function FinancePage() {
         const rule = e && r && c.policy_version !== null && c.claimant_role ? findRule(rulesOf(c.policy_version), e.type as Exclude<Rule["event_type"], "any">, r.expense_kind as ExpenseKind) : null;
         return rule ? ruleText(rule, c.claimant_role as ClaimRole) : null;
       })(),
-      payoutMethod: c.payout_method,
-      beleg: r?.beleg_received_at ? `${formatDateTime(r.beleg_received_at)} · ${r.beleg_received_by}` : null,
+      paperIn: r?.beleg_received_at ? `${formatDateTime(r.beleg_received_at)} · ${r.beleg_received_by}` : null,
+      // Where the money goes: Finance only (RLS), and only until it is paid.
+      payout: d && canAct ? { method: c.payout_method === "paypal" ? "paypal" : "bank", holder: d.account_holder, iban: d.iban, paypal: d.paypal_email } : null,
+      hasPayout: !!d || !!c.payout_method,
+      checked: c.checked_at ? `${formatDateTime(c.checked_at)} · ${c.checked_by}` : null,
+      paidAt: c.paid_at,
+      paidMonth: c.paid_at ? c.paid_at.slice(0, 7) : null,
+      rejectedReason: c.rejected_reason,
     };
   });
-  const payouts = (batches ?? []).map((b) => {
-    const inIt = b.reimbursements ?? [];
-    return { id: b.id, month: monthLabel(b.month), paid: b.status === "paid", paidOn: b.paid_at ? formatDate(b.paid_at) : "", claims: inIt.length, cents: inIt.reduce((s, r) => s + (r.approved_cents ?? 0), 0) };
-  });
-  const past = payouts.filter((p) => p.paid);
 
   return (
     <>
-      <PageHeader title="Finance" description="Members' receipts: take in the paper receipt, check the amount, pay out once a month.">
-        {!canAct && <Badge className="self-center" data-testid="read-only">Read-only (executive)</Badge>}
+      <PageHeader title="Reimbursements" description="Members get back what they paid for MESA: check the receipt and the amount, then transfer the money.">
+        {!canAct && (
+          <Badge className="self-center" data-testid="read-only">
+            Read-only (Board)
+          </Badge>
+        )}
       </PageHeader>
       <FinanceTabs current="claims" />
-      <div className="space-y-4">
-        {/* Requests wait for the Treasurer: above the claims while there are any. */}
+      <div className="space-y-6">
+        {/* Asked before buying: the Treasurer decides. Above the steps while there are any. */}
         {!!preapprovals?.length && (
           <Card id="preapprovals" className="scroll-mt-4 overflow-hidden">
-            <div className="flex items-baseline gap-2 px-5 pb-3 pt-4">
+            <div className="flex flex-wrap items-baseline gap-2 px-5 pb-3 pt-4">
               <h2 className="text-base font-semibold text-gray-900">Pre-approvals</h2>
               <span className="text-sm tabular-nums text-gray-500">{preapprovals.length}</span>
-              <span className="hidden text-xs text-gray-500 sm:inline">Asked before buying. {isTreasurer ? "You decide." : "The Treasurer decides."}</span>
+              <span className="text-xs text-gray-500">Asked before buying. {isTreasurer ? "You decide." : "The Treasurer decides."}</span>
             </div>
             <ul className="divide-y divide-gray-100 border-t border-gray-100 text-sm" data-testid="preapprovals">
               {preapprovals.map((p) => (
@@ -105,28 +114,7 @@ export default async function FinancePage() {
             </ul>
           </Card>
         )}
-
-        <Claims rows={rows} payouts={payouts.filter((p) => !p.paid && p.claims > 0)} readOnly={!canAct} />
-
-        {past.length > 0 && (
-          <FoldCard title="Past payouts" testId="batches">
-            <ul className="divide-y divide-gray-100 text-sm">
-              {past.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/team/finance/batches/${p.id}`} className="flex items-center gap-3 py-2 hover:text-esn">
-                    <span className="min-w-0 flex-1">
-                      <span className="font-medium">{p.month}</span>
-                      <span className="block text-xs text-gray-500">
-                        {plural(p.claims, "claim")}, paid {p.paidOn}
-                      </span>
-                    </span>
-                    <span className="tabular-nums">{formatCents(p.cents)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </FoldCard>
-        )}
+        <Reimbursements rows={rows} readOnly={!canAct} step={(["check", "pay", "done"] as const).includes(step as Step) ? (step as Step) : null} />
       </div>
     </>
   );

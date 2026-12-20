@@ -2015,6 +2015,9 @@ isOneToOne: false
 "pay_batch":
 { Args: { "batch": string }; Returns: number
                            },
+"pay_claims":
+{ Args: { "claims": string[] }; Returns: number
+                           },
 "pay_early":
 { Args: { "claim": string }; Returns: undefined
                            },

@@ -192,6 +192,19 @@ export const payEarly = defineAction(z.object({ claim_id: uuid }), async (ctx, i
   dbError((await ctx.supabase.rpc("pay_early", { claim: i.claim_id })).error);
 }, { revalidate: [PAGES.finance, PAGES.me, PAGES.reimbursements, PAGES.event, PAGES.home] });
 
+/**
+ * Finance sent the money to one person (round 2026-12-20): marks their
+ * approved claims paid. Replaces the monthly batch's all-at-once "paid" and
+ * "Pay early" (which marked a claim paid – deleting the bank details – before
+ * the transfer). The database checks the claims have details.
+ */
+export const payClaims = defineAction(z.object({ claim_ids: z.array(uuid).min(1).max(200) }), async (ctx, i) => {
+  requireRole(ctx, "finance");
+  const { data, error } = await ctx.supabase.rpc("pay_claims", { claims: i.claim_ids });
+  dbError(error);
+  return { paid: data as number };
+}, { revalidate: [PAGES.finance, PAGES.me, PAGES.reimbursements, PAGES.event, PAGES.home] });
+
 export const payBatch = defineAction(z.object({ batch_id: uuid }), async (ctx, i) => {
   requireRole(ctx, "finance");
   const { data, error } = await ctx.supabase.rpc("pay_batch", { batch: i.batch_id });

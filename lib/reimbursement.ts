@@ -175,7 +175,7 @@ export function mayPayEarly(approvedCents: number | null, thresholdCents = EARLY
 export const STATUS_LABELS = {
   not_submitted: "Paper receipt not handed in",
   beleg_received: "Paper receipt received",
-  checked: "Checked – waiting for payout",
+  checked: "Approved – transfer coming",
   paid: "Paid",
   rejected: "Rejected",
 } as const;

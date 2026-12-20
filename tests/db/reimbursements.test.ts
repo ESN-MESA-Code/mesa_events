@@ -139,28 +139,31 @@ describe("Finance: Beleg, check, batch, payout", () => {
       expect(await H.markBelegReceived(await actionContext(u), { claim_id: id }), u.email).toMatchObject({ ok: false, error: "forbidden" });
       expect((await (await as(u)).rpc("mark_beleg_received", { claim: id })).error?.code, u.email).toBe("42501");
     }
-    // Checking needs the Beleg first.
-    expect((await H.checkReimbursement(await actionContext(USERS.finance), { claim_id: id, approved_cents: 1600 })).ok).toBe(false);
     expect((await H.markBelegReceived(await actionContext(USERS.finance), { claim_id: id })).ok).toBe(true);
     const { data: receipt } = await admin.from("reimbursements").select("receipts(beleg_received_by, beleg_received_at)").eq("id", id).single();
     expect(receipt!.receipts).toMatchObject({ beleg_received_by: USERS.finance.email });
 
-    // Finance overrides the suggestion.
+    // Finance overrides the suggestion. No monthly batch any more (round 2026-12-20).
     expect((await H.checkReimbursement(await actionContext(USERS.finance), { claim_id: id, approved_cents: 1500, note: "Tip not refunded" })).ok).toBe(true);
     const { data: checked } = await admin.from("reimbursements").select("status, approved_cents, batch_id, checked_by").eq("id", id).single();
-    expect(checked).toMatchObject({ status: "checked", approved_cents: 1500, checked_by: USERS.finance.email });
-    expect(checked!.batch_id).toBeTruthy();
+    expect(checked).toMatchObject({ status: "checked", approved_cents: 1500, checked_by: USERS.finance.email, batch_id: null });
 
-    // €15 is not above €100: no early payout.
-    expect((await H.payEarly(await actionContext(USERS.finance), { claim_id: id })).ok).toBe(false);
-
-    expect(await H.payBatch(await actionContext(USERS.oc), { batch_id: checked!.batch_id! })).toMatchObject({ ok: false, error: "forbidden" });
-    const paid = await H.payBatch(await actionContext(USERS.finance), { batch_id: checked!.batch_id! });
-    expect(paid.ok).toBe(true);
+    // Finance marks the transfer paid; the bank details are gone then.
+    expect(await H.payClaims(await actionContext(USERS.oc), { claim_ids: [id] })).toMatchObject({ ok: false, error: "forbidden" });
+    expect((await (await as(USERS.oc)).rpc("pay_claims", { claims: [id] })).error?.code).toBe("42501");
+    expect(await H.payClaims(await actionContext(USERS.finance), { claim_ids: [id] })).toMatchObject({ ok: true, data: { paid: 1 } });
     const { data: after } = await admin.from("reimbursements").select("status, paid_by").eq("id", id).single();
     expect(after).toEqual({ status: "paid", paid_by: USERS.finance.email });
     expect((await admin.from("payout_details").select("*").eq("reimbursement_id", id)).data).toEqual([]);
-    expect((await admin.from("payout_batches").select("status").eq("id", checked!.batch_id!).single()).data!.status).toBe("paid");
+    // Once only.
+    expect((await H.payClaims(await actionContext(USERS.finance), { claim_ids: [id] })).ok).toBe(false);
+  });
+
+  it("the paper receipt and the check in one step", async () => {
+    const id = claimId(await register(USERS.oc, standard, { vendor: "One step" }));
+    expect((await H.checkReimbursement(await actionContext(USERS.finance), { claim_id: id, approved_cents: 1000 })).ok).toBe(true);
+    const { data } = await admin.from("reimbursements").select("status, receipts(beleg_received_by)").eq("id", id).single();
+    expect(data).toMatchObject({ status: "checked", receipts: { beleg_received_by: USERS.finance.email } });
   });
 
   it("claims above €100 can be paid early, outside the batch", async () => {
@@ -175,11 +178,12 @@ describe("Finance: Beleg, check, batch, payout", () => {
     expect(data).toEqual({ status: "paid", early_payout: true, batch_id: null });
   });
 
-  it("checking needs payout details; rejecting needs a reason and removes them", async () => {
+  it("approving does not wait for payout details – paying does; rejecting needs a reason and removes them", async () => {
     const noDetails = claimId(await register(USERS.helper, standard, { payout: null, vendor: "No details" }));
     const fin = await actionContext(USERS.finance);
     await H.markBelegReceived(fin, { claim_id: noDetails });
-    expect(await H.checkReimbursement(fin, { claim_id: noDetails, approved_cents: 800 })).toMatchObject({ ok: false });
+    expect((await H.checkReimbursement(fin, { claim_id: noDetails, approved_cents: 800 })).ok).toBe(true);
+    expect(await H.payClaims(fin, { claim_ids: [noDetails] })).toMatchObject({ ok: false });
     expect((await H.setPayoutDetails(await actionContext(USERS.oc), { claim_id: noDetails, payout_method: "paypal", paypal_email: "x@example.com" })).ok).toBe(false);
     expect((await H.setPayoutDetails(await actionContext(USERS.helper), { claim_id: noDetails, payout_method: "paypal", paypal_email: "Hugo@Example.com" })).ok).toBe(true);
     expect((await admin.from("payout_details").select("paypal_email, iban").eq("reimbursement_id", noDetails).single()).data).toEqual({ paypal_email: "hugo@example.com", iban: null });

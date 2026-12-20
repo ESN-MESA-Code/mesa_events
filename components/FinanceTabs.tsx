@@ -13,7 +13,8 @@ export async function FinanceTabs({ current }: { current: FinanceTab }) {
   const supabase = await createSessionClient();
   const [{ count: budgets }, { count: toCheck }, { count: boxes }] = await Promise.all([
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
-    supabase.from("reimbursements").select("id", { count: "exact", head: true }).eq("status", "beleg_received"),
+    // To check (receipt in) and to pay (approved): both are Finance's to do (round 2026-12-20).
+    supabase.from("reimbursements").select("id", { count: "exact", head: true }).in("status", ["beleg_received", "checked"]),
     supabase.from("cash_reports").select("id", { count: "exact", head: true }).not("closed_at", "is", null).is("checked_at", null),
   ]);
   return (
