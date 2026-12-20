@@ -55,6 +55,9 @@ export function OrientationCard({ hasPayout }: { hasPayout: boolean }) {
         </li>
       </ol>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+        <Link href="/academy" className="font-semibold text-esn hover:underline" data-testid="orientation-academy">
+          New here? Take the MESA Academy →
+        </Link>
         <Link href="/ideas" className="text-esn hover:underline">
           Propose an idea →
         </Link>

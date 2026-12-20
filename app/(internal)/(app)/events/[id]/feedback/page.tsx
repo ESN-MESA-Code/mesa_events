@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Feedback" };
 /**
  * Participant feedback of one event (M2), for its OC and the executives:
  * ratings (average and distribution from 3 responses; unverified ones
- * apart), "What could be better?" comments, the WhatsApp message with the
+ * apart), "What could be better?" comments, the message with the
  * /feedback link, and the participants' thank-yous waiting for an OK.
  */
 export default async function EventFeedbackPage({ params }: { params: Promise<{ id: string }> }) {

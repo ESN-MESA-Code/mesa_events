@@ -29,7 +29,7 @@ export function feedbackUrl(baseUrl: string): string {
   return `${baseUrl.replace(/\/+$/, "")}/feedback`;
 }
 
-/** The WhatsApp message the event page offers to copy the day after. */
+/** The message the event page offers to copy the day after. */
 export function feedbackMessage(baseUrl: string, eventTitle: string): string {
   return `Thanks for coming to ${eventTitle}! 💛 How was it? Tell us in one tap: ${feedbackUrl(baseUrl)}`;
 }

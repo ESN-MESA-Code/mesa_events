@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { useFeedback } from "@/components/Feedback";
 import { approveSugar, declineSugar } from "@/app/actions/sugar";
 
-/** The prefilled WhatsApp message with the /feedback link, and a button that copies it. */
+/** The prefilled message with the /feedback link, and a button that copies it. */
 export function CopyMessage({ message, url }: { message: string; url: string }) {
   const { toast } = useFeedback();
   const [copied, setCopied] = useState(false);
@@ -30,7 +30,7 @@ export function CopyMessage({ message, url }: { message: string; url: string }) 
       </p>
       <Button type="button" onClick={copy} className="w-full min-h-11">
         {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
-        {copied ? "Copied" : "Copy WhatsApp message"}
+        {copied ? "Copied" : "Copy message"}
       </Button>
       <p className="text-xs text-gray-600">
         The link is the same for every event:{" "}

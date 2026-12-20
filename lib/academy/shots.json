@@ -1,0 +1,540 @@
+{
+  "home": {
+    "src": "/academy/home.webp",
+    "srcSm": "/academy/home-sm.webp",
+    "width": 2000,
+    "height": 1361,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Navigation: your own pages first – Home, My events, Expenses, Volunteer, Ideas, Calendar, Sugar",
+        "x": 22.9,
+        "y": 0.8,
+        "w": 38.8,
+        "h": 3.3
+      },
+      {
+        "n": 2,
+        "label": "Your figures: to-dos, open volunteer slots, your upcoming events",
+        "x": 11.1,
+        "y": 35.8,
+        "w": 77.8,
+        "h": 10.8
+      },
+      {
+        "n": 3,
+        "label": "Your priorities: what needs you, most urgent first",
+        "x": 11.1,
+        "y": 49.8,
+        "w": 50.7,
+        "h": 25.5
+      },
+      {
+        "n": 4,
+        "label": "Help wanted: open slots anyone can claim",
+        "x": 12.8,
+        "y": 79.9,
+        "w": 7,
+        "h": 2.9
+      },
+      {
+        "n": 5,
+        "label": "Feedback: tell IT what is hard to find or broken",
+        "x": 79,
+        "y": 0.8,
+        "w": 7.1,
+        "h": 3.3
+      }
+    ]
+  },
+  "home-mobile": {
+    "src": "/academy/home-mobile.webp",
+    "srcSm": "/academy/home-mobile-sm.webp",
+    "width": 780,
+    "height": 1688,
+    "viewport": "mobile",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Your figures and priorities come first on a phone",
+        "x": 3.1,
+        "y": 50.1,
+        "w": 93.8,
+        "h": 14.7
+      },
+      {
+        "n": 2,
+        "label": "Tab bar: Home, My events, Calendar, Sugar – Menu opens every page",
+        "x": 0,
+        "y": 92.4,
+        "w": 100,
+        "h": 7.6
+      }
+    ]
+  },
+  "my-events": {
+    "src": "/academy/my-events.webp",
+    "srcSm": "/academy/my-events-sm.webp",
+    "width": 2000,
+    "height": 1319,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Today and Coming up: every event and duty where you are OC or helper",
+        "x": 1.4,
+        "y": 51.1,
+        "w": 10.1,
+        "h": 3.7
+      },
+      {
+        "n": 2,
+        "label": "Your role and the event's time",
+        "x": 8.4,
+        "y": 59.1,
+        "w": 39.1,
+        "h": 2.1
+      },
+      {
+        "n": 3,
+        "label": "The next step for you, in one line",
+        "x": 55.7,
+        "y": 70.5,
+        "w": 38.3,
+        "h": 4.8
+      }
+    ]
+  },
+  "calendar": {
+    "src": "/academy/calendar.webp",
+    "srcSm": "/academy/calendar-sm.webp",
+    "width": 2000,
+    "height": 1250,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Filter: everything, ESN events, internal, or only yours",
+        "x": 72.3,
+        "y": 17.2,
+        "w": 4.8,
+        "h": 3.9
+      },
+      {
+        "n": 2,
+        "label": "Month grid or a list",
+        "x": 84.3,
+        "y": 17.2,
+        "w": 4,
+        "h": 3.9
+      },
+      {
+        "n": 3,
+        "label": "Subscribe: your personal calendar feed for Google Calendar or your phone",
+        "x": 89.3,
+        "y": 16.9,
+        "w": 9.3,
+        "h": 4.4
+      }
+    ]
+  },
+  "event-open-slot": {
+    "src": "/academy/event-open-slot.webp",
+    "srcSm": "/academy/event-open-slot-sm.webp",
+    "width": 2000,
+    "height": 816,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Date, place, price and status of the event",
+        "x": 8.8,
+        "y": 15.5,
+        "w": 88,
+        "h": 5.9
+      },
+      {
+        "n": 2,
+        "label": "Open slots: claim the OC or a helper slot – it asks you to confirm first",
+        "x": 4.7,
+        "y": 88.6,
+        "w": 15.9,
+        "h": 6.8
+      },
+      {
+        "n": 3,
+        "label": "Team: who is OC and who helps",
+        "x": 7.7,
+        "y": 49.3,
+        "w": 3.5,
+        "h": 5.1
+      }
+    ]
+  },
+  "event-oc": {
+    "src": "/academy/event-oc.webp",
+    "srcSm": "/academy/event-oc-sm.webp",
+    "width": 2000,
+    "height": 1042,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "The event's tabs: Overview, Description, Attendance, Cash, Hand-in, Feedback",
+        "x": 41.9,
+        "y": 22.9,
+        "w": 8.4,
+        "h": 7
+      },
+      {
+        "n": 2,
+        "label": "Team and the event's Google Chat space",
+        "x": 6,
+        "y": 62.1,
+        "w": 16.8,
+        "h": 3.3
+      },
+      {
+        "n": 3,
+        "label": "Status: before, on the day, after – each step links to where it is done",
+        "x": 53.2,
+        "y": 45.6,
+        "w": 43.2,
+        "h": 2.8
+      }
+    ]
+  },
+  "volunteer": {
+    "src": "/academy/volunteer.webp",
+    "srcSm": "/academy/volunteer-sm.webp",
+    "width": 2000,
+    "height": 1563,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Three kinds of volunteering: the month's form, office hours & Stammtisch, trips & big events",
+        "x": 13.4,
+        "y": 17.4,
+        "w": 20,
+        "h": 4.2
+      },
+      {
+        "n": 2,
+        "label": "The month and its deadline",
+        "x": 72.6,
+        "y": 24.6,
+        "w": 26,
+        "h": 2.7
+      },
+      {
+        "n": 3,
+        "label": "For each event: how keen you are to be OC or helper",
+        "x": 31.5,
+        "y": 36.8,
+        "w": 6.7,
+        "h": 2.2
+      }
+    ]
+  },
+  "duties": {
+    "src": "/academy/duties.webp",
+    "srcSm": "/academy/duties-sm.webp",
+    "width": 2000,
+    "height": 1215,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Office hours and Stammtisch: no form – put yourself down directly",
+        "x": 1.4,
+        "y": 10.8,
+        "w": 66.7,
+        "h": 7
+      },
+      {
+        "n": 2,
+        "label": "Help: take an open slot. Full: nothing to take",
+        "x": 90.7,
+        "y": 71.5,
+        "w": 6.4,
+        "h": 4.6
+      }
+    ]
+  },
+  "expenses": {
+    "src": "/academy/expenses.webp",
+    "srcSm": "/academy/expenses-sm.webp",
+    "width": 2000,
+    "height": 1667,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Open, Your turn, Paid back: where your money is",
+        "x": 40.8,
+        "y": 18.5,
+        "w": 16.1,
+        "h": 1.9
+      },
+      {
+        "n": 2,
+        "label": "Each claim: what, how much MESA pays back, and the next step",
+        "x": 10.5,
+        "y": 50.4,
+        "w": 16.5,
+        "h": 1.7
+      },
+      {
+        "n": 3,
+        "label": "Expense not for an event: things MESA needs outside an event",
+        "x": 7.4,
+        "y": 98,
+        "w": 48.9,
+        "h": 2
+      }
+    ]
+  },
+  "hand-in-receipts": {
+    "src": "/academy/hand-in-receipts.webp",
+    "srcSm": "/academy/hand-in-receipts-sm.webp",
+    "width": 2000,
+    "height": 1111,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Receipts fold on the event's Hand-in tab",
+        "x": 78.4,
+        "y": 3.8,
+        "w": 18,
+        "h": 9.1
+      },
+      {
+        "n": 2,
+        "label": "Kind of expense, amount, shop, date – MESA suggests what it pays back",
+        "x": 50.5,
+        "y": 39.5,
+        "w": 44.4,
+        "h": 3.1
+      },
+      {
+        "n": 3,
+        "label": "Register receipt – then hand the paper receipt to Finance",
+        "x": 5,
+        "y": 91.1,
+        "w": 11.9,
+        "h": 5.6
+      }
+    ]
+  },
+  "ideas": {
+    "src": "/academy/ideas.webp",
+    "srcSm": "/academy/ideas-sm.webp",
+    "width": 2000,
+    "height": 1563,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Propose an idea – and the date ideas for next month are due",
+        "x": 84.5,
+        "y": 8.9,
+        "w": 14.1,
+        "h": 4.9
+      },
+      {
+        "n": 2,
+        "label": "Your ideas and where they stand",
+        "x": 1.4,
+        "y": 29.1,
+        "w": 9.6,
+        "h": 3.1
+      },
+      {
+        "n": 3,
+        "label": "Get inspired: previous events to borrow from",
+        "x": 1.4,
+        "y": 67.6,
+        "w": 8.3,
+        "h": 3.1
+      }
+    ]
+  },
+  "sugar": {
+    "src": "/academy/sugar.webp",
+    "srcSm": "/academy/sugar-sm.webp",
+    "width": 2000,
+    "height": 1389,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Thank someone: write a sugar note",
+        "x": 85.2,
+        "y": 4,
+        "w": 13.4,
+        "h": 5
+      },
+      {
+        "n": 2,
+        "label": "Your board: public notes, and private ones only you see",
+        "x": 16.8,
+        "y": 11.5,
+        "w": 14.8,
+        "h": 5
+      }
+    ]
+  },
+  "sugar-new": {
+    "src": "/academy/sugar-new.webp",
+    "srcSm": "/academy/sugar-new-sm.webp",
+    "width": 2000,
+    "height": 1563,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "To: a member or a whole team",
+        "x": 27.2,
+        "y": 11.5,
+        "w": 45.7,
+        "h": 1.8
+      },
+      {
+        "n": 2,
+        "label": "Your message, and a drawing if you like",
+        "x": 27.2,
+        "y": 24,
+        "w": 45.7,
+        "h": 12.1
+      },
+      {
+        "n": 3,
+        "label": "Public or private, signed or anonymous – the text below says who sees it",
+        "x": 27.5,
+        "y": 74.8,
+        "w": 22.3,
+        "h": 4.4
+      }
+    ]
+  },
+  "finance-todo": {
+    "src": "/academy/finance-todo.webp",
+    "srcSm": "/academy/finance-todo-sm.webp",
+    "width": 2000,
+    "height": 1111,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Finance's to-do list: budgets, claims with the paper receipt in, cash boxes",
+        "x": 4.9,
+        "y": 50,
+        "w": 50.5,
+        "h": 3.1
+      }
+    ]
+  },
+  "comms": {
+    "src": "/academy/comms.webp",
+    "srcSm": "/academy/comms-sm.webp",
+    "width": 2000,
+    "height": 1319,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Every event of the month by stage, from description to report",
+        "x": 3.2,
+        "y": 65.8,
+        "w": 12.7,
+        "h": 4.5
+      }
+    ]
+  },
+  "attendance": {
+    "src": "/academy/attendance.webp",
+    "srcSm": "/academy/attendance-sm.webp",
+    "width": 2000,
+    "height": 1528,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Attendance tab: participants sign in from the QR code",
+        "x": 22.7,
+        "y": 15.6,
+        "w": 11.7,
+        "h": 4.8
+      },
+      {
+        "n": 2,
+        "label": "QR code – and Sign in on this device for people without a phone",
+        "x": 77.2,
+        "y": 26.3,
+        "w": 13.5,
+        "h": 2.7
+      },
+      {
+        "n": 3,
+        "label": "Live: how many signed in so far",
+        "x": 8.8,
+        "y": 25.5,
+        "w": 10.1,
+        "h": 2.3
+      }
+    ]
+  },
+  "cash": {
+    "src": "/academy/cash.webp",
+    "srcSm": "/academy/cash-sm.webp",
+    "width": 2000,
+    "height": 1215,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Cash tab: only when the team sells something on the day",
+        "x": 34.8,
+        "y": 19.6,
+        "w": 6.8,
+        "h": 6
+      },
+      {
+        "n": 2,
+        "label": "Start count → running → end count → signed off by the OC → checked by Finance",
+        "x": 23.9,
+        "y": 46.9,
+        "w": 5.5,
+        "h": 2.1
+      }
+    ]
+  },
+  "handin": {
+    "src": "/academy/handin.webp",
+    "srcSm": "/academy/handin-sm.webp",
+    "width": 2000,
+    "height": 1319,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Hand-in tab: opens on the event's day",
+        "x": 41.9,
+        "y": 18.1,
+        "w": 8.4,
+        "h": 5.5
+      },
+      {
+        "n": 2,
+        "label": "Every step and where it stands: attendance, photos, report, receipts",
+        "x": 3.2,
+        "y": 37.3,
+        "w": 93.6,
+        "h": 8.2
+      }
+    ]
+  }
+}

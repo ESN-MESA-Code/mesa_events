@@ -1,0 +1,142 @@
+# MESA Academy – setup and usage guide for the ESN team
+
+**MESA Academy – Operation MESA** · *Your mission. Your team. Your MESA.*
+
+An onboarding experience inside MESA: five hands-on missions anyone can do alone, a 40-minute
+facilitated workshop on the same missions, role paths, a glossary and a printable Quick
+Reference. Signed-in members only (like every MESA page); no database tables, no new
+dependencies.
+
+## Where it is
+
+| Page | Route | For |
+|---|---|---|
+| Landing: progress, missions, bonus challenges, “Couldn't make it to the workshop?” | `/academy` | everyone |
+| The big picture: one month of events, every team in it (start here) | `/academy/big-picture` | everyone |
+| Missions 01–05 | `/academy/basecamp`, `/events`, `/teamwork`, `/money`, `/community` | everyone |
+| Choose your path (Helper, OC, Events, Comms, Finance, HR, Board, IT) | `/academy/paths`, `/academy/paths/<id>` | after the missions; the member's roles are recommended first |
+| Glossary | `/academy/glossary` | everyone |
+| Quick Reference Guide (3 × A4, QR code) | `/academy/guide` | print / save as PDF, or read on a phone |
+| Workshop kit: schedule, facilitator script, surprise challenges, scoring, score sheet, debrief | `/academy/workshop` | facilitators |
+| Mission cards (phone and print) | `/academy/cards` | workshop teams |
+| Presentation mode: presenter view, and the slides window for the projector | `/academy/present`, `/academy/present/screen` | facilitators |
+
+Entry points: **MESA Academy** in the menu behind your initials (every member, phone and laptop),
+and **“New here? Take the MESA Academy”** in Home's *How MESA events work* card (members who
+have never had an event). Share `/academy` in the welcome message to new members.
+
+## How it works
+
+- **Each mission** has the same parts: briefing, objective, the words you'll meet, then 3–5
+  **workflows**, each as *A · Why it matters → B · How it works (steps + annotated screenshot) →
+  C · Try it yourself → D · What happens next → E · Quick check*; then a knowledge check with
+  instant feedback, troubleshooting, a bonus challenge, *Mission accomplished* and *What's next*.
+- **Practice is labelled honestly**: *Explore* (read-only in MESA), *Real action* (a real step
+  members take anyway, with how to undo it), *Practice studio* (in the Academy; nothing is saved
+  or sent).
+- **Practice studios** run MESA's own code: the **description studio** uses the house template,
+  its checks and the 4,096-character limit (`lib/description/template.ts`); the **receipt
+  studio** uses the reimbursement rules in force, read from the database
+  (`lib/academy/rules.ts`); the **sugar studio** shows Sugar's own visibility texts. The idea and
+  sugar studios add Academy tips, marked as such.
+- **Progress** (ticks, right answers, bonuses, badges, XP) is kept in the browser's
+  localStorage (`lib/academy/progress.ts`) – no account data, nothing on the server. Another
+  device starts empty; *Start over* on the landing page clears it. XP rewards doing and
+  understanding (task 10, right answer 20, bonus 30), never speed. Five badges, then **MESA
+  Ready**.
+
+## What the ESN team fills in
+
+Everything only you can know is in **`lib/academy/config.ts`** and shows as an orange
+**“To fill in: …”** box until set (in the Academy, the guide and the workshop kit):
+
+- `receiptDropOff` – where members hand in paper receipts (e.g. “the Finance box in the office”).
+- `contacts` – who to ask and how (Chat space, e-mail), per topic: app, roster, money, internal events.
+- `generalHelp` – optional general help address.
+
+The QR code and the address on the guide come from `APP_BASE_URL`; when it is a local address the
+guide says so in red – print it from the live MESA.
+
+## Changing the content
+
+| What | File |
+|---|---|
+| Missions (text, steps, tasks, checks, cards) | `lib/academy/missions.ts` (`**bold**` is the only markup) |
+| Role paths | `lib/academy/paths.ts` |
+| Glossary | `lib/academy/glossary.ts` |
+| The big picture (teams, phases, steps) | `lib/academy/bigPicture.ts` |
+| Workshop (schedule, script, practice-site setup, challenges, scoring, debrief) | `lib/academy/workshop.ts` |
+| Presentation (slides, notes, what the facilitator plays) | `lib/academy/presentation.ts` |
+| Placeholders | `lib/academy/config.ts` |
+
+Rule of thumb: **name only what the app shows**. When MESA changes a button, page or rule,
+update the content and retake the screenshots.
+
+## Screenshots
+
+Real screenshots of MESA with the demo data (fictional people only), annotated with numbered
+markers whose positions are measured, not drawn – so they stay on target after a retake:
+
+```bash
+npm run seed:staging                 # demo data, local stack only
+npm run dev:local -- -p 3111
+node scripts/academy-screenshots.mjs # → public/academy/*.webp + lib/academy/shots.json
+ACADEMY_SHOTS_ONLY=home,expenses node scripts/academy-screenshots.mjs
+```
+
+`scripts/academy-crawl.mjs` records the text and links of every page per persona – useful to
+check the content after a redesign. The pictures are served as files behind the sign-in (the
+image optimiser cannot fetch them there), with a half-size copy for phones.
+
+## Running Operation MESA (40 minutes)
+
+**Recommended: on the practice site (staging).** The room signs in to the staging site with
+their own Google accounts and does the real steps on demo data – the volunteer form, an
+expense, a sugar note, an idea. The facilitator plays the Events team and Finance there, in a
+private window through staging's demo sign-in (*Events team*, *OC (organiser)*, *Finance
+team*), and shows MESA's real screens: close the form, run the allocation, confirm the roster,
+the event day (attendance list, cash box, sign-off, feedback, hand-in), *Paper receipt
+received*, *Approve*, *Mark checked*. Nothing of this is code of its own – it is MESA as it is.
+
+1. On the day, a few hours before: Admin → Demo data → *Reset demo data* on the practice site
+   (the Language Café's attendance list closes 24 hours after its start – not the day before). Try the demo
+   sign-in once. The access code is for presenters only – never on a slide.
+2. On the day, on the practice site: Academy → Workshop kit → **Presenter view**, then
+   *Open the slides* and move that window to the projector (**F** = full screen). → / ← or a
+   clicker move both windows; the presenter view has the notes, the clock, what to play as the
+   Events team or Finance, and the surprise challenges. The first slide's QR code leads to the
+   site you present from.
+3. Schedule: briefing 3 · big picture 4 · Missions 01 4 · 02 6 · 03 4 · **03 part 2, the event
+   day and the hand-in, 8** · 04 4 · 05 4 · debrief 3 = 40 minutes. In part 2 you're the demo OC
+   (Chloe): the room signs in to her Language Café's attendance list from the QR code on the
+   projector and gives it feedback; you show the cash box, the sign-off, the Feedback tab and the
+   hand-in.
+4. Afterwards: *Reset demo data* again.
+
+**Without the practice site:** the script on `/academy/workshop` runs read-only on the live
+MESA with the printed mission cards (`/academy/cards`); where a card says “open the dialog”,
+teams press *Cancel*.
+
+Either way: teams of 2–4, newcomers mixed with someone who knows MESA; score with the sheet
+(missions, understanding, helping other teams, discoveries, teamwork, surprise challenges –
+**no points for speed**); debrief with *What did you discover? What will you use MESA for most
+often? What is still unclear?* People who miss it do the same missions at `/academy`.
+
+**To check before the first workshop:** that the room can sign in with Google on the deployed
+staging site (only the demo sign-in is checked so far).
+
+The presentation keeps its position in the browser (two windows of one laptop share it); it
+stores nothing on the server.
+
+## Tests
+
+`tests/e2e/academy.spec.ts` (part of `npm run test:e2e`): every page opens from the profile
+menu, progress completes a mission and survives a new visit, checks give feedback, the receipt
+studio computes from the rules in force (€14.50 ticket as helper → €7.25; museum on a weekend
+trip without pre-approval → €0), the description studio shows MESA's checks, the guide has
+three pages, a QR code and marked placeholders, the big picture shows every team and links to
+the missions, the slides window and the presenter view follow each other, and every page fits
+375 px. `tests/unit/academyPresentation.test.ts`: 40 minutes, the missions in order, next/back. The spec writes
+nothing to the database.
+
+See `QA.md` for the full QA report and `DISCOVERY.md` for the verified feature map.

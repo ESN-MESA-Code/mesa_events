@@ -1,0 +1,30 @@
+// MESA's words, as the app uses them.
+import type { GlossaryEntry } from "./types";
+
+export const GLOSSARY: GlossaryEntry[] = [
+  { term: "Beleg", text: "German for the paper receipt from the shop. Finance needs the original to pay you back; MESA only tracks it.", where: "Expenses, Hand-in" },
+  { term: "Chat space", text: "A Google Chat space per event with its OC, helpers and the teams. Created when the month's roster is confirmed.", where: "Event page → Open the event's Chat space" },
+  { term: "Claim (money)", text: "Your request to be paid back for one receipt: Registered → Paper receipt received → Checked → Paid.", where: "Expenses" },
+  { term: "Claim (a slot)", text: "Taking a free place on an event's team.", where: "Event page → Open slots" },
+  { term: "Comms", text: "The communications team: reviews and publishes event descriptions, advertises events.", where: "Team → Comms" },
+  { term: "Description", text: "The text participants read about an event, written by the OC in the house template and approved by Comms.", where: "Event → Description" },
+  { term: "Drop out", text: "Leaving an event's team. Your place becomes an open slot and the OC is told.", where: "Event page, next to your name" },
+  { term: "Duty", text: "A place at an office hour or Stammtisch, as OC or helper. You sign up directly.", where: "Volunteer → Office hours & Stammtisch" },
+  { term: "ESN Activities", text: "ESN's international database of events. Every event is reported there after it happened.", where: "Event report on Hand-in" },
+  { term: "Events team", text: "Plans each month: ideas → schedule → volunteer form → roster.", where: "Team → Events" },
+  { term: "Hand-in", text: "What the team does after an event: attendance list, photos, report, receipts.", where: "Event → Hand-in" },
+  { term: "Helper", text: "Helps the OC on the day of an event.", where: "My events" },
+  { term: "Idea", text: "An event proposal. Whoever proposes it becomes its OC by default.", where: "Ideas" },
+  { term: "Newbie", text: "A new member on the way to membership this semester; Home shows the progress.", where: "Home" },
+  { term: "OC", text: "Organising committee: the member who owns an event. Bigger events have co-OCs.", where: "My events" },
+  { term: "Office hour", text: "The weekly hours in the ESN office where internationals come with questions (and buy ESNcards).", where: "Volunteer → Office hours & Stammtisch" },
+  { term: "Open slot", text: "A free place as OC or helper that any member can claim.", where: "Home → Help wanted, Calendar" },
+  { term: "Payout details", text: "Your IBAN or PayPal, entered once for all claims.", where: "Expenses → Payout details" },
+  { term: "pretix", text: "The ticket shop participants sign up and pay in; Comms sets up an event's page there.", where: "Team → Comms" },
+  { term: "Roster", text: "Who is OC and helper at which event in a month. Made from the volunteer form, confirmed by the Events team.", where: "My events" },
+  { term: "Stammtisch", text: "The regular get-together in a bar or café, with an OC and helpers.", where: "Calendar, Volunteer" },
+  { term: "Sugar", text: "Thank-you notes between members and to teams.", where: "Sugar" },
+  { term: "Tuesday Talk", text: "An internal talk for members.", where: "Calendar → Internal" },
+  { term: "Volunteer form", text: "Once a month: which of next month's events you'd like to OC or help with. You submit once.", where: "Volunteer → ESN events" },
+  { term: "Wrapped", text: "Your semester in MESA, opened at the end of the semester.", where: "Sugar → Your Semester Wrapped" },
+];

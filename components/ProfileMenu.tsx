@@ -56,6 +56,10 @@ export function ProfileMenu({ name, email, roles, initials, profileHref }: { nam
               Profile &amp; visibility
             </Link>
           )}
+          {/* Onboarding (docs/academy/README.md): for newcomers and anyone who wants a refresher. */}
+          <Link href="/academy" role="menuitem" onClick={() => setOpen(false)} className="block px-4 py-2.5 hover:bg-gray-50" data-testid="academy-link">
+            MESA Academy <span className="text-xs text-gray-500">– learn MESA</span>
+          </Link>
           <form action="/auth/signout" method="post" className="border-t border-gray-100">
             <button role="menuitem" className="block w-full px-4 py-2.5 text-left hover:bg-gray-50">
               Sign out
