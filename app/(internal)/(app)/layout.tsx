@@ -5,6 +5,7 @@ import Nav, { BottomTabs } from "@/components/Nav";
 import { BrandMark } from "@/components/BrandMark";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { ProfileMenu } from "@/components/ProfileMenu";
+import { AppFeedbackButton } from "@/components/AppFeedbackButton";
 import { navItems } from "@/lib/nav";
 import { volunteerForms } from "@/lib/eventStatus";
 import { ROLE_LABELS } from "@/lib/roles";
@@ -51,14 +52,18 @@ export default async function AppLayout({ children, modal }: { children: React.R
           </Link>
           <Nav nav={nav} />
           {/* No Google profile picture: loading it would show Google the member's IP address. */}
-          <div className="ml-auto flex shrink-0 items-center gap-3" title={`Signed in as ${viewer.email}`}>
-            <ProfileMenu
-              profileHref={appreciation ? "/profile" : undefined}
-              name={viewer.name}
-              email={viewer.email}
-              roles={viewer.roles.length ? viewer.roles.map((r) => ROLE_LABELS[r]).join(" · ") : "Member"}
-              initials={initials}
-            />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {/* Feedback on the app (round 2026-12-20): a quiet icon beside the profile, on every page. */}
+            <AppFeedbackButton />
+            <span className="flex" title={`Signed in as ${viewer.email}`}>
+              <ProfileMenu
+                profileHref={appreciation ? "/profile" : undefined}
+                name={viewer.name}
+                email={viewer.email}
+                roles={viewer.roles.length ? viewer.roles.map((r) => ROLE_LABELS[r]).join(" · ") : "Member"}
+                initials={initials}
+              />
+            </span>
           </div>
         </div>
       </header>

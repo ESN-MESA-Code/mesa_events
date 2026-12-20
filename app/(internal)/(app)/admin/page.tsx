@@ -11,6 +11,7 @@ import { backupNow, removeManualRole, retryJob, syncRolesNow } from "@/app/actio
 import { backupStores } from "@/lib/backup/job";
 import { isStaging } from "@/lib/staging";
 import { StagingCard } from "./StagingCard";
+import { AppFeedbackList } from "./AppFeedbackList";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -20,11 +21,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requirePageRole(["admin"], { page: "Admin" });
   const { demo } = await searchParams;
   const supabase = await createSessionClient();
-  const [{ data: members }, { data: jobs }, { data: settings }, { data: backups }] = await Promise.all([
+  const [{ data: members }, { data: jobs }, { data: settings }, { data: backups }, { data: feedback }] = await Promise.all([
     supabase.from("role_members").select("*").order("role").order("email"),
     supabase.from("jobs").select("id, kind, status, attempts, max_attempts, last_error, run_after, updated_at, idempotency_key").order("id", { ascending: false }).limit(50),
     supabase.from("app_settings").select("key, value").order("key"),
     supabase.from("backup_runs").select("id, started_at, finished_at, status, targets, folder_url, tables, rows_total, files, error").order("id", { ascending: false }).limit(5),
+    // Feedback on the app (round 2026-12-20): the newest first.
+    supabase.from("app_feedback").select("id, kind, message, page, roles, created_at, done_at, done_by, profiles(full_name, email)").order("created_at", { ascending: false }).limit(100),
   ]);
   // Where the nightly backup goes (round 2026-12-19): Drive and/or a server folder, from the environment.
   const backupTargets = backupStores(process.env).map((s) => (s.kind === "drive" ? "Google Drive" : "server folder"));
@@ -45,6 +48,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             photo folders are recorded in the database only (<code>npm run fake:drive</code> puts files into a folder).
           </Alert>
         )}
+        <AppFeedbackList items={(feedback ?? []).map((f) => ({ ...f, profile: f.profiles as unknown as { full_name: string; email: string } | null }))} />
         <Card data-testid="backups">
           <CardHeader>
             <CardTitle>Backups</CardTitle>

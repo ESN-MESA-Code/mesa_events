@@ -700,7 +700,11 @@ async function loadEsnQueue(): Promise<TeamQueue> {
 /** IT: background jobs that failed (retrying or given up) and role groups without an address. */
 async function loadAdminQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
-  const { data: jobs } = await supabase.from("jobs").select("status").in("status", ["failed", "dead"]);
+  const [{ data: jobs }, { count: feedback }] = await Promise.all([
+    supabase.from("jobs").select("status").in("status", ["failed", "dead"]),
+    // Feedback on the app nobody has handled yet (round 2026-12-20).
+    supabase.from("app_feedback").select("id", { count: "exact", head: true }).is("done_at", null),
+  ]);
   const dead = (jobs ?? []).filter((j) => j.status === "dead").length;
   const groups = roleGroups();
   return {
@@ -711,6 +715,7 @@ async function loadAdminQueue(): Promise<TeamQueue> {
     testId: "queue-admin",
     figures: [
       { label: "Jobs that gave up", value: dead, tone: "red", href: "/admin" },
+      { label: "Feedback to read", value: feedback ?? 0, tone: "blue", href: "/admin#feedback" },
       { label: "Jobs retrying", value: (jobs ?? []).length - dead, tone: "amber", href: "/admin" },
       { label: "Role groups not configured", value: APP_ROLES.filter((r) => !groups[r]).length, tone: "amber", href: "/admin" },
     ],

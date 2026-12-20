@@ -19,6 +19,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"app_feedback": {
+                  Row: {
+                    "created_at": string,"done_at": string | null,"done_by": string | null,"id": string,"kind": string,"message": string,"page": string,"profile_id": string,"roles": (Database["public"]['Enums']["app_role"])[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"done_at"?: string | null,"done_by"?: string | null,"id"?: string,"kind"?: string,"message": string,"page"?: string,"profile_id": string,"roles"?: (Database["public"]['Enums']["app_role"])[]
+                  }
+                  Update: {
+                    "created_at"?: string,"done_at"?: string | null,"done_by"?: string | null,"id"?: string,"kind"?: string,"message"?: string,"page"?: string,"profile_id"?: string,"roles"?: (Database["public"]['Enums']["app_role"])[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_feedback_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"app_settings": {
                   Row: {
                     "key": string,"updated_at": string,"updated_by": string | null,"value": NonNullable<Json>
@@ -1539,6 +1559,9 @@ isOneToOne: false
               "email": string,"full_name": string,"kind": string
             }[]
                            },
+"check_app_feedback":
+{ Args: { "done": boolean,"feedback": string }; Returns: undefined
+                           },
 "check_cash_report":
 { Args: { "report": string }; Returns: undefined
                            },
@@ -2022,6 +2045,9 @@ isOneToOne: false
                            },
 "semester_weeks":
 { Args: { "semester": string }; Returns: number
+                           },
+"send_app_feedback":
+{ Args: { "kind"?: string,"message": string,"page"?: string }; Returns: string
                            },
 "send_appreciation_notifications":
 { Args: { "at"?: string,"members"?: (string)[] }; Returns: Json

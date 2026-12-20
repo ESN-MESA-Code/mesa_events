@@ -472,3 +472,21 @@ export async function cleanupAppreciation() {
   await admin.from("sugar_seen").delete().eq("profile_id", USERS.oc.id);
   await admin.from("feedback_throttle").delete().like("bucket", "rls:%");
 }
+
+// Feedback on the app (round 2026-12-20): IT reads all of it, a member their
+// own; written only through public.send_app_feedback() / check_app_feedback().
+const RLS_FEEDBACK = "RLS app feedback";
+SPECS_EXTRA.push({
+  table: "app_feedback",
+  select: [
+    { name: "another member's feedback", make: () => insertRow("app_feedback", { profile_id: USERS.oc.id, message: RLS_FEEDBACK }), allowed: ["admin", "oc"] },
+    { name: "the member's own feedback", make: () => insertRow("app_feedback", { profile_id: USERS.member.id, message: RLS_FEEDBACK }), allowed: ["admin", "member"] },
+  ],
+  insert: [{ payload: () => ({ id: uid(), profile_id: USERS.member.id, message: RLS_FEEDBACK }), allowed: NOBODY, match: (p) => ({ id: p.id as string }) }],
+  update: [{ name: "feedback", make: () => insertRow("app_feedback", { profile_id: USERS.member.id, message: RLS_FEEDBACK }), patch: () => ({ message: "changed" }), allowed: NOBODY }],
+  delete: [{ name: "feedback", make: () => insertRow("app_feedback", { profile_id: USERS.member.id, message: RLS_FEEDBACK }), allowed: NOBODY }],
+});
+
+export async function cleanupAppFeedback() {
+  await admin.from("app_feedback").delete().in("message", [RLS_FEEDBACK, "changed"]);
+}
