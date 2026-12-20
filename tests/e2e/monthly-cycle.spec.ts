@@ -199,7 +199,8 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     // No pricing yet: the form is open.
     await panel.getByLabel("Normal price (€)").fill("3");
     await panel.getByLabel("Expected return (€)").fill("90");
-    await panel.getByRole("button", { name: /Costs/ }).click();
+    // A special event (round 2026-12-20): its costs are open and required.
+    await expect(panel.getByTestId("big-budget-note")).toBeVisible();
     await panel.getByLabel("Cost 1: what").fill("Prizes");
     await panel.getByLabel("Cost 1: amount (€)").fill("60");
     await panel.getByLabel("Why this price?").fill("Three prizes for the best teams; the tickets cover them.");
@@ -212,8 +213,16 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.goto("/team/finance/budgets");
     const card = page.getByTestId("budgets-to-review").getByTestId("budget-card").filter({ hasText: quiz });
     await expect(card).toContainText("Prizes");
-    await card.getByRole("button", { name: "Approve" }).click();
+    // A special event: Finance checks, the Treasurer approves – two people (round 2026-12-20).
+    await card.getByRole("button", { name: "Checked – pass it on" }).click();
     await expect(page.getByTestId("budgets-to-review").getByTestId("budget-card").filter({ hasText: quiz })).toHaveCount(0);
+    await expect(page.getByTestId("budgets-for-treasurer").getByTestId("budget-card").filter({ hasText: quiz })).toContainText("Checked by");
+    expect((await admin.from("events").select("price_cents").eq("id", quizId).single()).data).not.toEqual({ price_cents: 300 });
+    await as(USERS.treasurer);
+    await page.goto("/team/finance/budgets");
+    const checked = page.getByTestId("budgets-for-treasurer").getByTestId("budget-card").filter({ hasText: quiz });
+    await checked.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("budgets-for-treasurer")).toHaveCount(0);
     expect((await admin.from("events").select("price_cents").eq("id", quizId).single()).data).toEqual({ price_cents: 300 });
   });
 
