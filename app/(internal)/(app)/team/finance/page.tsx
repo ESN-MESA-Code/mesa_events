@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Banknote, Calculator, CheckCircle2, ChevronRight, ClipboardCheck, Wallet } from "lucide-react";
+import { Banknote, BookOpen, Calculator, CheckCircle2, ChevronRight, ClipboardCheck, History, Landmark, MessagesSquare, Plane, Receipt, ShieldCheck, Users, Wallet } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { formatCents } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
 import { plural } from "@/lib/plural";
-import { Badge, Card, CardContent, CardHeader, CardTitle, PageHeader, StatCard } from "@/components/ui";
+import { Badge, Card, CardContent, PageHeader, StatCard } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Finance" };
 
@@ -43,20 +42,22 @@ export default async function FinanceOverview() {
   const toTransfer = approved.filter((c) => c.payout_details).reduce((s, c) => s + (c.approved_cents ?? 0), 0);
 
   const todos = [
-    { show: !!budgetsQ.count, now: true, href: "/team/finance/budgets", text: `${plural(budgetsQ.count ?? 0, "event budget")} to review`, sub: "approve, decline or discuss with the OC" },
-    { show: !!preapprovalsQ.count, now: true, href: "/team/finance/claims#preapprovals", text: `${plural(preapprovalsQ.count ?? 0, "pre-approval")} to decide`, sub: "before the purchase" },
-    { show: !!checkedQ.count, now: viewer.roles.includes("treasurer") || viewer.roles.includes("board"), href: "/team/finance/budgets#for-treasurer", text: `${plural(checkedQ.count ?? 0, "trip budget")} for the Treasurer`, sub: "checked by Finance – the Treasurer approves" },
-    { show: !!toCheckQ.count, now: true, href: "/team/finance/claims?step=check", text: `${plural(toCheckQ.count ?? 0, "claim")} to check`, sub: "the paper receipt is in" },
-    { show: transfers.size > 0, now: true, href: "/team/finance/claims?step=pay", text: `${plural(transfers.size, "transfer")} to make`, sub: `${formatCents(toTransfer)} to send` },
-    { show: noDetails.size > 0, now: false, href: "/team/finance/claims?step=pay", text: `${plural(noDetails.size, "person", "people")} without bank details`, sub: "approved, waiting for where to send it" },
-    { show: !!boxesQ.count, now: true, href: "/team/finance/cash", text: `${plural(boxesQ.count ?? 0, "cash box", "cash boxes")} to check`, sub: "signed off by the OC" },
-    { show: !!discussingQ.count, now: false, href: "/team/finance/budgets#discussing", text: `${plural(discussingQ.count ?? 0, "budget")} under discussion`, sub: "in the event's Chat space" },
-    { show: !!noBelegQ.count, now: false, href: "/team/finance/claims?step=check", text: `${plural(noBelegQ.count ?? 0, "claim")} without paper receipt`, sub: "waiting for the member" },
+    { show: !!budgetsQ.count, now: true, icon: Calculator, action: "Review", href: "/team/finance/budgets", text: `${plural(budgetsQ.count ?? 0, "event budget")} to review`, sub: "approve, decline or discuss with the OC" },
+    { show: !!preapprovalsQ.count, now: true, icon: ShieldCheck, action: "Decide", href: "/team/finance/claims#preapprovals", text: `${plural(preapprovalsQ.count ?? 0, "pre-approval")} to decide`, sub: "before the purchase" },
+    { show: !!checkedQ.count, icon: Plane, action: "Open", now: viewer.roles.includes("treasurer") || viewer.roles.includes("board"), href: "/team/finance/budgets#for-treasurer", text: `${plural(checkedQ.count ?? 0, "trip budget")} for the Treasurer`, sub: "checked by Finance – the Treasurer approves" },
+    { show: !!toCheckQ.count, now: true, icon: ClipboardCheck, action: "Check", href: "/team/finance/claims?step=check", text: `${plural(toCheckQ.count ?? 0, "claim")} to check`, sub: "the paper receipt is in" },
+    { show: transfers.size > 0, now: true, icon: Banknote, action: "Pay", href: "/team/finance/claims?step=pay", text: `${plural(transfers.size, "transfer")} to make`, sub: `${formatCents(toTransfer)} to send` },
+    { show: noDetails.size > 0, now: false, icon: Landmark, action: "", href: "/team/finance/claims?step=pay", text: `${plural(noDetails.size, "person", "people")} without bank details`, sub: "approved, waiting for where to send it" },
+    { show: !!boxesQ.count, now: true, icon: Wallet, action: "Check", href: "/team/finance/cash", text: `${plural(boxesQ.count ?? 0, "cash box", "cash boxes")} to check`, sub: "signed off by the OC" },
+    { show: !!discussingQ.count, now: false, icon: MessagesSquare, action: "", href: "/team/finance/budgets#discussing", text: `${plural(discussingQ.count ?? 0, "budget")} under discussion`, sub: "in the event's Chat space" },
+    { show: !!noBelegQ.count, now: false, icon: Receipt, action: "", href: "/team/finance/claims?step=check", text: `${plural(noBelegQ.count ?? 0, "claim")} without paper receipt`, sub: "waiting for the member" },
   ].filter((x) => x.show);
+  const now = todos.filter((x) => x.now);
+  const others = todos.filter((x) => !x.now);
 
   return (
     <>
-      <PageHeader title="Finance" description="What waits for you. Attendance numbers per event are on the Team dashboard.">
+      <PageHeader title="Finance" description="Budgets, reimbursements and cash boxes – what waits for you.">
         {!canAct && (
           <Badge className="self-center" data-testid="read-only">
             Read-only (Board)
@@ -71,38 +72,82 @@ export default async function FinanceOverview() {
         <StatCard label="Transfers to make" value={String(transfers.size)} hint={transfers.size ? formatCents(toTransfer) : undefined} icon={Banknote} tone="green" href="/team/finance/claims?step=pay" />
         <StatCard label="Cash boxes to check" value={String(boxesQ.count ?? 0)} icon={Wallet} tone="magenta" href="/team/finance/cash" />
       </div>
-      <Card data-testid="finance-todo" className="max-w-2xl">
-        <CardHeader>
-          <CardTitle>To do</CardTitle>
-        </CardHeader>
-        {todos.length ? (
-          <ul className="divide-y divide-gray-100 border-t border-gray-100">
-            {todos.map((x) => (
-              <li key={x.text}>
-                <Link href={x.href} className="flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50">
-                  <span aria-hidden="true" className={cn("h-2 w-2 shrink-0 rounded-full", x.now ? "bg-esn-orange" : "bg-gray-300")} />
-                  <span className="min-w-0 flex-1">
-                    <span className={cn("block text-sm", x.now ? "font-medium text-gray-900" : "text-gray-700")}>{x.text}</span>
-                    <span className="block text-xs text-gray-500">{x.sub}</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <CardContent>
-            <p className="flex items-center gap-2 text-sm text-emerald-800">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> Nothing waits.
-            </p>
-          </CardContent>
-        )}
-      </Card>
-      <p className="mt-4 text-sm text-gray-600">
-        <Link href="/team/shared?tab=attendance" className="text-esn hover:underline">
-          Attendance per event →
-        </Link>
-      </p>
+      {/* Two columns (round 2026-12-20): what Finance does now, at the left;
+          what waits on others and the shortcuts at the right. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card data-testid="finance-todo" className="overflow-hidden">
+          <div className="flex items-baseline gap-2 px-5 pb-3 pt-4">
+            <h2 className="text-base font-semibold text-gray-900">Needs you now</h2>
+            {now.length > 0 && <span className="text-sm tabular-nums text-gray-500">{now.length}</span>}
+          </div>
+          {now.length ? (
+            <ul className="divide-y divide-gray-100 border-t border-gray-100">
+              {now.map((x) => (
+                <li key={x.text}>
+                  <Link href={x.href} className="group flex items-center gap-3 px-5 py-3 transition-colors hover:bg-gray-50">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-esn/10 text-esn">
+                      <x.icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-gray-900">{x.text}</span>
+                      <span className="block text-xs text-gray-500">{x.sub}</span>
+                    </span>
+                    <span className="hidden rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 group-hover:border-esn/40 group-hover:text-esn sm:inline">{x.action}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-gray-400 sm:hidden" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <CardContent className="border-t border-gray-100">
+              <p className="flex items-center gap-2 pt-4 text-sm text-emerald-800">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" /> Nothing waits for you.
+              </p>
+            </CardContent>
+          )}
+        </Card>
+
+        <div className="space-y-6">
+          {others.length > 0 && (
+            <Card className="overflow-hidden" data-testid="finance-waiting">
+              <div className="px-5 pb-3 pt-4">
+                <h2 className="text-base font-semibold text-gray-900">Waiting on others</h2>
+                <p className="text-xs text-gray-500">Nothing to do yet – just so you know.</p>
+              </div>
+              <ul className="divide-y divide-gray-100 border-t border-gray-100">
+                {others.map((x) => (
+                  <li key={x.text}>
+                    <Link href={x.href} className="flex items-center gap-3 px-5 py-2.5 hover:bg-gray-50">
+                      <x.icon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm text-gray-700">{x.text}</span>
+                        <span className="block text-xs text-gray-500">{x.sub}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          <Card className="overflow-hidden">
+            <h2 className="px-5 pb-2 pt-4 text-base font-semibold text-gray-900">Shortcuts</h2>
+            <ul className="pb-2 text-sm">
+              {[
+                { href: "/team/finance/claims?step=done", label: "Paid and rejected claims", icon: History },
+                { href: "/team/finance/policies", label: "Reimbursement rules", icon: BookOpen },
+                { href: "/team/shared?tab=attendance", label: "Attendance per event", icon: Users },
+              ].map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="flex items-center gap-3 px-5 py-2 text-gray-700 hover:bg-gray-50 hover:text-esn">
+                    <l.icon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
     </>
   );
 }
