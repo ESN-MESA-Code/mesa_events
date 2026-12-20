@@ -24,6 +24,7 @@ export function AddressFields({
   venue,
   label = "Location",
   placeholderHint = "e.g. Shamrock München",
+  onPicked,
 }: {
   value: EventAddress;
   onChange: (a: EventAddress) => void;
@@ -34,6 +35,8 @@ export function AddressFields({
   /** The search box's label ("Meeting point" for the meeting point, round 2026-11-02). */
   label?: string;
   placeholderHint?: string;
+  /** A place was picked from the search (the description folds the fields then, round 2026-12-20). */
+  onPicked?: () => void;
 }) {
   const errors: AddressErrors = showErrors ? validateAddress(value) : {};
   const meeting = label !== "Location";
@@ -75,6 +78,7 @@ export function AddressFields({
     onChange({ country: s.country, street: s.street, postalCode: s.postalCode, city: s.city });
     if (venue && s.name) venue.onChange(s.name);
     setChecked({ for: `${s.country}|${s.street}|${s.postalCode}|${s.city}`, result: "verified" });
+    onPicked?.();
     setQuery(null);
     setSuggestions([]);
     setOpen(false);

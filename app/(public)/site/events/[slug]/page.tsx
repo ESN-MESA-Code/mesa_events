@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DateBlock, FamilyChip, StatusBadge } from "@/components/site/EventCard";
 import { EventDescription } from "@/components/site/EventDescription";
-import { GlowField } from "@/components/site/GlowField";
+import { ToneField } from "@/components/site/ToneField";
 import { ShareButton } from "@/components/site/ShareButton";
 import { EventCover } from "@/components/site/Photo";
 import { ArrowLink, ButtonLink } from "@/components/site/ui";
@@ -79,7 +79,7 @@ export default async function EventPage({ params }: Props) {
           (round 2026-12-19): title and description on the left; photo, facts and the ticket button on the
           right, staying in view – the essentials fit on a laptop screen without scrolling. The wrappers are
           `display: contents` on phones, so the order classes arrange one column there. */}
-      <GlowField as="div" tone={tone}>
+      <ToneField as="div" tone={tone}>
         <div className="site-container flex flex-col gap-8 pb-12 pt-6 sm:pb-16 sm:pt-8 lg:block lg:pb-16 lg:pt-4">
           <Link href="/events" className="order-0 inline-flex min-h-11 items-center gap-1 self-start text-[17px] font-black text-blue underline-offset-4 hover:underline lg:mb-2">
             <span aria-hidden="true">←</span> All events
@@ -97,7 +97,7 @@ export default async function EventPage({ params }: Props) {
 
               <div className="order-4 flex min-w-0 flex-col gap-12 sm:gap-14 lg:gap-10">
                 {over && event.status !== "cancelled" && (
-                  <GlowField card tone="green" aria-labelledby="how-was-it" className="flex flex-col gap-3 rounded-[24px] p-6 lg:hidden">
+                  <ToneField card tone="green" aria-labelledby="how-was-it" className="flex flex-col gap-3 rounded-[24px] p-6 lg:hidden">
                     <h2 id="how-was-it" className="display text-[28px] leading-tight text-blue">
                       How was it?
                     </h2>
@@ -105,7 +105,7 @@ export default async function EventPage({ params }: Props) {
                     <ArrowLink href={`${appUrl()}/feedback`} className="text-[18px]">
                       Give feedback
                     </ArrowLink>
-                  </GlowField>
+                  </ToneField>
                 )}
 
                 <EventDescription event={event} pretixText={pretixText} />
@@ -150,13 +150,13 @@ export default async function EventPage({ params }: Props) {
 
               {/* Desktop: the feedback ask beside the description, not above it. */}
               {over && event.status !== "cancelled" && (
-                <GlowField as="div" card tone="green" className="hidden flex-col gap-1.5 rounded-[24px] p-5 lg:order-4 lg:flex">
+                <ToneField as="div" card tone="green" className="hidden flex-col gap-1.5 rounded-[24px] p-5 lg:order-4 lg:flex">
                   <p className="display text-[22px] leading-tight text-blue">How was it?</p>
                   <p className="text-[15px]">Tell the volunteers who made this event happen – it takes a minute.</p>
                   <ArrowLink href={`${appUrl()}/feedback`} className="text-[16px]">
                     Give feedback
                   </ArrowLink>
-                </GlowField>
+                </ToneField>
               )}
               <aside className="order-3" aria-labelledby="facts-title">
                 <div className="flex flex-col gap-6 rounded-[24px] bg-mist p-6 lg:gap-4 lg:p-5">
@@ -213,7 +213,7 @@ export default async function EventPage({ params }: Props) {
             </div>
           </div>
         </div>
-      </GlowField>
+      </ToneField>
 
       {/* Phones: the ticket button stays in reach. */}
       {tickets && (

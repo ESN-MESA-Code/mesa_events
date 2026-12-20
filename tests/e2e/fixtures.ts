@@ -71,7 +71,7 @@ export function freshMonth() {
 
 /** Waits until the editor's autosave reports all changes saved. */
 export async function waitSaved(page: Page) {
-  await expect(page.getByTestId("save-state")).toHaveText("All changes saved");
+  await expect(page.getByTestId("save-state")).toHaveText("Saved");
 }
 
 /**

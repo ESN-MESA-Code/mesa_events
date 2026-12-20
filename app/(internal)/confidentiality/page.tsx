@@ -35,9 +35,9 @@ export default async function ConfidentialityPage({ searchParams }: { searchPara
   return (
     <>
       <header className="bg-esn text-white shadow-md">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center">
+        <div className="max-w-6xl mx-auto px-4 h-12 flex items-center">
           <Link href="/" aria-label="ESN MESA Events – home">
-            <BrandMark product="Events" />
+            <BrandMark size="sm" />
           </Link>
         </div>
       </header>

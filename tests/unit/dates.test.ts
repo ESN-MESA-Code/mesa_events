@@ -111,3 +111,22 @@ describe("deadline urgency (usability review #1)", () => {
     expect(dueUrgency("2026-10-31T12:00:00Z", now)).toBe("urgent");
   });
 });
+
+describe("event times under the title (round 2026-12-20)", async () => {
+  const { eventDays, eventTimeRange } = await import("@/lib/dates");
+  it("one day: only the times", () => {
+    expect(eventTimeRange("2027-01-16T14:00:00Z", "2027-01-16T18:00:00Z")).toBe("15:00–19:00");
+    expect(eventTimeRange("2026-12-21T19:00:00Z", null)).toBe("20:00");
+    expect(eventDays("2026-12-21T19:00:00Z", null)).toBe(1);
+  });
+  it("a night out until early morning is one day", () => {
+    expect(eventDays("2026-12-21T21:00:00Z", "2026-12-22T01:00:00Z")).toBe(1);
+    expect(eventTimeRange("2026-12-21T21:00:00Z", "2026-12-22T01:00:00Z")).toBe("22:00–02:00");
+    // Until 07:00 the next day: two days.
+    expect(eventDays("2026-12-21T21:00:00Z", "2026-12-22T06:00:00Z")).toBe(2);
+  });
+  it("several days: weekday and time at both ends", () => {
+    expect(eventTimeRange("2027-01-20T06:00:00Z", "2027-01-22T17:00:00Z")).toBe("Wed 07:00 – Fri 18:00");
+    expect(eventDays("2027-01-30T08:00:00Z", "2027-02-01T17:00:00Z")).toBe(3);
+  });
+});

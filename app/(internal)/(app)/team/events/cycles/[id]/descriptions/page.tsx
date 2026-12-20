@@ -179,7 +179,7 @@ export default async function DescriptionsPage({ params }: { params: Promise<{ i
                 {done.some((r) => r.description === "approved") ? "Approved or published" : "Published"}
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-100 px-1.5 text-[11px] font-bold tracking-normal text-emerald-800">{done.length}</span>
               </summary>
-              <ul className="divide-y divide-gray-100 text-sm">{done.map((r) => row(r, r.description === "approved" && <span>going to the Chat space</span>))}</ul>
+              <ul className="divide-y divide-gray-100 text-sm">{done.map((r) => row(r, r.description === "approved" && <span>not posted yet (waits for Finance or the Chat space)</span>))}</ul>
             </details>
           )}
           {notNeeded.length > 0 && (

@@ -3,9 +3,9 @@ import type { Partner } from "@/content/site/partners";
 import { ArrowLink } from "./ui";
 
 /**
- * Partners as a strip: logos in greyscale that turn to colour on hover. No
- * logo files yet (content/site/partners.ts), so names stand in as text
- * logotypes. Empty: a "Become a partner" line instead.
+ * Partners as a strip: logos in greyscale that turn to colour on hover; a
+ * partner without a logo file shows its name as a text logotype. Empty: a
+ * "Become a partner" line instead.
  */
 export function PartnersStrip({ partners, eyebrow, empty, become }: { partners: Partner[]; eyebrow: string; empty: string; become: string }) {
   return (
@@ -21,9 +21,9 @@ export function PartnersStrip({ partners, eyebrow, empty, become }: { partners: 
                 href={p.url}
                 target="_blank"
                 rel="noopener"
-                className="partner-mark flex h-20 items-center justify-center rounded-[16px] bg-mist px-3 text-center text-[15px] font-black uppercase leading-tight tracking-[0.04em] text-blue hover:bg-cyan hover:text-ink"
+                className="partner-mark flex h-24 items-center justify-center rounded-[16px] bg-paper px-3 text-center text-[15px] font-black uppercase leading-tight tracking-[0.04em] text-blue ring-1 ring-line hover:ring-blue"
               >
-                {p.logo ? <Image src={p.logo} alt={p.name} width={160} height={64} className="max-h-12 w-auto object-contain" /> : p.name}
+                {p.logo ? <Image src={p.logo} alt={p.name} width={160} height={64} className="max-h-14 w-auto max-w-full object-contain" /> : p.name}
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </li>
@@ -31,7 +31,7 @@ export function PartnersStrip({ partners, eyebrow, empty, become }: { partners: 
         </ul>
       ) : null}
       <p className="mt-6 flex flex-wrap items-center gap-x-3 text-[17px]">
-        {empty} <ArrowLink href="/esncard#become-a-partner">{become}</ArrowLink>
+        {empty} <ArrowLink href="/partners#become-a-partner">{become}</ArrowLink>
       </p>
     </section>
   );

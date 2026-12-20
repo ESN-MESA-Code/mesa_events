@@ -24,7 +24,7 @@ let past: string;
 let future: string;
 let other: string;
 const created: string[] = [];
-const report = { intl_participants: 30, local_participants: 4, organizers: 3, goals_reached: true, went_well: "Lots of laughs.", could_be_better: "", access_needs: false, access_note: "" };
+const report = { goals_reached: true, went_well: "Lots of laughs.", could_be_better: "", access_needs: false, access_note: "" };
 
 const fields = {
   title: "ESN Quiz",
@@ -65,15 +65,21 @@ beforeEach(() => {
 describe("the event report", () => {
   it("the OC (or Events) writes it after the start; helpers, Comms and others cannot", async () => {
     expect(await E.saveEventReport(await actionContext(USERS.helper), { event_id: past, ...report })).toMatchObject({ ok: false, error: "forbidden" });
-    expect((await (await as(USERS.helper)).rpc("save_event_report", { event: past, intl_participants: 1, local_participants: 0, organizers: 1, goals_reached: true, went_well: "x" })).error?.code).toBe("42501");
-    expect((await (await as(USERS.comms)).rpc("save_event_report", { event: past, intl_participants: 1, local_participants: 0, organizers: 1, goals_reached: true, went_well: "x" })).error?.code).toBe("42501");
+    expect((await (await as(USERS.helper)).rpc("save_event_report", { event: past, goals_reached: true, went_well: "x" })).error?.code).toBe("42501");
+    expect((await (await as(USERS.comms)).rpc("save_event_report", { event: past, goals_reached: true, went_well: "x" })).error?.code).toBe("42501");
     expect(await E.saveEventReport(await actionContext(USERS.oc), { event_id: future, ...report })).toMatchObject({ ok: false, message: "The report is written after the event has started" });
     expect(await E.saveEventReport(await actionContext(USERS.oc), { event_id: past, ...report, went_well: " " })).toMatchObject({ ok: false, error: "invalid_input" });
-    expect(await E.saveEventReport(await actionContext(USERS.oc), { event_id: past, ...report, intl_participants: -1 })).toMatchObject({ ok: false, error: "invalid_input" });
+    // The participants come from the signed-off attendance list (round 2026-12-20): none yet, no report.
+    expect(await E.saveEventReport(await actionContext(USERS.oc), { event_id: past, ...report })).toMatchObject({ ok: false, message: expect.stringMatching(/Sign off the attendance list first/) });
+    await admin.from("attendance_lists").update({ signed_off_at: new Date().toISOString(), signed_off_by: USERS.oc.email, headcount: 34 }).eq("event_id", past);
     expect((await E.saveEventReport(await actionContext(USERS.oc), { event_id: past, ...report })).ok).toBe(true);
-    expect((await E.saveEventReport(await actionContext(USERS.events), { event_id: past, ...report, intl_participants: 31 })).ok).toBe(true);
-    const { data } = await admin.from("event_reports").select("intl_participants, created_by, updated_by").eq("event_id", past).single();
-    expect(data).toEqual({ intl_participants: 31, created_by: USERS.oc.email, updated_by: USERS.events.email });
+    expect((await E.saveEventReport(await actionContext(USERS.events), { event_id: past, ...report, went_well: "Even more laughs." })).ok).toBe(true);
+    const { data } = await admin.from("event_reports").select("intl_participants, local_participants, organizers, created_by, updated_by").eq("event_id", past).single();
+    // Organisers are the OC and the helper (round 2026-12-20, later): counted, not typed.
+    expect(data).toEqual({ intl_participants: 34, local_participants: 0, organizers: 2, created_by: USERS.oc.email, updated_by: USERS.events.email });
+    // Signed off again with another count: the report follows.
+    await admin.from("attendance_lists").update({ headcount: 36 }).eq("event_id", past);
+    expect((await admin.from("event_reports").select("intl_participants").eq("event_id", past).single()).data).toEqual({ intl_participants: 36 });
   });
 
   it("the event's people and the teams read it, other members do not; changes are logged", async () => {
@@ -174,7 +180,7 @@ describe("the script's API", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ESN_ORIGIN);
     const body = (await res.json()) as { ok: boolean; data: Record<string, unknown> };
     expect(body.ok).toBe(true);
-    expect(body.data).toMatchObject({ event: past, title: "ESN Quiz", street: "Trautenwolfstraße 6", fee: "5.00", funding: ["44"], intl: 31, missing: [] });
+    expect(body.data).toMatchObject({ event: past, title: "ESN Quiz", street: "Trautenwolfstraße 6", fee: "5.00", funding: ["44"], intl: 20, missing: [] }); // from the list signed off with 20 (round 2026-12-20)
     const text = JSON.stringify(body);
     for (const u of [USERS.oc, USERS.helper, USERS.comms, USERS.events]) {
       expect(text).not.toContain(u.email);

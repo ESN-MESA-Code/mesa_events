@@ -1,13 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 import { NAV } from "@/content/site/site";
 import { MobileMenu, NavLinks } from "./SiteNav";
-import { buttonClass } from "./ui";
+import { SiteBrand } from "./SiteBrand";
 
-// White header: the section logo in its colours (unchanged), the sections, the
-// magenta "See events" button. Compact once the page scrolls (CSS, site.css).
-// Phones and tablets: logo + menu button; the full-screen menu holds the links
-// and the button at the bottom.
+// White header: the pretzel with "ESN MESA" (SiteBrand; the official section
+// logo is in the footer) and the sections, Events first. No separate "See
+// events" button: it repeated the Events link (round 2026-12-19). Compact once
+// the page scrolls (CSS, site.css). Phones and tablets: mark + menu button.
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper text-blue">
@@ -17,17 +16,13 @@ export function SiteHeader() {
       >
         Skip to content
       </a>
-      <div className="site-container site-header-bar flex items-center justify-between gap-6 py-2 lg:py-3">
+      <div className="site-container site-header-bar flex items-center justify-between gap-6 py-3 lg:py-4">
         <Link href="/" className="shrink-0 rounded-md" aria-label="ESN MESA München – home">
-          {/* A tenth of the file on every side is clear space: the header's padding stands in for it, so the logo itself can be large. */}
-          <Image src="/esn-mesa-logo.png" alt="" width={600} height={334} loading="eager" className="site-header-logo -mx-2 -my-1 h-[84px] w-auto lg:h-[76px]" />
+          <SiteBrand />
         </Link>
         <nav aria-label="Main" className="hidden xl:block">
           <NavLinks items={NAV} />
         </nav>
-        <Link href="/events" className={buttonClass("primary", "hidden shrink-0 xl:inline-flex")}>
-          See events
-        </Link>
         <MobileMenu items={NAV} />
       </div>
     </header>

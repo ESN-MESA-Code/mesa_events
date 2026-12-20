@@ -4,7 +4,7 @@ import type { SiteEvent } from "@/lib/public-data";
 import { detailsFromText, plainDescription } from "@/lib/site/description";
 import { textParagraphs } from "@/lib/site/markdown";
 import { BRIGHT_STYLES, toneOf } from "@/lib/site/bright";
-import { GlowField } from "./GlowField";
+import { ToneField } from "./ToneField";
 
 /** Text from the database as text (React escapes it), its web addresses as links. */
 function Linked({ children }: { children: string }) {
@@ -137,10 +137,10 @@ export function EventDescription({ event, pretixText = null }: { event: SiteEven
       )}
 
       {d.closing && (
-        <GlowField as="div" card tone={toneOf(event.family)} className="rounded-[24px] p-7 sm:p-9 lg:p-6">
+        <ToneField as="div" card tone={toneOf(event.family)} className="rounded-[24px] p-7 sm:p-9 lg:p-6">
           <p className="display max-w-[30ch] text-[28px] leading-[1.1] text-blue sm:text-[36px] lg:text-[24px]">We can’t wait to {d.closing}!</p>
           <p className="mt-3 text-[17px] text-quiet">With lots of love, Team ESN MESA</p>
-        </GlowField>
+        </ToneField>
       )}
     </div>
   );

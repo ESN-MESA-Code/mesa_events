@@ -144,3 +144,27 @@ export function formatDue(iso: string, now = Date.now()): string {
   const when = format(new TZDate(new Date(iso).getTime(), TIME_ZONE), "EEE d MMM, HH:mm");
   return Date.parse(iso) < now ? `was due ${when}` : `due ${when}`;
 }
+
+/**
+ * Calendar days an event spans in Berlin: 1 for one day (or no end), 3 for Fri–Sun.
+ * An end before 06:00 belongs to the night before: a pub crawl 22:00–02:00 is one day.
+ */
+export function eventDays(startIso: string, endIso: string | null): number {
+  if (!endIso) return 1;
+  const end = new Date(Date.parse(endIso) - 6 * 3_600_000).toISOString();
+  const days = Math.round((Date.parse(`${berlinDate(end)}T00:00:00Z`) - Date.parse(`${berlinDate(startIso)}T00:00:00Z`)) / 86_400_000) + 1;
+  return Math.max(1, days);
+}
+
+/**
+ * An event's times without the date, for under its title next to the date tile
+ * (round 2026-12-20): "15:00–19:00", "20:00", or across days "Wed 08:00 – Fri 18:00"
+ * (the tile beside shows the span of days).
+ */
+export function eventTimeRange(startIso: string, endIso: string | null): string {
+  const days = eventDays(startIso, endIso);
+  if (!endIso) return berlinTime(startIso);
+  if (days === 1) return `${berlinTime(startIso)}–${berlinTime(endIso)}`;
+  const day = (iso: string) => formatShortDate(iso).split(" ")[0];
+  return `${day(startIso)} ${berlinTime(startIso)} – ${day(endIso)} ${berlinTime(endIso)}`;
+}

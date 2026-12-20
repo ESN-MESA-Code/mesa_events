@@ -1,7 +1,8 @@
 "use client";
 
-// The event's cover photo for the public website (2026-12-13): the OC, the
-// Events and the Comms team upload, replace or remove it on the event page.
+// The event's cover photo for the public website (2026-12-13): the Events
+// and the Comms team upload, replace or remove it on the event page (not the
+// OC since round 2026-12-19: the cover follows the ESN visual identity).
 // The file goes straight to the public bucket event-covers, then
 // setEventCover() makes it the cover (and removes the one it replaces).
 import { useState } from "react";

@@ -2147,3 +2147,154 @@ Migrations `20261219001200`–`001500`.
 - **No placeholder pictures:** without a real cover (covers only come from a past event's photos) the event page shows none, and event cards show a slim strip in the category colour with date and category.
 - **The pretix text laid out like the fields:** `detailsFromText` (lib/site/description.ts) reads the template's shape from the pretix text – fact lines and greeting dropped, "Are you ready for …?" as the hook, capitalised headings ("WHAT SHOULD I BRING?", "WHAT DOES THE EVENT LOOK LIKE?", other headings as the notes box), "We can't wait to …" as the closing, signature dropped. So a pretix-linked event looks like one written in the app. Text without that shape stays plain paragraphs.
 - **Events page:** month calendar and "Coming up" fit 1440×900 (filters in the month row, lower day rows).
+
+## 2026-12-19 (part 4) – Website redesign: pictures lead, each event once, flat ESN colours
+
+From the user's review of the public site ("should revolve around pictures; the calendar part is repetitive and weirdly laid out"). Content unchanged.
+
+- **Flat ESN colours, no glows** (VIM: bold flat colour fields, one colour per section). `GlowField` is now `ToneField`: white by default, `fill` for a band in the tone's pale shade, `card` for a pale box. Empty photo slots are flat colour fields without the camera icon or the light gradient.
+- **Photo banners.** Inner pages with a photo (`PageHero` with `photo`) show it full-bleed; the headline sits on a white panel overlapping its lower edge. Pages without a photo (events, FAQ, legal) keep a plain headline on white. Home: the hero photo full-bleed in real colours, the headline in white on a flat Dark Blue panel.
+- **/events is one calendar, each event once** (second pass, the first – cards, then a month grid, then past cards – still looked odd): a left column that stays in view while scrolling holds the month's name with previous / next, a small month that only navigates (a dot per event in its category colour; tapping a day scrolls to it; no titles in the grid, they never fit in a cell) and the category filters. On the right the chosen month's agenda, day by day: a large date, then a row per event with its picture (cover, or a flat tile in the category colour with the time), title, time and place, price and tickets. Days of the current month already over are folded away at the top ("Earlier in December"). The agendas are rendered on the server for every month (`MonthAgenda`), `MonthCalendar` shows one. Phones: the left column on top, the date as a line above each day's events.
+- **Event cards (home) all have the same picture area:** the cover photo, or a flat poster in the category colour with the date set large – a typographic poster, not a placeholder picture.
+- **Instagram on the homepage** (user: "our main advertisement platform"): a line with the handle under the hero's buttons, and a magenta panel ("Follow @esnmesa") right under the photo gallery. No embed – the site loads nothing from third parties.
+- **Header mark: the pretzel with "ESN MESA"** (`components/site/SiteBrand.tsx`, the app's wordmark variant B) instead of the section logo PNG, whose small lettering looked off at header size. The official ESN section logo stays on every page, unchanged: white on Dark Blue in the footer, and in colour on white beside "What is ESN?" on the homepage. The hero's half pretzel is gone (the pretzel twice on the first screen). **To confirm with ESN Germany:** whether a section may lead its website with its own mark when the official logo is in the footer – the VIM's rule is to use the section logo unchanged; it does not say where on a page.
+- **No "See events" button in the header** (nor at the foot of the phone menu): it repeated the Events link, which is the menu's first item. The calls to action stay where they belong – the hero's "See upcoming events" and the event pages' ticket buttons.
+- **Partners have their own page, `/partners`** (allowlisted in `lib/site/hostRouting.ts`, in the sitemap): local and national partners with their deals, the links to ESN Germany and ESNcard.org, and "Become a partner!" for companies (`#become-a-partner`). `/esncard` is about the card only and ends with a band naming the local partners and linking to `/partners`. Menu, homepage strip, About and the FAQ link there.
+- **Photos and partner logos from the previous website.** The current site's eight front-page photos and header image (ESN Germany's Directus, `/assets/<id>`) are in `public/site/photos/` (hero, get-involved, together, about, munich, life-1 … 4), the eight local partners' logos as WebP in `public/site/partners/`. Consent noted as "shown on the previous website; PR to confirm reuse". The gallery shows only photos whose file exists. The home hero on wide screens: a flat Dark Blue field with the headline on the left, the photo on the right three fifths, so no face is behind text.
+- **Event covers: Events and Comms only** (migration `20261219001600_covers_events_comms`): the cover follows the ESN visual identity, which is not every OC's job. `may_edit_event_cover()` drops the OC; storage policies renamed; the event page shows the cover panel to Events and Comms only.
+- **Get involved:** the reasons are an open numbered list (green rule above each), no grey boxes.
+- The design still depends on real photos in `public/site/photos/` (see its README); without them the slots are flat colour fields of the right shape.
+
+## 2026-12-20 – Duties in Help wanted, Volunteer in two tabs, expenses outside an event
+
+- **Help wanted on Home shows office hours and Stammtisch** beside the ESN event slots: up to 3
+  event slots and up to 2 duties the viewer can take (the rules of `dutyActions`, so a newbie is
+  never shown "Needs an OC"), by date. Separate limits, so events never push the duties off. Their
+  button leads to Volunteer → Office hours & Stammtisch.
+- **Volunteer in two tabs** (`volunteer/layout.tsx`, tabs styled like the team tabs): ESN events
+  (`/volunteer`, the month's form) and Office hours & Stammtisch (`/volunteer/duties`). On one page
+  the duties sat below a long form and were missed. A dot marks a form not answered yet and duties
+  the viewer can take. The newbie's membership progress counts both, so it is above the tabs. Old
+  `/volunteer#duties` links land on the duties tab. `PAGES.volunteer` revalidates the layout.
+- **Expenses outside an event** (migration `20261220000100_claims_without_event`): pens for the
+  office, a cable for the projector. Any member registers one on Expenses ("Expense not for an
+  event"): what for (required), amount, date, shop. It has no event, so no OC/helper role, policy or
+  rule: kind and category `general`, the suggestion is the receipt's amount, and Finance approves
+  the amount when checking. Constraints keep the two kinds apart (an event's claim has role, policy
+  and rule; a general one none of them). Beleg, check, payout, the profile's payout details and
+  withdrawing work unchanged. No pre-approval: Finance can reject what MESA did not need.
+- **Pricing is a stage of the description** (Basics → Intro → Programme → Details → ESN
+  Activities → **Pricing** → Comms hand-off; migration `20261220000200_event_pricing`). It is the
+  event's budget, moved from the overview so the price is typed in one place: "This event is free",
+  or a normal price and an ESNcard price (`event_budgets.esncard_price_cents`, optional, not above
+  the normal price); the participants; the expected return (starts from participants × the
+  ESNcard price, or the normal price, and can be changed); why this price; costs as optional detail
+  for Finance. Sending needs a price: 0 is free, null is "not set" (it used to show "free" while
+  approving it made the event's price TBA).
+- **The post's price comes from the pricing, never typed** (migration
+  `20261220000300_description_esncard_price`: description field `esncardPrice`): "💸 € 9.50 ·
+  ESNcard € 7.50", or "💸 FREE", then one optional note in brackets, free or not ("drinks
+  included"). Two typed price fields could drift from what Finance approved. Saving the pricing
+  writes the post's prices while the post is a draft or being fixed; once it is with Comms a note
+  shows the difference with "Use the pricing in the post" (which needs a new review), so a price
+  change does not silently undo one. Template step `pricing` (price, ESNcard price, note), still
+  part of the reviewed text. The overview's panel
+  ("Pricing") shows the summary and Finance's review and links to the stage
+  (`/events/<id>/description?stage=<stage>` opens any stage).
+- **Participants are typed once**, in Basics before the place: the event's capacity. The room
+  request starts from it and the pricing uses it (the budget's `expected_participants` is the
+  capacity when saved).
+- **Where: "At a venue" or "In a university room (HR books it)"** in Basics, instead of a checkbox
+  below the address. A venue with a complete address folds into one line with "Change". A
+  university room shows the room requests and the post's venue line only – HR's booking fills in
+  room and address.
+- **"How do you want to start?" is answered once.** "Start with an empty description" now saves
+  the prefilled description at once. Before, only typing in the post saved it, so after setting
+  participants, a room or the pricing (saved elsewhere) the question came back.
+- **A calmer description page:** the deadline banner is gone – the deadline is in the event's
+  next-step bar, now as a pill with an icon (red within a day or past, amber within two). The
+  post's status, the save state, who else is editing and the category/format sit at the top of the
+  preview card instead of two bars above the stages.
+- **Fewer bars on the description page:** Comms' "Changes requested" is one line in the stage bar
+  (the comment shortened, "Details" opens the hand-off), and the full request with what changed
+  since is at the top of the Comms hand-off. Below a stage only "Next: …" is left – the stage bar
+  shows where you are and goes back. The "← My events" link above the event header is gone; the
+  menu does it.
+- **The venue folds as soon as the place is known:** when a place is picked from the search, and
+  for an event with only a location text (older events, the demo data) – then the line says the
+  street address is missing, which ESN Activities needs. (A stage bar pinned to the top while
+  scrolling was tried and dropped: it looked odd.)
+- **The event report's participants come from the attendance list** (migration
+  `20261220000400_report_participants_from_attendance`): international = the signed-off headcount
+  minus German nationality answers, local = those. The OC no longer types them and cannot
+  overwrite them; the report needs a signed-off list; a list signed off again updates the report.
+  Organisers / volunteers are the OC and helpers on the roster (migration
+  `20261220000500_report_organizers_from_roster`), counted the same way. The form shows neither
+  number (they are on the Attendance tab and the team) and asks only goals, what went well, what
+  could be better and accessibility. "The goals were reached" shows the goal written in the
+  description's ESN Activities stage above the tick.
+- **A tidier event overview:** the wide left column is the work – checklist, team (with who was
+  missing and the "started" note), recent activity; the narrow right column is reference –
+  details, pricing, cover, university rooms, Chat space, published on. Details no longer repeats
+  start, end, place and meeting point (the header has them, now with the full address) nor the
+  price (Pricing has it; members who cannot see Pricing still get the price there). University
+  rooms show only once one is requested – new requests are made in the description's Basics.
+- **"Who was missing?" is an optional Hand-in step** (marked "Optional", done once someone is
+  reported), not an overview panel: it is filled in after the event, with the rest of the hand-in.
+- **A simpler overview:** left the checklist and the team (with the Chat space at its foot, no
+  panel of its own); right "Edit details" and the cancel actions in a plain card, pricing, cover,
+  rooms, published on, and recent activity folded. Participants and price moved into the header.
+- **Hand-in as one bar of steps** (`HandInSteps`): icon, short name and a mark per step (✓ done,
+  amber dot to do; Attendance, Photos, Report, Who was missing, Receipts, ESN Activities); choosing
+  one shows it below, the viewer's first open step first. It replaces the count with its bar, the
+  progress card and each row's tag, which said the same three times. Links into a step
+  (`#event-report`, `#your-receipts`, `#register-receipt`, `#esn-activities`) select it and unfold
+  what is folded. The "Good to know" tips moved into the Photos and Receipts steps.
+- **No checklist on the overview:** what is to do is the next step in the event's header (with its
+  deadline) and the Hand-in bar; the checklist said it a third time. Pricing moved to the left under
+  the team, so the columns stay even. `eventChecklist()` in `lib/checklist.ts` stays (tested,
+  the next step is derived next to it).
+- **No "Edit details" on the overview:** everything it edited has its place – venue, meeting point
+  and participants in the description's Basics, the price in Pricing, the dates in the month's
+  schedule (Events). The overview keeps only cancelling (Events) or asking to cancel (the OC).
+  The address and meeting-point E2E tests now go through Basics.
+
+### Event screen overhaul (header, tabs, overview, attendance)
+- **Header and tabs are one card**: the tabs are the header's foot; the viewer's next step is a box at its right (below the facts on phones) instead of a full-width strip between header and tabs.
+- **Tabs in the order of the event's life**: Overview · Description · Attendance · Cash · Hand-in · Feedback. Feedback shows only once the event has started.
+- **Overview**: decisions (short-staffed, cancellation request, cancelled) full width on top; the team at the left with "Can't take place?" as a quiet line under it (no card of its own); pricing, rooms, cover, "Published on" and activity at the right. The pricing status is in the panel title only (no second badge); amounts are right-aligned so totals line up with the costs.
+- **Attendance**: no step track (it repeated the times in the state card); no "Sign-ins open at" note in the QR card; before sign-ins open the empty summary and names are hidden, and the state sits beside the QR code. Once closed the QR card is gone, and a viewer who may not see the names gets one line in the summary instead of an empty panel.
+
+### The post waits for Finance, not Comms' review
+- Pricing stays a stage of the description: Finance looks at it after the description is written, so the OC fills both in one pass.
+- Comms may approve the text before Finance has approved the pricing (it was refused until then, so Comms had to come back). The Chat post waits instead: `request_description_publish()` needs an approved budget, and Finance approving the budget requests the post by itself. Publishing by hand is refused without it, and the job checks again when it runs (the pricing may have gone back to Finance in between).
+- In the editor: "Approve" (not "Approve and publish") while the pricing is open, status "Approved – waiting for Finance"; the OC's next step says "Comms approved – the post waits for Finance's OK on the pricing".
+- Migration `20261220000600_publish_waits_for_finance.sql`.
+
+### Slimmer top bar
+- The header is 48px (was 56/64), the mark is smaller (pretzel 28px, 20px lettering) and has no "| Events" after it; nav links and the avatar are a step smaller. The same mark on the 404 and confidentiality pages. Sugar's compose screen follows the new height.
+
+### Overview: compact team, even columns
+- Team panel: small avatars, one line per person ("Name · Helper"), the helper count in the title (green when full; no progress bar), "Drop out" as a quiet link, the Chat space as one line at the foot. The "dropping out is no longer possible" note is gone.
+- Two equal columns: Team, "Published on" and Recent activity at the left; Pricing, rooms, cover and "Can't take place?" at the right. One column when a viewer gets nothing for the right. (CSS columns were tried: with few panels they put Team and Pricing on the same side.)
+
+### Overview status list, slimmer event header
+- The overview's right column is a **Status** list instead of the Pricing, rooms and "Published on" panels: Before (Description, Pricing, University room if asked for), On the day (Attendance list, Cash box if used), After (Photos, Event report, Receipts). One line each: state icon, a few words of status ("€ 10.00 · approved", "not started · due Sat 2 Jan", "31 in the folder"), a link to where it is done; "n/m done" in the title. Built from `eventChecklist()`. Not in it: the Chat space, the pretix page and ESN Activities – they happen without the OC. The old overview `BudgetPanel` is deleted: Finance reviews in the Pricing stage and on the Finance budgets page.
+- Team panel: the Chat space is only the "Open" link once it exists (or "Create Chat space now" for Events); no "not yet" explanation.
+- "Can't take place?": a slim white box under the team (a quiet line before, an amber box briefly).
+- Event header: lower (smaller title, tighter padding); the next step is a strip again between the facts and the tabs – the box at the right was reverted.
+
+### Event header: the day in the tile, the times under the title
+- Under the title only the times ("15:00–19:00", or "20:00" without an end); the date is in the tile beside, so it is not said twice. Screen readers get the full date (the tile is hidden from them).
+- Events across days: the tile shows the span ("Jan / 20–22 / Wed–Fri", "Jan–Feb / 30–1" across a month) and the times carry the weekday ("Wed 07:00 – Fri 18:00"). An end before 06:00 belongs to the night before: a pub crawl 22:00–02:00 is one day. `eventDays()` / `eventTimeRange()` in lib/dates.ts, tested.
+- The tile is centred on the header's text instead of sitting at the top.
+
+### No next-step strip above the tabs
+- The event header no longer shows "Your next step" on every tab: the overview's status list says what is done and left, and the orange dot on a tab still marks where the next step is. `NextStepBanner` is removed; Home and My events keep their next step.
+- The description deadline, which only the strip showed on the description page, is a small "due …" next to the post's status while it is a draft or has changes requested.
+
+### Home: every section's heading inside its card
+- "Help wanted" and "Waiting in your teams" had their heading on the page background, the other sections inside the card. Now all are cards with the heading inside (title, note and link on the first row, a rule, then the rows), like To do, Coming up and the event pages' panels. "How MESA events work" uses the same heading size and corners.
+
+### Home greeting on one row
+- "Hi Chloé" and, in small type beside it, the day and the next event: "Sunday, 20 December · Next: <event> · Tue 22 Dec, 20:00" – one row instead of three. A long title is cut, the event's day and time stay; on phones today's date is left out. The Sugar pill sits on the same row, smaller. No "My events →" link there; it is in the menu and the bottom tabs.

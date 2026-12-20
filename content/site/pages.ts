@@ -12,6 +12,13 @@ export const HOME = {
   },
   events: { eyebrow: "Next up", title: "Upcoming events", all: "All events", empty: "New events are on their way. Follow us on Instagram so you don't miss them." },
   life: { eyebrow: "Life at ESN MESA", title: "A semester full of people", more: "More on Instagram" },
+  // Instagram is where ESN MESA advertises its events (user, 2026-12-19).
+  instagram: {
+    title: "Follow us on Instagram",
+    text: "Join our events and stay tuned on Instagram: that is where we announce our events.",
+    cta: "Follow",
+    hero: "New events every week on Instagram",
+  },
   newHere: {
     title: "New in Munich?",
     tiles: [
@@ -33,10 +40,8 @@ export const EVENTS_PAGE = {
   title: "Events",
   // From the current site (main_information.eventpage_text).
   lead: "Welcome to our events! Our events are open to everyone. As long as the event description doesn't show any information about registration, you can just come by and say hi. We're looking forward to meeting you!",
-  weeks: { eyebrow: "All upcoming events", title: "Week by week" },
   freeOnly: "Free only",
   all: "All",
-  past: "Earlier this semester",
   none: "No upcoming events match this filter.",
   noneAtAll: "New events are on their way. Follow us on Instagram so you don't miss them.",
 } as const;

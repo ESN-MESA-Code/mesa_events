@@ -35,7 +35,7 @@ export function ProfileMenu({ name, email, roles, initials, profileHref }: { nam
         className="relative flex items-center gap-2.5 rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         data-testid="profile-button"
       >
-        <span aria-hidden="true" className="h-9 w-9 rounded-full bg-white/15 ring-2 ring-white/40 flex items-center justify-center text-sm font-semibold shrink-0 hover:bg-white/25">
+        <span aria-hidden="true" className="h-8 w-8 rounded-full bg-white/15 ring-1 ring-white/40 flex items-center justify-center text-sm font-semibold shrink-0 hover:bg-white/25">
           {initials}
         </span>
         {/* The header bar shows the avatar only (it needs the room for the navigation); name and roles are in the menu. */}

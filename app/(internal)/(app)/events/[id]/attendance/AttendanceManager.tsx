@@ -7,12 +7,11 @@ import { useParticipants } from "@/hooks/useParticipants";
 import QRCodeDisplay from "@/components/attendance/QRCodeDisplay";
 import AttendanceTable from "@/components/attendance/AttendanceTable";
 import EventSummary from "@/components/attendance/EventSummary";
-import { OPENS_BEFORE_MS, listState, signinsOpenAt } from "@/lib/attendance/window";
+import { listState, signinsOpenAt } from "@/lib/attendance/window";
 import { formatDateTime } from "@/lib/dates";
-import { BarChart3, CalendarClock, Check, CheckCircle2, EyeOff, Flag, Link2, Lock, PenLine, QrCode, Radio, ShieldAlert, Smartphone, Users } from "lucide-react";
+import { BarChart3, CalendarClock, Check, CheckCircle2, Lock, Flag, Link2, PenLine, QrCode, Radio, ShieldAlert, Smartphone, Users } from "lucide-react";
 import { Alert, Button, Input, Textarea, buttonVariants } from "@/components/ui";
 import { Panel } from "@/components/Panel";
-import { ProgressTrack, type TrackStep } from "@/components/EventKit";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/components/ActionButton";
 import { setRiskNotice, signOffList } from "@/app/actions/attendance";
@@ -130,17 +129,20 @@ export function AttendanceManager({
             text: canSignOff ? "Enter how many people you counted and sign the list off – Finance needs the headcount." : `Only the OC${ocEmail ? ` (${ocEmail})` : ""} can sign this list off.`,
           };
   const HeroIcon = hero.icon;
-  const track: TrackStep[] = [
-    { label: "Sign-ins open", note: state === "upcoming" ? opensAt : `${plural(OPENS_BEFORE_MS / 3_600_000, "hour")} before`, state: state === "upcoming" ? "current" : "done" },
-    { label: "Event", note: formatDateTime(event.event_date), state: state === "upcoming" ? "todo" : state === "open" ? "current" : "done" },
-    { label: "Signed off", note: signedOff ? `${event.headcount} counted` : "by the OC", state: signedOff ? "done" : state === "closed" ? "current" : "todo" },
-  ];
-  const side = canOrganise || finishBelow;
+  // No QR code once sign-ins are closed (overhaul 2026-12-20: the state above says so already).
+  const qr = canOrganise && state !== "closed";
+  const side = qr || finishBelow;
+  // Names nobody here may see: one line in the summary instead of an empty panel.
+  const names = canSeeNames && (canOrganise || isExecutive);
+  // Before sign-ins open the counts and names are empty: not shown (overhaul 2026-12-20).
+  const lists = state !== "upcoming" || participants.length > 0;
 
   return (
-    <div className="space-y-5">
+    // Overhaul 2026-12-20: where the list stands at the top left, the QR code beside it, the counts and
+    // names below it. On phones: state, QR code, names. No step track – it repeated the times above.
+    <div className={cn("grid items-start gap-5", side && "lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr]")}>
       {/* Where the list stands, with its one action (redesign 2026-11-08). The next step's anchor: the finish card while sign-ins run. */}
-      <section id={finishBelow ? undefined : "sign-off"} aria-label="Attendance list" className="scroll-mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <section id={finishBelow ? undefined : "sign-off"} aria-label="Attendance list" className="scroll-mt-4 overflow-hidden lg:col-start-1 lg:row-start-1 rounded-2xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start gap-4 p-4 sm:p-5">
           <span className={cn("relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl", hero.tone)} aria-hidden="true">
             <HeroIcon className="h-6 w-6" />
@@ -168,9 +170,6 @@ export function AttendanceManager({
         </div>
         {/* Before and during the event there is nothing to sign off here; finishing sits further down (usability review #6). */}
         {signingOff && state === "closed" && <div className="border-t border-gray-100 p-4 sm:p-5">{signOffForm}</div>}
-        <div className="border-t border-gray-100 bg-gray-50/60 px-2 py-4 sm:px-6">
-          <ProgressTrack steps={track} label="Attendance list steps" className="mx-auto max-w-xl" />
-        </div>
         {(event.risk_notice || (canOrganise && !locked && !signedOff) || error) && (
           <div className="space-y-3 border-t border-gray-100 px-4 py-3 sm:px-5">
             {event.risk_notice && !riskOpen && (
@@ -213,63 +212,13 @@ export function AttendanceManager({
         )}
       </section>
 
-      <div className={cn("grid items-start gap-5", side && "lg:grid-cols-[minmax(0,1fr)_20rem]")}>
-        <div className="min-w-0 space-y-5">
-          <Panel
-            title="Summary"
-            icon={BarChart3}
-            description="Finance sees these counts, not the names."
-            aside={
-              <Button size="sm" variant="outline" onClick={copyLink}>
-                {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                {copied ? "Link copied" : "Copy link for finance"}
-              </Button>
-            }
-          >
-            <EventSummary event={event} stats={stats} />
-          </Panel>
-
-          <Panel
-            title="Participants"
-            icon={Users}
-            count={stats?.signins ?? participants.length}
-            countTone="blue"
-            aside={isExecutive && state === "closed" ? <span className="text-xs text-gray-500">Visible to you as an executive</span> : state === "open" && live ? <LiveDot /> : undefined}
-          >
-            {!canSeeNames || (!canOrganise && !isExecutive) ? (
-              <p className="flex flex-col items-center gap-2 py-6 text-center text-sm text-gray-500">
-                <EyeOff className="h-5 w-5 text-gray-300" aria-hidden="true" />
-                {state === "closed" ? "The list is closed: only executives see the names now." : "Only the event's OC and helpers see the names."}
-              </p>
-            ) : loadingParticipants ? (
-              <p className="text-sm text-gray-500">Loading participants…</p>
-            ) : (
-              <>
-                {participantsError && (
-                  <Alert tone="error" className="mb-3">
-                    {participantsError}
-                  </Alert>
-                )}
-                {!live && state === "open" && !participantsError && <p className="mb-2 text-xs text-gray-500">No live connection – the list updates every 15 seconds.</p>}
-                <AttendanceTable participants={participants} />
-              </>
-            )}
-          </Panel>
-        </div>
-
-        {/* On phones the QR code comes first while it is needed. */}
+      {/* On phones the QR code comes right after the state, before the names. */}
         {side && (
-          <div className={cn("space-y-5 lg:sticky lg:top-4", state !== "closed" && "order-first lg:order-none")}>
-            {canOrganise && (
+          <div className="space-y-5 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            {qr && (
               <Panel title="Attendance QR code" icon={QrCode}>
-                {state === "closed" ? (
-                  <p className="flex flex-col items-center gap-2 py-4 text-center text-sm text-gray-600">
-                    <Lock className="h-5 w-5 text-gray-300" aria-hidden="true" />
-                    Sign-ins are closed – {event.signed_off_at ? "the attendance list was signed off." : "the event ended more than 24 hours ago."}
-                  </p>
-                ) : (
+                {(
                   <div className="flex flex-col items-center">
-                    {state === "upcoming" && <p className="mb-4 w-full rounded-lg border border-esn/20 bg-esn/5 px-3 py-2 text-center text-sm text-esn-dark">Sign-ins open at {opensAt}.</p>}
                     <QRCodeDisplay url={attendanceUrl} size={200} title={event.title} />
                     {state === "open" && (
                       <div className="mt-4 w-full border-t border-gray-100 pt-4 text-center">
@@ -307,7 +256,48 @@ export function AttendanceManager({
             )}
           </div>
         )}
-      </div>
+      {lists && (
+        <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
+          <Panel
+            title="Summary"
+            icon={BarChart3}
+            description={names ? "Finance sees these counts, not the names." : state === "closed" ? "Finance sees these counts. Only executives see the names now." : "Finance sees these counts. Only the OC and helpers see the names."}
+            aside={
+              <Button size="sm" variant="outline" onClick={copyLink}>
+                {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                {copied ? "Link copied" : "Copy link for finance"}
+              </Button>
+            }
+          >
+            <EventSummary event={event} stats={stats} />
+          </Panel>
+
+          {names && (
+          <Panel
+            title="Participants"
+            icon={Users}
+            count={stats?.signins ?? participants.length}
+            countTone="blue"
+            aside={isExecutive && state === "closed" ? <span className="text-xs text-gray-500">Visible to you as an executive</span> : state === "open" && live ? <LiveDot /> : undefined}
+          >
+            {loadingParticipants ? (
+              <p className="text-sm text-gray-500">Loading participants…</p>
+            ) : (
+              <>
+                {participantsError && (
+                  <Alert tone="error" className="mb-3">
+                    {participantsError}
+                  </Alert>
+                )}
+                {!live && state === "open" && !participantsError && <p className="mb-2 text-xs text-gray-500">No live connection – the list updates every 15 seconds.</p>}
+                <AttendanceTable participants={participants} />
+              </>
+            )}
+          </Panel>
+          )}
+        </div>
+      )}
+
     </div>
   );
 }

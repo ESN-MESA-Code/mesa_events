@@ -211,12 +211,14 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
     if (i.description === "changes_requested") {
       return { label: "Fix the description (Comms asked for changes)", tab: "description", anchor: "description", due: i.descriptionDeadline ?? undefined, kind: "action" };
     }
-    // Comms approves only with Finance's yes to the budget (round 2026-12-19).
+    // The post needs Finance's yes to the budget (round 2026-12-19; Comms may approve before, 2026-12-20).
     if (i.budget === "missing" || i.budget === "draft" || i.budget === "declined") {
       return { label: i.budget === "declined" ? "Change the budget (Finance declined it)" : "Propose the budget to Finance", tab: "", anchor: "budget", kind: "action" };
     }
-    if (i.description === "submitted" && i.budget === "discussing") return { label: "Finance wants to talk about the budget – see the Chat space", tab: "", anchor: "budget", kind: "action" };
+    // Comms may approve before Finance; the post then waits for Finance (round 2026-12-20).
+    if ((i.description === "submitted" || i.description === "approved") && i.budget === "discussing") return { label: "Finance wants to talk about the budget – see the Chat space", tab: "", anchor: "budget", kind: "action" };
     if (i.description === "submitted" && i.budget === "submitted") return { label: "Description and budget are with Comms and Finance", tab: "description", anchor: "description", kind: "waiting" };
+    if (i.description === "approved" && i.budget === "submitted") return { label: "Comms approved – the post waits for Finance's OK on the pricing", tab: "description", anchor: "description", kind: "waiting" };
     if (i.description === "submitted" || i.description === "approved") return { label: "Description is with Comms", tab: "description", anchor: "description", kind: "waiting" };
     return { label: "All set – the attendance list opens on the day", tab: "attendance", anchor: "sign-off", kind: "done" };
   }

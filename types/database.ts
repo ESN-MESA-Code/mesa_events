@@ -365,14 +365,14 @@ isOneToOne: true
                   ]
                 },"event_budgets": {
                   Row: {
-                    "costs": NonNullable<Json>,"event_id": string,"expected_income_cents": number,"expected_participants": number | null,"price_cents": number | null,"reason": string,"remarks": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"submitted_at": string | null,"submitted_by": string | null,"updated_at": string,"updated_by": string | null
+                    "costs": NonNullable<Json>,"esncard_price_cents": number | null,"event_id": string,"expected_income_cents": number,"expected_participants": number | null,"price_cents": number | null,"reason": string,"remarks": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"submitted_at": string | null,"submitted_by": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "costs"?: NonNullable<Json>,"event_id": string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "costs"?: NonNullable<Json>,"esncard_price_cents"?: number | null,"event_id": string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "costs"?: NonNullable<Json>,"event_id"?: string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "costs"?: NonNullable<Json>,"esncard_price_cents"?: number | null,"event_id"?: string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1011,14 +1011,14 @@ isOneToOne: true
                   ]
                 },"receipts": {
                   Row: {
-                    "amount_cents": number,"beleg_received_at": string | null,"beleg_received_by": string | null,"claimant_id": string,"created_at": string,"days": number | null,"description": string,"event_id": string,"expense_kind": string,"id": string,"purchased_on": string,"vendor": string
+                    "amount_cents": number,"beleg_received_at": string | null,"beleg_received_by": string | null,"claimant_id": string,"created_at": string,"days": number | null,"description": string,"event_id": string | null,"expense_kind": string,"id": string,"purchased_on": string,"vendor": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"beleg_received_at"?: string | null,"beleg_received_by"?: string | null,"claimant_id": string,"created_at"?: string,"days"?: number | null,"description"?: string,"event_id": string,"expense_kind": string,"id"?: string,"purchased_on": string,"vendor": string
+                    "amount_cents": number,"beleg_received_at"?: string | null,"beleg_received_by"?: string | null,"claimant_id": string,"created_at"?: string,"days"?: number | null,"description"?: string,"event_id"?: string | null,"expense_kind": string,"id"?: string,"purchased_on": string,"vendor": string
                   }
                   Update: {
-                    "amount_cents"?: number,"beleg_received_at"?: string | null,"beleg_received_by"?: string | null,"claimant_id"?: string,"created_at"?: string,"days"?: number | null,"description"?: string,"event_id"?: string,"expense_kind"?: string,"id"?: string,"purchased_on"?: string,"vendor"?: string
+                    "amount_cents"?: number,"beleg_received_at"?: string | null,"beleg_received_by"?: string | null,"claimant_id"?: string,"created_at"?: string,"days"?: number | null,"description"?: string,"event_id"?: string | null,"expense_kind"?: string,"id"?: string,"purchased_on"?: string,"vendor"?: string
                   }
                   Relationships: [
                     {
@@ -1071,14 +1071,14 @@ isOneToOne: false
                   ]
                 },"reimbursements": {
                   Row: {
-                    "approved_cents": number | null,"batch_id": string | null,"category": string,"checked_at": string | null,"checked_by": string | null,"claimant_id": string,"claimant_role": string,"created_at": string,"early_payout": boolean,"event_id": string,"finance_note": string,"flags": (string)[],"id": string,"paid_at": string | null,"paid_by": string | null,"payout_method": string | null,"policy_id": string,"policy_version": number,"preapproval_id": string | null,"receipt_id": string,"rejected_reason": string | null,"rule_id": string,"status": string,"suggested_cents": number,"updated_at": string
+                    "approved_cents": number | null,"batch_id": string | null,"category": string,"checked_at": string | null,"checked_by": string | null,"claimant_id": string,"claimant_role": string | null,"created_at": string,"early_payout": boolean,"event_id": string | null,"finance_note": string,"flags": (string)[],"id": string,"paid_at": string | null,"paid_by": string | null,"payout_method": string | null,"policy_id": string | null,"policy_version": number | null,"preapproval_id": string | null,"receipt_id": string,"rejected_reason": string | null,"rule_id": string | null,"status": string,"suggested_cents": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_cents"?: number | null,"batch_id"?: string | null,"category": string,"checked_at"?: string | null,"checked_by"?: string | null,"claimant_id": string,"claimant_role": string,"created_at"?: string,"early_payout"?: boolean,"event_id": string,"finance_note"?: string,"flags"?: (string)[],"id"?: string,"paid_at"?: string | null,"paid_by"?: string | null,"payout_method"?: string | null,"policy_id": string,"policy_version": number,"preapproval_id"?: string | null,"receipt_id": string,"rejected_reason"?: string | null,"rule_id": string,"status"?: string,"suggested_cents": number,"updated_at"?: string
+                    "approved_cents"?: number | null,"batch_id"?: string | null,"category": string,"checked_at"?: string | null,"checked_by"?: string | null,"claimant_id": string,"claimant_role"?: string | null,"created_at"?: string,"early_payout"?: boolean,"event_id"?: string | null,"finance_note"?: string,"flags"?: (string)[],"id"?: string,"paid_at"?: string | null,"paid_by"?: string | null,"payout_method"?: string | null,"policy_id"?: string | null,"policy_version"?: number | null,"preapproval_id"?: string | null,"receipt_id": string,"rejected_reason"?: string | null,"rule_id"?: string | null,"status"?: string,"suggested_cents": number,"updated_at"?: string
                   }
                   Update: {
-                    "approved_cents"?: number | null,"batch_id"?: string | null,"category"?: string,"checked_at"?: string | null,"checked_by"?: string | null,"claimant_id"?: string,"claimant_role"?: string,"created_at"?: string,"early_payout"?: boolean,"event_id"?: string,"finance_note"?: string,"flags"?: (string)[],"id"?: string,"paid_at"?: string | null,"paid_by"?: string | null,"payout_method"?: string | null,"policy_id"?: string,"policy_version"?: number,"preapproval_id"?: string | null,"receipt_id"?: string,"rejected_reason"?: string | null,"rule_id"?: string,"status"?: string,"suggested_cents"?: number,"updated_at"?: string
+                    "approved_cents"?: number | null,"batch_id"?: string | null,"category"?: string,"checked_at"?: string | null,"checked_by"?: string | null,"claimant_id"?: string,"claimant_role"?: string | null,"created_at"?: string,"early_payout"?: boolean,"event_id"?: string | null,"finance_note"?: string,"flags"?: (string)[],"id"?: string,"paid_at"?: string | null,"paid_by"?: string | null,"payout_method"?: string | null,"policy_id"?: string | null,"policy_version"?: number | null,"preapproval_id"?: string | null,"receipt_id"?: string,"rejected_reason"?: string | null,"rule_id"?: string | null,"status"?: string,"suggested_cents"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1922,6 +1922,9 @@ isOneToOne: false
 "purge_auth_ip_addresses":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"register_general_receipt":
+{ Args: { "amount_cents": number,"description": string,"purchased_on": string,"vendor": string }; Returns: string
+                           },
 "register_receipt":
 { Args: { "account_holder"?: string,"amount_cents": number,"days"?: number,"description"?: string,"event": string,"iban"?: string,"kind": string,"payout_method"?: string,"paypal_email"?: string,"preapproval"?: string,"purchased_on": string,"vendor": string }; Returns: string
                            },
@@ -1994,10 +1997,10 @@ isOneToOne: false
             }[]
                            },
 "save_event_budget":
-{ Args: { "costs": Json,"event": string,"expected_income_cents": number,"expected_participants": number,"price_cents": number,"reason": string,"submit"?: boolean }; Returns: string
+{ Args: { "costs": Json,"esncard_price_cents"?: number,"event": string,"expected_income_cents": number,"expected_participants": number,"price_cents": number,"reason": string,"submit"?: boolean }; Returns: string
                            },
 "save_event_report":
-{ Args: { "access_needs"?: boolean,"access_note"?: string,"could_be_better"?: string,"event": string,"goals_reached": boolean,"intl_participants": number,"local_participants": number,"organizers": number,"went_well": string }; Returns: undefined
+{ Args: { "access_needs"?: boolean,"access_note"?: string,"could_be_better"?: string,"event": string,"goals_reached": boolean,"went_well": string }; Returns: undefined
                            },
 "schedule_photo_jobs":
 { Args: Record<PropertyKey, never>; Returns: number

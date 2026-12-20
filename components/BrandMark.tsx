@@ -9,10 +9,10 @@ import { cn } from "@/lib/utils";
 import { figtree } from "@/components/fonts";
 
 /** Pretzel + "ESN MESA" (+ an optional product name after a divider). */
-export function BrandMark({ product, tone = "light", size = "md", className }: { product?: string; tone?: "light" | "dark"; size?: "md" | "lg"; className?: string }) {
+export function BrandMark({ product, tone = "light", size = "md", className }: { product?: string; tone?: "light" | "dark"; size?: "sm" | "md" | "lg"; className?: string }) {
   const light = tone === "light";
   return (
-    <span className={cn("inline-flex items-center", size === "lg" ? "gap-3.5" : "gap-2.5 sm:gap-3", className)}>
+    <span className={cn("inline-flex items-center", size === "lg" ? "gap-3.5" : size === "sm" ? "gap-2" : "gap-2.5 sm:gap-3", className)}>
       {/* All four colours stay clear of the dark blue header: no backing needed. */}
       <Image
         src="/pretzel.svg"
@@ -20,14 +20,14 @@ export function BrandMark({ product, tone = "light", size = "md", className }: {
         width={2200}
         height={1823}
         loading="eager"
-        className={cn("shrink-0 w-auto", size === "lg" ? "h-[60px]" : "h-9 sm:h-10")}
+        className={cn("shrink-0 w-auto", size === "lg" ? "h-[60px]" : size === "sm" ? "h-7" : "h-9 sm:h-10")}
       />
       <span
         className={cn(
           figtree.className,
           // Trim the line box to the capitals so they sit on the pretzel's centre.
           "tracking-[0.03em] leading-none whitespace-nowrap [text-box:trim-both_cap_alphabetic]",
-          size === "lg" ? "text-[40px]" : "text-[26px] sm:text-[28px]",
+          size === "lg" ? "text-[40px]" : size === "sm" ? "text-[20px]" : "text-[26px] sm:text-[28px]",
           light ? "text-white" : "text-esn"
         )}
       >

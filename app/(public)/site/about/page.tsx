@@ -48,8 +48,8 @@ export default function AboutPage() {
       <section aria-labelledby="partners-about" className="site-container flex flex-col gap-6 py-16 sm:py-20">
         <SectionHeading id="partners-about" eyebrow="Partners" title="Who supports us" accent="cyan" />
         <p className="max-w-[60ch] text-[17px] lg:text-[18px]">Local and national partners offer discounts to ESNcard holders; the Lokale Erasmus+ Initiativen of the DAAD support our work.</p>
-        <ArrowLink href="/esncard">Our partners and their deals</ArrowLink>
-        <ArrowLink href="/esncard#become-a-partner">Become a partner</ArrowLink>
+        <ArrowLink href="/partners">Our partners and their deals</ArrowLink>
+        <ArrowLink href="/partners#become-a-partner">Become a partner</ArrowLink>
         {/* TODO(content): time-bound call from the current site – ask the board whether it is still current. */}
         <aside lang="de" aria-labelledby="bus-call" className="mt-4 flex max-w-[760px] flex-col gap-3 rounded-[20px] border-2 border-blue p-6">
           <h3 id="bus-call" className="text-[20px] font-black text-blue">

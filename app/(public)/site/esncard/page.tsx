@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { ArrowLink, ButtonLink, PageHero, Prose, SectionHeading } from "@/components/site/ui";
-import { GlowField } from "@/components/site/GlowField";
-import { BECOME_PARTNER_MD, ESNCARD_MD } from "@/content/site/copy.generated";
-import { LOCAL_PARTNERS, NATIONAL_PARTNERS, type Partner } from "@/content/site/partners";
-import { mailbox, SITE } from "@/content/site/site";
+import { ToneField } from "@/components/site/ToneField";
+import { ESNCARD_MD } from "@/content/site/copy.generated";
+import { LOCAL_PARTNERS } from "@/content/site/partners";
+import { SITE } from "@/content/site/site";
 import { mapLink } from "@/lib/site/format";
 import { markdownHtml, markdownSections } from "@/lib/site/markdown";
 import { pageMetadata } from "@/lib/site/metadata";
@@ -13,7 +13,7 @@ export const revalidate = 900;
 
 const description = `Join the Erasmus Generation: what the ESNcard is, who can get one, and how to buy it in Munich (${SITE.esncardPrice}).`;
 
-export const metadata: Metadata = pageMetadata({ title: "ESNcard & partners", description, path: "/esncard" });
+export const metadata: Metadata = pageMetadata({ title: "ESNcard", description, path: "/esncard" });
 
 export default function EsncardPage() {
   // The current site's ESNcard text: "## Join the Erasmus Generation…" then ### sections.
@@ -40,7 +40,7 @@ export default function EsncardPage() {
           ))}
         </div>
         <aside className="col-span-4 sm:col-span-8 lg:col-span-4 lg:col-start-9" aria-labelledby="get-it">
-          <GlowField as="div" card tone="orange" className="flex flex-col gap-4 rounded-[24px] p-7 lg:!sticky lg:top-28">
+          <ToneField as="div" card tone="orange" className="flex flex-col gap-4 rounded-[24px] p-7 lg:!sticky lg:top-28">
             <h2 id="get-it" className="display text-[26px] leading-tight text-blue">
               Get your card
             </h2>
@@ -70,60 +70,29 @@ export default function EsncardPage() {
             <ArrowLink href="https://esncard.org/">
               Discounts on ESNcard.org
             </ArrowLink>
-          </GlowField>
+          </ToneField>
         </aside>
       </div>
 
-      <section id="partners" aria-labelledby="partners-title" className="scroll-mt-20 bg-mist py-16 sm:py-20">
-        <div className="site-container flex flex-col gap-10">
+      {/* The partners have their own page (round 2026-12-19); here what the card brings, one link away. */}
+      <ToneField aria-labelledby="partners-title" tone="orange" fill className="py-14 sm:py-16">
+        <div className="site-container flex flex-col gap-6">
           <SectionHeading id="partners-title" eyebrow="With your ESNcard" title="Our partners" accent="orange" />
-          <PartnerList title="Local partners in Munich" partners={LOCAL_PARTNERS} />
-          <PartnerList title="National partners (ESN Germany)" partners={NATIONAL_PARTNERS} />
-          <p className="text-[17px]">
-            More national partners on the{" "}
-            <a href="https://esn-germany.de/for-partners" target="_blank" rel="noopener" className="font-bold text-blue underline underline-offset-4">
-              ESN Germany partner site<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-            , international ones on{" "}
-            <a href="https://esncard.org/" target="_blank" rel="noopener" className="font-bold text-blue underline underline-offset-4">
-              ESNcard.org<span className="sr-only"> (opens in a new tab)</span>
-            </a>
-            .
-          </p>
+          <ul className="flex flex-wrap gap-2">
+            {LOCAL_PARTNERS.map((p) => (
+              <li key={p.name} className="rounded-full bg-paper px-4 py-2 text-[15px] font-black uppercase tracking-[0.03em] text-blue">
+                {p.name}
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <ButtonLink href="/partners" variant="dark">
+              Partners and their deals
+            </ButtonLink>
+            <ArrowLink href="/partners#become-a-partner">Become a partner</ArrowLink>
+          </div>
         </div>
-      </section>
-
-      <section aria-labelledby="become-a-partner-title" id="become-a-partner" className="site-container flex scroll-mt-28 flex-col gap-8 py-16 sm:py-20">
-        <SectionHeading id="become-a-partner-title" eyebrow="For companies" title="Become a partner!" accent="orange" />
-        <Prose html={markdownHtml(BECOME_PARTNER_MD)} />
-        <div className="flex flex-col gap-2 rounded-[20px] bg-mist p-6 text-[18px] sm:flex-row sm:items-center sm:gap-6">
-          <p>
-            Write to our Partnership Manager: <strong>{mailbox("partnership")}</strong>
-          </p>
-          <ButtonLink href="/contact" variant="outline-dark">
-            All contacts
-          </ButtonLink>
-        </div>
-      </section>
+      </ToneField>
     </>
-  );
-}
-
-function PartnerList({ title, partners }: { title: string; partners: Partner[] }) {
-  return (
-    <div className="flex flex-col gap-5">
-      <h3 className="text-[22px] font-black">{title}</h3>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {partners.map((p) => (
-          <li key={p.name} className="flex flex-col gap-3 rounded-[20px] bg-paper p-6">
-            <span className="text-[19px] font-black uppercase tracking-[0.03em] text-blue">{p.name}</span>
-            {p.deal && <p className="whitespace-pre-line text-[16px] leading-relaxed">{p.deal}</p>}
-            <ArrowLink href={p.url} className="mt-auto text-[16px]">
-              Website
-            </ArrowLink>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

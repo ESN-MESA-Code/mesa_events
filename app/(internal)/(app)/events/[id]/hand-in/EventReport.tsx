@@ -8,25 +8,28 @@ import type { EventReport } from "@/lib/esn/formData";
 
 /**
  * The event report after the event (brief 2026-10-29, B; the bot's report
- * dialog): what ESN Activities asks about the outcome. Prefilled from the
- * attendance list (headcount, German nationality = local) and the roster.
+ * dialog): what ESN Activities asks about the outcome. Participants (the
+ * signed-off attendance list) and organisers (OC and helpers) are counted by
+ * the database and not shown here (round 2026-12-20) – they are on the
+ * Attendance tab and the team. The goal set in the description is shown with
+ * "reached".
  */
 export function EventReportForm({
   eventId,
   report,
-  prefill,
+  signedOff,
+  goal,
 }: {
   eventId: string;
   report: EventReport | null;
-  prefill: { headcount: number | null; local: number; organizers: number };
+  /** Whether the attendance list is signed off: the participants come from it. */
+  signedOff: boolean;
+  /** The goal from the description's ESN Activities stage; empty = none written. */
+  goal: string;
 }) {
   const { run, pending, error, setError } = useAction();
   const [saved, setSaved] = useState(false);
-  const intlDefault = prefill.headcount !== null ? Math.max(prefill.headcount - prefill.local, 0) : null;
   const [v, setV] = useState({
-    intl: String(report?.intl_participants ?? intlDefault ?? ""),
-    local: String(report?.local_participants ?? (prefill.headcount !== null ? prefill.local : "")),
-    organizers: String(report?.organizers ?? prefill.organizers),
     reached: report?.goals_reached ?? true,
     wentWell: report?.went_well ?? "",
     better: report?.could_be_better ?? "",
@@ -35,18 +38,12 @@ export function EventReportForm({
   });
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setV((x) => ({ ...x, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value }));
-  const num = (s: string) => (/^\d{1,5}$/.test(s.trim()) ? Number(s.trim()) : NaN);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaved(false);
-    const intl = num(v.intl);
-    const local = v.local.trim() ? num(v.local) : 0;
-    const organizers = num(v.organizers);
     const problems = [
-      Number.isNaN(intl) && "International participants: please enter a number.",
-      Number.isNaN(local) && "Local participants: please enter a number.",
-      Number.isNaN(organizers) && "Organizers / volunteers: please enter a number.",
+      !signedOff && "Sign off the attendance list first – the participants come from it.",
       !v.wentWell.trim() && "Tell us in 1–2 sentences what went well.",
     ].filter(Boolean);
     if (problems.length) return setError(problems.join(" "));
@@ -54,9 +51,6 @@ export function EventReportForm({
       saveEventReport,
       {
         event_id: eventId,
-        intl_participants: intl,
-        local_participants: local,
-        organizers,
         goals_reached: v.reached,
         went_well: v.wentWell,
         could_be_better: v.better,
@@ -69,18 +63,21 @@ export function EventReportForm({
 
   return (
     <form className="grid gap-3 sm:grid-cols-3" onSubmit={submit} data-testid="event-report-form">
-      <Field label="International participants" htmlFor="rep-intl" hint={intlDefault !== null && !report ? "From the attendance list" : undefined}>
-        <Input id="rep-intl" inputMode="numeric" value={v.intl} onChange={set("intl")} required />
-      </Field>
-      <Field label="Local participants" htmlFor="rep-local" hint="0 if none">
-        <Input id="rep-local" inputMode="numeric" value={v.local} onChange={set("local")} />
-      </Field>
-      <Field label="Organizers / volunteers" htmlFor="rep-org">
-        <Input id="rep-org" inputMode="numeric" value={v.organizers} onChange={set("organizers")} required />
-      </Field>
-      <label className="sm:col-span-3 flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={v.reached} onChange={set("reached")} /> The goals of the event were reached
-      </label>
+      {!signedOff && (
+        <Alert tone="warning" className="sm:col-span-3" data-testid="report-needs-list">
+          Sign off the attendance list first – the participants come from it.
+        </Alert>
+      )}
+      <div className="sm:col-span-3 space-y-1.5" data-testid="report-goal">
+        {goal.trim() && (
+          <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-700">
+            <span className="block text-xs font-medium text-gray-500">The goal of the event (from the description)</span>“{goal.trim()}”
+          </p>
+        )}
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={v.reached} onChange={set("reached")} /> {goal.trim() ? "This goal was reached" : "The goals of the event were reached"}
+        </label>
+      </div>
       <div className="sm:col-span-3">
         <Field label="What went well?" htmlFor="rep-well" hint="1–2 sentences – shown publicly on ESN Activities as the outcome">
           <Textarea id="rep-well" rows={2} value={v.wentWell} onChange={set("wentWell")} maxLength={1000} required />
@@ -112,7 +109,7 @@ export function EventReportForm({
         </Alert>
       )}
       <div className="sm:col-span-3">
-        <Button disabled={pending}>{pending ? "Saving…" : report ? "Update the report" : "Save the report"}</Button>
+        <Button disabled={pending || !signedOff}>{pending ? "Saving…" : report ? "Update the report" : "Save the report"}</Button>
       </div>
     </form>
   );

@@ -22,7 +22,7 @@ export default async function DutyRosterPage({ searchParams }: { searchParams: P
       <div className="mb-4 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm" data-testid="duty-self-service">
         <p className="text-sm text-gray-700">
           Members take OC and helper duties themselves on the{" "}
-          <Link href="/volunteer#duties" className="font-medium text-esn hover:underline">
+          <Link href="/volunteer/duties" className="font-medium text-esn hover:underline">
             Volunteer page
           </Link>{" "}
           (newbies only as helpers). Fill in here what stays open.

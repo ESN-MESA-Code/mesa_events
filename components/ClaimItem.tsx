@@ -2,14 +2,16 @@
 // hand-in). Reworked in round 2026-11-03 (2): the amount that counts on the
 // right, one line for where it stands with small progress dots, instead of
 // four amount columns and four step chips.
-import { claimState, claimSteps, EXPENSE_KIND_LABELS, FLAG_LABELS, type ClaimStatus, type ExpenseKind, type Flag } from "@/lib/reimbursement";
+import { claimKindLabel, claimState, claimSteps, FLAG_LABELS, type ClaimKind, type ClaimStatus, type Flag } from "@/lib/reimbursement";
 import { formatCents, formatShortDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 export interface ClaimView {
   id: string;
   status: ClaimStatus;
-  kind: ExpenseKind | null;
+  kind: ClaimKind | null;
+  /** What a claim outside an event was for (round 2026-12-20). */
+  note?: string | null;
   vendor: string;
   purchasedOn: string | null;
   receiptCents: number | null;
@@ -38,10 +40,11 @@ export function ClaimItem({ claim, children }: { claim: ClaimView; children?: Re
         <div className="min-w-0 flex-1">
           <p className="font-medium text-gray-900 break-words">{claim.vendor}</p>
           <p className="text-xs text-gray-500">
-            {claim.kind && EXPENSE_KIND_LABELS[claim.kind].split(" (")[0]}
+            {claimKindLabel(claim.kind)}
             {claim.kind && claim.purchasedOn && " · "}
             {claim.purchasedOn && `bought ${formatShortDate(`${claim.purchasedOn}T12:00:00Z`)}`}
           </p>
+          {claim.note && <p className="text-xs text-gray-600 break-words">{claim.note}</p>}
         </div>
         <div className="shrink-0 text-right" data-testid="claim-amount">
           <p className={cn("font-semibold tabular-nums", claim.status === "rejected" && "text-gray-400 line-through")}>{formatCents(cents)}</p>

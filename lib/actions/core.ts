@@ -75,7 +75,8 @@ export const PAGES = {
   home: "/",
   calendar: "/calendar",
   ideas: "/ideas",
-  volunteer: "/volunteer",
+  /** The form and the duties tab (round 2026-12-20). */
+  volunteer: ["/volunteer", "layout"],
   me: "/me",
   reimbursements: "/me/reimbursements",
   event: ["/events/[id]", "layout"],

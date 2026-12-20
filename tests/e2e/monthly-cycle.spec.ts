@@ -138,7 +138,8 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     // The venue: search the place, pick it – name and address are filled in (round 2026-10-30).
     await page.getByRole("combobox", { name: "Search a place or address" }).fill("shamrock");
     await page.getByTestId("address-suggestions").getByRole("button", { name: /Shamrock Irish Pub/ }).click();
-    await expect(page.getByRole("combobox", { name: "Search a place or address" })).toHaveValue("Shamrock Irish Pub, Trautenwolfstraße 6, 80802 München");
+    // Picked: the fields fold into one line (round 2026-12-20).
+    await expect(page.getByTestId("venue-summary")).toContainText("Shamrock Irish Pub (Trautenwolfstraße 6, 80802 München)");
     // One stage at a time (round 2026-12-19): the next stage's fields appear on Next.
     await expect(page.locator("#f-hook")).toHaveCount(0);
     await page.getByTestId("stage-next").click();
@@ -152,6 +153,9 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.getByTestId("stage-next").click();
     await page.locator("#f-esnType").selectOption({ label: "Game or social activity" });
     await page.locator("#f-esnGoal").fill("Bring internationals and locals together over a quiz night.");
+    // Pricing (round 2026-12-20) sits between ESN Activities and the hand-off; Finance gets it below.
+    await page.getByTestId("stage-next").click();
+    await expect(page.getByTestId("pricing")).toBeVisible();
     await page.getByTestId("stage-next").click();
     await waitSaved(page);
     await expect(page.getByTestId("char-counter")).toContainText("/ 4,096");
@@ -181,24 +185,28 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await expect(page.getByTestId("description-status")).toHaveText("Waiting for Comms review");
   });
 
-  await test.step("the OC proposes the budget; Finance approves it (round 2026-12-19)", async () => {
-    // Comms cannot approve before Finance has.
+  await test.step("the OC sets the pricing; Finance approves it (round 2026-12-19; in the description since 2026-12-20)", async () => {
+    // Comms sees the pricing is not approved yet: approving is possible, the post waits for Finance.
     await as(USERS.comms);
     await page.goto(`/events/${quizId}/description`);
     await expect(page.getByTestId("review-budget")).toBeVisible();
 
     await as(USERS.member);
-    await page.goto(`/events/${quizId}#budget`);
-    const panel = page.getByTestId("budget-panel");
-    // No budget yet: the form is open.
-    await panel.getByLabel("Ticket price (€)").fill("3");
-    await panel.getByLabel("Expected people").fill("30");
-    await panel.getByLabel("Expected income (€)").fill("90");
+    // The overview's status list leads to the description's Pricing stage.
+    await page.goto(`/events/${quizId}`);
+    await page.getByTestId("status-budget").getByRole("link").click();
+    const panel = page.getByTestId("pricing-panel");
+    // No pricing yet: the form is open.
+    await panel.getByLabel("Normal price (€)").fill("3");
+    await panel.getByLabel("Expected return (€)").fill("90");
+    await panel.getByRole("button", { name: /Costs/ }).click();
     await panel.getByLabel("Cost 1: what").fill("Prizes");
     await panel.getByLabel("Cost 1: amount (€)").fill("60");
-    await panel.getByLabel("Why this price and these costs?").fill("Three prizes for the best teams; the tickets cover them.");
+    await panel.getByLabel("Why this price?").fill("Three prizes for the best teams; the tickets cover them.");
     await panel.getByRole("button", { name: "Send to Finance" }).click();
     await expect(panel.getByTestId("budget-status")).toContainText(/Finance/);
+    // The post is with Comms already: its price line stays until the OC takes the pricing over.
+    await expect(page.getByTestId("price-mismatch")).toContainText("the pricing says € 3.00");
 
     await as(USERS.finance);
     await page.goto("/team/finance/budgets");

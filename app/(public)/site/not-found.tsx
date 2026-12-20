@@ -1,9 +1,9 @@
-import { GlowField } from "@/components/site/GlowField";
+import { ToneField } from "@/components/site/ToneField";
 import { ArrowLink, ButtonLink } from "@/components/site/ui";
 
 export default function SiteNotFound() {
   return (
-    <GlowField tone="blue" data-testid="site-not-found">
+    <ToneField tone="blue" data-testid="site-not-found">
       <div className="site-container flex flex-col items-start gap-6 py-20 sm:py-32">
         <p className="eyebrow text-blue">404</p>
         <h1 className="display max-w-[16ch] text-[44px] leading-[1.02] text-blue sm:text-[64px]">This page does not exist.</h1>
@@ -16,6 +16,6 @@ export default function SiteNotFound() {
         </div>
         <ArrowLink href="/faq">FAQ for incomings</ArrowLink>
       </div>
-    </GlowField>
+    </ToneField>
   );
 }

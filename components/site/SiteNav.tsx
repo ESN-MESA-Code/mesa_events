@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { buttonClass } from "./button";
+import { SiteBrand } from "./SiteBrand";
 
 type Item = { readonly href: string; readonly label: string };
 
@@ -73,10 +73,9 @@ export function MobileMenu({ items }: { items: readonly Item[] }) {
         onToggle={(e) => setOpen((e.target as HTMLDialogElement).open)}
         className="m-0 h-dvh max-h-none w-full max-w-none bg-paper p-0 text-blue backdrop:bg-paper"
       >
-        <div className="flex h-full flex-col px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-1 sm:px-8">
+        <div className="flex h-full flex-col px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3 sm:px-8">
           <div className="flex items-center justify-between">
-            {/* eslint-disable-next-line @next/next/no-img-element -- the dialog's logo needs no optimisation */}
-            <img src="/esn-mesa-logo.png" alt="ESN MESA München" width={600} height={334} className="-mx-2 h-[84px] w-auto" />
+            <SiteBrand />
             <button
               type="button"
               onClick={() => ref.current?.close()}
@@ -104,9 +103,6 @@ export function MobileMenu({ items }: { items: readonly Item[] }) {
               ))}
             </ul>
           </nav>
-          <Link href="/events" onClick={() => ref.current?.close()} className={buttonClass("primary", "mt-6 w-full")}>
-            See events
-          </Link>
         </div>
       </dialog>
     </div>

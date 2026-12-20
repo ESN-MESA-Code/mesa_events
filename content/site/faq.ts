@@ -12,7 +12,7 @@ export const FAQ: FaqGroup[] = [
     "items": [
       {
         "question": "What are the benefits of having an ESNcard?",
-        "answer": "The ESNcard is your proof of membership to the Erasmus Student Network. From student parties and city tours, to cooking workshops and culture nights, with the ESNcard, you can attend a great variety of ESN events all around Europe.  ESN events will make you feel at home wherever you go.\nMake the most of your Erasmus in Munich thanks to the ESNcard: benefit of local, national and international. \n\nCheck out our local [Partners](/esncard#partners) to learn more!"
+        "answer": "The ESNcard is your proof of membership to the Erasmus Student Network. From student parties and city tours, to cooking workshops and culture nights, with the ESNcard, you can attend a great variety of ESN events all around Europe.  ESN events will make you feel at home wherever you go.\nMake the most of your Erasmus in Munich thanks to the ESNcard: benefit of local, national and international. \n\nCheck out our local [Partners](/partners) to learn more!"
       },
       {
         "question": "How much does the ESNcard cost?",

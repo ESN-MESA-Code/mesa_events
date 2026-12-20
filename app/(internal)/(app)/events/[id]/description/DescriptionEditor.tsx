@@ -27,9 +27,12 @@ import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, 
 import { describeError, useAction } from "@/components/ActionButton";
 import { reviewDescription, saveDescription, submitDescription } from "@/app/actions/descriptions";
 import { cn } from "@/lib/utils";
-import { AlertCircle, ArrowLeft, ArrowRight, Calculator, CheckCircle2, LayoutList, Loader2, PencilLine, Send, Users } from "lucide-react";
+import { DueLabel } from "@/components/status";
+import { AlertCircle, ArrowRight, Calculator, CalendarClock, CheckCircle2, LayoutList, Loader2, PencilLine, Send, Users } from "lucide-react";
 import { RoomRequests } from "@/components/rooms/RoomRequests";
-import { BUDGET_STATUS, type BudgetStatus, type RoomRequest } from "@/lib/eventPlanning";
+import { PricingPanel } from "@/components/budget/PricingPanel";
+import { updateEvent } from "@/app/actions/planning";
+import { BUDGET_STATUS, postPriceFields, type BudgetStatus, type EventBudget, type RoomRequest } from "@/lib/eventPlanning";
 import type { EventAddress } from "@/lib/address";
 import type { EventMeeting } from "@/lib/meeting";
 import { VenueFields } from "./VenueFields";
@@ -46,15 +49,15 @@ const STATUS: Record<string, { label: string; tone: "gray" | "blue" | "amber" | 
   published: { label: "Published", tone: "purple" },
 };
 
-const STEP_TITLES: Record<StepId, string> = { basics: "Basics", intro: "Intro", program: "Programme", extras: "Details", esn: "For ESN Activities" };
-/** The stages of the editor (round 2026-12-19): one at a time instead of one long page. */
+const STEP_TITLES: Record<StepId, string> = { basics: "Basics", intro: "Intro", program: "Programme", extras: "Details", esn: "For ESN Activities", pricing: "Pricing" };
+/** The stages of the editor (round 2026-12-19): one at a time instead of one long page. Pricing since 2026-12-20. */
 type Stage = StepId | "handoff";
-const STAGES: Stage[] = ["basics", "intro", "program", "extras", "esn", "handoff"];
+const STAGES: Stage[] = ["basics", "intro", "program", "extras", "esn", "pricing", "handoff"];
 const STAGE_TITLES: Record<Stage, string> = { ...STEP_TITLES, esn: "ESN Activities", handoff: "Comms hand-off" };
 /** The steps that make up the published text (left); "esn" sits below the preview. */
 const TEXT_STEPS: StepId[] = ["basics", "intro", "program", "extras"];
 
-/** A step's number before its title (redesign 2026-11-08): the post's four parts, then ESN Activities, then the hand-off. */
+/** A step's number before its title (redesign 2026-11-08): the post's four parts, then ESN Activities, Pricing and the hand-off. */
 function StepNumber({ n, done = false }: { n: number; done?: boolean }) {
   return (
     <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold", done ? "bg-emerald-500 text-white" : "bg-esn/10 text-esn")} aria-hidden="true">
@@ -86,17 +89,21 @@ interface Props {
   reviews: Array<{ id: string; reviewer: string; decision: string; comment: string; when: string }>;
   /** The event's venue name and address (the venue fields start from them). */
   place: { location: string; address: EventAddress | null; meeting: EventMeeting | null; canSaveEvent: boolean };
-  /** The price in the event's details (cents; null = TBA), compared with the post's (usability review #4). */
-  eventPriceCents: number | null;
   /** The last review when it asked for changes, with the version it saw (null: not kept). */
   lastRequest: { reviewer: string; comment: string; when: string; fields: DescriptionFields | null } | null;
   /** Finance's decision on the event's budget (null: none proposed); Comms approves only after Finance (round 2026-12-19). */
   budgetStatus?: BudgetStatus | null;
   /** University rooms requested from HR, and whether this viewer may ask for one. */
   rooms?: { list: RoomRequest[]; canRequest: boolean; defaultStart: string; defaultEnd: string; defaultPeople: number | null };
+  /** The stage to open with (`?stage=pricing` from the overview's "Change the pricing"); unknown names are ignored. */
+  initialStage?: string;
+  /** The pricing sent to Finance (the event's budget) and the participants – the event's capacity (round 2026-12-20). */
+  /** The month's description deadline (null: none): a pill by the status while the OC still has to send it. */
+  deadline?: { iso: string; now: number } | null;
+  pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null };
 }
 
-export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, eventPriceCents, lastRequest, budgetStatus = null, rooms }: Props) {
+export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, initialStage, pricing, deadline = null }: Props) {
   const [fields, setFields] = useState(initial.fields);
   const [status, setStatus] = useState<Status>(initial.status);
   // "new": no description yet – the fields are prefilled from the event and
@@ -237,6 +244,18 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   const [expand, setExpand] = useState<string | undefined>();
   const results = useMemo(() => searchTemplates(pool, query, eventId, expand), [pool, query, eventId, expand]);
 
+  /**
+   * "Start with an empty description": saved at once, so the question does not come back – before,
+   * only typing in the post saved it, and the participants, room or pricing (saved elsewhere) did not.
+   */
+  function startEmpty() {
+    takePrefill();
+    setShowTemplates(false);
+    setSaveState("dirty");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 50);
+  }
+
   async function applyTemplate(id: string, name: string) {
     const t = templates[id];
     if (!t) return;
@@ -261,25 +280,26 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
     timer.current = setTimeout(flush, 50);
   }
 
-  // The event's price and the post's (usability review #4): two fields, so a difference is shown.
-  const eventPrice =
-    eventPriceCents === null
-      ? { label: "TBA", input: "TBA" }
-      : eventPriceCents === 0
-        ? { label: "FREE", input: "free" }
-        : { label: `€ ${(eventPriceCents / 100).toFixed(2)}`, input: (eventPriceCents / 100).toFixed(2) };
-  const postPrice = formatPrice(fields.price, "").value ?? "";
-  const priceDiffers = postPrice !== eventPrice.label && !(eventPriceCents === null && !postPrice);
+  // The post's prices and the pricing's (usability review #4; since 2026-12-20 from the pricing, not typed):
+  // a post written before the pricing changed says so, with a button.
+  const postPriceLine = fields.price.trim() ? (formatPrice(fields.price, "", fields.esncardPrice).value ?? "") : "";
+  const savedBudget = pricing?.budget ?? null;
+  const pricingPost = savedBudget && savedBudget.priceCents !== null ? postPriceFields(savedBudget.priceCents, savedBudget.esncardPriceCents) : null;
+  const pricingLine = pricingPost ? (formatPrice(pricingPost.price, "", pricingPost.esncardPrice).value ?? "") : "";
+  const pricingDiffers = !!pricingPost && postPriceLine !== pricingLine;
 
   // What changed since Comms asked for changes (usability review #17).
   const changed = useMemo(() => new Set(lastRequest?.fields ? changedSteps(lastRequest.fields, fields) : []), [lastRequest, fields]);
   const openErrors = STEP_IDS.flatMap((step) => validation.errors[step].map((e) => ({ step, e })));
   const reviewing = can.review && status === "submitted";
+  const showRequest = !!lastRequest && (status === "submitted" || status === "changes_requested");
   const budgetOk = budgetStatus === "approved";
 
   // One stage at a time (round 2026-12-19); reviewers see all on one page.
   const [allOnOnePage, setAllOnOnePage] = useState(can.review && !can.submit);
-  const [stage, setStage] = useState<Stage>(() => (["submitted", "approved", "published"].includes(initial.status) ? "handoff" : "basics"));
+  const [stage, setStage] = useState<Stage>(() =>
+    STAGES.includes(initialStage as Stage) ? (initialStage as Stage) : ["submitted", "approved", "published"].includes(initial.status) ? "handoff" : "basics"
+  );
   const shows = (s: Stage) => allOnOnePage || stage === s;
   const stageIndex = STAGES.indexOf(stage);
   const goTo = (s: Stage) => {
@@ -292,15 +312,30 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
     else goTo(s);
   };
   const [universityRoom, setUniversityRoom] = useState(() => (rooms?.list ?? []).some((r) => r.status !== "cancelled"));
+  const roomLocked = (rooms?.list ?? []).some((r) => r.status === "requested" || r.status === "booked");
+  const roomBooked = (rooms?.list ?? []).some((r) => r.status === "booked");
+
+  // How many participants: the event's capacity, typed once in Basics and used by the room
+  // request, the pricing and sign-ups (round 2026-12-20).
+  const [capacity, setCapacity] = useState(pricing?.capacity ? String(pricing.capacity) : "");
+  const savedCapacity = useRef(pricing?.capacity ?? null);
+  const capacityN = /^\d+$/.test(capacity.trim()) && Number(capacity) > 0 ? Number(capacity) : null;
+  const capacityError = capacity.trim() && capacityN === null ? "A whole number, e.g. 30." : null;
+  function saveCapacity() {
+    if (!place.canSaveEvent || capacityError || capacityN === savedCapacity.current) return;
+    savedCapacity.current = capacityN;
+    run(updateEvent, { id: eventId, capacity: capacityN });
+  }
 
   function approve() {
-    run(reviewDescription, { event_id: eventId, decision: "approved", comment }, () => setStatus("approved"), "Approved – it goes to the Chat space by itself.");
+    run(reviewDescription, { event_id: eventId, decision: "approved", comment }, () => setStatus("approved"), budgetOk ? "Approved – it goes to the Chat space by itself." : "Approved – it goes to the Chat space once Finance approves the pricing.");
   }
   function requestChanges() {
     run(reviewDescription, { event_id: eventId, decision: "changes_requested", comment }, () => setStatus("changes_requested"), "Sent back to the OC with your comment.");
   }
 
-  const st = STATUS[status] ?? STATUS.draft;
+  // Approved but the price not yet: the post waits for Finance (round 2026-12-20).
+  const st = status === "approved" && !budgetOk ? { label: "Approved – waiting for Finance", tone: "blue" as const } : (STATUS[status] ?? STATUS.draft);
   const tooLong = length > CONFIG.MAX_CHARS;
   const text = (key: keyof DescriptionFields, label: string, opts: { area?: boolean; hint?: string; placeholder?: string; rows?: number } = {}) => (
     <Field label={label} htmlFor={`f-${key}`} hint={opts.hint}>
@@ -316,7 +351,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   const esnCard = (
         <Card data-testid="esn-details" id="step-esn" className={cn("scroll-mt-40", changed.has("esn") && "ring-2 ring-esn/40")}>
           <CardHeader>
-            <StepNumber n={5} />
+            <StepNumber n={STAGES.indexOf("esn") + 1} />
             <CardTitle>{STEP_TITLES.esn}</CardTitle>
             {changed.has("esn") && <Badge tone="blue">Changed since the review</Badge>}
             {validation.errors.esn.length > 0 && <Badge tone="amber">{validation.errors.esn.length} to fix</Badge>}
@@ -388,13 +423,91 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           </CardContent>
         </Card>
   );
+  const pricingCard = (
+    <Card data-testid="pricing" id="step-pricing" className={cn("scroll-mt-40", changed.has("pricing") && "ring-2 ring-esn/40")}>
+      <CardHeader>
+        <StepNumber n={STAGES.indexOf("pricing") + 1} done={budgetOk && validation.errors.pricing.length === 0} />
+        <CardTitle>Pricing</CardTitle>
+        {changed.has("pricing") && <Badge tone="blue">Changed since the review</Badge>}
+        {validation.errors.pricing.length > 0 && <Badge tone="amber">{validation.errors.pricing.length} to fix</Badge>}
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-xs text-gray-500">What it costs participants and why. Finance approves it before Comms publishes the post; saving also writes the post&apos;s price line below.</p>
+        {pricing && (
+          <PricingPanel
+            eventId={eventId}
+            budget={pricing.budget}
+            canEdit={pricing.canEdit}
+            canReview={pricing.canReview}
+            chatUrl={pricing.chatUrl}
+            participants={capacityN}
+            onEditParticipants={() => {
+              goTo("basics");
+              setTimeout(() => document.getElementById("f-capacity")?.focus(), 300);
+            }}
+            onPostPrice={(price, card) => {
+              // Only while the post is being written: a submitted or published post would need a new
+              // review – the note below offers to take the pricing over.
+              if (status !== "draft" && status !== "changes_requested") return;
+              change("price", price);
+              change("esncardPrice", card);
+            }}
+          />
+        )}
+        <div className="space-y-2 border-t border-gray-100 pt-3" data-testid="post-price">
+          <p className="text-sm font-medium text-gray-700">In the post</p>
+          {/* The prices come from the pricing, never typed twice (round 2026-12-20); only the note is free text. */}
+          <p className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm" data-testid="post-price-line">
+            💸 {postPriceLine || <span className="text-gray-500">set by the pricing above</span>}
+          </p>
+          {text("priceNote", "Note after the price (optional)", { placeholder: "drinks included", hint: "One note, shown in brackets – also for free events." })}
+          {pricingDiffers && pricingPost && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status" data-testid="price-mismatch">
+              The post says <strong>{postPriceLine || "nothing"}</strong>, the pricing says <strong>{pricingLine}</strong>.{" "}
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => {
+                  change("price", pricingPost.price);
+                  change("esncardPrice", pricingPost.esncardPrice);
+                }}
+              >
+                Use the pricing in the post
+              </button>
+              {(status === "submitted" || status === "approved" || status === "published") && " (it then needs Comms' review again)"}
+            </div>
+          )}
+          {validation.errors.pricing.map((e) => (
+            <p key={e} className="text-xs text-red-600">
+              {e}
+            </p>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
   const handoffCard = (
         <Card id="step-handoff" className="scroll-mt-40">
           <CardHeader>
-            <StepNumber n={6} done={status === "approved" || status === "published"} />
+            <StepNumber n={STAGES.indexOf("handoff") + 1} done={status === "approved" || status === "published"} />
             <CardTitle>Comms hand-off</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
+            {showRequest && lastRequest && (
+              <Alert tone={status === "changes_requested" ? "warning" : "info"} data-testid="last-request-details">
+                <p>
+                  <strong>Changes requested</strong> by {lastRequest.reviewer}, {lastRequest.when}
+                  {lastRequest.comment && <>: “{lastRequest.comment}”</>}
+                </p>
+                <p className="mt-1 text-xs">
+                  {!lastRequest.fields
+                    ? "The version Comms saw is not kept, so changes can't be shown."
+                    : changed.size
+                      ? `Changed since: ${[...changed].map((s) => STEP_TITLES[s]).join(", ")} (marked in each stage).`
+                      : "Nothing changed since then yet."}
+                </p>
+              </Alert>
+            )}
             {initial.publishedAt && <p className="text-gray-600">Published {initial.publishedAt}. Editing again needs a new review; publishing then edits the same message.</p>}
             {can.submit && (status === "draft" || status === "changes_requested") && (
               <div>
@@ -415,18 +528,24 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
             {reviewing && <p className="text-gray-600">Approve or request changes in the bar at the top.</p>}
             {can.submit && !budgetOk && status !== "published" && (
               <p className="text-gray-600" data-testid="handoff-budget">
-                Comms can approve once Finance has approved the{" "}
-                <a href={`/events/${eventId}#budget`} className="text-esn underline">
-                  budget
-                </a>
-                {budgetStatus ? ` (now: ${BUDGET_STATUS[budgetStatus].label.toLowerCase()})` : " – propose it on the overview"}.
+                It is posted once Comms and Finance have approved – Finance approves the{" "}
+                <button type="button" className="text-esn underline" onClick={() => goTo("pricing")}>
+                  pricing
+                </button>
+                {budgetStatus ? ` (now: ${BUDGET_STATUS[budgetStatus].label.toLowerCase()})` : " – set it in the Pricing stage"}.
               </p>
             )}
             {reviewing && !validation.ok && <OpenErrors errors={openErrors} onPick={pickError} />}
             {/* Approved = published: the job posts it (with @all), or edits the message already there (round 2026-11-03). */}
             {status === "approved" && (
               <p className="text-gray-600" data-testid="chat-publishing">
-                {!can.hasSpace ? "Approved – it goes to the Chat space (@all) as soon as the event has one." : initial.publishedAt ? "Approved – the Chat space message is being updated." : "Approved – it is being published to the Chat space (@all)."}
+                {!budgetOk
+                  ? "Approved by Comms – it goes to the Chat space (@all) once Finance approves the pricing."
+                  : !can.hasSpace
+                    ? "Approved – it goes to the Chat space (@all) as soon as the event has one."
+                    : initial.publishedAt
+                      ? "Approved – the Chat space message is being updated."
+                      : "Approved – it is being published to the Chat space (@all)."}
               </p>
             )}
             {error && !reviewing && <Alert tone="error">{error}</Alert>}
@@ -486,7 +605,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           </ul>
           {results.totalGroups > results.shownGroups && <p className="text-xs text-gray-500">Showing {results.shownGroups} of {results.totalGroups} – refine the search.</p>}
           <div className="border-t border-gray-100 pt-3">
-            <Button variant="outline" onClick={() => setShowTemplates(false)} data-testid="template-skip">
+            <Button variant="outline" onClick={startEmpty} data-testid="template-skip">
               Start with an empty description
             </Button>
           </div>
@@ -504,8 +623,14 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-auto text-sm font-semibold text-esn-dark">Waiting for your review</span>
             {/* Approving publishes it to the Chat space (round 2026-11-03). */}
-            <Button variant="success" size="sm" disabled={pending || !validation.ok || !budgetOk} onClick={approve} title="Approves the description and publishes it to the event's Chat space">
-              Approve and publish
+            <Button
+              variant="success"
+              size="sm"
+              disabled={pending || !validation.ok}
+              onClick={approve}
+              title={budgetOk ? "Approves the description and publishes it to the event's Chat space" : "Approves the text; it is posted once Finance approves the pricing"}
+            >
+              {budgetOk ? "Approve and publish" : "Approve"}
             </Button>
             <Button variant="outline" size="sm" disabled={pending || !comment.trim()} onClick={requestChanges}>
               Request changes
@@ -516,65 +641,16 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           {!budgetOk && (
             <p className="flex items-center gap-1.5 text-xs text-amber-800" data-testid="review-budget">
               <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-              {budgetStatus ? `Budget: ${BUDGET_STATUS[budgetStatus].label}.` : "The OC has not proposed a budget yet."} Approving waits for Finance –{" "}
-              <a href={`/events/${eventId}#budget`} className="font-semibold underline">
-                see the budget
-              </a>
+              {budgetStatus ? `Pricing: ${BUDGET_STATUS[budgetStatus].label}.` : "The OC has not set the pricing yet."} You can approve now – the post waits for Finance –{" "}
+              <button type="button" className="font-semibold underline" onClick={() => goTo("pricing")}>
+                see the pricing
+              </button>
             </p>
           )}
           {error && <Alert tone="error">{error}</Alert>}
         </div>
       )}
-      {lastRequest && (status === "submitted" || status === "changes_requested") && (
-        <Alert tone={status === "changes_requested" ? "warning" : "info"} className="xl:col-span-2" data-testid="last-request">
-          <p>
-            <strong>Changes requested</strong> by {lastRequest.reviewer}, {lastRequest.when}
-            {lastRequest.comment && <>: “{lastRequest.comment}”</>}
-          </p>
-          <p className="mt-1 text-xs">
-            {!lastRequest.fields
-              ? "The version Comms saw is not kept, so changes can't be shown."
-              : changed.size
-                ? `Changed since: ${[...changed].map((s) => STEP_TITLES[s]).join(", ")} (marked below).`
-                : "Nothing changed since then yet."}
-          </p>
-        </Alert>
-      )}
       <div className="space-y-4">
-        {sorting && <SortingBar eventId={eventId} sorting={sorting} onCategory={followCategory} />}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm">
-          <Badge tone={st.tone} data-testid="description-status">
-            {st.label}
-          </Badge>
-          <span className={cn("inline-flex items-center gap-1 text-xs", saveState === "error" ? "text-red-700" : saveState === "saved" ? "text-emerald-700" : "text-gray-500")}>
-            {saveState === "saving" ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : saveState === "saved" ? (
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : saveState === "error" ? (
-              <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          <span data-testid="save-state" aria-live="polite">
-            {saveState === "new"
-              ? "Not saved yet – prefilled from the event, saves as you type"
-              : saveState === "saved"
-                ? "All changes saved"
-                : saveState === "saving"
-                  ? "Saving…"
-                  : saveState === "error"
-                    ? "Not saved"
-                    : "Unsaved changes"}
-          </span>
-          </span>
-          {others.length > 0 && (
-            <span className="inline-flex items-center gap-1 text-xs text-esn" data-testid="presence">
-              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-              Also editing: {others.join(", ")}
-            </span>
-          )}
-        </div>
         {saveError && <Alert tone="error">{saveError}</Alert>}
 
         <nav aria-label="Stages of the description" className="rounded-2xl border border-gray-200 bg-white p-2 shadow-sm" data-testid="stage-bar">
@@ -608,6 +684,23 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
               </button>
             </li>
           </ol>
+          {/* Comms' request as one line of the stage bar (round 2026-12-20); the whole of it is in the hand-off. */}
+          {showRequest && lastRequest && (
+            <button
+              type="button"
+              onClick={() => (allOnOnePage ? document.getElementById("step-handoff")?.scrollIntoView({ behavior: "smooth", block: "start" }) : goTo("handoff"))}
+              className={cn(
+                "mt-2 flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs",
+                status === "changes_requested" ? "bg-amber-50 text-amber-900 hover:bg-amber-100" : "bg-esn/5 text-esn-dark hover:bg-esn/10"
+              )}
+              title={lastRequest.comment || undefined}
+              data-testid="last-request"
+            >
+              <span className="shrink-0 font-semibold">Changes requested</span>
+              {lastRequest.comment && <span className="min-w-0 flex-1 truncate">“{lastRequest.comment}”</span>}
+              <span className="ml-auto shrink-0 font-semibold underline">Details</span>
+            </button>
+          )}
         </nav>
 
         {TEXT_STEPS.filter(shows).map((step) => (
@@ -628,50 +721,74 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                     </Field>
                     {text("time", "Time", { hint: "19:30, 7pm, 19:30–22:00 or TBA" })}
                   </div>
-                  <VenueFields
-                    eventId={eventId}
-                    initial={place}
-                    canSaveEvent={place.canSaveEvent}
-                    postVenue={fields.venue}
-                    onVenue={(v) => change("venue", v)}
-                    post={{ meeting: fields.meeting, meetingTime: fields.meetingTime }}
-                    onMeeting={(m, t) => {
-                      change("meeting", m);
-                      change("meetingTime", t);
-                    }}
-                  />
-                  {rooms && (
-                    <div className="rounded-xl border border-gray-200 p-3" data-testid="university-room">
-                      <label className="flex items-center gap-2 text-sm font-medium">
-                        <input type="checkbox" checked={universityRoom} disabled={rooms.list.some((r) => r.status === "requested" || r.status === "booked")} onChange={(e) => setUniversityRoom(e.target.checked)} />
-                        It is in a university room (HR books it)
-                      </label>
-                      {universityRoom && (
-                        <div className="mt-2 space-y-2">
-                          <RoomRequests eventId={eventId} rooms={rooms.list} canRequest={rooms.canRequest} defaultStart={rooms.defaultStart} defaultEnd={rooms.defaultEnd} defaultPeople={rooms.defaultPeople} />
-                          <p className="text-xs text-gray-500">When HR has booked it, the room and its address are filled in above by themselves.</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {text("price", "Price shown in the post", { hint: `9.50, free or TBA · event details: ${eventPrice.label}` })}
-                    {text("priceNote", "Price note", { placeholder: "ESNcard holders € 7.50" })}
-                  </div>
-                  {priceDiffers && (
-                    <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status" data-testid="price-mismatch">
-                      The post says <strong>{postPrice || "nothing"}</strong>, the event&apos;s details say <strong>{eventPrice.label}</strong>.{" "}
-                      {eventPriceCents !== null ? (
-                        <button type="button" className="font-semibold underline" onClick={() => change("price", eventPrice.input)}>
-                          Use {eventPrice.label} in the post
-                        </button>
-                      ) : (
-                        <>
-                          {place.canSaveEvent ? "Set the price under Overview → Edit details" : "The OC sets the price in the event's details"} once it is fixed.
-                        </>
-                      )}
-                    </div>
-                  )}
+                  <Field
+                    label="How many participants?"
+                    htmlFor="f-capacity"
+                    hint={capacityError ?? "The most who can join. Used for the room request and the pricing – and saved on the event."}
+                  >
+                    <Input
+                      id="f-capacity"
+                      className="max-w-32"
+                      inputMode="numeric"
+                      placeholder="30"
+                      value={capacity}
+                      disabled={!place.canSaveEvent}
+                      onChange={(e) => setCapacity(e.target.value)}
+                      onBlur={saveCapacity}
+                      data-testid="participants"
+                    />
+                  </Field>
+                  <fieldset className="space-y-2" data-testid="where">
+                    <legend className="mb-1 text-sm font-medium text-gray-700">Where</legend>
+                    {rooms && (
+                      <div className="inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 text-sm" role="radiogroup" aria-label="Where">
+                        {[
+                          { on: !universityRoom, label: "At a venue", pick: () => setUniversityRoom(false), disabled: roomLocked },
+                          { on: universityRoom, label: "In a university room (HR books it)", pick: () => setUniversityRoom(true), disabled: false },
+                        ].map((o) => (
+                          <button
+                            key={o.label}
+                            type="button"
+                            role="radio"
+                            aria-checked={o.on}
+                            disabled={o.disabled && !o.on}
+                            onClick={o.pick}
+                            title={o.disabled && !o.on ? "A room is requested or booked – withdraw it first" : undefined}
+                            className={cn("rounded-lg px-3 py-1.5 font-medium transition-colors disabled:opacity-50", o.on ? "bg-white text-esn shadow-sm" : "text-gray-600 hover:text-gray-900")}
+                            data-testid={o.on ? "where-current" : undefined}
+                          >
+                            {o.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {rooms && universityRoom && (
+                      <div className="space-y-2 rounded-xl border border-gray-200 p-3" data-testid="university-room">
+                        <RoomRequests eventId={eventId} rooms={rooms.list} canRequest={rooms.canRequest} defaultStart={rooms.defaultStart} defaultEnd={rooms.defaultEnd} defaultPeople={capacityN ?? rooms.defaultPeople} />
+                        <p className="text-xs text-gray-500">When HR has booked it, the room and its address are filled in by themselves.</p>
+                      </div>
+                    )}
+                    {/* A university room needs no address form: HR's booking fills in room and address. */}
+                    {rooms && universityRoom ? (
+                      text("venue", roomBooked ? "Venue line in the post" : "Venue line in the post until the room is booked", {
+                        placeholder: "LMU Main Building (room follows)",
+                        hint: roomBooked ? "Filled in from HR's booking – reword it if you like." : undefined,
+                      })
+                    ) : (
+                      <VenueFields
+                        eventId={eventId}
+                        initial={place}
+                        canSaveEvent={place.canSaveEvent}
+                        postVenue={fields.venue}
+                        onVenue={(v) => change("venue", v)}
+                        post={{ meeting: fields.meeting, meetingTime: fields.meetingTime }}
+                        onMeeting={(m, t) => {
+                          change("meeting", m);
+                          change("meetingTime", t);
+                        }}
+                      />
+                    )}
+                  </fieldset>
                 </>
               )}
               {step === "intro" && (
@@ -705,29 +822,60 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           </Card>
         ))}
         {!allOnOnePage && stage === "esn" && esnCard}
+        {!allOnOnePage && stage === "pricing" && pricingCard}
         {!allOnOnePage && stage === "handoff" && handoffCard}
         {!allOnOnePage && (
-          <div className="flex items-center justify-between gap-2" data-testid="stage-nav">
-            <Button variant="outline" size="sm" disabled={stageIndex === 0} onClick={() => goTo(STAGES[stageIndex - 1])}>
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
-            </Button>
-            <span className="text-xs text-gray-500">
-              Stage {stageIndex + 1} of {STAGES.length} · saves as you type
-            </span>
-            {stageIndex < STAGES.length - 1 ? (
+          // Only "Next" (round 2026-12-20): the stage bar already shows where you are and goes back.
+          stageIndex < STAGES.length - 1 && (
+            <div className="flex justify-end" data-testid="stage-nav">
               <Button size="sm" onClick={() => goTo(STAGES[stageIndex + 1])} data-testid="stage-next">
                 Next: {STAGE_TITLES[STAGES[stageIndex + 1]]} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
-            ) : (
-              <span />
-            )}
-          </div>
+            </div>
+          )
         )}
       </div>
 
       {/* The preview stays in view while editing (usability review #16). */}
       <div className={cn("space-y-4 h-fit xl:sticky xl:overflow-y-auto xl:pr-1", reviewing ? "xl:top-44 xl:max-h-[calc(100vh-12rem)]" : "xl:top-4 xl:max-h-[calc(100vh-2rem)]")} data-testid="preview-column">
         <Card>
+          {/* The post's state, saving and the event's category sit with the preview (round 2026-12-20): one card instead of three bars. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 sm:px-5" data-testid="description-meta">
+            <Badge tone={st.tone} data-testid="description-status">
+              {st.label}
+            </Badge>
+            {deadline && (status === "draft" || status === "changes_requested") && (
+              <span className="inline-flex items-center gap-1 text-xs" data-testid="description-due">
+                <CalendarClock className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
+                <DueLabel iso={deadline.iso} now={deadline.now} />
+              </span>
+            )}
+            <span className={cn("inline-flex items-center gap-1 text-xs", saveState === "error" ? "text-red-700" : saveState === "saved" ? "text-emerald-700" : "text-gray-500")}>
+              {saveState === "saving" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : saveState === "saved" ? (
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : saveState === "error" ? (
+                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span data-testid="save-state" aria-live="polite">
+                {saveState === "new" ? "Prefilled from the event – saves as you type" : saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Unsaved changes"}
+              </span>
+            </span>
+            {others.length > 0 && (
+              <span className="inline-flex items-center gap-1 text-xs text-esn" data-testid="presence">
+                <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                Also editing: {others.join(", ")}
+              </span>
+            )}
+            {sorting && (
+              <div className="w-full">
+                <SortingBar eventId={eventId} sorting={sorting} onCategory={followCategory} />
+              </div>
+            )}
+          </div>
           <CardHeader>
             <CardTitle>Preview (Chat post)</CardTitle>
             <span className={cn("text-sm tabular-nums", tooLong ? "text-red-600 font-semibold" : length > CONFIG.MAX_CHARS * 0.9 ? "text-amber-700" : "text-gray-500")} data-testid="char-counter">
@@ -747,6 +895,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
         </Card>
 
         {allOnOnePage && esnCard}
+        {allOnOnePage && pricingCard}
         {allOnOnePage && handoffCard}
       </div>
     </div>

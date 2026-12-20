@@ -43,7 +43,7 @@ describe("event budgets", () => {
     for (const u of [USERS.helper, USERS.member, USERS.comms, USERS.finance]) {
       expect((await (await as(u)).rpc("save_event_budget", budgetArgs(e.id, true))).error?.code, u.email).toBe("42501");
     }
-    expect((await oc.rpc("save_event_budget", budgetArgs(e.id, true, { reason: " " }))).error?.message).toMatch(/what the money is for/);
+    expect((await oc.rpc("save_event_budget", budgetArgs(e.id, true, { reason: " " }))).error?.message).toMatch(/why this price/);
     expect((await oc.rpc("save_event_budget", budgetArgs(e.id, true, { costs: [{ label: "", amount_cents: 1 }] }))).error?.message).toMatch(/name and an amount/);
 
     expect((await oc.rpc("save_event_budget", budgetArgs(e.id, false))).error).toBeNull();
@@ -89,18 +89,26 @@ describe("event budgets", () => {
     expect((await (await as(USERS.finance)).from("event_budgets").update({ status: "approved" }).eq("event_id", e.id).select()).data ?? []).toEqual([]);
   });
 
-  it("Comms cannot approve a description before Finance approved the budget", async () => {
+  it("Comms approves before Finance; the post waits for Finance's approval (round 2026-12-20)", async () => {
     const e = await event({ budget: "submitted" });
+    await admin.from("events").update({ chat_space_requested_at: new Date().toISOString() }).eq("id", e.id);
     await admin.from("descriptions").insert({ event_id: e.id, fields: {}, status: "submitted", version: 1, submitted_at: new Date().toISOString(), submitted_by: USERS.oc.email });
     const comms = await as(USERS.comms);
     const rendered = "Rafting on the Isar – meet at the station at 9:00, bring swimwear and a towel. Tickets on pretix.";
-    const review = () => comms.rpc("review_description", { event: e.id, decision: "approved", comment: "", rendered });
-    expect((await review()).error?.message).toBe("Finance has not approved this event's budget yet");
-    // Asking for changes still works.
-    expect((await comms.rpc("review_description", { event: e.id, decision: "changes_requested", comment: "Please add the meeting point" })).error).toBeNull();
-    await admin.from("descriptions").update({ status: "submitted" }).eq("event_id", e.id);
-    await admin.from("event_budgets").update({ status: "approved" }).eq("event_id", e.id);
-    expect((await review()).error).toBeNull();
+    const publishJobs = async () => (await admin.from("jobs").select("id").eq("event_id", e.id).eq("kind", "chat.publish_description")).data ?? [];
+    const requested = async () => (await admin.from("descriptions").select("status, publish_requested_at").eq("event_id", e.id).single()).data!;
+
+    // Comms approves the text: approved, but nothing goes to the Chat space yet.
+    expect((await comms.rpc("review_description", { event: e.id, decision: "approved", comment: "", rendered })).error).toBeNull();
+    expect(await requested()).toMatchObject({ status: "approved", publish_requested_at: null });
+    expect(await publishJobs()).toEqual([]);
+    // Nor by hand.
+    expect((await comms.rpc("publish_description", { event: e.id })).error?.message).toBe("Finance has not approved the pricing yet");
+
+    // Finance approves: the post is requested by itself.
+    expect((await (await as(USERS.finance)).rpc("review_event_budget", { event: e.id, decision: "approved", remarks: "" })).error).toBeNull();
+    expect((await requested()).publish_requested_at).not.toBeNull();
+    expect(await publishJobs()).toHaveLength(1);
   });
 });
 

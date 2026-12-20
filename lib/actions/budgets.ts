@@ -14,7 +14,9 @@ const costLine = z.object({
 export const saveEventBudget = defineAction(
   z.object({
     event_id: uuid,
+    /** 0 = free; null = not set yet (only for a draft). */
     price_cents: cents.nullable(),
+    esncard_price_cents: cents.nullable().default(null),
     expected_participants: z.number().int().min(0).max(10000).nullable(),
     expected_income_cents: cents,
     costs: z.array(costLine).max(30),
@@ -31,6 +33,7 @@ export const saveEventBudget = defineAction(
       costs: i.costs,
       reason: i.reason,
       submit: i.submit,
+      esncard_price_cents: i.esncard_price_cents ?? undefined,
     });
     dbError(error);
     return { status: data as string };

@@ -35,7 +35,7 @@ export function ComposePage({ data }: { data: ComposeData }) {
   const titleId = useId();
   return (
     <div className="-mx-3 -my-6 sm:-mx-4 sm:-my-8 lg:mx-auto lg:my-0 lg:max-w-[560px]">
-      <section aria-labelledby={titleId} className="min-h-[calc(100dvh-3.5rem-4rem)] bg-[#F6F3EE] lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[#E2DDE8] lg:shadow-sm">
+      <section aria-labelledby={titleId} className="min-h-[calc(100dvh-3rem-4rem)] bg-[#F6F3EE] lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[#E2DDE8] lg:shadow-sm">
         <ComposeForm
           data={data}
           titleId={titleId}

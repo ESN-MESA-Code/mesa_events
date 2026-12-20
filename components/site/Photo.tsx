@@ -18,7 +18,7 @@ const SHOW_SLOT_LABELS = process.env.NODE_ENV !== "production";
  * `overlay`: the VIM colour overlay – desaturated photo under the slot's
  * colour (hero and banners). Without the file: a flat field in that colour.
  */
-export async function Photo({ photo, sizes, priority = false, overlay = false, className, credit = true, slotIcon = true, slotTone }: { photo: SitePhoto; sizes: string; priority?: boolean; overlay?: boolean; className?: string; credit?: boolean; slotIcon?: boolean; /** placeholder colour where the photo's own would merge with its surroundings */ slotTone?: SiteTone }) {
+export async function Photo({ photo, sizes, priority = false, overlay = false, className, credit = true, slotIcon = false, slotTone }: { photo: SitePhoto; sizes: string; priority?: boolean; overlay?: boolean; className?: string; credit?: boolean; slotIcon?: boolean; /** placeholder colour where the photo's own would merge with its surroundings */ slotTone?: SiteTone }) {
   const exists = photoExists(photo.src);
   if (!exists) return <PhotoSlot tone={slotTone ?? photo.tone} label={photo.src.replace("/site/photos/", "")} className={className} icon={slotIcon} />;
   const blur = await blurDataUrl(photo.src, photo.tone);
@@ -41,18 +41,15 @@ export async function Photo({ photo, sizes, priority = false, overlay = false, c
   );
 }
 
-/** The empty photo slot: the slot's ESN colour with a camera (decorative). */
-export function PhotoSlot({ tone, label, className, icon = true }: { tone: SiteTone; label?: string; className?: string; icon?: boolean }) {
+/** The empty photo slot: a flat field in the slot's ESN colour (decorative; VIM: flat colour fields). */
+export function PhotoSlot({ tone, label, className, icon = false }: { tone: SiteTone; label?: string; className?: string; icon?: boolean }) {
   return (
-    <div aria-hidden="true" data-photo-slot={label} className={cn("relative isolate flex items-center justify-center overflow-hidden", TONE_BG[tone], className)} style={{ backgroundImage: SHINE }}>
+    <div aria-hidden="true" data-photo-slot={label} className={cn("relative isolate flex items-center justify-center overflow-hidden", TONE_BG[tone], className)}>
       {icon && <Camera className="size-12 text-paper/80" strokeWidth={1.5} />}
       {SHOW_SLOT_LABELS && label && <span className="absolute right-3 top-3 rounded-full bg-paper/90 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] text-ink">photo · {label}</span>}
     </div>
   );
 }
-
-/** Light falling on a colour field from the top left. */
-const SHINE = "radial-gradient(90% 80% at 10% 0%, rgba(255,255,255,.5), transparent 70%), radial-gradient(70% 60% at 100% 100%, rgba(255,255,255,.22), transparent 70%)";
 
 const FAMILY_ICON: Record<SiteFamily, LucideIcon> = { party: PartyPopper, trip: MountainSnow, culture: Landmark, sport: Bike, social: Coffee };
 
@@ -67,7 +64,7 @@ export function EventCover({ url, alt, family, sizes, priority = false, classNam
   if (!url) {
     const Icon = FAMILY_ICON[family ?? "social"];
     return (
-      <div aria-hidden="true" className={cn("relative isolate flex items-center justify-center overflow-hidden", className)} style={{ backgroundColor: bg, backgroundImage: SHINE }}>
+      <div aria-hidden="true" className={cn("relative isolate flex items-center justify-center overflow-hidden", className)} style={{ backgroundColor: bg }}>
         <Icon className="size-[34%] max-h-28 max-w-28 text-paper" strokeWidth={1.4} />
       </div>
     );

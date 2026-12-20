@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Button, Card, Input } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";
 import { checkReimbursement, markBelegReceived, payEarly, rejectReimbursement } from "@/app/actions/handin";
-import { EXPENSE_KIND_LABELS, FLAG_LABELS, mayPayEarly, type ExpenseKind, type Flag } from "@/lib/reimbursement";
+import { claimKindLabel, FLAG_LABELS, mayPayEarly, type Flag } from "@/lib/reimbursement";
 import { formatCents, parseEuroToCents } from "@/lib/dates";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
@@ -17,11 +17,15 @@ export interface ClaimRow {
   id: string;
   status: string;
   claimant: string;
-  role: string;
+  /** OC or helper; null for an expense outside any event (round 2026-12-20). */
+  role: string | null;
+  /** Empty for an expense outside any event. */
   event: string;
   eventId: string;
   eventDate: string;
   kind: string;
+  /** What an expense outside any event was for. */
+  note: string;
   vendor: string;
   amount: number;
   suggested: number;
@@ -112,9 +116,13 @@ function Row({ r, readOnly }: { r: ClaimRow; readOnly: boolean }) {
     >
       <div className="min-w-0">
         <p className="truncate font-medium text-gray-900">{r.claimant}</p>
-        <a href={`/events/${r.eventId}/hand-in?from=finance`} className="block truncate text-xs text-gray-500 hover:text-esn" title={`${r.event}, ${r.eventDate}`}>
-          {r.role === "oc" ? "OC" : "Helper"} · {r.event}
-        </a>
+        {r.eventId ? (
+          <a href={`/events/${r.eventId}/hand-in?from=finance`} className="block truncate text-xs text-gray-500 hover:text-esn" title={`${r.event}, ${r.eventDate}`}>
+            {r.role === "oc" ? "OC" : "Helper"} · {r.event}
+          </a>
+        ) : (
+          <p className="truncate text-xs text-gray-500">Not for an event</p>
+        )}
       </div>
       <div className="text-right md:order-3">
         <p className="font-semibold tabular-nums text-gray-900">{formatCents(cents)}</p>
@@ -127,7 +135,12 @@ function Row({ r, readOnly }: { r: ClaimRow; readOnly: boolean }) {
       </div>
       <div className="min-w-0 md:order-2" title={r.beleg ? `Paper receipt ${r.beleg}` : undefined}>
         <p className="truncate text-gray-700">{r.vendor}</p>
-        <p className="truncate text-xs text-gray-500">{EXPENSE_KIND_LABELS[r.kind as ExpenseKind]?.split(" (")[0]}</p>
+        <p className="truncate text-xs text-gray-500">{claimKindLabel(r.kind)}</p>
+        {r.note && (
+          <p className="line-clamp-2 text-xs text-gray-700" title={r.note}>
+            {r.note}
+          </p>
+        )}
         {warnings.length > 0 && (
           <p className="text-xs text-amber-700" title={r.rule ?? undefined}>
             {warnings.map((f) => FLAG_LABELS[f as Flag] ?? f.replace(/_/g, " ")).join(", ")}
@@ -191,7 +204,7 @@ export function Claims({ rows, payouts, readOnly = false }: { rows: ClaimRow[]; 
   const [search, setSearch] = useState("");
   const [showDone, setShowDone] = useState(false);
   const needle = search.trim().toLowerCase();
-  const found = needle ? rows.filter((r) => `${r.claimant} ${r.event} ${r.vendor}`.toLowerCase().includes(needle)) : rows;
+  const found = needle ? rows.filter((r) => `${r.claimant} ${r.event} ${r.vendor} ${r.note}`.toLowerCase().includes(needle)) : rows;
   const of = (status: string) => found.filter((r) => r.status === status);
   const done = found.filter((r) => r.status === "paid" || r.status === "rejected");
   const none = needle ? "Nothing found." : null;

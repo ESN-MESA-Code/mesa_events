@@ -11,11 +11,11 @@ const PORT = 3100;
 const SITE = `http://site.localhost:${PORT}`;
 const APP = `http://localhost:${PORT}`;
 
-const PAGES = ["/", "/events", "/together", "/esncard", "/get-involved", "/about", "/contact", "/faq", "/code-of-conduct", "/satzung", "/impressum", "/datenschutz"];
+const PAGES = ["/", "/events", "/together", "/esncard", "/partners", "/get-involved", "/about", "/contact", "/faq", "/code-of-conduct", "/satzung", "/impressum", "/datenschutz"];
 const NOINDEX = new Set(["/together", "/code-of-conduct"]);
 // Links of the public pages into the app: only these two (footer).
 const APP_LINKS = new Set([`${APP}/feedback`, `${APP}/login`]);
-const SITE_PATHS = /^\/(?:|events(?:\/[a-z0-9-]+(?:\/calendar\.ics)?)?|together|esncard|get-involved|about|contact|faq|code-of-conduct|satzung|impressum|datenschutz)$/;
+const SITE_PATHS = /^\/(?:|events(?:\/[a-z0-9-]+(?:\/calendar\.ics)?)?|together|esncard|partners|get-involved|about|contact|faq|code-of-conduct|satzung|impressum|datenschutz)$/;
 
 test.describe("public website", () => {
   for (const path of PAGES) {
@@ -94,35 +94,36 @@ test.describe("public website", () => {
     await page.goto(SITE + "/");
     const header = page.locator("header").first();
     await header.getByRole("link", { name: "Partners", exact: true }).click();
-    await expect(page).toHaveURL(`${SITE}/esncard#partners`);
-    await expect(page.locator("#partners")).toBeInViewport();
+    await expect(page).toHaveURL(`${SITE}/partners`);
+    await expect(page.getByRole("heading", { level: 1, name: "Our partners" })).toBeVisible();
     await header.getByRole("link", { name: "FAQ", exact: true }).click();
     await expect(page).toHaveURL(`${SITE}/faq`);
   });
 
-  test("the calendar shows the month and what comes next; on phones a day lists its events", async ({ page }) => {
+  test("the calendar: a small month to navigate, the month's events day by day, each once", async ({ page }) => {
     await page.goto(`${SITE}/events`);
     const title = page.locator("#month-title");
     await expect(title).toHaveText(/^[A-Z][a-z]+ 20\d\d$/);
-    const agenda = page.getByTestId("month-agenda");
-    await expect(agenda.getByRole("heading")).toBeVisible();
+    // One view only (round 2026-12-19): no agenda beside a second list of the same events.
+    const shown = page.getByTestId("agenda-event");
+    // Weekly events share a title, so compare the event pages they link to.
+    const links = await shown.locator("h4 a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    expect(new Set(links).size).toBe(links.length);
     const before = await title.innerText();
     const back = page.getByRole("button", { name: "Previous month" });
     if (await back.isEnabled()) {
       await back.click();
       await expect(title).not.toHaveText(before);
-      await page.getByRole("button", { name: "Next month" }).click();
+      await page.getByRole("button", { name: "Next month", exact: true }).click();
       await expect(title).toHaveText(before);
     }
     await page.setViewportSize({ width: 375, height: 812 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-    const day = page.getByTestId("month-day").first();
+    const day = page.getByTestId("month-day").last();
     if (await day.count()) {
-      const count = Number(/: (\d+) event/.exec((await day.getAttribute("aria-label")) ?? "")?.[1]);
       await day.click();
-      await expect(agenda.getByRole("listitem")).toHaveCount(count);
-      await agenda.getByRole("button", { name: "Show all" }).click();
-      await expect(agenda.getByRole("button", { name: "Show all" })).toHaveCount(0);
+      await expect(day).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByTestId("agenda-day").filter({ visible: true }).first()).toBeVisible();
     }
   });
 

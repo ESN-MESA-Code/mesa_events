@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MapPin } from "lucide-react";
 import { AddressFields } from "@/components/AddressFields";
 import { MeetingFields } from "@/components/MeetingFields";
 import { useAction } from "@/components/ActionButton";
@@ -37,6 +38,9 @@ import { normalizeTime } from "@/lib/description/template";
  * template, Comms' wording): that is said, with a button that takes the
  * fields into the post (usability review #3). The venue line is compared
  * with the location only (lib/meeting.ts placeMismatch).
+ *
+ * A complete address folds into one line with "Change" (round 2026-12-20),
+ * so Basics stays short once the place is known.
  */
 export function VenueFields({
   eventId,
@@ -62,6 +66,12 @@ export function VenueFields({
     initial.address ?? DEFAULT_ADDRESS,
   );
   const [touched, setTouched] = useState(false);
+  // Folded into one line once the place is known (round 2026-12-20): a complete address, or – for
+  // older events – a location without one (the line then asks for the street). Picking a place from
+  // the search folds it too; "Done" after typing by hand.
+  const [open, setOpen] = useState(() =>
+    initial.address ? Object.keys(validateAddress(initial.address)).length > 0 : !initial.location.trim()
+  );
   const { run, error } = useAction();
   const lastSaved = useRef(
     JSON.stringify({ location: initial.location, address: initial.address }),
@@ -149,7 +159,8 @@ export function VenueFields({
     return () => clearTimeout(t);
   }, [meeting, meets, meetingTouched, canSaveEvent, eventId]);
 
-  const fieldsLine = Object.keys(validateAddress(address)).length ? location.trim() : formatVenue(location, address);
+  const complete = !Object.keys(validateAddress(address)).length;
+  const fieldsLine = complete ? formatVenue(location, address) : location.trim();
   const meetingLine = meets ? draftPlace(meeting) : "";
   const differs = placeMismatch({ venue: postVenue, meeting: post.meeting }, { venue: fieldsLine, meeting: meetingLine });
   const timeDiffers = meets && !!meetingLine && (normalizeTime(post.meetingTime).value ?? post.meetingTime.trim()) !== meeting.time;
@@ -159,13 +170,34 @@ export function VenueFields({
       <p className="text-xs text-gray-500">
         The venue {canSaveEvent ? "is saved on the event too (Overview, ESN Activities) and " : ""}writes the post&apos;s venue line.
       </p>
-      <AddressFields
-        value={address}
-        onChange={(a) => update({ address: a })}
-        showErrors={touched}
-        idPrefix="f-venue"
-        venue={{ value: location, onChange: (l) => update({ location: l }) }}
-      />
+      {open ? (
+        <>
+          <AddressFields
+            value={address}
+            onChange={(a) => update({ address: a })}
+            showErrors={touched}
+            idPrefix="f-venue"
+            venue={{ value: location, onChange: (l) => update({ location: l }) }}
+            onPicked={() => setOpen(false)}
+          />
+          {complete && (
+            <button type="button" className="text-xs font-semibold text-esn hover:underline" onClick={() => setOpen(false)} data-testid="venue-done">
+              Done
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm" data-testid="venue-summary">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+          <span className="min-w-0 flex-1 break-words">
+            {fieldsLine || location}
+            {!complete && <span className="block text-xs text-amber-800">No street address yet – ESN Activities needs one.</span>}
+          </span>
+          <button type="button" className="shrink-0 text-xs font-semibold text-esn hover:underline" onClick={() => setOpen(true)} data-testid="venue-change">
+            {complete ? "Change" : "Add the address"}
+          </button>
+        </div>
+      )}
       {differs.venue && (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status" data-testid="venue-mismatch">
           The post shows <strong>“{postVenue.trim() || "no venue"}”</strong>, the fields above say <strong>“{fieldsLine}”</strong>.{" "}

@@ -163,8 +163,22 @@ export function TileHeading({ overline, children }: { overline: React.ReactNode;
 }
 
 /** An event that needs people: one line, with the way to its page to claim the slot. */
-export function SlotCard({ id, title, startsAt, need }: { id: string; title: string; startsAt: string; need: string }) {
-  const href = `/events/${id}?from=home`;
+export function SlotCard({
+  title,
+  startsAt,
+  need,
+  href,
+  kind,
+  cta = { short: "Claim", long: "View and claim" },
+}: {
+  title: string;
+  startsAt: string;
+  need: string;
+  href: string;
+  /** What it is, when not an ESN event ("Office hour", "Stammtisch"). */
+  kind?: string;
+  cta?: { short: string; long: string };
+}) {
   return (
     <li className="flex items-center gap-3 px-4 py-2.5 sm:px-5">
       <span className="w-20 shrink-0 text-xs font-semibold tabular-nums text-gray-600">
@@ -175,11 +189,14 @@ export function SlotCard({ id, title, startsAt, need }: { id: string; title: str
         <Link href={href} className="block truncate font-semibold text-gray-900 hover:text-esn" title={title}>
           {title}
         </Link>
-        <span className="block text-xs text-amber-800">{need}</span>
+        <span className="block text-xs text-amber-800">
+          {kind && <span className="text-gray-600">{kind} · </span>}
+          {need}
+        </span>
       </span>
       <Link href={href} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}>
-        <span className="sm:hidden">Claim</span>
-        <span className="hidden sm:inline">View and claim</span>
+        <span className="sm:hidden">{cta.short}</span>
+        <span className="hidden sm:inline">{cta.long}</span>
       </Link>
     </li>
   );

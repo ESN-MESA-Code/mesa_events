@@ -8,6 +8,10 @@ export async function registerReceipt(input: unknown) {
   return run(A.registerReceipt, input);
 }
 
+export async function registerGeneralReceipt(input: unknown) {
+  return run(A.registerGeneralReceipt, input);
+}
+
 export async function setPayoutDetails(input: unknown) {
   return run(A.setPayoutDetails, input);
 }

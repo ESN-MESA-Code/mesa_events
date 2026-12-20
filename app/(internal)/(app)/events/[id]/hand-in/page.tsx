@@ -9,17 +9,20 @@ import { Callout } from "@/components/EventKit";
 import { ActionButton } from "@/components/ActionButton";
 import { withdrawReceipt } from "@/app/actions/handin";
 import { PhotoFolder, PreapprovalForm, ReceiptForm } from "./HandInClient";
-import { Fold, RevealOnHash } from "@/components/Fold";
+import { Fold } from "@/components/Fold";
+import { HandInSteps, StepPanel, type StepState, type StepTab } from "./HandInSteps";
 import { photosIn } from "@/lib/photos";
 import { plural } from "@/lib/plural";
 import { EventReportForm } from "./EventReport";
+import { AttendanceReport } from "../AttendanceReport";
+import type { AttendanceOutcome } from "@/lib/reliability";
+import { coerceFields } from "@/lib/description/template";
 import { EsnUpload } from "@/components/EsnUpload";
 import { loadEsn } from "@/lib/esn/load";
 import { ESN_STATUS_LABEL, type EventReport } from "@/lib/esn/formData";
 import { hasRole } from "@/lib/roles";
-import { Banknote, CalendarClock, Camera, Check, ChevronDown, CircleDashed, ClipboardList, FileText, Globe2, PackageCheck, Receipt, UserRound } from "lucide-react";
+import { Banknote, CalendarClock, Camera, ClipboardList, FileText, Globe2, Receipt, UserX } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Hand-in" };
 
@@ -67,6 +70,20 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
   const { data: myPayout } = await supabase.from("profile_payout_details").select("iban, paypal_email").eq("profile_id", viewer.id).maybeSingle();
   const payoutLabel = myPayout ? (myPayout.iban ? `bank account ${maskIban(myPayout.iban)}` : `PayPal ${maskEmail(myPayout.paypal_email ?? "")}`) : null;
   const pre = (prefill ?? [])[0];
+  // "Who was missing?" (optional, the OC's or the Events team's, after the start): the team and what was reported.
+  const mayReportMissing = (isOc || isEvents) && Date.parse(event.starts_at) <= nowMs() && !["cancelled", "dropped", "draft"].includes(event.status);
+  const [{ data: teamRows }, { data: missing }] = mayReportMissing
+    ? await Promise.all([
+        supabase.from("assignments").select("id, role, profile_id, profiles(full_name)").eq("event_id", id).eq("status", "active"),
+        supabase.from("attendance_reports").select("assignment_id, outcome, note").eq("event_id", id),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const team = (teamRows ?? []).filter((a) => a.profile_id !== viewer.id);
+  const missingReports = missing ?? [];
+  const reportOf = new Map(missingReports.map((r) => [r.assignment_id, { outcome: r.outcome as AttendanceOutcome, note: r.note }]));
+  // The goal written in the description's ESN Activities stage, shown with "reached" (round 2026-12-20).
+  const { data: desc } = await supabase.from("descriptions").select("fields, approved_fields").eq("event_id", id).maybeSingle();
+  const reportGoal = coerceFields(desc?.approved_fields ?? desc?.fields).esnGoal;
   const canReport = isOc || isEvents;
   const { data: rules } = policyId ? await supabase.from("reimbursement_rules").select("*").eq("policy_id", policyId as string) : { data: [] };
   const eventType = event.type as Exclude<Rule["event_type"], "any">;
@@ -90,41 +107,26 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
     receipts: stateOf(!!s.receipts && !s.belege_missing, !!myAssignment),
     esn: esn ? (esn.status.state === "uploaded" ? "done" : esn.status.state === "ready" && hasRole(viewer.roles, "executive") ? "todo" : "later") : "later",
   } satisfies Record<string, StepState>;
-  // The first of the viewer's open steps that unfolds (attendance is on its own tab).
-  const first = handInOpen ? (["photos", "report", "receipts", "esn"] as const).find((k) => states[k] === "todo" && (k !== "receipts" || !!myAssignment) && (k !== "esn" || !!esn)) : undefined;
-  const counted = [states.attendance, states.photos, states.report, states.receipts];
-  const doneCount = counted.filter((x) => x === "done").length;
-  const STEP_NAMES = ["Attendance list", "Photos in Drive", "Event report", "Receipts"] as const;
-  const nextOpen = counted.findIndex((x) => x === "todo");
+  // One bar of steps (round 2026-12-20): the first of the viewer's open steps is shown first.
+  const tabs: StepTab[] = [
+    { id: "attendance", short: "Attendance", icon: <ClipboardList />, state: states.attendance },
+    { id: "photos", short: "Photos", icon: <Camera />, state: states.photos },
+    { id: "event-report", short: "Report", icon: <FileText />, state: states.report },
+    ...(mayReportMissing && team.length > 0 ? [{ id: "attendance-report", short: "Who was missing", icon: <UserX />, state: (missingReports.length ? "done" : "optional") as StepState }] : []),
+    { id: "receipts", short: "Receipts", icon: <Receipt />, state: states.receipts },
+    ...(esn ? [{ id: "esn-activities", short: "ESN Activities", icon: <Globe2 />, state: states.esn }] : []),
+  ];
+  const initialStep = (handInOpen && tabs.find((t) => t.state === "todo" && (t.id !== "receipts" || !!myAssignment))?.id) || tabs.find((t) => t.state !== "done")?.id || "attendance";
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <RevealOnHash />
+    <div className="space-y-4">
       <div className="min-w-0 space-y-4">
       {!handInOpen && (
         <Callout tone="info" icon={CalendarClock} title={`Hand-in opens on ${formatShortDate(event.starts_at)}`} data-testid="receipts-later">
           Hand-in opens on the day of the event ({formatShortDate(event.starts_at)}). Keep every paper receipt until then.
         </Callout>
       )}
-      <section id="hand-in-status" aria-label="Hand-in" className="scroll-mt-4 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-esn/5 text-esn" aria-hidden="true">
-            <PackageCheck className="h-[18px] w-[18px]" />
-          </span>
-          <div className="mr-auto min-w-0">
-            <h2 className="text-base font-bold text-gray-900">Hand-in</h2>
-            <p className="text-sm text-gray-500">What&apos;s left after the event – each step opens where it&apos;s done.</p>
-          </div>
-          <span className="text-sm text-gray-600" data-testid="handin-count">
-            <span className="font-semibold tabular-nums text-gray-900">{doneCount}</span> of {counted.length} done
-          </span>
-          <div className="flex w-full gap-1" aria-hidden="true">
-            {counted.map((x, i) => (
-              <span key={i} className={cn("h-1.5 flex-1 rounded-full", x === "done" ? "bg-emerald-500" : x === "todo" ? "bg-amber-300" : "bg-gray-100")} />
-            ))}
-          </div>
-        </div>
-        <ul className="divide-y divide-gray-100 border-t border-gray-100" data-testid="handin-status">
+      <HandInSteps steps={tabs} initial={initialStep}>
           <Step
             id="attendance"
             icon={ClipboardList}
@@ -139,7 +141,6 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
             icon={Camera}
             title="Photos in Drive"
             state={states.photos}
-            open={first === "photos"}
             detail={photos?.photo_count ? plural(photos.photo_count, "file") : photos?.no_photos_at ? "No photos taken" : photos?.marked_uploaded_at ? "Ticked by hand" : started ? "None yet" : "After the event"}
             extra={
               photos?.folder_url && (
@@ -150,18 +151,28 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
             }
           >
             {handInOpen ? (
-              <PhotoFolder eventId={id} folder={photos ?? null} canTick={isOc || isEvents} canCheck={isStaff || isTeam} canDeclare={started && (isStaff || isEvents)} />
+              <>
+                <PhotoFolder eventId={id} folder={photos ?? null} canTick={isOc || isEvents} canCheck={isStaff || isTeam} canDeclare={started && (isStaff || isEvents)} />
+                <ul className="border-t border-gray-100 pt-3 text-sm text-gray-600">
+                  <Tip icon={Camera}>Photos go into the event&apos;s own Drive folder – the app counts them by itself.</Tip>
+                </ul>
+              </>
             ) : (
               <p className="text-sm text-gray-500">The event&apos;s photo folder in Drive opens on the day of the event.</p>
             )}
           </Step>
 
-          <Step id="event-report" testId="report-status" icon={FileText} title="Event report" state={states.report} open={first === "report"} detail={report ? "Written" : ocOnly ? "The OC writes it" : started ? "Not written yet" : "After the event"}>
-            <p className="text-sm text-gray-600">Participants and results for ESN Activities – one report per event, by the OC.</p>
+          <Step id="event-report" testId="report-status" icon={FileText} title="Event report" state={states.report} detail={report ? "Written" : ocOnly ? "The OC writes it" : started ? "Not written yet" : "After the event"}>
+            <p className="text-sm text-gray-600">How it went, for ESN Activities – one report per event, by the OC. The participants come from the attendance list.</p>
             {!started ? (
               <p className="text-sm text-gray-500">The report is written after the event has started.</p>
             ) : canReport && ["confirmed", "understaffed", "completed"].includes(event.status) ? (
-              <EventReportForm eventId={id} report={(report as EventReport | null) ?? null} prefill={{ headcount: pre?.headcount ?? null, local: pre?.local_participants ?? 0, organizers: pre?.organizers ?? 0 }} />
+              <EventReportForm
+                eventId={id}
+                report={(report as EventReport | null) ?? null}
+                signedOff={pre?.headcount != null}
+                goal={reportGoal}
+              />
             ) : report ? (
               <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm" data-testid="event-report">
                 <dt className="text-gray-500">International</dt>
@@ -186,13 +197,37 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
             )}
           </Step>
 
+          {/* Optional, the OC's (round 2026-12-20; on the overview before): only who was not there is marked. */}
+          {mayReportMissing && team.length > 0 && (
+            <Step
+              id="attendance-report"
+              testId="missing-status"
+              icon={UserX}
+              title="Who was missing?"
+              state={missingReports.length ? "done" : "optional"}
+              detail={missingReports.length ? `${plural(missingReports.length, "person")} reported missing` : "Only if someone of the team wasn't there"}
+            >
+              <AttendanceReport
+                eventId={id}
+                members={team
+                  .filter((a) => a.profile_id !== viewer.id)
+                  .sort((a, b) => (a.role === b.role ? 0 : a.role === "oc" ? -1 : 1))
+                  .map((a) => ({
+                    assignmentId: a.id,
+                    name: (a.profiles as { full_name: string } | null)?.full_name ?? "?",
+                    role: a.role as "oc" | "helper",
+                    report: reportOf.get(a.id) ?? null,
+                  }))}
+              />
+            </Step>
+          )}
+
           <Step
             id="receipts"
             testId="receipts-status"
             icon={Receipt}
             title="Receipts and paper receipts"
             state={states.receipts}
-            open={first === "receipts"}
             detail={receiptsStatus({
               mine: myClaims.length,
               myMissing: myClaims.filter((c) => c.status === "not_submitted").length,
@@ -294,50 +329,28 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
                 )}
               </>
             )}
+            <ul className="space-y-2 border-t border-gray-100 pt-3 text-sm text-gray-600">
+              <Tip icon={Receipt}>
+                Every expense needs its paper receipt (<strong className="font-semibold text-gray-800">Beleg</strong>) handed to Finance – without it nothing is paid.
+              </Tip>
+              <Tip icon={Banknote}>
+                Claims are paid monthly, above €100 earlier, to the IBAN or PayPal saved under{" "}
+                <Link href="/me/reimbursements" className="font-semibold text-esn hover:underline">
+                  Expenses
+                </Link>
+                .
+              </Tip>
+            </ul>
           </Step>
 
           {esn && (
-            <Step id="esn-activities" icon={Globe2} title="ESN Activities" state={states.esn} open={first === "esn"} detail={ESN_STATUS_LABEL[esn.status.state]}>
+            <Step id="esn-activities" icon={Globe2} title="ESN Activities" state={states.esn} detail={ESN_STATUS_LABEL[esn.status.state]}>
               <EsnUpload eventId={id} status={esn.status} canSet={hasRole(viewer.roles, "executive")} />
             </Step>
           )}
-        </ul>
-      </section>
+      </HandInSteps>
       </div>
 
-      <aside className="space-y-5 lg:sticky lg:top-4" aria-label="About the hand-in">
-        <section className="hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:block">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Progress</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-gray-900">
-            {doneCount}
-            <span className="text-lg font-semibold text-gray-400">/{counted.length}</span>
-          </p>
-          <p className="text-sm text-gray-600">
-            {doneCount === counted.length ? "Everything is handed in – thank you!" : nextOpen >= 0 ? `Next: ${STEP_NAMES[nextOpen]}` : started ? "The rest is up to the OC and the team." : "Starts on the day of the event."}
-          </p>
-          <ul className="mt-4 space-y-2 text-sm">
-            {counted.map((x, i) => (
-              <li key={STEP_NAMES[i]} className="flex items-center gap-2">
-                <StepMarker state={x} size="sm" />
-                <span className={x === "done" ? "text-gray-500" : x === "todo" ? "font-medium text-gray-900" : "text-gray-500"}>{STEP_NAMES[i]}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-bold text-gray-900">Good to know</h2>
-          <ul className="mt-3 space-y-3 text-sm text-gray-600">
-            <Tip icon={Receipt}>
-              Every expense needs its paper receipt (<strong className="font-semibold text-gray-800">Beleg</strong>) handed to Finance – without it nothing is paid.
-            </Tip>
-            <Tip icon={Banknote}>Claims are paid monthly, above €100 earlier, to the IBAN or PayPal saved under Expenses.</Tip>
-            <Tip icon={Camera}>Photos go into the event&apos;s own Drive folder – the app counts them by itself.</Tip>
-          </ul>
-          <Link href="/me/reimbursements" className="mt-4 inline-block text-sm font-semibold text-esn hover:underline">
-            Your expenses →
-          </Link>
-        </section>
-      </aside>
     </div>
   );
 }
@@ -351,52 +364,21 @@ function Tip({ icon: Icon, children }: { icon: LucideIcon; children: React.React
   );
 }
 
-type StepState = "done" | "todo" | "later" | "others";
 
-const TAGS: Record<StepState, { label: string; className: string }> = {
-  done: { label: "Done", className: "bg-emerald-50 text-emerald-700" },
-  todo: { label: "To do", className: "bg-amber-100 text-amber-900" },
-  later: { label: "Later", className: "bg-gray-100 text-gray-500" },
-  others: { label: "OC", className: "bg-gray-100 text-gray-600" },
-};
 
-/** The step's state as a round marker: ✓, the step's icon (to do), dashed (later), a person (the OC's). */
-function StepMarker({ state, icon: Icon, size = "md" }: { state: StepState; icon?: LucideIcon; size?: "sm" | "md" }) {
-  const box = size === "md" ? "h-9 w-9" : "h-5 w-5";
-  const glyph = size === "md" ? "h-[18px] w-[18px]" : "h-3 w-3";
-  if (state === "done")
-    return (
-      <span className={cn("flex shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white", box)}>
-        <Check role="img" aria-label="Done" className={glyph} strokeWidth={3} />
-      </span>
-    );
-  const Glyph = state === "later" ? CircleDashed : state === "others" ? UserRound : (Icon ?? CircleDashed);
-  return (
-    <span
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full",
-        box,
-        state === "todo" ? "bg-amber-50 text-amber-700 ring-2 ring-amber-300" : "bg-gray-100 text-gray-400"
-      )}
-      aria-hidden="true"
-    >
-      <Glyph className={glyph} />
-    </span>
-  );
-}
 
 /**
- * One step of the hand-in: ✓ / To do / Later (/ OC for a helper), what it
- * is and where it stands; it unfolds to where it is done, or links there.
+ * One step of the hand-in, shown when it is chosen in the bar (round 2026-12-20;
+ * folding rows before): what it is and where it stands – the bar shows done or
+ * to do – then where it is done, or a link to its tab.
  */
 function Step({
   id,
   testId,
-  icon,
+  icon: Icon,
   title,
   state,
   detail,
-  open = false,
   extra,
   link,
   children,
@@ -407,46 +389,28 @@ function Step({
   title: string;
   state: StepState;
   detail: React.ReactNode;
-  open?: boolean;
   extra?: React.ReactNode;
   link?: { href: string; label: string };
   children?: React.ReactNode;
 }) {
-  const head = (
-    <>
-      <StepMarker state={state} icon={icon} />
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className={cn("text-sm font-semibold", state === "done" ? "text-gray-600" : "text-gray-900")}>{title}</span>
-          {state !== "done" && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide", TAGS[state].className)}>{TAGS[state].label}</span>}
+  return (
+    <StepPanel id={id} testId={testId} state={state}>
+      <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-esn/5 text-esn" aria-hidden="true">
+          <Icon className="h-[18px] w-[18px]" />
         </span>
-        <span className="block text-xs text-gray-600">{detail}</span>
-      </span>
-      {extra}
-    </>
-  );
-  // Without anything to unfold: a plain row, leading to its tab.
-  if (!children) {
-    return (
-      <li id={id} data-testid={testId} data-state={state} className="flex scroll-mt-4 items-center gap-3 px-4 py-3 sm:px-5">
-        {head}
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold text-gray-900">{title}</span>
+          <span className="block text-sm text-gray-600">{detail}</span>
+        </span>
+        {extra}
         {link && (
           <Link href={link.href} className="shrink-0 text-sm font-semibold text-esn hover:underline">
             {link.label}
           </Link>
         )}
-      </li>
-    );
-  }
-  return (
-    <li data-testid={testId} data-state={state}>
-      <Fold id={id} defaultOpen={open} className="group scroll-mt-4">
-        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-gray-50 sm:px-5 [&::-webkit-details-marker]:hidden">
-          {head}
-          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-400 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="space-y-3 px-4 pb-5 sm:pl-[4.5rem] sm:pr-5">{children}</div>
-      </Fold>
-    </li>
+      </div>
+      <div className="space-y-3 px-4 pb-5 pt-4 sm:px-5">{children}</div>
+    </StepPanel>
   );
 }

@@ -33,13 +33,15 @@ export function photo<A extends string>(p: Omit<SitePhoto, "alt"> & { alt: NonEm
 }
 
 const PENDING = "TODO: consent of the people shown";
+/** Event photos taken over from the section's previous website (mesa.esn-germany.de, files on ESN Germany's Directus, 2026-12-19). */
+const OLD_SITE = "Shown on the section's previous website (mesa.esn-germany.de); TODO: PR to confirm reuse on the new site";
 
 export const PHOTOS = {
   hero: photo({
     src: "/site/photos/hero.jpg",
-    alt: "International students laughing together at an ESN MESA event in Munich",
+    alt: "A big ESN MESA group on a mountain top in the Alps, holding the ESN MESA München banner",
     credit: null,
-    consent: PENDING,
+    consent: OLD_SITE,
     focus: { x: 50, y: 40 },
     tone: "blue",
   }),
@@ -52,24 +54,31 @@ export const PHOTOS = {
   }),
   getInvolved: photo({
     src: "/site/photos/get-involved.jpg",
-    alt: "ESN MESA volunteers in their team shirts before a welcome event",
+    alt: "Four ESN MESA volunteers with litter pickers and full rubbish bags at a river clean-up",
     credit: null,
-    consent: PENDING,
+    consent: OLD_SITE,
     tone: "green",
   }),
   about: photo({
     src: "/site/photos/about.jpg",
-    alt: "The ESN MESA team on a group photo",
+    alt: "ESN MESA members and exchange students with the ESN MESA München banner on Marienplatz, in front of the Neues Rathaus",
     credit: null,
-    consent: PENDING,
+    consent: OLD_SITE,
     tone: "blue",
   }),
   together: photo({
     src: "/site/photos/together.jpg",
-    alt: "Volunteers and participants raising their glasses at the end of an event",
+    alt: "A large ESN MESA group with ESN, rainbow and EU flags at a Pride parade",
     credit: null,
-    consent: PENDING,
+    consent: OLD_SITE,
     tone: "magenta",
+  }),
+  munich: photo({
+    src: "/site/photos/munich.jpg",
+    alt: "Munich's skyline with the towers of the Frauenkirche, seen from a distance",
+    credit: null,
+    consent: "none needed – no recognisable people (stock photo from the previous website, Pixabay licence)",
+    tone: "blue",
   }),
   office: photo({
     src: "/site/photos/office.jpg",
@@ -80,13 +89,15 @@ export const PHOTOS = {
   }),
 } as const;
 
-/** "Life at ESN MESA" on Home: a bento grid, the first one large. */
+/**
+ * "Life at ESN MESA" on Home: a bento grid, the first one large. Only photos
+ * whose file is there are shown (components/site/Gallery.tsx); add more
+ * entries (life-5.jpg, …) as photos come in.
+ */
 export const GALLERY: SitePhoto[] = [
-  photo({ src: "/site/photos/life-1.jpg", alt: "A group of exchange students on a mountain top during an ESN MESA day trip", credit: null, consent: PENDING, tone: "cyan" }),
-  photo({ src: "/site/photos/life-2.jpg", alt: "Dancing at an ESN MESA welcome party", credit: null, consent: PENDING, tone: "magenta" }),
-  photo({ src: "/site/photos/life-3.jpg", alt: "Students at a long table at the International Dinner", credit: null, consent: PENDING, tone: "orange" }),
-  photo({ src: "/site/photos/life-4.jpg", alt: "A city tour group in front of the Munich Frauenkirche", credit: null, consent: PENDING, tone: "blue" }),
-  photo({ src: "/site/photos/life-5.jpg", alt: "Volunteers cleaning up the banks of the Isar on a social impact day", credit: null, consent: PENDING, tone: "green" }),
-  photo({ src: "/site/photos/life-6.jpg", alt: "Students skiing in the Alps on an ESN MESA ski trip", credit: null, consent: PENDING, tone: "cyan" }),
-  photo({ src: "/site/photos/life-7.jpg", alt: "Friends from different countries taking a selfie at a beer garden", credit: null, consent: PENDING, tone: "orange" }),
+  photo({ src: "/site/photos/life-1.jpg", alt: "An ESN MESA trip group with two ESN MESA banners at the harbour in Hamburg, the Elbphilharmonie behind them", credit: null, consent: OLD_SITE, tone: "cyan" }),
+  photo({ src: "/site/photos/life-2.jpg", alt: "Students painting ceramics at an ESN MESA pottery workshop", credit: null, consent: OLD_SITE, tone: "magenta" }),
+  photo({ src: "/site/photos/life-3.jpg", alt: "An ESN MESA trip group with the ESN banner in front of a Gothic cathedral portal", credit: null, consent: OLD_SITE, tone: "orange" }),
+  photo({ src: "/site/photos/life-4.jpg", alt: "The tower of Munich's Neues Rathaus on Marienplatz under a cloudy sky", credit: null, consent: "none needed – no recognisable people", tone: "blue" }),
+  PHOTOS.together,
 ];

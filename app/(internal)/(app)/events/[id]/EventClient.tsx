@@ -1,16 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Button, Input } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { cancelEvent, decideCancellation, dropOut, requestCancellation } from "@/app/actions/roster";
-import { updateEvent } from "@/app/actions/planning";
-import { parseEuroToCents } from "@/lib/dates";
 import { CANCEL_CONSEQUENCES } from "@/lib/labels";
-import { AddressFields } from "@/components/AddressFields";
-import { DEFAULT_ADDRESS, validateAddress, type EventAddress } from "@/lib/address";
-import { MeetingFields } from "@/components/MeetingFields";
-import { meetingDraft, meetingInput, type EventMeeting, type MeetingDraft } from "@/lib/meeting";
 
 export function DropOutButton({ assignmentId, role, title }: { assignmentId: string; role: "oc" | "helper"; title: string }) {
   const { run, pending, error } = useAction();
@@ -18,7 +12,7 @@ export function DropOutButton({ assignmentId, role, title }: { assignmentId: str
   const [reason, setReason] = useState("");
   if (!open) {
     return (
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-gray-500" onClick={() => setOpen(true)}>
         Drop out
       </Button>
     );
@@ -173,106 +167,5 @@ export function CancellationDecision({ requestId, title, when, canDecide, canWit
       )}
       {error && <span role="alert" className="block text-xs text-red-600">{error}</span>}
     </div>
-  );
-}
-
-export function EventDetailsForm({
-  event,
-  eventsTeam,
-}: {
-  event: { id: string; startsAt: string; endsAt: string; location: string; price: string; capacity: string; address: EventAddress | null; meeting: EventMeeting | null };
-  eventsTeam: boolean;
-}) {
-  const { run, pending, error, setError } = useAction();
-  const [open, setOpen] = useState(false);
-  const [v, setV] = useState(event);
-  const [address, setAddress] = useState<EventAddress>(event.address ?? DEFAULT_ADDRESS);
-  const [checked, setChecked] = useState(false);
-  const [saved, setSaved] = useState(false);
-  // Meeting somewhere else than the location (round 2026-11-02).
-  const [meets, setMeets] = useState(!!event.meeting);
-  const [meeting, setMeeting] = useState<MeetingDraft>(meetingDraft(event.meeting));
-  const [meetChecked, setMeetChecked] = useState(false);
-  if (!open) {
-    return (
-      <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        Edit details
-      </Button>
-    );
-  }
-  return (
-    <form
-      className="grid gap-3 sm:grid-cols-2 border-t border-gray-100 pt-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSaved(false);
-        const price = v.price.trim() === "" ? null : parseEuroToCents(v.price);
-        if (v.price.trim() !== "" && price === null) {
-          setError("The price is not a valid amount.");
-          return;
-        }
-        // With a venue, the address is needed (ESN Activities); an empty one is fine while the place is open.
-        const withAddress = !!(v.location.trim() || address.street.trim() || address.postalCode.trim());
-        setChecked(withAddress);
-        if (withAddress && Object.keys(validateAddress(address)).length) {
-          setError("Please check the address.");
-          return;
-        }
-        setMeetChecked(meets);
-        const meet = meets ? meetingInput(meeting) : { value: null };
-        if (meet.error !== undefined) {
-          setError(meet.error);
-          return;
-        }
-        run(
-          updateEvent,
-          {
-            id: event.id,
-            ...(eventsTeam ? { starts_at: v.startsAt, ends_at: v.endsAt || null } : {}),
-            location: v.location || null,
-            address: withAddress ? { country: address.country, street: address.street.trim(), postal_code: address.postalCode.trim(), city: address.city.trim() } : null,
-            meeting: meet.value,
-            price_cents: price,
-            capacity: v.capacity ? Number(v.capacity) : null,
-          },
-          () => {
-            setSaved(true);
-            setOpen(false);
-          }
-        );
-      }}
-    >
-      {eventsTeam && (
-        <>
-          <Field label="Starts" htmlFor="d-start">
-            <Input id="d-start" type="datetime-local" value={v.startsAt} onChange={(e) => setV({ ...v, startsAt: e.target.value })} />
-          </Field>
-          <Field label="Ends" htmlFor="d-end">
-            <Input id="d-end" type="datetime-local" value={v.endsAt} onChange={(e) => setV({ ...v, endsAt: e.target.value })} />
-          </Field>
-        </>
-      )}
-      <AddressFields value={address} onChange={setAddress} showErrors={checked} idPrefix="d-addr" venue={{ value: v.location, onChange: (location) => setV((x) => ({ ...x, location })) }} />
-      <label className="flex items-center gap-2 text-sm sm:col-span-2">
-        <input type="checkbox" checked={meets} onChange={(e) => setMeets(e.target.checked)} />
-        People meet somewhere else first (e.g. at the station for a hike)
-      </label>
-      {meets && <MeetingFields value={meeting} onChange={(patch) => setMeeting((m) => ({ ...m, ...patch }))} showErrors={meetChecked} idPrefix="d-meet" />}
-      <Field label="Price in € (empty = TBA)" htmlFor="d-price">
-        <Input id="d-price" inputMode="decimal" value={v.price} onChange={(e) => setV({ ...v, price: e.target.value })} />
-      </Field>
-      <Field label="Capacity" htmlFor="d-capacity">
-        <Input id="d-capacity" type="number" min={1} value={v.capacity} onChange={(e) => setV({ ...v, capacity: e.target.value })} />
-      </Field>
-      <div className="flex items-end gap-2">
-        <Button disabled={pending}>Save</Button>
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-          Cancel
-        </Button>
-      </div>
-      {!eventsTeam && <p className="sm:col-span-2 text-xs text-gray-500">The date, title, type and number of helpers are changed by the Events team.</p>}
-      {error && <Alert tone="error" className="sm:col-span-2">{error}</Alert>}
-      {saved && <Alert tone="success" className="sm:col-span-2">Saved.</Alert>}
-    </form>
   );
 }

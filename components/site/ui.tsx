@@ -4,7 +4,6 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import type { SitePhoto, SiteTone } from "@/content/site/photos";
 import { TINT } from "@/lib/site/bright";
-import { GlowField } from "./GlowField";
 import { Photo } from "./Photo";
 
 import { buttonClass, type Variant } from "./button";
@@ -70,29 +69,46 @@ export function SectionHeading({ eyebrow, title, id, accent = "cyan", tone = "da
 }
 
 /**
- * Page top for the inner pages: the headline on a glow in the page's ESN
- * colour and, with `photo`, the photo large beside it (below it on phones) –
- * the same arrangement as the homepage and the event pages.
+ * Page top for the inner pages (round 2026-12-19). With `photo`: the photo
+ * full-bleed as the page's banner, the headline on a white panel that
+ * overlaps its lower edge – the picture leads, the text stays on white
+ * (VIM: black or Dark Blue on white, the photo in its real colours). Without
+ * the photo file the banner is a flat field in the page's ESN colour.
+ * Without `photo` (events, FAQ, legal): the headline on white with a short
+ * bar in the page's colour.
  */
 export function PageHero({ title, lead, colour = "blue", eyebrow, photo, compact = false, children }: { title: string; lead?: ReactNode; colour?: SiteTone; eyebrow?: string; photo?: SitePhoto; /** Less height: what follows is what people came for. */ compact?: boolean; children?: ReactNode }) {
   const t = TINT[colour];
+  const text = (
+    <>
+      {eyebrow && (
+        <p className="eyebrow" style={{ color: t.strong }}>
+          {eyebrow}
+        </p>
+      )}
+      <h1 className={cn("display text-[40px] leading-[1.02] text-blue [overflow-wrap:anywhere] sm:text-[56px]", compact ? "lg:text-[48px]" : "lg:text-[60px]")}>{title}</h1>
+      {lead && <div className={cn("max-w-[60ch] text-[18px] leading-normal text-ink sm:text-[19px]", !compact && "lg:text-[20px]")}>{lead}</div>}
+      {children}
+    </>
+  );
+  if (!photo) {
+    return (
+      <header className={cn("site-container flex flex-col gap-4", compact ? "pb-4 pt-8 sm:pt-10 lg:pt-10" : "pb-8 pt-10 sm:pt-14 lg:pb-12")}>
+        <span aria-hidden="true" className="h-2 w-16 rounded-full" style={{ background: t.glow }} />
+        {text}
+      </header>
+    );
+  }
   return (
-    <GlowField as="header" tone={colour}>
-      <div className={cn("site-container grid items-center gap-10", compact ? "pb-6 pt-8 sm:pt-10 lg:gap-6 lg:pb-4 lg:pt-6" : "pb-10 pt-10 sm:pb-14 sm:pt-14 lg:gap-14 lg:pb-16", photo && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
-        <div className={cn("flex min-w-0 flex-col gap-5", compact && "lg:gap-3")}>
-          {eyebrow && (
-            <p className="eyebrow" style={{ color: t.strong }}>
-              {eyebrow}
-            </p>
-          )}
-          <h1 className={cn("display text-[44px] leading-[1.02] text-blue [overflow-wrap:anywhere] sm:text-[60px]", photo ? "lg:text-[52px] xl:text-[56px]" : compact ? "max-w-[18ch] lg:text-[44px]" : "max-w-[18ch] lg:text-[60px]")}>{title}</h1>
-          <span aria-hidden="true" className={cn("h-2 w-20 rounded-full", compact && "lg:hidden")} style={{ background: t.glow }} />
-          {lead && <div className={cn("max-w-[56ch] text-[19px] leading-normal text-ink", compact ? "lg:max-w-[90ch] lg:text-[17px]" : "lg:text-[21px]")}>{lead}</div>}
-          {children}
+    <header>
+      <Photo photo={photo} priority sizes="100vw" className="h-[42svh] min-h-[260px] w-full sm:h-[48svh] lg:h-[min(58svh,560px)]" />
+      <div className="site-container relative -mt-16 sm:-mt-24 lg:-mt-32">
+        <div className="relative flex max-w-[820px] flex-col gap-4 rounded-tr-[28px] bg-paper pr-6 before:absolute before:right-full before:top-0 before:h-full before:w-[50vw] before:bg-paper pt-7 sm:gap-5 sm:pr-10 sm:pt-9 lg:pr-14 lg:pt-11">
+          <span aria-hidden="true" className="h-2 w-16 rounded-full" style={{ background: t.glow }} />
+          {text}
         </div>
-        {photo && <Photo photo={photo} priority sizes="(min-width: 1024px) 50vw, 100vw" className="aspect-[4/3] w-full rounded-[28px] shadow-[0_24px_60px_rgba(46,49,146,.2)]" />}
       </div>
-    </GlowField>
+    </header>
   );
 }
 

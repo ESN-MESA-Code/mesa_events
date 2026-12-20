@@ -87,6 +87,21 @@ describe("normalisers (README table of the bot)", () => {
     expect(formatPrice(raw, "").error).toBeTruthy();
   });
 
+  // The ESNcard price from the pricing, then one note – free or not (round 2026-12-20).
+  it.each([
+    ["9.50", "7.50", "", "€ 9.50 · ESNcard € 7.50"],
+    ["9.50", "7.50", "drinks included", "€ 9.50 · ESNcard € 7.50 (drinks included)"],
+    ["9.50", "", "drinks included", "€ 9.50 (drinks included)"],
+    ["free", "", "snacks included", "FREE (snacks included)"],
+    ["free", "5", "", "FREE"],
+  ])("price %s, ESNcard %j, note %j → %s", (raw, card, note, value) => {
+    expect(formatPrice(raw, note, card)).toEqual({ value });
+  });
+
+  it("an ESNcard price that is not an amount is an error", () => {
+    expect(formatPrice("9.50", "", "cheap").error).toMatch(/ESNcard price/);
+  });
+
   it("hook and closing accept the full sentence or just the core", () => {
     expect(normalizeHook("Are you ready for X?! 🎉")).toBe("X");
     expect(normalizeHook("X")).toBe("X");
@@ -322,7 +337,7 @@ describe("changes since the review (usability review #17)", () => {
   it("names the steps whose fields changed", () => {
     const before = filled();
     expect(changedSteps(before, { ...before })).toEqual([]);
-    expect(changedSteps(before, { ...before, price: "12", program: "Something else" })).toEqual(["basics", "program"]);
+    expect(changedSteps(before, { ...before, price: "12", program: "Something else" })).toEqual(["program", "pricing"]);
     expect(changedSteps(before, { ...before, esnGoal: `${before.esnGoal} More.` })).toEqual(["esn"]);
   });
 });

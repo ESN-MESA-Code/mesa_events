@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero, Prose } from "@/components/site/ui";
 import { FAQ } from "@/content/site/faq";
+import { PHOTOS } from "@/content/site/photos";
 import { markdownHtml } from "@/lib/site/markdown";
 import { pageMetadata } from "@/lib/site/metadata";
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = pageMetadata({ title: "FAQ for incomings", des
 export default function FaqPage() {
   return (
     <>
-      <PageHero title="FAQ for incomings" colour="blue" lead={<p>{description}</p>}>
+      <PageHero title="FAQ for incomings" colour="blue" lead={<p>{description}</p>} photo={PHOTOS.munich}>
         <nav aria-label="FAQ topics" className="mt-2">
           <ul className="flex flex-wrap gap-2">
             {FAQ.map((g) => (

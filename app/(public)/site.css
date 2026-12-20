@@ -174,27 +174,6 @@ body {
   opacity: 0.9;
 }
 
-/* The star: flat, full opacity, cut by the viewport edge to exactly a half,
-   turning a few degrees with the page's scroll (within the VIM's 20°). */
-@keyframes site-star-turn {
-  from {
-    rotate: -4deg;
-  }
-  to {
-    rotate: 12deg;
-  }
-}
-.hero-star {
-  rotate: -4deg;
-}
-@supports (animation-timeline: scroll()) {
-  .hero-star {
-    animation: site-star-turn linear both;
-    animation-timeline: scroll(root block);
-    animation-range: 0 100vh;
-  }
-}
-
 /* The Quilt stitches itself in as it scrolls into view. */
 @keyframes site-stitch {
   from {
@@ -245,7 +224,7 @@ body {
 }
 @keyframes site-logo-compact {
   to {
-    height: 60px;
+    height: 36px;
   }
 }
 @supports (animation-timeline: scroll()) {
@@ -270,7 +249,6 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  .hero-star,
   .quilt-patch,
   .site-header-bar,
   .site-header-logo {

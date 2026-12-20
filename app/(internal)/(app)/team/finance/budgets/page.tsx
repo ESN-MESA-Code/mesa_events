@@ -7,7 +7,7 @@ import { hasRole } from "@/lib/roles";
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
 import { BudgetReview } from "@/components/budget/BudgetReview";
-import { BUDGET_STATUS, costTotal, toBudget, type EventBudget } from "@/lib/eventPlanning";
+import { BUDGET_STATUS, budgetPriceText, costTotal, toBudget, type EventBudget } from "@/lib/eventPlanning";
 
 export const metadata: Metadata = { title: "Event budgets · Finance" };
 
@@ -62,7 +62,7 @@ export default async function FinanceBudgets() {
                       {r.event.title} <span className="font-normal text-gray-500">· {formatShortDate(r.event.starts_at)}</span>
                     </Link>
                     <span className="tabular-nums text-gray-600">
-                      {r.priceCents === null ? "free" : formatCents(r.priceCents)} · costs {formatCents(costTotal(r.costs))}
+                      {budgetPriceText(r, formatCents)} · costs {formatCents(costTotal(r.costs))}
                     </span>
                     <Badge tone={BUDGET_STATUS[r.status].tone}>{r.status === "approved" ? "Approved" : "Declined"}</Badge>
                     {r.reviewedBy && <span className="text-xs text-gray-500">{r.reviewedBy}</span>}
@@ -96,7 +96,7 @@ function BudgetCard({ r, canAct }: { r: EventBudget & { event: { id: string; tit
         <div className="space-y-2 text-sm">
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
             <dt className="text-gray-500">Ticket price</dt>
-            <dd className="tabular-nums">{r.priceCents === null ? "free" : formatCents(r.priceCents)}</dd>
+            <dd className="tabular-nums">{budgetPriceText(r, formatCents)}</dd>
             <dt className="text-gray-500">Expected people</dt>
             <dd className="tabular-nums">{r.expectedParticipants ?? "–"}</dd>
             <dt className="text-gray-500">Expected income</dt>

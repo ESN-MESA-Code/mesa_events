@@ -71,6 +71,31 @@ export const registerReceipt = defineAction(
   { revalidate: [PAGES.event, PAGES.me, PAGES.reimbursements, PAGES.finance, PAGES.home] }
 );
 
+/**
+ * An expense outside any event (round 2026-12-20): pens for the office, a
+ * cable for the projector. Any member; no rule, so Finance approves the
+ * amount. The profile's payout details reach the claim on their own.
+ */
+export const registerGeneralReceipt = defineAction(
+  z.object({
+    description: z.string().trim().min(3, "Say what you bought it for").max(500),
+    vendor: z.string().trim().min(1, "Who did you pay?").max(200),
+    amount_cents: cents.min(1, "Enter the amount"),
+    purchased_on: date,
+  }),
+  async (ctx, i) => {
+    const { data, error } = await ctx.supabase.rpc("register_general_receipt", {
+      vendor: i.vendor,
+      amount_cents: i.amount_cents,
+      purchased_on: i.purchased_on,
+      description: i.description,
+    });
+    dbError(error);
+    return { claim_id: data as string };
+  },
+  { revalidate: [PAGES.reimbursements, PAGES.finance, PAGES.home] }
+);
+
 export const setPayoutDetails = defineAction(z.object({ claim_id: uuid }).and(payout), async (ctx, i) => {
   const { error } = await ctx.supabase.rpc("set_payout_details", {
     claim: i.claim_id,

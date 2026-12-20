@@ -41,6 +41,17 @@ export const EXPENSE_KIND_LABELS: Record<ExpenseKind, string> = {
   social_ancillary: "Ancillary costs for social activities",
 };
 
+/** A claim not tied to an event (round 2026-12-20): no rule, Finance approves the amount. */
+export const GENERAL_KIND = "general";
+export type ClaimKind = ExpenseKind | typeof GENERAL_KIND;
+
+/** A claim's kind in a few words: "Ticket / entry fee", "Other MESA expense". */
+export function claimKindLabel(kind: string | null | undefined): string {
+  if (!kind) return "";
+  if (kind === GENERAL_KIND) return "Other MESA expense";
+  return EXPENSE_KIND_LABELS[kind as ExpenseKind]?.split(" (")[0] ?? kind;
+}
+
 export const CATEGORY_LABELS: Record<Category, string> = { team_costs: "Team costs", ancillary_costs: "Ancillary costs" };
 
 const r = (

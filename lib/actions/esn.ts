@@ -5,14 +5,10 @@ import { z } from "zod";
 import { dbError, defineAction, PAGES, requireEventOc, requireRole, uuid } from "@/lib/actions/core";
 import { isEsnActivityUrl } from "@/lib/esn/formData";
 
-const count = (label: string) => z.number({ error: `${label}: please enter a number.` }).int(`${label}: please enter a number.`).min(0).max(99999);
-
+/** The report after the event; participants (attendance list) and organisers (roster) are counted, not typed (round 2026-12-20). */
 export const saveEventReport = defineAction(
   z.object({
     event_id: uuid,
-    intl_participants: count("International participants"),
-    local_participants: count("Local participants").default(0),
-    organizers: count("Organizers / volunteers"),
     goals_reached: z.boolean(),
     went_well: z.string().trim().min(1, "Tell us in 1–2 sentences what went well.").max(1000),
     could_be_better: z.string().trim().max(1000).default(""),
@@ -23,9 +19,6 @@ export const saveEventReport = defineAction(
     await requireEventOc(ctx, i.event_id);
     const { error } = await ctx.supabase.rpc("save_event_report", {
       event: i.event_id,
-      intl_participants: i.intl_participants,
-      local_participants: i.local_participants,
-      organizers: i.organizers,
       goals_reached: i.goals_reached,
       went_well: i.went_well,
       could_be_better: i.could_be_better,

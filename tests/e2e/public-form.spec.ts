@@ -87,5 +87,5 @@ test("the OC sees the name live and signs the list off; kiosk records under thei
   await page.getByRole("button", { name: "Sign off & close sign-ins" }).click();
   await page.getByTestId("confirm-yes").click();
   await expect(page.getByTestId("list-state")).toHaveText("✓ Signed off");
-  await expect(page.getByText("The list is closed: only executives see the names now.")).toBeVisible();
+  await expect(page.getByText("Only executives see the names now.")).toBeVisible();
 });

@@ -1,8 +1,8 @@
 // Participant feedback UI (M2) and public event covers – migration
 // 20261213002000:
-// * event-covers is a public bucket for images up to 5 MB; only the event's
-//   active OC and the Events / Comms teams upload, replace and remove in the
-//   event's folder – helpers, other members and anon may not;
+// * event-covers is a public bucket for images up to 5 MB; only the Events
+//   and Comms teams upload, replace and remove in an event's folder – since
+//   20261219001600 not the event's OC; helpers, other members and anon never;
 // * set_event_cover() checks the file and returns the replaced one; the
 //   column cannot be changed around it; the setEventCover action removes
 //   the old file;
@@ -67,7 +67,6 @@ describe("the event-covers bucket", () => {
   });
 
   it.each([
-    ["the event's OC", USERS.oc],
     ["the Events team", USERS.events],
     ["the Comms team", USERS.comms],
   ] as [string, SeedUser][])("%s may upload into the event's folder", async (_, user) => {
@@ -75,6 +74,8 @@ describe("the event-covers bucket", () => {
   });
 
   it.each([
+    // The cover follows the ESN visual identity: not the OC's job (round 2026-12-19).
+    ["the event's OC", USERS.oc],
     ["a helper of the event", USERS.helper],
     ["another member", USERS.member],
     ["Finance", USERS.finance],
@@ -85,23 +86,22 @@ describe("the event-covers bucket", () => {
 
   it("anon may not upload, but anyone may load a cover by its public URL", async () => {
     expect((await upload(anonClient(), pub.id)).error).not.toBeNull();
-    const { path } = await upload(await as(USERS.oc), pub.id);
+    const { path } = await upload(await as(USERS.events), pub.id);
     const res = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toMatch(/image\/png/);
   });
 
-  it("refuses other folders and other file types", async () => {
-    const oc = await as(USERS.oc);
-    expect((await upload(oc, other.id)).error).not.toBeNull();
-    expect((await oc.storage.from(BUCKET).upload(`not-an-event/${uid()}.png`, png, { contentType: "image/png" })).error).not.toBeNull();
-    expect((await upload(oc, pub.id, "image/svg+xml")).error).not.toBeNull();
-    expect((await upload(oc, pub.id, "text/html")).error).not.toBeNull();
+  it("refuses folders that are no event and other file types", async () => {
+    const events = await as(USERS.events);
+    expect((await events.storage.from(BUCKET).upload(`not-an-event/${uid()}.png`, png, { contentType: "image/png" })).error).not.toBeNull();
+    expect((await upload(events, pub.id, "image/svg+xml")).error).not.toBeNull();
+    expect((await upload(events, pub.id, "text/html")).error).not.toBeNull();
   });
 
-  it("only the OC, Events and Comms remove covers", async () => {
-    const { path } = await upload(await as(USERS.oc), pub.id);
-    for (const u of [USERS.helper, USERS.member]) {
+  it("only Events and Comms remove covers", async () => {
+    const { path } = await upload(await as(USERS.events), pub.id);
+    for (const u of [USERS.oc, USERS.helper, USERS.member]) {
       await (await as(u)).storage.from(BUCKET).remove([path]);
       expect((await admin.storage.from(BUCKET).list(pub.id, { search: path.split("/")[1] })).data, u.email).toHaveLength(1);
     }
@@ -112,14 +112,14 @@ describe("the event-covers bucket", () => {
 
 describe("set_event_cover() and site_events", () => {
   it("sets an uploaded cover, refuses missing files, others and direct updates", async () => {
-    const oc = await as(USERS.oc);
-    const first = await upload(oc, pub.id);
-    expect((await call(oc, "set_event_cover", { event: pub.id, path: `${pub.id}/${uid()}.png` })).error?.code).toBe("22023");
-    expect((await call(oc, "set_event_cover", { event: pub.id, path: first.path.replace(pub.id, other.id) })).error?.code).toBe("22023");
-    for (const u of [USERS.helper, USERS.member, USERS.finance]) expect((await call(await as(u), "set_event_cover", { event: pub.id, path: first.path })).error?.code, u.email).toBe("42501");
+    const comms = await as(USERS.comms);
+    const first = await upload(comms, pub.id);
+    expect((await call(comms, "set_event_cover", { event: pub.id, path: `${pub.id}/${uid()}.png` })).error?.code).toBe("22023");
+    expect((await call(comms, "set_event_cover", { event: pub.id, path: first.path.replace(pub.id, other.id) })).error?.code).toBe("22023");
+    for (const u of [USERS.oc, USERS.helper, USERS.member, USERS.finance]) expect((await call(await as(u), "set_event_cover", { event: pub.id, path: first.path })).error?.code, u.email).toBe("42501");
     expect((await call(anonClient(), "set_event_cover", { event: pub.id, path: first.path })).error).not.toBeNull();
 
-    expect(await call(oc, "set_event_cover", { event: pub.id, path: first.path })).toMatchObject({ data: null, error: null });
+    expect(await call(comms, "set_event_cover", { event: pub.id, path: first.path })).toMatchObject({ data: null, error: null });
     // Around the function: refused (the trigger), whatever RLS allows.
     const direct = await (await as(USERS.events)).from("events").update({ cover_image_path: null }).eq("id", pub.id);
     expect(direct.error?.code).toBe("42501");
@@ -137,8 +137,8 @@ describe("set_event_cover() and site_events", () => {
       expect(data!.cover_image_url).toBe(`/storage/v1/object/public/${BUCKET}/${path}`);
     }
     // A cover on an event that is not on the website stays off it.
-    const h = await upload(await as(USERS.oc), hidden.id);
-    expect((await call(await as(USERS.oc), "set_event_cover", { event: hidden.id, path: h.path })).error).toBeNull();
+    const h = await upload(await as(USERS.events), hidden.id);
+    expect((await call(await as(USERS.events), "set_event_cover", { event: hidden.id, path: h.path })).error).toBeNull();
     expect((await anonClient().from("site_events").select("id").eq("id", hidden.id)).data).toEqual([]);
     expect(JSON.stringify((await anonClient().from("site_events").select("cover_image_url")).data)).not.toContain(h.path);
     // Hidden by the Events team: gone, cover included.

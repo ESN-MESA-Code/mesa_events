@@ -15,12 +15,15 @@ export function postedTexts(text: string): { main: string; extra: string | null 
 export const publishDescription: JobHandler = async (job, { admin, google }) => {
   const eventId = (job.payload as { event_id?: string }).event_id;
   if (!eventId) throw new Error("Job without event_id");
-  const [{ data: d, error: e1 }, { data: ev, error: e2 }] = await Promise.all([
+  const [{ data: d, error: e1 }, { data: ev, error: e2 }, { data: budget, error: e3 }] = await Promise.all([
     admin.from("descriptions").select("approved_text, published_message_name, published_text").eq("event_id", eventId).maybeSingle(),
     admin.from("events").select("chat_space_name").eq("id", eventId).maybeSingle(),
+    admin.from("event_budgets").select("status").eq("event_id", eventId).maybeSingle(),
   ]);
-  if (e1 || e2) throw new Error((e1 ?? e2)!.message);
+  if (e1 || e2 || e3) throw new Error((e1 ?? e2 ?? e3)!.message);
   if (!d?.approved_text) return { skipped: "nothing approved" };
+  // The pricing went back to Finance since the job was queued: Finance's approval queues it again (round 2026-12-20).
+  if (budget?.status !== "approved") return { skipped: "waiting for Finance" };
   if (!ev?.chat_space_name) throw new Error("The event's Chat space does not exist yet");
 
   const { main, extra } = postedTexts(d.approved_text);

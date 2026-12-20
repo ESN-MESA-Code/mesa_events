@@ -5,7 +5,7 @@ import { publicSiteUrl } from "@/lib/site/config";
 // /sitemap.xml of the public host: the pages and upcoming events, not /together.
 export const revalidate = 900;
 
-const PAGES = ["", "/events", "/esncard", "/get-involved", "/about", "/contact", "/faq", "/impressum", "/datenschutz", "/satzung"];
+const PAGES = ["", "/events", "/esncard", "/partners", "/get-involved", "/about", "/contact", "/faq", "/impressum", "/datenschutz", "/satzung"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = publicSiteUrl();

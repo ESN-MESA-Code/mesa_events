@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { GALLERY, PHOTOS, photo } from "@/content/site/photos";
 import { isPrivateImageHost } from "@/lib/site/photos";
 
-const ALL = [...Object.values(PHOTOS), ...GALLERY];
+// A photo may be in the gallery and a banner (the same slot object), so compare distinct slots.
+const ALL = [...new Set([...Object.values(PHOTOS), ...GALLERY])];
 
 describe("website photo slots", () => {
   it("every photo has real alt text and a consent note", () => {

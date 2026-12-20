@@ -16,6 +16,7 @@ export const SITE_PAGES = [
   "events",
   "together",
   "esncard",
+  "partners",
   "get-involved",
   "about",
   "contact",

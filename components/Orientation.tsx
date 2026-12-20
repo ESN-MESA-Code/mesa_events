@@ -20,9 +20,9 @@ export function OrientationCard({ hasPayout }: { hasPayout: boolean }) {
   }, []);
   if (hidden) return null;
   return (
-    <section aria-labelledby="orientation-title" className="rounded-xl border border-esn/30 bg-white p-4 shadow-sm" data-testid="orientation">
+    <section aria-labelledby="orientation-title" className="rounded-2xl border border-esn/30 bg-white p-4 sm:p-5" data-testid="orientation">
       <div className="flex items-start gap-3">
-        <h2 id="orientation-title" className="mr-auto text-base font-semibold text-gray-900">
+        <h2 id="orientation-title" className="mr-auto text-lg font-bold text-gray-900">
           How MESA events work
         </h2>
         <button

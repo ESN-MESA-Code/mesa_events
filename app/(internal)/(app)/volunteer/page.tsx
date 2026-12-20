@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CalendarClock, CheckCircle2 } from "lucide-react";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { berlinTime, cycleLabel, dueUrgency, formatDateTime, monthLabel, nowMs } from "@/lib/dates";
@@ -9,14 +10,9 @@ import { RANK_LABELS } from "@/lib/volunteer";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { DateTile } from "@/components/DateTile";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { VolunteerForm } from "./VolunteerForm";
-import { berlinDate } from "@/lib/dates";
-import { semesterFor } from "@/lib/internal";
-import { loadDutySlots, loadMyMembership } from "@/lib/dutiesLoad";
-import { DutyBoard } from "@/components/duties/DutyBoard";
-import { DutyGuide, dutyGuideUrl } from "@/components/duties/DutyGuide";
-import { MembershipCheck } from "@/components/duties/MembershipCheck";
+import { DutiesHashRedirect } from "./VolunteerTabs";
 
 export const metadata: Metadata = { title: "Volunteer" };
 
@@ -28,16 +24,14 @@ const DUE_TONE = { urgent: "bg-red-50 text-red-700", soon: "bg-amber-50 text-amb
 // submission per person: afterwards the answers are shown read-only.
 // Redesign 2026-11-07: three steps (events, limits, note) beside a live
 // summary with the submit button; the submitted answers as a receipt.
-// Round 2026-12-19: always open – below the form (or alone, between forms)
-// the coming office hours and Stammtisch to sign up for, and a newbie's way
-// to membership.
+// Round 2026-12-19: always open. Round 2026-12-20: the office hours and
+// Stammtisch moved to their own tab (duties/page.tsx); the header, a
+// newbie's way to membership and the tabs are in layout.tsx.
 export default async function VolunteerPage() {
   const viewer = (await getViewer())!;
   const supabase = await createSessionClient();
   const { data: cycles } = await supabase.from("planning_cycles").select("id, month, form_closes_at").eq("status", "form_open").order("month");
   const now = nowMs();
-  const semester = semesterFor(berlinDate(new Date(now).toISOString()));
-  const [slots, membership, guide] = await Promise.all([loadDutySlots(supabase, now), loadMyMembership(supabase, semester.key), dutyGuideUrl(supabase)]);
 
   const forms = await Promise.all(
     (cycles ?? []).map(async (c) => {
@@ -70,14 +64,15 @@ export default async function VolunteerPage() {
 
   return (
     <>
-      <PageHeader
-        title="Volunteer"
-        description="Help with the month's ESN events – as OC (the organiser) or helper – and put yourself down for office hours and Stammtisch."
-      />
-      {membership && <div className="mb-6"><MembershipCheck m={membership} semester={semester.name} /></div>}
+      <DutiesHashRedirect />
       {!forms.length && (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-6">
-          <EmptyState>No volunteer form for ESN events is open right now. The Events team opens the next one when the month&apos;s schedule is ready – it will show up on your Home page.</EmptyState>
+          <EmptyState>No volunteer form for ESN events is open right now. The Events team opens the next one when the month&apos;s schedule is ready – it will show up on your Home page.{" "}
+            <Link href="/volunteer/duties" className="font-medium text-esn hover:underline">
+              Office hours and Stammtisch
+            </Link>{" "}
+            are open to sign up for any time.
+          </EmptyState>
         </div>
       )}
       <div className="space-y-12">
@@ -186,16 +181,6 @@ export default async function VolunteerPage() {
           );
         })}
       </div>
-      <section id="duties" aria-label="Office hours and Stammtisch" className="mt-12 scroll-mt-4 space-y-3">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h2 className="text-xl font-bold text-gray-900">Office hours and Stammtisch</h2>
-          <DutyGuide url={guide} compact />
-        </div>
-        <p className="text-sm text-gray-600">
-          Put yourself down for the coming weeks – no form, no waiting for HR. {membership?.newbie ? "As a newbie you help; a member is the OC." : "The OC opens up and leads; helpers join."} Drop out up to 48 hours before.
-        </p>
-        <DutyBoard slots={slots} me={viewer.id} newbie={!!membership?.newbie} now={now} />
-      </section>
     </>
   );
 }

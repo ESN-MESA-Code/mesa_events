@@ -24,7 +24,7 @@ export interface Tab {
 
 const STEP_SR = { done: "done", current: "current step", todo: "not yet" } as const;
 
-export function TabBar({ label, tabs, testId }: { label: string; tabs: Tab[]; testId?: string }) {
+export function TabBar({ label, tabs, testId, inset = false }: { label: string; tabs: Tab[]; testId?: string; /** Inside a white card (the event's header): no rule of its own, fades to white. */ inset?: boolean }) {
   const ref = useRef<HTMLUListElement>(null);
   const [more, setMore] = useState({ left: false, right: false });
 
@@ -45,7 +45,7 @@ export function TabBar({ label, tabs, testId }: { label: string; tabs: Tab[]; te
   }, []);
 
   return (
-    <nav aria-label={label} className="relative border-b border-gray-200" data-testid={testId}>
+    <nav aria-label={label} className={cn("relative", inset ? "px-2 sm:px-3" : "border-b border-gray-200")} data-testid={testId}>
       <ul ref={ref} className="flex overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
           <li key={t.href} className="shrink-0" aria-current={t.step?.state === "current" ? "step" : undefined} data-state={t.step?.state} data-late={t.step?.late || undefined}>
@@ -53,7 +53,8 @@ export function TabBar({ label, tabs, testId }: { label: string; tabs: Tab[]; te
               href={t.href}
               aria-current={t.active ? "page" : undefined}
               className={cn(
-                "flex flex-col whitespace-nowrap border-b-2 px-2 py-2 text-sm font-medium sm:px-3",
+                "flex flex-col whitespace-nowrap border-b-2 px-2 text-sm font-medium sm:px-3",
+                inset ? "py-2.5" : "py-2",
                 t.active ? "border-esn text-esn" : "border-transparent text-gray-600 hover:text-gray-900",
                 t.step?.state === "todo" && !t.active && "text-gray-400"
               )}
@@ -75,8 +76,8 @@ export function TabBar({ label, tabs, testId }: { label: string; tabs: Tab[]; te
           </li>
         ))}
       </ul>
-      {more.left && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-gray-50 to-transparent" />}
-      {more.right && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-gray-50 to-transparent" />}
+      {more.left && <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r to-transparent", inset ? "from-white" : "from-gray-50")} />}
+      {more.right && <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l to-transparent", inset ? "from-white" : "from-gray-50")} />}
     </nav>
   );
 }

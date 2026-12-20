@@ -1,0 +1,259 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronDown, Plus, Send, Trash2, Users } from "lucide-react";
+import { Alert, Badge, Button, Field, Input, Textarea } from "@/components/ui";
+import { useAction } from "@/components/ActionButton";
+import { saveEventBudget } from "@/app/actions/budgets";
+import { formatCents, formatDateTime } from "@/lib/dates";
+import { BUDGET_STATUS, budgetPriceText, centsToInput, costTotal, parseEuro, postPriceFields, type EventBudget } from "@/lib/eventPlanning";
+import { cn } from "@/lib/utils";
+import { BudgetReview } from "./BudgetReview";
+
+interface Line {
+  label: string;
+  amount: string;
+}
+
+/**
+ * The description's Pricing stage (round 2026-12-20): what the event costs
+ * participants and why, sent to Finance as the event's budget – before, a
+ * separate panel on the overview. An event is free or has a normal price and
+ * (optionally) a lower ESNcard price. The participants are the event's
+ * capacity from Basics, so nobody types the number twice; the expected
+ * return starts from participants × the price most of them pay. Costs are
+ * optional detail for Finance. Saving also writes the post's price line.
+ */
+export function PricingPanel({
+  eventId,
+  budget,
+  canEdit,
+  canReview,
+  chatUrl,
+  participants,
+  onEditParticipants,
+  onPostPrice,
+}: {
+  eventId: string;
+  budget: EventBudget | null;
+  canEdit: boolean;
+  canReview: boolean;
+  chatUrl: string | null;
+  /** The event's capacity (set in Basics); null = not set. */
+  participants: number | null;
+  onEditParticipants: () => void;
+  /** The post's prices, from the saved pricing. */
+  onPostPrice: (price: string, esncardPrice: string) => void;
+}) {
+  const status = budget?.status ?? null;
+  const [editing, setEditing] = useState(canEdit && (!budget || status === "draft" || status === "declined"));
+  const [free, setFree] = useState(budget?.priceCents === 0);
+  const [price, setPrice] = useState(budget?.priceCents ? centsToInput(budget.priceCents) : "");
+  const [card, setCard] = useState(centsToInput(budget?.esncardPriceCents ?? null));
+  const [income, setIncome] = useState(budget && budget.priceCents ? centsToInput(budget.expectedIncomeCents) : "");
+  const [lines, setLines] = useState<Line[]>(budget?.costs.length ? budget.costs.map((c) => ({ label: c.label, amount: centsToInput(c.amount_cents) })) : [{ label: "", amount: "" }]);
+  const [showCosts, setShowCosts] = useState(!!budget?.costs.length);
+  const [reason, setReason] = useState(budget?.reason ?? "");
+  const [problem, setProblem] = useState<string | null>(null);
+  const { run, pending, error } = useAction();
+
+  const priceCents = free ? 0 : parseEuro(price);
+  const cardCents = free ? null : parseEuro(card);
+  // Most participants hold an ESNcard: the return starts from that price.
+  const perHead = cardCents !== null && Number.isFinite(cardCents) ? cardCents : priceCents;
+  const suggested = participants !== null && perHead !== null && Number.isFinite(perHead) ? perHead * participants : null;
+  const incomeCents = free ? 0 : income.trim() ? parseEuro(income) : suggested;
+  const costs = lines.filter((l) => l.label.trim() || l.amount.trim()).map((l) => ({ label: l.label.trim(), amount_cents: parseEuro(l.amount) ?? Number.NaN }));
+  const total = costTotal(costs.filter((c) => Number.isFinite(c.amount_cents)));
+
+  function save(submit: boolean) {
+    setProblem(null);
+    if (!free && priceCents === null && submit) return setProblem("Enter the price – or tick “This event is free”.");
+    if (priceCents !== null && !Number.isFinite(priceCents)) return setProblem("The price is not an amount (e.g. 12.50).");
+    if (cardCents !== null && !Number.isFinite(cardCents)) return setProblem("The ESNcard price is not an amount (e.g. 9.50).");
+    if (cardCents !== null && priceCents !== null && cardCents > priceCents) return setProblem("The ESNcard price is higher than the normal price.");
+    if (incomeCents !== null && !Number.isFinite(incomeCents)) return setProblem("The expected return is not an amount.");
+    if (costs.some((c) => !c.label || !Number.isFinite(c.amount_cents))) return setProblem("Each cost needs a name and an amount.");
+    if (submit && !reason.trim()) return setProblem(free ? "Say briefly why it is free (and what MESA pays, if anything)." : "Say briefly why this price.");
+    run(
+      saveEventBudget,
+      {
+        event_id: eventId,
+        price_cents: priceCents,
+        esncard_price_cents: cardCents,
+        expected_participants: participants,
+        expected_income_cents: incomeCents ?? 0,
+        costs,
+        reason,
+        submit,
+      },
+      () => {
+        if (priceCents !== null) {
+          const post = postPriceFields(priceCents, cardCents);
+          onPostPrice(post.price, post.esncardPrice);
+        }
+        if (submit) setEditing(false);
+      },
+      submit ? "Sent to Finance – you'll see their answer here and in the Chat space." : "Saved."
+    );
+  }
+
+  return (
+    <div className="space-y-3 text-sm" data-testid="pricing-panel">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge tone={budget ? BUDGET_STATUS[budget.status].tone : "gray"} data-testid="budget-status">
+          {budget ? BUDGET_STATUS[budget.status].label : "Not proposed yet"}
+        </Badge>
+        {budget?.reviewedBy && budget.reviewedAt && budget.status !== "submitted" && (
+          <span className="text-xs text-gray-500">
+            {budget.reviewedBy}, {formatDateTime(budget.reviewedAt)}
+          </span>
+        )}
+      </div>
+      {budget?.remarks && budget.status !== "submitted" && (
+        <Alert tone={budget.status === "approved" ? "success" : "warning"} data-testid="budget-remarks">
+          <strong>Finance:</strong> {budget.remarks}
+          {budget.status === "discussing" && chatUrl && (
+            <>
+              {" "}
+              <a href={chatUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                Talk in the Chat space
+              </a>
+            </>
+          )}
+        </Alert>
+      )}
+
+      {!editing && budget && <PricingSummary budget={budget} />}
+      {!editing && canEdit && (
+        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+          {budget ? "Change the pricing" : "Set the pricing"}
+        </Button>
+      )}
+      {!budget && !canEdit && <p className="text-gray-500">The OC has not set the pricing yet.</p>}
+
+      {editing && (
+        <div className="space-y-4">
+          {!budget && <p className="text-gray-600">Finance approves every event&apos;s pricing before Comms publishes the description.</p>}
+
+          <label className="flex items-center gap-2 font-medium">
+            <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} data-testid="pricing-free" />
+            This event is free
+          </label>
+
+          {!free && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Normal price (€)" htmlFor="p-price">
+                <Input id="p-price" inputMode="decimal" value={price} placeholder="12.50" onChange={(e) => setPrice(e.target.value)} />
+              </Field>
+              <Field label="ESNcard price (€)" htmlFor="p-card" hint="Empty: the same for everyone">
+                <Input id="p-card" inputMode="decimal" value={card} placeholder="9.50" onChange={(e) => setCard(e.target.value)} />
+              </Field>
+            </div>
+          )}
+
+          <div className={cn("flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2", participants === null ? "border-amber-200 bg-amber-50 text-amber-900" : "border-gray-200 bg-gray-50")}>
+            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">{participants === null ? "No number of participants yet – it is set in Basics." : <>Up to <strong>{participants}</strong> participants (from Basics)</>}</span>
+            <button type="button" className="text-xs font-semibold text-esn hover:underline" onClick={onEditParticipants}>
+              {participants === null ? "Set it" : "Change"}
+            </button>
+          </div>
+
+          {!free && (
+            <Field
+              label="Expected return (€)"
+              htmlFor="p-income"
+              hint={suggested !== null && !income.trim() ? `${participants} × ${formatCents(perHead ?? 0)} = ${formatCents(suggested)} – type to change` : "What comes in from tickets (and anything else)"}
+            >
+              <Input id="p-income" inputMode="decimal" value={income} placeholder={suggested !== null ? centsToInput(suggested) : "0.00"} onChange={(e) => setIncome(e.target.value)} />
+            </Field>
+          )}
+
+          <Field label={free ? "Why is it free?" : "Why this price?"} htmlFor="p-reason" hint={free ? "And what MESA pays for, if anything – for Finance" : "What the money pays for – a few sentences for Finance"}>
+            <Textarea id="p-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+
+          <div className="rounded-lg border border-gray-200">
+            <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left font-medium text-gray-700" onClick={() => setShowCosts((v) => !v)} aria-expanded={showCosts}>
+              <ChevronDown className={cn("h-4 w-4 transition-transform", showCosts && "rotate-180")} aria-hidden="true" />
+              Costs (optional)
+              {total > 0 && <span className="ml-auto text-xs tabular-nums text-gray-600">{formatCents(total)}</span>}
+            </button>
+            {showCosts && (
+              <fieldset className="space-y-2 border-t border-gray-100 p-3">
+                <legend className="sr-only">Costs</legend>
+                {lines.map((l, i) => (
+                  <div key={i} className="flex gap-2">
+                    <Input aria-label={`Cost ${i + 1}: what`} value={l.label} placeholder="Bus, entry tickets, snacks …" onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+                    <Input aria-label={`Cost ${i + 1}: amount (€)`} className="w-28" inputMode="decimal" value={l.amount} placeholder="0.00" onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
+                    <Button size="sm" variant="ghost" aria-label={`Remove cost ${i + 1}`} onClick={() => setLines((xs) => (xs.length > 1 ? xs.filter((_, j) => j !== i) : [{ label: "", amount: "" }]))}>
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setLines((xs) => [...xs, { label: "", amount: "" }])}>
+                    <Plus className="h-4 w-4" aria-hidden="true" /> Add a cost
+                  </Button>
+                  <span className="text-xs tabular-nums text-gray-600" data-testid="budget-totals">
+                    Return {formatCents(incomeCents && Number.isFinite(incomeCents) ? incomeCents : 0)} − costs {formatCents(total)} = {formatCents((incomeCents && Number.isFinite(incomeCents) ? incomeCents : 0) - total)}
+                  </span>
+                </div>
+              </fieldset>
+            )}
+          </div>
+
+          {(problem || error) && <Alert tone="error">{problem ?? error}</Alert>}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={pending} onClick={() => save(true)} data-testid="pricing-send">
+              <Send className="h-4 w-4" aria-hidden="true" /> Send to Finance
+            </Button>
+            <Button variant="outline" disabled={pending} onClick={() => save(false)}>
+              Save draft
+            </Button>
+            {budget && (
+              <Button variant="ghost" disabled={pending} onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+            )}
+          </div>
+          {budget?.status === "approved" && <p className="text-xs text-amber-800">Changing the prices, return or costs of approved pricing sends it to Finance again.</p>}
+        </div>
+      )}
+
+      {canReview && budget && budget.status !== "draft" && <BudgetReview eventId={eventId} status={budget.status} />}
+    </div>
+  );
+}
+
+/** The pricing as Finance and the overview see it. */
+export function PricingSummary({ budget }: { budget: EventBudget }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm" data-testid="pricing-summary">
+      <dt className="text-gray-500">Price</dt>
+      <dd className="text-right tabular-nums">{budgetPriceText(budget, formatCents)}</dd>
+      <dt className="text-gray-500">Participants</dt>
+      <dd className="text-right tabular-nums">{budget.expectedParticipants ?? "–"}</dd>
+      {budget.priceCents !== 0 && (
+        <>
+          <dt className="text-gray-500">Expected return</dt>
+          <dd className="text-right tabular-nums">{formatCents(budget.expectedIncomeCents)}</dd>
+        </>
+      )}
+      {budget.costs.length > 0 && (
+        <>
+          <dt className="text-gray-500">Costs</dt>
+          <dd className="text-right tabular-nums">{formatCents(costTotal(budget.costs))}</dd>
+          {budget.costs.map((c, i) => (
+            <dd key={i} className="col-span-2 flex justify-between pl-3 text-xs text-gray-600">
+              <span>{c.label}</span>
+              <span className="tabular-nums">{formatCents(c.amount_cents)}</span>
+            </dd>
+          ))}
+        </>
+      )}
+      {budget.reason && <dd className="col-span-2 whitespace-pre-line pt-1 text-gray-700">“{budget.reason}”</dd>}
+    </dl>
+  );
+}

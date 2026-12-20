@@ -21,6 +21,7 @@ describe("public host: allowlisted paths are rewritten to /site", () => {
     ["/events/ski-day-garmisch/calendar.ics", "/site/events/ski-day-garmisch/calendar.ics"],
     ["/together", "/site/together"],
     ["/esncard", "/site/esncard"],
+    ["/partners", "/site/partners"],
     ["/get-involved", "/site/get-involved"],
     ["/about", "/site/about"],
     ["/contact", "/site/contact"],

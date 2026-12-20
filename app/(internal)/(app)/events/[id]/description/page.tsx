@@ -3,12 +3,11 @@ import { loadEventForPage } from "@/lib/events";
 import { coerceFields, renderDescription } from "@/lib/description/template";
 import { prefillFromEvent } from "@/lib/description/prefill";
 import { searchEntry, type SearchEntry } from "@/lib/description/search";
-import { dueUrgency, formatDateTime, nowMs } from "@/lib/dates";
+import { formatDateTime, nowMs } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
 import { EmptyState } from "@/components/ui";
 import { Panel } from "@/components/Panel";
-import { Callout } from "@/components/EventKit";
-import { CalendarClock, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { DescriptionEditor } from "./DescriptionEditor";
 import { eventAddress, hasAddress } from "@/lib/address";
 import { eventMeeting } from "@/lib/meeting";
@@ -18,8 +17,10 @@ import { isoToBerlinInput } from "@/lib/dates";
 
 export const metadata: Metadata = { title: "Description" };
 
-export default async function DescriptionPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DescriptionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ stage?: string }> }) {
   const { id } = await params;
+  // A link can open a stage: the overview's "Change the pricing" opens Pricing (round 2026-12-20).
+  const { stage } = await searchParams;
   const { event, supabase, viewer, isOc, isStaff, isTeam, cycle } = await loadEventForPage(id);
   const isComms = hasRole(viewer.roles, "comms");
   const isEvents = hasRole(viewer.roles, "events");
@@ -88,33 +89,13 @@ export default async function DescriptionPage({ params }: { params: Promise<{ id
     lastReview?.decision === "changes_requested"
       ? await supabase.from("description_versions").select("fields").eq("event_id", id).eq("kind", "submitted").lte("created_at", lastReview.created_at).order("id", { ascending: false }).limit(1).maybeSingle()
       : { data: null };
-  const deadline = cycle?.description_deadline ?? null;
-  const now = nowMs();
-  const late = deadline !== null && Date.parse(deadline) < now && (!description || ["draft", "changes_requested"].includes(description.status));
-  // Never submitted by the deadline: late, the Events team decides (round 2026-12-19).
-  const notSubmitted = !description || description.status === "draft";
-  const urgency = deadline ? dueUrgency(deadline, now) : "later";
+  // The deadline as a pill by the post's state (round 2026-12-20: no banner, and no next-step strip above the tabs any more).
 
   return (
     <div className="space-y-4">
-      {deadline && (
-        <Callout
-          tone={late || urgency === "urgent" ? "error" : urgency === "soon" ? "warning" : "info"}
-          icon={CalendarClock}
-          title={<>Descriptions for this month are due {formatDateTime(deadline)}.</>}
-          data-testid="description-deadline"
-        >
-          {notSubmitted
-            ? Date.parse(deadline) < now
-              ? "The deadline has passed – send it as soon as you can; the Events team may cancel the event."
-              : "If this one is not submitted for Comms review by then, it is late – the Events team then decides whether the event still runs."
-            : description.status === "changes_requested"
-              ? "It was submitted – but fix it soon, it counts as late after the deadline."
-              : null}
-        </Callout>
-      )}
       <DescriptionEditor
         eventId={id}
+        deadline={cycle?.description_deadline ? { iso: cycle.description_deadline, now: nowMs() } : null}
         viewer={{ name: viewer.name, email: viewer.email }}
         initial={{
           fields: description ? coerceFields(description.fields) : prefillFromEvent(event, category?.esn_type),
@@ -132,8 +113,15 @@ export default async function DescriptionPage({ params }: { params: Promise<{ id
         sorting={{ categoryId: event.category_id, formatId: event.format_id, runs: runs ?? 0, canEdit: isEvents, categories, formats }}
         reviews={(reviews ?? []).map((r) => ({ ...r, when: formatDateTime(r.created_at) }))}
         place={{ location: event.location ?? "", address: hasAddress(eventAddress(event)) ? eventAddress(event) : null, meeting: eventMeeting(event), canSaveEvent: isOc || isEvents }}
-        eventPriceCents={event.price_cents}
         budgetStatus={budget?.status ?? null}
+        initialStage={stage}
+        pricing={{
+          budget,
+          canEdit: (isOc || hasRole(viewer.roles, "board")) && !["dropped", "cancelled", "completed"].includes(event.status),
+          canReview: hasRole(viewer.roles, "finance") || hasRole(viewer.roles, "board"),
+          chatUrl: event.chat_space_url,
+          capacity: event.capacity,
+        }}
         rooms={{
           list: rooms,
           canRequest: (isOc || hasRole(viewer.roles, "board")) && Date.parse(event.starts_at) > nowMs() && !["cancelled", "completed", "dropped"].includes(event.status),

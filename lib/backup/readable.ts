@@ -136,11 +136,12 @@ export function readableSheets(d: Dump): Sheet[] {
 
   sheets.push({
     name: "Budgets",
-    columns: ["Event", "Status", "Price (€)", "Expected participants", "Expected income (€)", "Costs (€)", "Cost lines", "Reason", "Finance remarks", "Reviewed by", "Reviewed"],
+    columns: ["Event", "Status", "Price (€)", "ESNcard price (€)", "Expected participants", "Expected income (€)", "Costs (€)", "Cost lines", "Reason", "Finance remarks", "Reviewed by", "Reviewed"],
     rows: (d.event_budgets ?? []).map((b) => ({
       Event: titleOf(b.event_id),
       Status: str(b.status),
       "Price (€)": euro(b.price_cents),
+      "ESNcard price (€)": euro(b.esncard_price_cents),
       "Expected participants": b.expected_participants ?? "",
       "Expected income (€)": euro(b.expected_income_cents),
       "Costs (€)": euro(costTotal(b)),

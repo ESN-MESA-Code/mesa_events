@@ -3,7 +3,7 @@
 // (round 2026-10-30; it was Comms) pastes the saved activity's link by hand,
 // the space is told; personal access tokens are shown once and can be revoked.
 import { USERS, admin, createEvent, deleteEvent, hoursFromNow } from "../helpers/local";
-import { answerConfirm, expect, runJobs, signInAs, test } from "./fixtures";
+import { answerConfirm, expect, runJobs, signInAs, startEmptyDescription, test } from "./fixtures";
 
 const fields = {
   title: "E2E ESN quiz",
@@ -42,8 +42,8 @@ test("report → ready to upload → link pasted by an executive → uploaded", 
   await page.goto(`/events/${event.id}/hand-in#event-report`); // a link into the folded step unfolds it
   await expect(page.getByTestId("report-status")).toContainText("Not written yet");
   const form = page.getByTestId("event-report-form");
-  await expect(form.getByLabel("International participants")).toHaveValue("28");
-  await expect(form.getByLabel("Organizers / volunteers")).toHaveValue("2");
+  // Participants and organisers are counted, not asked for (round 2026-12-20).
+  await expect(form.getByTestId("report-needs-list")).toHaveCount(0);
   await form.getByLabel("What went well?").fill("Great mix of teams, lots of laughs.");
   await form.getByRole("button", { name: "Save the report" }).click();
   await expect(form.getByText("Thanks! Report saved.")).toBeVisible();
@@ -110,17 +110,18 @@ test("ESN Activities page: a token is shown once and can be revoked; others are 
 test("the OC enters the address: Germany and München by default, the city from the postal code", async ({ page, context, baseURL }) => {
   const event = await createEvent({ title: `Address ${Math.random().toString(36).slice(2, 7)}`, starts_at: hoursFromNow(72), oc: USERS.oc, helpers: [USERS.helper], helpers_needed: 1 });
   await signInAs(context, baseURL!, USERS.oc);
-  await page.goto(`/events/${event.id}`);
-  await page.getByRole("button", { name: "Edit details" }).click();
+  // The place is set in the description's Basics (round 2026-12-20: the overview has no details form).
+  await page.goto(`/events/${event.id}/description`);
+  await startEmptyDescription(page);
+  await page.getByTestId("venue-change").click();
   const fields = page.getByTestId("address-fields");
   await expect(fields.getByLabel("Country")).toHaveValue("DE");
   await expect(fields.getByLabel("City")).toHaveValue("München");
   await fields.getByLabel("Location name").fill("Boulderwelt Ost");
 
-  // Not yet complete: the save is refused field by field.
+  // Not yet complete: said field by field, and nothing is saved on the event.
   await fields.getByLabel("Street and house number").fill("Hanne-Hiob-Straße");
   await fields.getByLabel("Postal code").fill("8167");
-  await page.getByRole("button", { name: "Save" }).click();
   await expect(fields).toContainText("Add the house number");
   await expect(fields).toContainText("Not a postal code of Germany");
 
@@ -130,20 +131,25 @@ test("the OC enters the address: Germany and München by default, the city from 
   await fields.getByLabel("Postal code").fill("81671");
   await expect(fields.getByLabel("City")).toHaveValue("München");
   await expect(fields).toContainText("✓ München");
-  await page.getByRole("button", { name: "Save" }).click();
+  // Complete: saved on the event by itself; the header shows it.
+  await expect.poll(async () => (await admin.from("events").select("address_street").eq("id", event.id).single()).data?.address_street).toBe("Hanne-Hiob-Straße 4");
+  await page.goto(`/events/${event.id}`);
   await expect(page.getByTestId("event-location")).toHaveText("Boulderwelt Ost (Hanne-Hiob-Straße 4, 81671 München)");
 });
 
 test("the address search fills in venue, street, postal code and city, verified (round 2026-10-30)", async ({ page, context, baseURL }) => {
   const event = await createEvent({ title: `Search ${Math.random().toString(36).slice(2, 7)}`, starts_at: hoursFromNow(72), oc: USERS.oc, helpers: [USERS.helper], helpers_needed: 1 });
   await signInAs(context, baseURL!, USERS.oc);
-  await page.goto(`/events/${event.id}`);
-  await page.getByRole("button", { name: "Edit details" }).click();
+  await page.goto(`/events/${event.id}/description`);
+  await startEmptyDescription(page);
+  await page.getByTestId("venue-change").click();
   const fields = page.getByTestId("address-fields");
   // The E2E server uses the built-in place list (ADDRESS_LOOKUP=fake).
   await fields.getByRole("combobox", { name: "Search a place or address" }).fill("hofbräu");
   await fields.getByTestId("address-suggestions").getByRole("button", { name: /Hofbräuhaus/ }).click();
-  // The box keeps the chosen place, marked verified; the fields fold away.
+  // Picked: one line (round 2026-12-20); opened again, the box keeps the place, marked verified.
+  await expect(page.getByTestId("venue-summary")).toContainText("Hofbräuhaus (Platzl 9, 80331 München)");
+  await page.getByTestId("venue-change").click();
   await expect(fields.getByRole("combobox", { name: "Search a place or address" })).toHaveValue("Hofbräuhaus, Platzl 9, 80331 München");
   await expect(fields.getByTestId("address-verified-chip")).toBeVisible();
   // Typed by hand: unknown addresses are refused on save.
@@ -153,7 +159,7 @@ test("the address search fills in venue, street, postal code and city, verified 
   await fields.getByLabel("City").fill("Berlin");
   await fields.getByRole("button", { name: "Check address" }).click();
   await expect(fields.getByTestId("address-verification")).toContainText("Address not found");
-  await page.getByRole("button", { name: "Save" }).click();
+  // Saving it on the event is refused.
   await expect(page.getByText("This address was not found")).toBeVisible();
   await deleteEvent(event.id);
 });

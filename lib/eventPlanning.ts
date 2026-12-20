@@ -14,7 +14,10 @@ export interface CostLine {
 
 export interface EventBudget {
   eventId: string;
+  /** The normal price; 0 = free, null = not set yet. */
   priceCents: number | null;
+  /** The price for ESNcard holders (null: none separate; round 2026-12-20). */
+  esncardPriceCents: number | null;
   expectedParticipants: number | null;
   expectedIncomeCents: number;
   costs: CostLine[];
@@ -46,6 +49,19 @@ export function parseEuro(input: string): number | null {
   return Math.round(Number(s.replace(",", ".")) * 100);
 }
 
+/** "free", "€ 9.50", "€ 9.50 · ESNcard € 7.50" or "not set". */
+export function budgetPriceText(b: Pick<EventBudget, "priceCents" | "esncardPriceCents">, formatCents: (c: number) => string): string {
+  if (b.priceCents === null) return "not set";
+  if (b.priceCents === 0) return "free";
+  return b.esncardPriceCents !== null ? `${formatCents(b.priceCents)} · ESNcard ${formatCents(b.esncardPriceCents)}` : formatCents(b.priceCents);
+}
+
+/** The post's prices from the pricing: { price: "9.50", esncardPrice: "7.50" } or { price: "free", esncardPrice: "" }. */
+export function postPriceFields(priceCents: number, esncardPriceCents: number | null): { price: string; esncardPrice: string } {
+  if (priceCents === 0) return { price: "free", esncardPrice: "" };
+  return { price: (priceCents / 100).toFixed(2), esncardPrice: esncardPriceCents !== null ? (esncardPriceCents / 100).toFixed(2) : "" };
+}
+
 export const centsToInput = (c: number | null | undefined) => (c === null || c === undefined ? "" : (c / 100).toFixed(2));
 
 type BudgetRow = Database["public"]["Tables"]["event_budgets"]["Row"];
@@ -54,6 +70,7 @@ export function toBudget(r: BudgetRow): EventBudget {
   return {
     eventId: r.event_id,
     priceCents: r.price_cents,
+    esncardPriceCents: r.esncard_price_cents,
     expectedParticipants: r.expected_participants,
     expectedIncomeCents: r.expected_income_cents,
     costs: Array.isArray(r.costs) ? (r.costs as unknown as CostLine[]).map((c) => ({ label: String(c.label ?? ""), amount_cents: Number(c.amount_cents) || 0 })) : [],

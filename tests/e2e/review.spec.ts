@@ -27,7 +27,7 @@ test.describe("Home per role", () => {
       await page.goto("/");
       await expect(page.getByRole("heading", { name: `Hi ${user.name.split(" ")[0]}` })).toBeVisible();
       // The very next event as one line (round 2026-12-19: no event cards on Home – their steps are in To do).
-      await expect(page.getByTestId("home-next")).toContainText("My events →");
+      await expect(page.getByTestId("home-next")).toContainText(/Next:|Nothing/);
       await expect(page.getByRole("heading", { name: "Coming up in MESA" })).toBeVisible();
       // A team's figures only for its members, and only when something waits there (so: never for the others).
       for (const q of ["queue-events", "queue-comms", "queue-finance"]) {
@@ -55,23 +55,23 @@ test.describe("Home per role", () => {
       await expect(card.getByTestId("next-step")).toContainText("Write the description");
       await card.getByTestId("next-step").click();
       await expect(page).toHaveURL(new RegExp(`/events/${ev.id}/description\\?from=home$`));
-      await expect(page.getByTestId("breadcrumb")).toHaveText("← Home");
       await startEmptyDescription(page);
-      // A new description is prefilled, not "unsaved" (review C10).
-      await expect(page.getByTestId("save-state")).toContainText("Not saved yet");
+      // A new description is prefilled, not "unsaved" (review C10); "Start empty" saves it at once (round 2026-12-20).
+      await expect(page.getByTestId("save-state")).toHaveText(/Prefilled from the event|Saved/);
       await expect(page.getByTestId("save-state")).not.toHaveText("Unsaved changes");
+      // The location without a street address is one line (round 2026-12-20): open it to change it.
+      await page.getByTestId("venue-change").click();
       await page.getByLabel("Location name").fill("Backstage");
-      await expect(page.getByTestId("save-state")).toHaveText("All changes saved");
+      await expect(page.getByTestId("save-state")).toHaveText("Saved");
       const { data } = await admin.from("descriptions").select("fields").eq("event_id", ev.id).single();
       expect(data!.fields).toMatchObject({ venue: "Backstage", title: ev.title });
 
-      // From My events (under To do) the breadcrumb leads back there; the banner and checklist link to tabs.
+      // From My events (under To do): the banner links to the tab.
       await page.goto("/me");
       await expect(page.getByTestId("my-todo").getByRole("listitem").filter({ hasText: ev.title }).getByTestId("next-step")).toContainText("Write the description");
       await page.getByRole("link", { name: ev.title }).first().click();
-      await expect(page.getByTestId("breadcrumb")).toHaveText("← My events");
-      await expect(page.getByTestId("next-step-banner")).toContainText("Write the description");
-      await expect(page.getByTestId("checklist").getByRole("link", { name: /Description published/ })).toHaveAttribute("href", `/events/${ev.id}/description`);
+      // No next-step strip above the tabs (round 2026-12-20): the overview's status list and a dot on the tab.
+      await expect(page.getByTestId("status-description")).toHaveAttribute("data-state", /todo|late/);
       // Recent activity in plain words for the OC, no raw log.
       await expect(page.getByTestId("activity")).toContainText("Event added to the schedule");
       await expect(page.getByTestId("raw-log")).toHaveCount(0);

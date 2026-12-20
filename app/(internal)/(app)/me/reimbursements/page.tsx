@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ArrowRight, Banknote, CircleCheck, Landmark, ReceiptText, TriangleAlert, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
-import { berlinTime, formatCents, formatDateTime, formatShortDate } from "@/lib/dates";
-import { maskEmail, maskIban, type ClaimStatus, type ExpenseKind } from "@/lib/reimbursement";
+import { berlinDate, berlinTime, formatCents, formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
+import { maskEmail, maskIban, type ClaimKind, type ClaimStatus } from "@/lib/reimbursement";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui";
@@ -13,17 +13,22 @@ import { DateTile } from "@/components/DateTile";
 import { ClaimStatusBadge } from "@/components/status";
 import { ClaimItem } from "@/components/ClaimItem";
 import { MyPayoutForm } from "./MyPayoutForm";
+import { GeneralReceiptForm } from "./GeneralReceiptForm";
+import { ActionButton } from "@/components/ActionButton";
+import { withdrawReceipt } from "@/app/actions/handin";
 
 export const metadata: Metadata = { title: "Expenses" };
 
 type Ev = { id: string; title: string; starts_at: string };
-type Receipt = { expense_kind: ExpenseKind; vendor: string; amount_cents: number; purchased_on: string; beleg_received_at: string | null };
+type Receipt = { expense_kind: ClaimKind; description: string; vendor: string; amount_cents: number; purchased_on: string; beleg_received_at: string | null };
 
 // The member's reimbursements on their own page (round 2026-11-03 (2)):
 // where Finance pays them (the profile's IBAN or PayPal, formerly
 // /me/payout), the open claims by event, and the settled ones folded away.
 // Receipts are registered on the event's Hand-in tab. Redesign 2026-11-07:
 // three totals on top, each event's claims as a card, payout details beside.
+// Round 2026-12-20: expenses outside any event (pens for the office) are
+// registered here and get their own card.
 export default async function ReimbursementsPage() {
   const viewer = (await getViewer())!;
   const supabase = await createSessionClient();
@@ -31,7 +36,7 @@ export default async function ReimbursementsPage() {
     supabase
       .from("reimbursements")
       .select(
-        "id, status, suggested_cents, approved_cents, flags, payout_method, checked_at, paid_at, rejected_reason, created_at, events(id, title, starts_at), receipts(expense_kind, vendor, amount_cents, purchased_on, beleg_received_at), payout_details(iban, paypal_email)"
+        "id, status, suggested_cents, approved_cents, flags, payout_method, checked_at, paid_at, rejected_reason, created_at, events(id, title, starts_at), receipts(expense_kind, description, vendor, amount_cents, purchased_on, beleg_received_at), payout_details(iban, paypal_email)"
       )
       .eq("claimant_id", viewer.id)
       .order("created_at"),
@@ -55,10 +60,55 @@ export default async function ReimbursementsPage() {
     byEvent.set(e.id, g);
   }
   const groups = [...byEvent.values()].sort((a, b) => b.event.starts_at.localeCompare(a.event.starts_at));
+  const general = open.filter((c) => !c.events);
+  const today = berlinDate(new Date(nowMs()).toISOString());
+
+  const claimRow = (c: (typeof open)[number]) => {
+    const r = c.receipts as Receipt | null;
+    const d = c.payout_details as { iban: string | null; paypal_email: string | null } | null;
+    return (
+      <li key={c.id} className="px-4 py-3 sm:px-5">
+        <ClaimItem
+          claim={{
+            id: c.id,
+            status: c.status as ClaimStatus,
+            kind: r?.expense_kind ?? null,
+            note: c.events ? null : r?.description,
+            vendor: r?.vendor ?? "",
+            purchasedOn: r?.purchased_on ?? null,
+            receiptCents: r?.amount_cents ?? null,
+            suggestedCents: c.suggested_cents,
+            approvedCents: c.approved_cents,
+            flags: c.flags,
+            belegReceivedAt: r?.beleg_received_at ?? null,
+            checkedAt: c.checked_at,
+            paidAt: c.paid_at,
+            rejectedReason: c.rejected_reason,
+          }}
+        >
+          {/* One set of details for all claims (round 2026-11-07): nothing to fill in per claim. */}
+          {!d && !saved && (
+            <a href="#payout" className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 hover:underline" data-testid="payout-line">
+              <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Paid once you add your IBAN or PayPal
+            </a>
+          )}
+          {/* An event's receipts are withdrawn on its Hand-in tab; these have no other page. */}
+          {!c.events && c.status === "not_submitted" && (
+            <div className="mt-1">
+              <ActionButton action={withdrawReceipt} input={{ claim_id: c.id }} variant="ghost" size="sm" confirm="Withdraw this receipt?">
+                Withdraw
+              </ActionButton>
+            </div>
+          )}
+        </ClaimItem>
+      </li>
+    );
+  };
 
   return (
     <>
-      <PageHeader title="Expenses" description="What you paid for MESA events, and where Finance pays you back. Register receipts on the event's Hand-in tab." />
+      <PageHeader title="Expenses" description="What you paid for MESA, and where Finance pays you back. Register an event's receipts on its Hand-in tab, anything else here." />
 
       <div className="space-y-8">
         <ul className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Totals">
@@ -91,11 +141,11 @@ export default async function ReimbursementsPage() {
                   <span className="shrink-0 font-semibold lg:hidden">Add ↓</span>
                 </a>
               )}
-              {!groups.length && (
+              {!groups.length && !general.length && (
                 <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-gray-300 bg-white px-6 py-10 text-center">
                   <Banknote className="h-8 w-8 text-gray-300" aria-hidden="true" />
                   <p className="font-semibold text-gray-900">No open claims.</p>
-                  <p className="max-w-sm text-sm text-gray-600">Paid for something at an event? Register the receipt on that event&apos;s Hand-in tab.</p>
+                  <p className="max-w-sm text-sm text-gray-600">Paid for something at an event? Register the receipt on that event&apos;s Hand-in tab. Anything else for MESA goes below.</p>
                 </div>
               )}
               {groups.map(({ event, claims: list }) => {
@@ -119,44 +169,28 @@ export default async function ReimbursementsPage() {
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     </div>
-                    <ul className="divide-y divide-gray-100">
-                      {list.map((c) => {
-                        const r = c.receipts as Receipt | null;
-                        const d = c.payout_details as { iban: string | null; paypal_email: string | null } | null;
-                        return (
-                          <li key={c.id} className="px-4 py-3 sm:px-5">
-                            <ClaimItem
-                              claim={{
-                                id: c.id,
-                                status: c.status as ClaimStatus,
-                                kind: r?.expense_kind ?? null,
-                                vendor: r?.vendor ?? "",
-                                purchasedOn: r?.purchased_on ?? null,
-                                receiptCents: r?.amount_cents ?? null,
-                                suggestedCents: c.suggested_cents,
-                                approvedCents: c.approved_cents,
-                                flags: c.flags,
-                                belegReceivedAt: r?.beleg_received_at ?? null,
-                                checkedAt: c.checked_at,
-                                paidAt: c.paid_at,
-                                rejectedReason: c.rejected_reason,
-                              }}
-                            >
-                              {/* One set of details for all claims (round 2026-11-07): nothing to fill in per claim. */}
-                              {!d && !saved && (
-                                <a href="#payout" className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-amber-800 hover:underline" data-testid="payout-line">
-                                  <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                  Paid once you add your IBAN or PayPal
-                                </a>
-                              )}
-                            </ClaimItem>
-                          </li>
-                        );
-                      })}
+                    <ul className="divide-y divide-gray-100">{list.map(claimRow)}
                     </ul>
                   </section>
                 );
               })}
+              {general.length > 0 && (
+                <section aria-label="Claims not for an event" className="rounded-2xl border border-gray-200 bg-white shadow-sm" data-testid="general-claims">
+                  <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 sm:px-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-esn/5 text-esn" aria-hidden="true">
+                      <ReceiptText className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-gray-600">
+                        {plural(general.length, "claim")} · {formatCents(general.reduce((sum, c) => sum + (c.approved_cents ?? c.suggested_cents), 0))}
+                      </p>
+                      <h3 className="font-semibold leading-snug text-gray-900">Not for an event</h3>
+                    </div>
+                  </div>
+                  <ul className="divide-y divide-gray-100">{general.map(claimRow)}</ul>
+                </section>
+              )}
+              <GeneralReceiptForm today={today} hasPayout={!!saved} />
             </section>
 
             {settled.length > 0 && (
@@ -177,6 +211,7 @@ export default async function ReimbursementsPage() {
                       <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:px-5" data-testid={`settled-${r?.vendor ?? c.id}`}>
                         <span className="min-w-0 flex-1">
                           <span className="font-medium text-gray-900">{r?.vendor}</span>
+                          {!e && <span className="block text-xs text-gray-500">Not for an event{r?.description ? ` · ${r.description}` : ""}</span>}
                           {e && (
                             <Link href={`/events/${e.id}/hand-in?from=reimbursements`} className="block text-xs text-gray-500 hover:text-esn">
                               {e.title} · {formatShortDate(e.starts_at)}

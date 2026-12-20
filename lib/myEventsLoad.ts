@@ -49,6 +49,8 @@ export async function loadMyEvents(supabase: Db, viewerId: string, now: number, 
   ]);
   const open = new Map<string, { count: number; cents: number }>();
   for (const c of claims ?? []) {
+    // Claims outside any event (round 2026-12-20) belong to no event card.
+    if (!c.event_id) continue;
     const o = open.get(c.event_id) ?? { count: 0, cents: 0 };
     open.set(c.event_id, { count: o.count + 1, cents: o.cents + (c.approved_cents ?? c.suggested_cents) });
   }

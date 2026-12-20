@@ -1235,7 +1235,7 @@ async function writeActivity(db: Db, a: ActivityInput) {
     if (b.spec.attendance?.signedOff) add("attendance_lists", "update", Date.parse(b.startsAt) + 18 * HOUR, a.email(b.oc!), { signed_off_at: new Date(Date.parse(b.startsAt) + 18 * HOUR).toISOString(), headcount: b.spec.attendance.count }, { ...ids, entity: b.id });
   }
   for (const c of a.claims) {
-    const ids = { event: c.event_id, entity: c.id! };
+    const ids = { event: c.event_id ?? undefined, entity: c.id! };
     add("reimbursements", "insert", Date.parse(c.created_at!), null, { status: "not_submitted", suggested_cents: c.suggested_cents }, ids);
     if (c.checked_at) add("reimbursements", "update", Date.parse(c.checked_at), a.finance, { status: c.status === "rejected" ? "rejected" : "checked", approved_cents: c.approved_cents }, ids);
     if (c.paid_at) add("reimbursements", "update", Date.parse(c.paid_at), a.finance, { status: "paid" }, ids);

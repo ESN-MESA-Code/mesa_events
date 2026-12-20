@@ -1,6 +1,6 @@
 // The meeting point (round 2026-11-02): a hike meets at München Hauptbahnhof
-// and happens at the Tegernsee. The OC sets the meeting point in the event's
-// details; the event page and the helper's Home show it; a new description
+// and happens at the Tegernsee. The OC sets the meeting point in the
+// description's Basics; the event page and the helper's Home show it; a new description
 // has it on its own line, and the venue check does not complain about it.
 import { USERS, admin, createEvent, deleteEvent, hoursFromNow } from "../helpers/local";
 import { expect, signInAs, startEmptyDescription, test } from "./fixtures";
@@ -12,27 +12,26 @@ test("the OC sets a meeting point; the event page, the post and the helper's Hom
     .update({ location: "Bahnhof Tegernsee", address_street: "Bahnhofplatz 1", address_postal_code: "83684", address_city: "Tegernsee" })
     .eq("id", event.id);
 
-  await test.step("the OC enters the meeting point in the details", async () => {
+  await test.step("the OC enters the meeting point in the description's Basics", async () => {
+    // Round 2026-12-20: the overview has no details form; place and meeting point are set while writing.
     await signInAs(context, baseURL!, USERS.oc);
-    await page.goto(`/events/${event.id}`);
-    await page.getByRole("button", { name: "Edit details" }).click();
+    await page.goto(`/events/${event.id}/description`);
+    await startEmptyDescription(page);
     await expect(page.getByTestId("meeting-fields")).toHaveCount(0);
     await page.getByLabel("People meet somewhere else first").check();
     const meeting = page.getByTestId("meeting-fields");
-    // A time without a place is refused.
-    await meeting.getByLabel("Meeting time").fill("08:15");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Name the meeting point for the meeting time")).toBeVisible();
     // The same search as the location (ADDRESS_LOOKUP=fake knows the station).
     await meeting.getByRole("combobox", { name: "Search the meeting point" }).fill("hauptbahnhof");
     await meeting.getByTestId("address-suggestions").getByRole("button", { name: /München Hauptbahnhof/ }).click();
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByTestId("event-meeting")).toHaveText("München Hauptbahnhof (Bayerstraße 10a, 80335 München) at 08:15");
+    await meeting.getByLabel("Meeting time").fill("08:15");
+    await expect.poll(async () => (await admin.from("events").select("meeting_time").eq("id", event.id).single()).data?.meeting_time).toBe("08:15:00");
+    await page.goto(`/events/${event.id}`);
+    await expect(page.getByTestId("event-meeting")).toHaveText("Meet 08:15 at München Hauptbahnhof");
     // The location stays where the hike happens.
     await expect(page.getByTestId("event-location")).toHaveText("Bahnhof Tegernsee (Bahnhofplatz 1, 83684 Tegernsee)");
   });
 
-  await test.step("a new description has the meeting point on its own line; no venue warning", async () => {
+  await test.step("the description has the meeting point on its own line; no venue warning", async () => {
     await page.goto(`/events/${event.id}/description`);
     await startEmptyDescription(page);
     await expect(page.getByTestId("preview")).toContainText("🤝 08:15 · München Hauptbahnhof (Bayerstraße 10a, 80335 München)");

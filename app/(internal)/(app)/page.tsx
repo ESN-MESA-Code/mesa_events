@@ -47,13 +47,14 @@ import { cycleTimeline, upcomingCycleMonth } from "@/lib/timeline";
 import { loadTimelineDays } from "@/lib/timelineLoad";
 import { AHEAD_MONTHS, PUBLISHABLE_STATUSES } from "@/lib/publishing";
 import { appreciationEnabled } from "@/lib/features";
-import { loadLastSugarSent, loadSugarUnread } from "@/lib/sugar/load";
+import { loadLastSugarSent, loadSugarBoard, loadSugarTeams, loadSugarUnread, type BoardRef, type SugarNote } from "@/lib/sugar/load";
 import { sugarReminder } from "@/lib/sugar/reminder";
 import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
 import { unreadPill } from "@/lib/sugar/ui";
 import { TodoCap } from "@/components/TodoCap";
 import { MembershipCheck } from "@/components/duties/MembershipCheck";
-import { loadMyMembership } from "@/lib/dutiesLoad";
+import { loadDutySlots, loadMyMembership } from "@/lib/dutiesLoad";
+import { dutyActions, dutyGaps } from "@/lib/duties";
 import { semesterFor } from "@/lib/internal";
 
 export const metadata: Metadata = { title: "Home" };
@@ -61,6 +62,8 @@ export const metadata: Metadata = { title: "Home" };
 const DAY = 86_400_000;
 /** Open slots shown on Home; the rest are on the Calendar. */
 const OPEN_SLOTS = 3;
+/** Open office hour and Stammtisch duties shown on Home beside them; the rest are on Volunteer → Duties. */
+const OPEN_DUTIES = 2;
 /** What a next step is about, as an icon. */
 function stepIcon(step: Pick<NextStep, "tab" | "anchor">): LucideIcon {
   if (step.anchor === "register-receipt" || step.anchor === "your-receipts") return Receipt;
@@ -97,7 +100,7 @@ export default async function HomePage() {
   const semester = semesterFor(berlinDate(new Date(now).toISOString()));
   const membership = viewer.roles.includes("newbie") ? await loadMyMembership(supabase, semester.key) : null;
 
-  const [forms, events, duties, { data: slots }, { data: claims }, { count: everAssigned }, { data: payout }, { data: asked }] = await Promise.all([
+  const [forms, events, duties, { data: slots }, { data: claims }, { count: everAssigned }, { data: payout }, { data: asked }, dutySlots] = await Promise.all([
     volunteerForms(viewer.id),
     loadMyEvents(supabase, viewer.id, now, { since: now - 45 * DAY }),
     loadMyDuties(supabase, viewer.id, now),
@@ -111,6 +114,8 @@ export default async function HomePage() {
     supabase.from("assignments").select("id", { count: "exact", head: true }).eq("profile_id", viewer.id),
     supabase.from("profile_payout_details").select("profile_id").eq("profile_id", viewer.id).maybeSingle(),
     supabase.from("idea_partners").select("role, event_ideas(id, title, status, profiles:proposer_id(full_name))").eq("profile_id", viewer.id).eq("status", "invited"),
+    // Office hours and Stammtisch with a slot open, for Help wanted (round 2026-12-20).
+    loadDutySlots(supabase, now),
   ]);
   // Latest sugar and the unread pill (appreciation M1).
   const [sugarUnread, lastSugar] = appreciation
@@ -120,7 +125,19 @@ export default async function HomePage() {
         loadLastSugarSent(supabase).catch(() => undefined),
       ])
     : [{ unread: 0, pending: 0 }, undefined];
-  const pill = appreciation ? unreadPill(sugarUnread.unread, sugarUnread.pending) : null;
+  // The newest note on the viewer's own board, quoted in the greeting row while something is unread (round 2026-12-20: no pill).
+  const newestNote =
+    appreciation && sugarUnread.unread > 0
+      ? await loadSugarTeams(supabase)
+          .then((teams) => {
+            // The viewer's own board and their teams' boards (unread counts both), both tabs.
+            const boards: BoardRef[] = [{ kind: "member", id: viewer.id }, ...teams.filter((t) => t.mine).map((t) => ({ kind: "team" as const, id: t.team }))];
+            return Promise.all(boards.flatMap((b) => (["public", "private"] as const).map((tab) => loadSugarBoard(supabase, b, tab, null, 1).catch(() => ({ notes: [] as SugarNote[] })))));
+          })
+          .then((pages) => pages.flatMap((pg) => pg.notes).filter((n) => !n.is_mine).sort((x, y) => (x.created_at < y.created_at ? 1 : -1))[0] ?? null)
+          .catch(() => null)
+      : null;
+  const pending = appreciation && !sugarUnread.unread ? unreadPill(0, sugarUnread.pending) : null;
   // Ideas still open (or accepted, before the roster) where someone named the member as partner.
   const partnerRequests = (asked ?? [])
     .map((a) => ({ role: a.role, idea: a.event_ideas as unknown as { id: string; title: string; status: string; profiles: { full_name: string } | null } | null }))
@@ -152,12 +169,47 @@ export default async function HomePage() {
     ? await supabase.from("events").select("id, title, starts_at").in("id", claimable.map((s) => s.event_id)).order("starts_at")
     : { data: [] };
   const slotOf = new Map(claimable.map((s) => [s.event_id, s]));
+  // Duties the viewer can take now (a newbie only helps); the same rules as Volunteer → Duties.
+  const isNewbie = viewer.roles.includes("newbie");
+  const openDuties = dutySlots
+    .map((d) => ({ slot: d, can: dutyActions(d, viewer.id, isNewbie, now) }))
+    .filter(({ can }) => can.takeOc || can.takeHelper);
+  // Help wanted: the first ESN event slots and duties, by date, so the duties are not pushed off by the events.
+  const helpWanted = [
+    ...(slotEvents ?? []).slice(0, OPEN_SLOTS).map((e) => {
+      const s = slotOf.get(e.id);
+      return { key: e.id, startsAt: e.starts_at, card: { title: e.title, href: `/events/${e.id}?from=home`, need: s?.open_oc ? "Needs an OC" : `Needs ${plural(s?.open_helpers || 1, "helper")}` } };
+    }),
+    ...openDuties.slice(0, OPEN_DUTIES).map(({ slot, can }) => {
+      const helpers = dutyGaps(slot).helpers;
+      const kind = slot.kind === "office_hour" ? "Office hour" : "Stammtisch";
+      const need = [can.takeOc && "an OC", can.takeHelper && plural(helpers || 1, "helper")].filter(Boolean).join(" and ");
+      return {
+        key: slot.id,
+        startsAt: slot.startsAt,
+        card: {
+          title: slot.title,
+          href: "/volunteer/duties",
+          // The kind only when the title does not say it already.
+          kind: slot.title.toLowerCase().includes(kind.toLowerCase()) ? undefined : kind,
+          need: `Needs ${need}`,
+          cta: { short: "Sign up", long: "Sign up" },
+        },
+      };
+    }),
+  ].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const moreSlots = Math.max(0, claimable.length - OPEN_SLOTS);
+  const moreDuties = Math.max(0, openDuties.length - OPEN_DUTIES);
+  const helpLink =
+    moreSlots || !moreDuties
+      ? { href: "/calendar", label: moreSlots ? `${plural(moreSlots, "more")} on the Calendar →` : "Calendar →" }
+      : { href: "/volunteer/duties", label: `${plural(moreDuties, "more duty", "more duties")} →` };
 
   const openForms = forms.filter((f) => !f.submittedAt);
   // Saved profile details reach every open claim; without them Finance cannot pay.
   const noPayout = payout ? 0 : (claims ?? []).filter((c) => !c.payout_method).length;
   // Paper receipts not handed in, unless their event's step already says so.
-  const receipts = (claims ?? []).filter((c) => c.status === "not_submitted" && !neededIds.has(c.event_id));
+  const receipts = (claims ?? []).filter((c) => c.status === "not_submitted" && !(c.event_id && neededIds.has(c.event_id)));
 
   const liveEvents = needed.filter((a) => a.live);
   const liveDuties = neededDuties.filter((d) => d.live);
@@ -254,7 +306,7 @@ export default async function HomePage() {
         <TodoRow
           key={c.id}
           testId="home-claims"
-          href={`/events/${c.event_id}/hand-in?from=home#your-receipts`}
+          href={c.event_id ? `/events/${c.event_id}/hand-in?from=home#your-receipts` : "/me/reimbursements"}
           icon={Receipt}
           title="Hand the paper receipt to Finance"
           detail={`${r?.vendor} · ${formatCents(r?.amount_cents)}${e ? ` · ${e.title}` : ""}`}
@@ -279,35 +331,44 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-600">{format(new TZDate(now, TIME_ZONE), "EEEE, d MMMM")}</p>
-          <h1 className="mt-0.5 text-3xl font-extrabold tracking-tight text-gray-900">Hi {viewer.name.split(" ")[0]}</h1>
-          <p className="mt-1 text-sm text-gray-700" data-testid="home-next">
+      {/* One row (round 2026-12-20): the greeting, then the day and the next event in small type, cut to fit. */}
+      <div className="flex items-center gap-x-4">
+        <div className="flex min-w-0 flex-1 items-baseline gap-x-3">
+          <h1 className="shrink-0 text-2xl font-extrabold tracking-tight text-gray-900">Hi {viewer.name.split(" ")[0]}</h1>
+          <p className="flex min-w-0 items-baseline gap-1 whitespace-nowrap text-sm text-gray-600" data-testid="home-next">
+            <span className="hidden shrink-0 sm:inline">{format(new TZDate(now, TIME_ZONE), "EEEE, d MMMM")} ·</span>
             {next && nextHref ? (
               <>
-                Next:{" "}
-                <Link href={nextHref} className="font-semibold text-gray-900 hover:text-esn">
+                <span className="shrink-0">Next:</span>
+                <Link href={nextHref} className="min-w-0 truncate font-semibold text-gray-900 hover:text-esn">
                   {nextTitle}
                 </Link>
-                , {formatShortDate(itemTimed(next).starts_at)}, {berlinTime(itemTimed(next).starts_at)} ·{" "}
+                <span className="shrink-0">
+                  · {formatShortDate(itemTimed(next).starts_at)}, {berlinTime(itemTimed(next).starts_at)}
+                </span>
               </>
             ) : (
-              mine.length || duties.length ? "Nothing else coming up for you · " : "Nothing planned for you yet · "
+              <span className="truncate">{mine.length || duties.length ? "Nothing else coming up for you" : "Nothing planned for you yet"}</span>
             )}
-            <Link href="/me" className="font-semibold text-esn hover:underline">
-              My events →
-            </Link>
           </p>
         </div>
-        {pill && (
+        {/* Sugar in the greeting row (round 2026-12-20; a black pill before): a short quote of the newest note, or what waits for the viewer's OK. */}
+        {(newestNote || pending || (appreciation && sugarUnread.unread > 0)) && (
           <Link
             href="/sugar"
-            className="mt-1 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#1D1B3A] px-3.5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-transform hover:scale-[1.03] motion-reduce:transition-none"
-            data-testid="sugar-pill"
+            className="hidden min-w-0 max-w-[45%] shrink items-center gap-1.5 text-sm text-gray-600 hover:text-esn md:flex"
+            data-testid="sugar-excerpt"
           >
-            <Heart className="h-4 w-4 text-esn-magenta" strokeWidth={2.4} aria-hidden="true" />
-            {pill}
+            <Heart className="h-4 w-4 shrink-0 text-esn-magenta" strokeWidth={2.4} aria-hidden="true" />
+            {newestNote ? (
+              <>
+                <span className="min-w-0 truncate italic">“{noteExcerpt(newestNote)}”</span>
+                <span className="shrink-0 text-gray-500">– {newestNote.author_label}</span>
+                {sugarUnread.unread > 1 && <span className="shrink-0 font-semibold text-esn-magenta">+{sugarUnread.unread - 1}</span>}
+              </>
+            ) : (
+              <span className="truncate font-medium">{pending ?? unreadPill(sugarUnread.unread, 0)}</span>
+            )}
           </Link>
         )}
       </div>
@@ -361,19 +422,16 @@ export default async function HomePage() {
             </section>
           )}
 
-          {claimable.length > 0 && (
-            <section aria-labelledby="help-title" className="space-y-3" data-testid="home-open-slots">
-              <SectionHeader
-                id="help-title"
-                title="Help wanted"
-                note="Claim an open slot"
-                link={{ href: "/calendar", label: claimable.length > OPEN_SLOTS ? `${plural(claimable.length - OPEN_SLOTS, "more")} on the Calendar →` : "Calendar →" }}
-              />
-              <ul className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
-                {(slotEvents ?? []).slice(0, OPEN_SLOTS).map((e) => {
-                  const s = slotOf.get(e.id);
-                  return <SlotCard key={e.id} id={e.id} title={e.title} startsAt={e.starts_at} need={s?.open_oc ? "Needs an OC" : `Needs ${plural(s?.open_helpers || 1, "helper")}`} />;
-                })}
+          {helpWanted.length > 0 && (
+            // Headings inside the cards, like To do and Coming up (round 2026-12-20: some sat on the background).
+            <section aria-labelledby="help-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white" data-testid="home-open-slots">
+              <div className="px-4 pb-2 pt-4 sm:px-5">
+                <SectionHeader id="help-title" title="Help wanted" note="Claim an open slot" link={helpLink} />
+              </div>
+              <ul className="divide-y divide-gray-100 border-t border-gray-100">
+                {helpWanted.map((h) => (
+                  <SlotCard key={h.key} startsAt={h.startsAt} {...h.card} />
+                ))}
               </ul>
             </section>
           )}
@@ -381,9 +439,11 @@ export default async function HomePage() {
 
         <div className="min-w-0 space-y-6">
           {hasTeam && (
-            <section aria-labelledby="teams-title" className="hidden space-y-3 has-[[data-queue]]:block" data-testid="home-teams">
-              <SectionHeader id="teams-title" title="Waiting in your teams" />
-              <div className="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white">
+            <section aria-labelledby="teams-title" className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white has-[[data-queue]]:block" data-testid="home-teams">
+              <div className="px-4 pb-2 pt-4 sm:px-5">
+                <SectionHeader id="teams-title" title="Waiting in your teams" />
+              </div>
+              <div className="divide-y divide-gray-100 border-t border-gray-100">
                 {(isEvents || board) && <EventsQueue />}
                 {(isComms || board) && <CommsQueue />}
                 {(isFinance || board) && <FinanceQueue />}
@@ -629,4 +689,10 @@ async function FinanceQueue() {
       <Figure label="Batches to pay" value={toPay.size} />
     </QueueCard>
   );
+}
+
+/** A note's words on one line for the greeting row; a drawing without words says so. */
+function noteExcerpt(n: SugarNote): string {
+  const text = n.body.replace(/\s+/g, " ").trim();
+  return text || (n.drawing_svg ? "a drawing" : "…");
 }

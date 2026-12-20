@@ -13,8 +13,16 @@ of the same shape.
 | `get-involved.jpg` | /get-involved banner (green overlay), Home tile | 21:9 / 4:3 crop |
 | `about.jpg` | /about banner (Dark Blue overlay), Home welcome | 21:9, 4:5 crop |
 | `together.jpg` | /together banner (magenta overlay) | 21:9 / 4:3 crop |
-| `office.jpg` | /contact banner (Dark Blue overlay) | 21:9 / 4:3 crop |
-| `life-1.jpg` … `life-7.jpg` | Home, "Life at ESN MESA" grid (original colours) | any, cropped to fit |
+| `office.jpg` | /contact banner | 21:9 / 4:3 crop |
+| `munich.jpg` | /faq banner, Home "Your first weeks" tile | wide |
+| `life-1.jpg` … | Home, "Life at ESN MESA" grid (original colours); only files that exist are shown | any, cropped to fit |
+
+**In place (2026-12-19):** `hero`, `get-involved`, `together`, `about`, `munich`,
+`life-1` … `life-4` – the photos of the section's previous website
+(mesa.esn-germany.de, files on ESN Germany's Directus). They are only about
+1200 px wide, so full-width banners are slightly soft on large screens:
+larger originals from the photo drive would be better. Still missing:
+`esncard.jpg` and `office.jpg`.
 
 Rules:
 

@@ -19,15 +19,17 @@ export const CONFIG = {
 } as const;
 
 // "esn": what ESN Activities needs beyond the text (round 2026-10-30) – shown below the preview.
-export const STEP_IDS = ["basics", "intro", "program", "extras", "esn"] as const;
+// "pricing": the post's price line (round 2026-12-20: its own stage, beside the prices sent to Finance).
+export const STEP_IDS = ["basics", "intro", "program", "extras", "esn", "pricing"] as const;
 export type StepId = (typeof STEP_IDS)[number];
 
 export const STEP_FIELDS: Record<StepId, Array<keyof DescriptionFields>> = {
-  basics: ["title", "dateIso", "time", "venue", "meeting", "meetingTime", "price", "priceNote"],
+  basics: ["title", "dateIso", "time", "venue", "meeting", "meetingTime"],
   intro: ["hook", "intro"],
   program: ["program", "bring"],
   extras: ["importantHeading", "important", "weather", "closing"],
   esn: ["esnType", "esnObjectives", "esnGoal", "esnAccess", "esnSustain"],
+  pricing: ["price", "esncardPrice", "priceNote"],
 };
 
 export interface DescriptionFields {
@@ -40,7 +42,11 @@ export interface DescriptionFields {
   meeting: string;
   /** When to be at the meeting point (19:30 or TBA); empty = not said. */
   meetingTime: string;
+  /** The normal price from the pricing: "9.50", "free" or "TBA" (round 2026-12-20: no longer typed). */
   price: string;
+  /** The ESNcard price from the pricing: "7.50"; empty = none (round 2026-12-20). */
+  esncardPrice: string;
+  /** One note after the price, free or not: "drinks included". */
   priceNote: string;
   hook: string;
   intro: string;
@@ -68,6 +74,7 @@ export const TEXT_FIELDS = [
   "meeting",
   "meetingTime",
   "price",
+  "esncardPrice",
   "priceNote",
   "hook",
   "intro",
@@ -84,7 +91,7 @@ export const TEXT_FIELDS = [
 ] as const;
 
 /** Fields that make up the published text (the ESN classification is not part of it). */
-export const CONTENT_FIELDS: Array<keyof DescriptionFields> = [...STEP_FIELDS.basics, ...STEP_FIELDS.intro, ...STEP_FIELDS.program, "importantHeading", "important", "weather", "closing"];
+export const CONTENT_FIELDS: Array<keyof DescriptionFields> = [...STEP_FIELDS.basics, ...STEP_FIELDS.pricing, ...STEP_FIELDS.intro, ...STEP_FIELDS.program, "importantHeading", "important", "weather", "closing"];
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -98,6 +105,7 @@ export function emptyFields(title = ""): DescriptionFields {
     meeting: "",
     meetingTime: "",
     price: "",
+    esncardPrice: "",
     priceNote: "",
     hook: "",
     intro: "",
@@ -262,25 +270,40 @@ export function isTbaPrice(raw: string): boolean {
   return /^(tba|tbd|tbc|to be announced|\?+)$/i.test(oneLine(raw));
 }
 
-/** 9,5 / €9.50 / 9.50 EUR → "€ 9.50"; 0 / free → "FREE"; tba → "TBA"; optional note in brackets. */
-export function formatPrice(raw: string, note: string): Normalised {
+/** "9,5" / "€9.50" / "9.50 EUR" → 9.5; anything else → null. */
+function parseAmount(s: string): number | null {
+  const num = s
+    .replace(/€|\beur(os?)?\b/gi, "")
+    .replace(/\s+/g, "")
+    .replace(",", ".");
+  return /^\d+(\.\d{1,2})?$/.test(num) ? Number(num) : null;
+}
+
+/**
+ * The post's price line: 9,5 / €9.50 / 9.50 EUR → "€ 9.50"; 0 / free → "FREE"; tba → "TBA";
+ * then the ESNcard price ("€ 9.50 · ESNcard € 7.50", round 2026-12-20) and the note in brackets
+ * ("FREE (drinks included)").
+ */
+export function formatPrice(raw: string, note: string, esncard = ""): Normalised {
   const s = oneLine(raw);
-  if (!s) return { error: "Please enter a price, e.g. 9.50 – or FREE (or TBA if it is not fixed yet)." };
+  if (!s) return { error: "The price is missing – set it in the pricing above (or say the event is free)." };
   let value: string;
   if (isTbaPrice(s)) {
     value = "TBA";
   } else if (/^(for )?(free|gratis|kostenlos)$/i.test(s)) {
     value = "FREE";
   } else {
-    const num = s
-      .replace(/€|\beur(os?)?\b/gi, "")
-      .replace(/\s+/g, "")
-      .replace(",", ".");
-    if (!/^\d+(\.\d{1,2})?$/.test(num)) {
+    const n = parseAmount(s);
+    if (n === null) {
       return { error: `"${s}" is not a valid price. Enter just the amount (e.g. 9.50), FREE or TBA – put extra details into the price note.` };
     }
-    const n = Number(num);
     value = n === 0 ? "FREE" : `€ ${n.toFixed(2)}`;
+    const card = oneLine(esncard);
+    if (card && value !== "FREE") {
+      const c = parseAmount(card);
+      if (c === null) return { error: `"${card}" is not a valid ESNcard price.` };
+      value += ` · ESNcard ${c === 0 ? "FREE" : `€ ${c.toFixed(2)}`}`;
+    }
   }
   const extra = oneLine(note).replace(/^\((.*)\)$/, "$1");
   return { value: extra ? `${value} (${extra})` : value };
@@ -422,7 +445,10 @@ export function validateStep(d: DescriptionFields, step: StepId, todayIso?: stri
           warnings.push(`The meeting time (${meet.value}) is after the start (${time.value.slice(0, 5)}).`);
         }
       }
-      const price = formatPrice(d.price, d.priceNote);
+      break;
+    }
+    case "pricing": {
+      const price = formatPrice(d.price, d.priceNote, d.esncardPrice);
       if (price.error) errors.push(price.error);
       else if (isTbaPrice(d.price)) warnings.push('The price is still "TBA" – add it with a later edit.');
       break;
@@ -540,7 +566,7 @@ export function renderDescription(d: DescriptionFields, opts: { title?: boolean 
     add(`⏰ ${time}`);
     add(`📍 ${venue}`);
   }
-  add(`💸 ${formatPrice(d.price, d.priceNote).value || "[PRICE]"}`);
+  add(`💸 ${formatPrice(d.price, d.priceNote, d.esncardPrice).value || "[PRICE]"}`);
   gap();
   add("Dear Internationals,");
   gap();

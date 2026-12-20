@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GlowField } from "@/components/site/GlowField";
+import { ToneField } from "@/components/site/ToneField";
 import { NoteCard } from "@/components/site/NoteCard";
 import { CountryStrip, SemesterNumbers } from "@/components/site/SemesterNumbers";
 import { ArrowLink, PageHero, SectionHeading } from "@/components/site/ui";
@@ -32,7 +32,7 @@ export default async function TogetherPage() {
       <PageHero title={TOGETHER_PAGE.title} colour="magenta" lead={<p>{TOGETHER_PAGE.lead}</p>} photo={PHOTOS.together} />
 
       {stats && (
-        <GlowField aria-labelledby="numbers-title" className="py-12 sm:py-16">
+        <ToneField aria-labelledby="numbers-title" tone="magenta" fill className="py-12 sm:py-16">
           <div className="site-container flex flex-col gap-8">
             <h2 id="numbers-title" className="text-[19px] font-black uppercase tracking-[0.14em] text-blue">
               {stats.label}
@@ -40,7 +40,7 @@ export default async function TogetherPage() {
             <SemesterNumbers stats={stats} />
             <CountryStrip stats={stats} />
           </div>
-        </GlowField>
+        </ToneField>
       )}
 
       <section aria-labelledby="wall-title" className="site-container flex flex-col gap-8 py-16 sm:py-20">
