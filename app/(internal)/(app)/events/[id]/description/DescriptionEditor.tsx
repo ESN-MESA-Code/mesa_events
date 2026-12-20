@@ -23,12 +23,12 @@ import {
 } from "@/lib/description/template";
 import { searchTemplates, type SearchEntry } from "@/lib/description/search";
 import { ACCESS_LABELS, ESN_RATINGS, RATING_LABELS, SUSTAIN_LABELS, esnGoal, parseRatings } from "@/lib/esn/formData";
-import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, Input, Select, Textarea, buttonVariants } from "@/components/ui";
 import { describeError, useAction } from "@/components/ActionButton";
 import { reviewDescription, saveDescription, submitDescription } from "@/app/actions/descriptions";
 import { cn } from "@/lib/utils";
 import { DueLabel } from "@/components/status";
-import { AlertCircle, ArrowRight, Calculator, CalendarClock, CheckCircle2, LayoutList, Loader2, PencilLine, Send, Users } from "lucide-react";
+import { AlertCircle, ArrowRight, Calculator, CalendarClock, Check, CheckCircle2, FileText, LayoutList, Lightbulb, Loader2, MessageSquareWarning, PencilLine, Search, Send, Sparkles, Users } from "lucide-react";
 import { RoomRequests } from "@/components/rooms/RoomRequests";
 import { PricingPanel } from "@/components/budget/PricingPanel";
 import { updateEvent } from "@/app/actions/planning";
@@ -302,6 +302,8 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   );
   const shows = (s: Stage) => allOnOnePage || stage === s;
   const stageIndex = STAGES.indexOf(stage);
+  // Stages without anything left to fix (the hand-off once Comms approved), for the stepper's progress.
+  const stagesDone = STAGES.filter((x) => (x === "handoff" ? status === "approved" || status === "published" : validation.errors[x].length === 0)).length;
   const goTo = (s: Stage) => {
     flush();
     setStage(s);
@@ -568,55 +570,83 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
 
   if (showTemplates) {
     return (
-      <div id="description" className="mx-auto max-w-2xl scroll-mt-4" data-testid="template-start">
-        <Card>
-        <CardHeader>
-          <CardTitle>How do you want to start?</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-gray-600">Start from the description of a previous event and change what is different this time – or write it from scratch. You choose once; the editor follows.</p>
-          {lastRun && templates[lastRun.eventId] && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-esn/30 bg-esn/5 p-3 text-sm" data-testid="last-run">
-              <span>
-                This is a run of <strong>{lastRun.format}</strong> – start from its last description{lastRun.date ? ` (${lastRun.date})` : ""}?
-              </span>
-              <Button size="sm" className="ml-auto" onClick={() => applyTemplate(lastRun.eventId, `the last ${lastRun.format}`)}>
-                Use the last {lastRun.format}
-              </Button>
-            </div>
-          )}
-          <Input aria-label="Search previous events" placeholder="Search by name, venue or text (e.g. hike, pub quiz)" value={query} onChange={(e) => setQuery(e.target.value)} />
-          {!results.rows.length && <p className="text-sm text-gray-500">{pool.length ? "No match." : "No published descriptions yet."}</p>}
-          <ul className="divide-y divide-gray-100 text-sm" data-testid="template-results">
-            {results.rows.map((r) => (
-              <li key={r.rec.eventId} className="flex items-center gap-2 py-1.5">
-                <span className="font-medium">{r.rec.published.title || r.rec.eventTitle}</span>
-                <span className="text-xs text-gray-500">{r.rec.published.dateIso}</span>
-                {r.earlier.length > 0 && (
-                  <button type="button" className="text-xs text-esn hover:underline" onClick={() => setExpand(r.key)}>
-                    +{r.earlier.length} earlier
-                  </button>
-                )}
-                <Button size="sm" variant="outline" className="ml-auto" onClick={() => applyTemplate(r.rec.eventId, r.rec.published.title || r.rec.eventTitle)}>
-                  Use
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {results.totalGroups > results.shownGroups && <p className="text-xs text-gray-500">Showing {results.shownGroups} of {results.totalGroups} – refine the search.</p>}
-          <div className="border-t border-gray-100 pt-3">
-            <Button variant="outline" onClick={startEmpty} data-testid="template-skip">
-              Start with an empty description
+      <div id="description" className="mx-auto max-w-3xl scroll-mt-4 space-y-4" data-testid="template-start">
+        {/* Two ways to start (product redesign 2026-12-20): from a previous event's description, or from scratch. */}
+        <div className="text-center">
+          <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-esn/[0.07] text-esn" aria-hidden="true">
+            <FileText className="h-6 w-6" />
+          </span>
+          <h2 className="text-xl font-bold tracking-tight text-gray-900">How do you want to start?</h2>
+          <p className="mx-auto mt-1 max-w-xl text-sm text-gray-500">Start from the description of a previous event and change what is different this time – or write it from scratch. You choose once; the editor follows.</p>
+        </div>
+        {lastRun && templates[lastRun.eventId] && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-esn/20 bg-esn/[0.04] p-4 text-sm shadow-card" data-testid="last-run">
+            <Sparkles className="h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              This is a run of <strong>{lastRun.format}</strong> – start from its last description{lastRun.date ? ` (${lastRun.date})` : ""}?
+            </span>
+            <Button size="sm" onClick={() => applyTemplate(lastRun.eventId, `the last ${lastRun.format}`)}>
+              Use the last {lastRun.format}
             </Button>
           </div>
-        </CardContent>
-          </Card>
+        )}
+        <Card>
+          <CardHeader>
+            <div className="mr-auto">
+              <CardTitle>Start from a previous event</CardTitle>
+              <p className="text-sm text-gray-500">Its text is copied in; date, place and price come from this event.</p>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+              <Input aria-label="Search previous events" className="pl-9" placeholder="Search by name, venue or text (e.g. hike, pub quiz)" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </div>
+            {!results.rows.length && <p className="py-4 text-center text-sm text-gray-500">{pool.length ? "No match." : "No published descriptions yet."}</p>}
+            <ul className="-mx-2 text-sm" data-testid="template-results">
+              {results.rows.map((r) => (
+                <li key={r.rec.eventId} className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-gray-50">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold text-gray-900">{r.rec.published.title || r.rec.eventTitle}</span>
+                    <span className="flex items-center gap-2 text-xs text-gray-500">
+                      {r.rec.published.dateIso}
+                      {r.earlier.length > 0 && (
+                        <button type="button" className="font-medium text-esn hover:underline" onClick={() => setExpand(r.key)}>
+                          +{r.earlier.length} earlier
+                        </button>
+                      )}
+                    </span>
+                  </span>
+                  <Button size="sm" variant="secondary" onClick={() => applyTemplate(r.rec.eventId, r.rec.published.title || r.rec.eventTitle)}>
+                    Use
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {results.totalGroups > results.shownGroups && <p className="text-xs text-gray-500">Showing {results.shownGroups} of {results.totalGroups} – refine the search.</p>}
+          </CardContent>
+        </Card>
+        <button
+          type="button"
+          onClick={startEmpty}
+          className="group flex w-full items-center gap-4 rounded-2xl border border-dashed border-gray-300 bg-white/60 p-5 text-left transition-colors hover:border-esn/40 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          data-testid="template-skip"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-gray-600 group-hover:bg-esn/[0.07] group-hover:text-esn" aria-hidden="true">
+            <PencilLine className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-gray-900">Start with an empty description</span>
+            <span className="block text-sm text-gray-500">The template with the event&apos;s date, place and price filled in.</span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-gray-400 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </button>
       </div>
     );
   }
 
   return (
-    <div id="description" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] scroll-mt-4">
+    <div id="description" className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] scroll-mt-4">
       {/* Comms' decision at the top, staying in view (usability review #17). */}
       {reviewing && (
         <div className="sticky top-0 z-20 xl:col-span-2 rounded-xl border border-esn/30 bg-white/95 p-3 shadow-md backdrop-blur space-y-2" data-testid="review-bar">
@@ -650,58 +680,93 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           {error && <Alert tone="error">{error}</Alert>}
         </div>
       )}
+      {/* The stages as a stepper across the page (product redesign 2026-12-20): progress, then each stage with its number or tick and what is left to fix. */}
+      <nav aria-label="Stages of the description" className="rounded-2xl border border-gray-200 bg-white px-5 pb-3 pt-4 shadow-card xl:col-span-2 sm:px-6" data-testid="stage-bar">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-sm font-semibold text-gray-900">
+            {allOnOnePage ? "All stages" : `Step ${stageIndex + 1} of ${STAGES.length}`}
+            <span className="font-normal text-gray-500"> · {stagesDone} of {STAGES.length} complete</span>
+          </p>
+          <button
+            type="button"
+            onClick={() => setAllOnOnePage((v) => !v)}
+            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-gray-600")}
+            data-testid="stage-all"
+          >
+            <LayoutList className="h-4 w-4" aria-hidden="true" />
+            {allOnOnePage ? "One stage at a time" : "All on one page"}
+          </button>
+        </div>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+          <div className="h-full rounded-full bg-esn transition-[width] duration-500" style={{ width: `${Math.round((stagesDone / STAGES.length) * 100)}%` }} />
+        </div>
+        <ol className="relative -mx-1 mt-2 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {STAGES.map((s, i) => {
+            const errs = s === "handoff" ? 0 : validation.errors[s].length;
+            const done = s === "handoff" ? status === "approved" || status === "published" : errs === 0;
+            const current = !allOnOnePage && stage === s;
+            return (
+              <li key={s} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => (allOnOnePage ? document.getElementById(`step-${s}`)?.scrollIntoView({ behavior: "smooth", block: "start" }) : goTo(s))}
+                  aria-current={current ? "step" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    current ? "bg-esn/[0.07] text-esn" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
+                  )}
+                  data-testid={`stage-${s}`}
+                >
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                      current ? "bg-esn text-white" : done ? "bg-emerald-500 text-white" : errs ? "bg-warning-soft text-amber-800 ring-1 ring-amber-300" : "bg-gray-100 text-gray-500"
+                    )}
+                    aria-hidden="true"
+                  >
+                    {done && !current ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
+                  </span>
+                  {STAGE_TITLES[s]}
+                  {errs > 0 && (
+                    <span className="rounded-full bg-warning-soft px-1.5 text-[11px] font-semibold text-amber-800">
+                      {errs}
+                      <span className="sr-only"> to fix</span>
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+      {/* Comms' request in full, as its own notice (the stage bar cut it to one line). */}
+      {showRequest && lastRequest && (
+        <div
+          className={cn(
+            "flex flex-wrap items-start gap-x-3 gap-y-2 rounded-2xl border px-5 py-4 xl:col-span-2 sm:px-6",
+            status === "changes_requested" ? "border-amber-200 bg-warning-soft" : "border-esn/15 bg-esn/[0.04]"
+          )}
+          data-testid="last-request"
+        >
+          <MessageSquareWarning className={cn("mt-0.5 h-5 w-5 shrink-0", status === "changes_requested" ? "text-amber-700" : "text-esn")} aria-hidden="true" />
+          <div className="min-w-[14rem] flex-1">
+            <p className={cn("text-sm font-semibold", status === "changes_requested" ? "text-amber-900" : "text-esn-dark")}>Comms asked for changes</p>
+            {lastRequest.comment && <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-sm text-gray-700">{lastRequest.comment}</p>}
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="ml-8 sm:ml-0"
+            onClick={() => (allOnOnePage ? document.getElementById("step-handoff")?.scrollIntoView({ behavior: "smooth", block: "start" }) : goTo("handoff"))}
+          >
+            See the details
+          </Button>
+        </div>
+      )}
       <div className="space-y-4">
         {saveError && <Alert tone="error">{saveError}</Alert>}
 
-        <nav aria-label="Stages of the description" className="rounded-2xl border border-gray-200 bg-white p-2 shadow-sm" data-testid="stage-bar">
-          <ol className="flex flex-wrap gap-1">
-            {STAGES.map((s, i) => {
-              const errs = s === "handoff" ? 0 : validation.errors[s].length;
-              const done = s === "handoff" ? status === "approved" || status === "published" : errs === 0;
-              const current = !allOnOnePage && stage === s;
-              return (
-                <li key={s}>
-                  <button
-                    type="button"
-                    onClick={() => (allOnOnePage ? document.getElementById(`step-${s}`)?.scrollIntoView({ behavior: "smooth", block: "start" }) : goTo(s))}
-                    aria-current={current ? "step" : undefined}
-                    className={cn("flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium", current ? "bg-esn text-white" : "text-gray-700 hover:bg-gray-100")}
-                    data-testid={`stage-${s}`}
-                  >
-                    <span className={cn("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold", current ? "bg-white/20" : done ? "bg-emerald-500 text-white" : "bg-esn/10 text-esn")} aria-hidden="true">
-                      {done && !current ? "✓" : i + 1}
-                    </span>
-                    {STAGE_TITLES[s]}
-                    {errs > 0 && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] text-amber-900">{errs}</span>}
-                  </button>
-                </li>
-              );
-            })}
-            <li className="ml-auto">
-              <button type="button" onClick={() => setAllOnOnePage((v) => !v)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-gray-600 hover:bg-gray-100" data-testid="stage-all">
-                <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
-                {allOnOnePage ? "One stage at a time" : "All on one page"}
-              </button>
-            </li>
-          </ol>
-          {/* Comms' request as one line of the stage bar (round 2026-12-20); the whole of it is in the hand-off. */}
-          {showRequest && lastRequest && (
-            <button
-              type="button"
-              onClick={() => (allOnOnePage ? document.getElementById("step-handoff")?.scrollIntoView({ behavior: "smooth", block: "start" }) : goTo("handoff"))}
-              className={cn(
-                "mt-2 flex w-full min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs",
-                status === "changes_requested" ? "bg-amber-50 text-amber-900 hover:bg-amber-100" : "bg-esn/5 text-esn-dark hover:bg-esn/10"
-              )}
-              title={lastRequest.comment || undefined}
-              data-testid="last-request"
-            >
-              <span className="shrink-0 font-semibold">Changes requested</span>
-              {lastRequest.comment && <span className="min-w-0 flex-1 truncate">“{lastRequest.comment}”</span>}
-              <span className="ml-auto shrink-0 font-semibold underline">Details</span>
-            </button>
-          )}
-        </nav>
 
         {TEXT_STEPS.filter(shows).map((step) => (
           <Card key={step} id={`step-${step}`} className={cn("scroll-mt-40", changed.has(step) && "ring-2 ring-esn/40")}>
@@ -741,7 +806,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                   <fieldset className="space-y-2" data-testid="where">
                     <legend className="mb-1 text-sm font-medium text-gray-700">Where</legend>
                     {rooms && (
-                      <div className="inline-flex rounded-xl border border-gray-200 bg-gray-50 p-1 text-sm" role="radiogroup" aria-label="Where">
+                      <div className="inline-flex flex-wrap gap-0.5 rounded-lg bg-gray-200/70 p-1 text-sm" role="radiogroup" aria-label="Where">
                         {[
                           { on: !universityRoom, label: "At a venue", pick: () => setUniversityRoom(false), disabled: roomLocked },
                           { on: universityRoom, label: "In a university room (HR books it)", pick: () => setUniversityRoom(true), disabled: false },
@@ -754,7 +819,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                             disabled={o.disabled && !o.on}
                             onClick={o.pick}
                             title={o.disabled && !o.on ? "A room is requested or booked – withdraw it first" : undefined}
-                            className={cn("rounded-lg px-3 py-1.5 font-medium transition-colors disabled:opacity-50", o.on ? "bg-white text-esn shadow-sm" : "text-gray-600 hover:text-gray-900")}
+                            className={cn("rounded-md px-3 py-1.5 font-medium transition-colors disabled:opacity-50", o.on ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900")}
                             data-testid={o.on ? "where-current" : undefined}
                           >
                             {o.label}
@@ -813,11 +878,16 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                   {text("closing", "Closing: “We can’t wait to …”", { placeholder: "see you there!" })}
                 </>
               )}
-              {validation.errors[step].map((e) => (
-                <p key={e} className="text-xs text-red-600">
-                  {e}
-                </p>
-              ))}
+              {validation.errors[step].length > 0 && (
+                <ul className="space-y-1 rounded-xl border border-red-100 bg-red-50/60 px-4 py-3 text-sm text-red-700">
+                  {validation.errors[step].map((e) => (
+                    <li key={e} className="flex gap-2">
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      {e}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -827,8 +897,9 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
         {!allOnOnePage && (
           // Only "Next" (round 2026-12-20): the stage bar already shows where you are and goes back.
           stageIndex < STAGES.length - 1 && (
-            <div className="flex justify-end" data-testid="stage-nav">
-              <Button size="sm" onClick={() => goTo(STAGES[stageIndex + 1])} data-testid="stage-next">
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-5 py-3 shadow-card sm:px-6" data-testid="stage-nav">
+              <span className="text-sm text-gray-500">Saved as you type</span>
+              <Button onClick={() => goTo(STAGES[stageIndex + 1])} data-testid="stage-next">
                 Next: {STAGE_TITLES[STAGES[stageIndex + 1]]} <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
@@ -840,7 +911,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
       <div className={cn("space-y-4 h-fit xl:sticky xl:overflow-y-auto xl:pr-1", reviewing ? "xl:top-44 xl:max-h-[calc(100vh-12rem)]" : "xl:top-4 xl:max-h-[calc(100vh-2rem)]")} data-testid="preview-column">
         <Card>
           {/* The post's state, saving and the event's category sit with the preview (round 2026-12-20): one card instead of three bars. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-gray-100 px-4 py-2.5 sm:px-5" data-testid="description-meta">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-100 px-5 py-3 sm:px-6" data-testid="description-meta">
             <Badge tone={st.tone} data-testid="description-status">
               {st.label}
             </Badge>
@@ -850,7 +921,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                 <DueLabel iso={deadline.iso} now={deadline.now} />
               </span>
             )}
-            <span className={cn("inline-flex items-center gap-1 text-xs", saveState === "error" ? "text-red-700" : saveState === "saved" ? "text-emerald-700" : "text-gray-500")}>
+            <span className={cn("ml-auto inline-flex items-center gap-1 text-xs", saveState === "error" ? "text-red-700" : saveState === "saved" ? "text-emerald-700" : "text-gray-500")}>
               {saveState === "saving" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : saveState === "saved" ? (
@@ -877,19 +948,42 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
             )}
           </div>
           <CardHeader>
-            <CardTitle>Preview (Chat post)</CardTitle>
-            <span className={cn("text-sm tabular-nums", tooLong ? "text-red-600 font-semibold" : length > CONFIG.MAX_CHARS * 0.9 ? "text-amber-700" : "text-gray-500")} data-testid="char-counter">
+            <div className="mr-auto min-w-0">
+              <CardTitle>Preview</CardTitle>
+              <p className="text-sm text-gray-500">As the post appears in the event&apos;s Chat space</p>
+            </div>
+            <span
+              className={cn("rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", tooLong ? "bg-red-50 text-red-700" : length > CONFIG.MAX_CHARS * 0.9 ? "bg-warning-soft text-amber-800" : "bg-gray-100 text-gray-600")}
+              data-testid="char-counter"
+            >
               {formatCount(length)} / {formatCount(CONFIG.MAX_CHARS)}
             </span>
           </CardHeader>
           <CardContent>
-            <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed break-words shadow-inner [&_a]:text-esn [&_a]:underline" data-testid="preview" dangerouslySetInnerHTML={{ __html: rendered.html }} />
+            {/* A chat message: the sender, then the post. */}
+            <div className="flex gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-esn text-[11px] font-bold text-white" aria-hidden="true">
+                ESN
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="mb-1 text-xs font-semibold text-gray-700" aria-hidden="true">
+                  ESN MESA <span className="font-normal text-gray-400">· Chat post</span>
+                </p>
+                <div className="rounded-2xl rounded-tl-md border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm leading-relaxed break-words text-gray-800 [&_a]:text-esn [&_a]:underline" data-testid="preview" dangerouslySetInnerHTML={{ __html: rendered.html }} />
+              </div>
+            </div>
             {validation.warnings.length > 0 && (
-              <ul className="mt-3 space-y-1 text-xs text-amber-800">
-                {validation.warnings.map((w) => (
-                  <li key={w}>💡 {w}</li>
-                ))}
-              </ul>
+              <div className="mt-4 rounded-xl border border-amber-200 bg-warning-soft px-4 py-3" data-testid="suggestions">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+                  Suggestions
+                </p>
+                <ul className="mt-1.5 space-y-1 text-sm text-amber-900">
+                  {validation.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              </div>
             )}
           </CardContent>
         </Card>

@@ -4,7 +4,8 @@ import { loadEventForPage } from "@/lib/events";
 import { formatCents, formatShortDate, berlinDate, daysSpanned, nowMs } from "@/lib/dates";
 import { kindsFor, receiptsStatus, type ClaimStatus, type ExpenseKind, type Rule, maskEmail, maskIban } from "@/lib/reimbursement";
 import { ClaimItem } from "@/components/ClaimItem";
-import { Badge, Card, EmptyState } from "@/components/ui";
+import { Badge, Card, EmptyState, buttonVariants } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { Callout } from "@/components/EventKit";
 import { ActionButton } from "@/components/ActionButton";
 import { withdrawReceipt } from "@/app/actions/handin";
@@ -21,7 +22,7 @@ import { EsnUpload } from "@/components/EsnUpload";
 import { loadEsn } from "@/lib/esn/load";
 import { ESN_STATUS_LABEL, type EventReport } from "@/lib/esn/formData";
 import { hasRole } from "@/lib/roles";
-import { Banknote, CalendarClock, Camera, ClipboardList, FileText, Globe2, Receipt, UserX } from "lucide-react";
+import { ArrowRight, Banknote, Plus, CalendarClock, Camera, ClipboardList, ExternalLink, FileText, Globe2, Receipt, UserX } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export const metadata: Metadata = { title: "Hand-in" };
@@ -144,8 +145,9 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
             detail={photos?.photo_count ? plural(photos.photo_count, "file") : photos?.no_photos_at ? "No photos taken" : photos?.marked_uploaded_at ? "Ticked by hand" : started ? "None yet" : "After the event"}
             extra={
               photos?.folder_url && (
-                <a href={photos.folder_url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-esn hover:underline">
-                  Open folder ↗
+                <a href={photos.folder_url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-esn")}>
+                  Open folder
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
               )
             }
@@ -153,7 +155,7 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
             {handInOpen ? (
               <>
                 <PhotoFolder eventId={id} folder={photos ?? null} canTick={isOc || isEvents} canCheck={isStaff || isTeam} canDeclare={started && (isStaff || isEvents)} />
-                <ul className="border-t border-gray-100 pt-3 text-sm text-gray-600">
+                <ul className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600">
                   <Tip icon={Camera}>Photos go into the event&apos;s own Drive folder – the app counts them by itself.</Tip>
                 </ul>
               </>
@@ -284,12 +286,14 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
                   </ul>
                 )}
                 {handInOpen && (
-                  <Fold id="register-receipt" defaultOpen={!myClaims.length} className="group/form scroll-mt-4 overflow-hidden rounded-xl border border-gray-200">
-                    <summary className="cursor-pointer list-none px-3 py-2.5 text-sm font-semibold text-esn hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
-                      <span className="group-open/form:hidden">＋ Register a receipt</span>
-                      <span className="hidden group-open/form:inline">Register a receipt</span>
+                  <Fold id="register-receipt" defaultOpen={!myClaims.length} className="group/form scroll-mt-4 overflow-hidden rounded-xl border border-gray-200 shadow-sm">
+                    <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-esn transition-colors hover:bg-gray-50 [&::-webkit-details-marker]:hidden">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-md bg-esn/[0.07] transition-transform group-open/form:rotate-45" aria-hidden="true">
+                        <Plus className="h-4 w-4" />
+                      </span>
+                      Register a receipt
                     </summary>
-                    <div className="border-t border-gray-100 p-3">
+                    <div className="border-t border-gray-100 p-4">
                       {kinds.length ? (
                         <ReceiptForm
                           eventId={id}
@@ -329,7 +333,7 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
                 )}
               </>
             )}
-            <ul className="space-y-2 border-t border-gray-100 pt-3 text-sm text-gray-600">
+            <ul className="space-y-2 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600">
               <Tip icon={Receipt}>
                 Every expense needs its paper receipt (<strong className="font-semibold text-gray-800">Beleg</strong>) handed to Finance – without it nothing is paid.
               </Tip>
@@ -395,22 +399,24 @@ function Step({
 }) {
   return (
     <StepPanel id={id} testId={testId} state={state}>
-      <div className="flex items-center gap-3 px-4 pt-4 sm:px-5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-esn/5 text-esn" aria-hidden="true">
-          <Icon className="h-[18px] w-[18px]" />
+      {/* The step's title row: what it is, where it stands, and its action as a button (filled while it is the viewer's to do). */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 pt-5 sm:px-6">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-esn/[0.06] text-esn" aria-hidden="true">
+          <Icon className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold text-gray-900">{title}</span>
-          <span className="block text-sm text-gray-600">{detail}</span>
+          <span className="block text-sm text-gray-500">{detail}</span>
         </span>
         {extra}
         {link && (
-          <Link href={link.href} className="shrink-0 text-sm font-semibold text-esn hover:underline">
-            {link.label}
+          <Link href={link.href} className={cn(buttonVariants({ variant: state === "todo" ? "default" : "outline", size: "sm" }), "shrink-0")}>
+            {link.label.replace(/ →$/, "")}
+            {state === "todo" && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
           </Link>
         )}
       </div>
-      <div className="space-y-3 px-4 pb-5 pt-4 sm:px-5">{children}</div>
+      {children ? <div className="space-y-4 px-5 pb-6 pt-5 sm:px-6">{children}</div> : <div className="pb-5" />}
     </StepPanel>
   );
 }

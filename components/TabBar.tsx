@@ -46,7 +46,7 @@ export function TabBar({ label, tabs, testId, inset = false }: { label: string; 
 
   return (
     <nav aria-label={label} className={cn("relative", inset ? "px-2 sm:px-3" : "border-b border-gray-200")} data-testid={testId}>
-      <ul ref={ref} className="flex overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
+      <ul ref={ref} className="relative flex overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
           <li key={t.href} className="shrink-0" aria-current={t.step?.state === "current" ? "step" : undefined} data-state={t.step?.state} data-late={t.step?.late || undefined}>
             <Link

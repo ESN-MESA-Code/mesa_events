@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ExternalLink, FolderOpen } from "lucide-react";
 import { Alert, Button, Field, Input, Select, buttonVariants } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { checkPhotosAgain, declareNoPhotos, markPhotosUploaded, registerReceipt, requestPreapproval } from "@/app/actions/handin";
@@ -303,28 +304,32 @@ export function PhotoFolder({ eventId, folder, canTick, canCheck, canDeclare }: 
   const name = folder.folder_path?.split("/").at(-1) ?? "Photo folder";
   return (
     <div className="space-y-3" data-testid="photo-folder">
-      <a
-        href={folder.folder_url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(buttonVariants({ size: "lg" }), "w-full h-12 text-base")}
-        data-testid="open-photo-folder"
-      >
-        📁 Open the photo folder in Drive
-      </a>
-      <p className="text-xs text-gray-500 break-words">
-        {folder.folder_path ?? name} – upload your pictures and videos there with your @esnmesa.org account.
-      </p>
-      <p className="text-sm" data-testid="photo-count">
-        {folder.photo_count === null ? (
-          "Not counted yet."
-        ) : (
-          <>
-            <strong>{plural(folder.photo_count, "file")}</strong> in the folder
-            {folder.counted_at && <span className="text-gray-500"> (checked {formatDateTime(folder.counted_at)})</span>}
-          </>
-        )}
-      </p>
+      {/* The folder as a card (product redesign 2026-12-20): its name, the count, and the way to Drive as one button. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-gray-200 bg-gray-50/60 p-4">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-esn shadow-sm" aria-hidden="true">
+          <FolderOpen className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold text-gray-900" title={folder.folder_path ?? name}>
+            {name}
+          </p>
+          <p className="text-sm text-gray-500" data-testid="photo-count">
+            {folder.photo_count === null ? (
+              "Not counted yet."
+            ) : (
+              <>
+                <strong className="font-semibold text-gray-800">{plural(folder.photo_count, "file")}</strong> in the folder
+                {folder.counted_at && <span> · checked {formatDateTime(folder.counted_at)}</span>}
+              </>
+            )}
+          </p>
+        </div>
+        <a href={folder.folder_url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants(), "w-full sm:w-auto")} data-testid="open-photo-folder">
+          Open in Drive
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+        </a>
+      </div>
+      <p className="break-words text-xs text-gray-500">Upload your pictures and videos with your @esnmesa.org account – {folder.folder_path ?? name}.</p>
       {folder.count_error && <Alert tone="warning">Drive could not be read the last time. {canTick ? "If the photos are there, tick them below." : ""}</Alert>}
       {(canCheck || noPhotosButton) && (
         <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +357,7 @@ export function PhotoFolder({ eventId, folder, canTick, canCheck, canDeclare }: 
 function TickPhotos({ eventId, marked, by }: { eventId: string; marked: boolean; by: string | null }) {
   const { run, pending, error } = useAction();
   return (
-    <div className="rounded-md border border-gray-200 px-3 py-2 text-sm space-y-1">
+    <div className="space-y-1 rounded-xl border border-gray-200 px-4 py-3 text-sm">
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
