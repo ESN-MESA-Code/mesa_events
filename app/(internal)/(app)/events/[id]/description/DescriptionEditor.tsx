@@ -100,7 +100,7 @@ interface Props {
   /** The pricing sent to Finance (the event's budget) and the participants – the event's capacity (round 2026-12-20). */
   /** The month's description deadline (null: none): a pill by the status while the OC still has to send it. */
   deadline?: { iso: string; now: number } | null;
-  pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null };
+  pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null; big?: boolean; finalSay?: boolean; checkedByMe?: boolean };
 }
 
 export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, initialStage, pricing, deadline = null }: Props) {
@@ -441,6 +441,9 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
             budget={pricing.budget}
             canEdit={pricing.canEdit}
             canReview={pricing.canReview}
+            big={pricing.big}
+            finalSay={pricing.finalSay}
+            checkedByMe={pricing.checkedByMe}
             chatUrl={pricing.chatUrl}
             participants={capacityN}
             onEditParticipants={() => {

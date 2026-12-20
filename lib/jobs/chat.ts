@@ -142,7 +142,7 @@ export const eventStatusChange: JobHandler = async (job, deps) => {
  */
 export const remindOc: JobHandler = async (job, deps) => {
   const p = job.payload as { event_id: string; about: "description" | "handin" | "report" };
-  const { data: event, error } = await deps.admin.from("events").select("id, title, starts_at, status, chat_space_name, planning_cycles(description_deadline)").eq("id", p.event_id).maybeSingle();
+  const { data: event, error } = await deps.admin.from("events").select("id, title, starts_at, status, chat_space_name, description_deadline, planning_cycles(description_deadline)").eq("id", p.event_id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!event) return { skipped: "event gone" };
   let missing: string[] = [];
@@ -156,7 +156,7 @@ export const remindOc: JobHandler = async (job, deps) => {
     if (!missing.length) return { skipped: "handed in" };
   }
   const ocs = (await roster(deps, event.id)).filter((x) => x.kind === "oc").map((x) => x.email);
-  const deadline = (event.planning_cycles as { description_deadline: string | null } | null)?.description_deadline ?? null;
+  const deadline = event.description_deadline ?? (event.planning_cycles as { description_deadline: string | null } | null)?.description_deadline ?? null;
   // A description Comms sent back has its own due date (round 2026-11-03).
   let due = deadline;
   let sentBack = false;

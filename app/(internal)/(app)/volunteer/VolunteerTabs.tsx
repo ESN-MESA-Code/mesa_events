@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarHeart, Coffee } from "lucide-react";
+import { CalendarHeart, Coffee, Sparkles } from "lucide-react";
 import { TabBar } from "@/components/TabBar";
 
 /**
@@ -10,7 +10,7 @@ import { TabBar } from "@/components/TabBar";
  * Stammtisch to put yourself down for. A dot marks the tab with something
  * open for the viewer: a form not answered yet, a duty they can take.
  */
-export function VolunteerTabs({ formOpen, dutiesOpen }: { formOpen: boolean; dutiesOpen: number }) {
+export function VolunteerTabs({ formOpen, dutiesOpen, callsOpen = 0 }: { formOpen: boolean; dutiesOpen: number; callsOpen?: number }) {
   const pathname = usePathname();
   const tabs = [
     { href: "/volunteer", label: "ESN events", icon: CalendarHeart, on: pathname === "/volunteer", note: formOpen ? "form open – not answered yet" : null },
@@ -20,6 +20,14 @@ export function VolunteerTabs({ formOpen, dutiesOpen }: { formOpen: boolean; dut
       icon: Coffee,
       on: pathname.startsWith("/volunteer/duties"),
       note: dutiesOpen ? `${dutiesOpen} open ${dutiesOpen === 1 ? "slot" : "slots"} you can take` : null,
+    },
+    // Weekend trips and big events (round 2026-12-20): the Events team's calls.
+    {
+      href: "/volunteer/big",
+      label: "Trips & big events",
+      icon: Sparkles,
+      on: pathname.startsWith("/volunteer/big"),
+      note: callsOpen ? `${callsOpen} ${callsOpen === 1 ? "call" : "calls"} you can answer` : null,
     },
   ];
   // The same underlined tabs as the event page, Finance and the cycles (product redesign 2026-12-20: one tab style for page sections).

@@ -7,7 +7,9 @@ import { hasRole } from "@/lib/roles";
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState, PageHeader } from "@/components/ui";
 import { FinanceTabs } from "@/components/FinanceTabs";
 import { BudgetReview } from "@/components/budget/BudgetReview";
-import { BUDGET_STATUS, budgetPriceText, costTotal, toBudget, type EventBudget } from "@/lib/eventPlanning";
+import { BUDGET_STATUS, breakEven, budgetPriceText, costTotal, toBudget, type EventBudget } from "@/lib/eventPlanning";
+import { isBigType } from "@/lib/bigEvents";
+import { EVENT_TYPE_LABELS } from "@/lib/labels";
 
 export const metadata: Metadata = { title: "Event budgets · Finance" };
 
@@ -22,14 +24,18 @@ export default async function FinanceBudgets() {
   const supabase = await createSessionClient();
   const { data } = await supabase
     .from("event_budgets")
-    .select("*, events!inner(id, title, starts_at, status, chat_space_url)")
+    .select("*, events!inner(id, title, type, starts_at, status, chat_space_url)")
     .neq("status", "draft")
     .order("submitted_at", { ascending: false })
     .limit(200);
-  type Row = EventBudget & { event: { id: string; title: string; starts_at: string; status: string; chat_space_url: string | null } };
+  type Row = EventBudget & { event: { id: string; title: string; type: string; starts_at: string; status: string; chat_space_url: string | null } };
   const rows: Row[] = (data ?? []).map((r) => ({ ...toBudget(r), event: r.events as unknown as Row["event"] }));
   const open = rows.filter((r) => r.status === "submitted").sort((a, b) => a.event.starts_at.localeCompare(b.event.starts_at));
   const discussing = rows.filter((r) => r.status === "discussing");
+  // Big events' second step (round 2026-12-20): checked by Finance, for the Treasurer (or the Board).
+  const checked = rows.filter((r) => r.status === "checked").sort((a, b) => a.event.starts_at.localeCompare(b.event.starts_at));
+  const finalSay = viewer.roles.includes("treasurer") || viewer.roles.includes("board");
+  const me = viewer.email.toLowerCase();
   const done = rows.filter((r) => r.status === "approved" || r.status === "declined");
 
   return (
@@ -41,13 +47,22 @@ export default async function FinanceBudgets() {
       <div className="space-y-6">
         <section id="to-review" aria-label="To review" className="space-y-3" data-testid="budgets-to-review">
           <h2 className="text-lg font-semibold">To review</h2>
-          {open.length ? open.map((r) => <BudgetCard key={r.eventId} r={r} canAct={canAct} />) : <EmptyState>No budget waits for you.</EmptyState>}
+          {open.length ? open.map((r) => <BudgetCard key={r.eventId} r={r} canAct={canAct} finalSay={finalSay} me={me} />) : <EmptyState>No budget waits for you.</EmptyState>}
         </section>
+        {checked.length > 0 && (
+          <section id="for-treasurer" aria-label="Waiting for the Treasurer" className="space-y-3" data-testid="budgets-for-treasurer">
+            <h2 className="text-lg font-semibold">Waiting for the Treasurer</h2>
+            <p className="-mt-2 text-sm text-gray-500">Weekend trips and special events: Finance checked them; the Treasurer (or the Board) approves – not the person who checked.</p>
+            {checked.map((r) => (
+              <BudgetCard key={r.eventId} r={r} canAct={canAct} finalSay={finalSay} me={me} />
+            ))}
+          </section>
+        )}
         {discussing.length > 0 && (
           <section id="discussing" aria-label="Under discussion" className="space-y-3">
             <h2 className="text-lg font-semibold">Under discussion</h2>
             {discussing.map((r) => (
-              <BudgetCard key={r.eventId} r={r} canAct={canAct} />
+              <BudgetCard key={r.eventId} r={r} canAct={canAct} finalSay={finalSay} me={me} />
             ))}
           </section>
         )}
@@ -79,8 +94,20 @@ export default async function FinanceBudgets() {
   );
 }
 
-function BudgetCard({ r, canAct }: { r: EventBudget & { event: { id: string; title: string; starts_at: string; chat_space_url: string | null } }; canAct: boolean }) {
+function BudgetCard({
+  r,
+  canAct,
+  finalSay,
+  me,
+}: {
+  r: EventBudget & { event: { id: string; title: string; type: string; starts_at: string; chat_space_url: string | null } };
+  canAct: boolean;
+  finalSay: boolean;
+  me: string;
+}) {
   const costs = costTotal(r.costs);
+  const big = isBigType(r.event.type);
+  const even = big ? breakEven(r) : null;
   return (
     <Card data-testid="budget-card">
       <CardHeader className="flex flex-row flex-wrap items-baseline justify-between gap-2">
@@ -89,6 +116,11 @@ function BudgetCard({ r, canAct }: { r: EventBudget & { event: { id: string; tit
             {r.event.title}
           </Link>{" "}
           <span className="text-sm font-normal text-gray-500">{formatDateTime(r.event.starts_at)}</span>
+          {big && (
+            <Badge tone="purple" className="ml-2 align-middle">
+              {EVENT_TYPE_LABELS[r.event.type as keyof typeof EVENT_TYPE_LABELS]}
+            </Badge>
+          )}
         </CardTitle>
         <Badge tone={BUDGET_STATUS[r.status].tone}>{BUDGET_STATUS[r.status].label}</Badge>
       </CardHeader>
@@ -105,12 +137,27 @@ function BudgetCard({ r, canAct }: { r: EventBudget & { event: { id: string; tit
             <dd className="tabular-nums">{formatCents(costs)}</dd>
             <dt className="font-medium text-gray-700">Result</dt>
             <dd className={r.expectedIncomeCents - costs < 0 ? "font-medium tabular-nums text-red-700" : "font-medium tabular-nums"}>{formatCents(r.expectedIncomeCents - costs)}</dd>
+            {even !== null && costs > 0 && (
+              <>
+                <dt className="text-gray-500">Break-even</dt>
+                <dd className="tabular-nums">{even} participants</dd>
+              </>
+            )}
+            {r.checkedBy && (
+              <>
+                <dt className="text-gray-500">Checked by</dt>
+                <dd>{r.checkedBy}</dd>
+              </>
+            )}
           </dl>
           {r.costs.length > 0 && (
             <ul className="space-y-0.5 border-t border-gray-100 pt-2 text-xs text-gray-600">
               {r.costs.map((c, i) => (
-                <li key={i} className="flex justify-between">
-                  <span>{c.label}</span>
+                <li key={i} className="flex justify-between gap-2">
+                  <span>
+                    {c.label}
+                    {c.due_on && <span className="text-amber-800"> · pay by {formatShortDate(`${c.due_on}T12:00:00Z`)}</span>}
+                  </span>
                   <span className="tabular-nums">{formatCents(c.amount_cents)}</span>
                 </li>
               ))}
@@ -124,7 +171,7 @@ function BudgetCard({ r, canAct }: { r: EventBudget & { event: { id: string; tit
             </a>
           )}
         </div>
-        {canAct && <BudgetReview eventId={r.eventId} status={r.status} />}
+        {canAct && <BudgetReview eventId={r.eventId} status={r.status} big={big} finalSay={finalSay} checkedByMe={!!r.checkedBy && r.checkedBy.toLowerCase() === me} />}
       </CardContent>
     </Card>
   );

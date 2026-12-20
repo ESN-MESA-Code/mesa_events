@@ -58,6 +58,8 @@ export function ActionButton({
   size = "sm",
   className,
   disabled,
+  testId,
+  "aria-label": ariaLabel,
 }: {
   action: ServerAction;
   input: unknown;
@@ -68,6 +70,9 @@ export function ActionButton({
   size?: "default" | "sm" | "lg";
   className?: string;
   disabled?: boolean;
+  testId?: string;
+  /** For an icon-only button. */
+  "aria-label"?: string;
 }) {
   const { run, pending, error, confirm: ask } = useAction();
   return (
@@ -78,6 +83,8 @@ export function ActionButton({
         size={size}
         className={className}
         disabled={pending || disabled}
+        data-testid={testId}
+        aria-label={ariaLabel}
         onClick={async () => {
           if (confirm && !(await ask(confirm))) return;
           run(action, input, undefined, done);

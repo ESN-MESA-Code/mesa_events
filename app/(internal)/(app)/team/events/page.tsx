@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, CalendarDays, CalendarPlus, Check, ChevronRight, ClipboardList, FileText, Lightbulb, PackageCheck, Shuffle, Tags, Users } from "lucide-react";
+import { Sparkles, AlertTriangle, CalendarDays, CalendarPlus, Check, ChevronRight, ClipboardList, FileText, Lightbulb, PackageCheck, Shuffle, Tags, Users } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { cycleLabel, formatShortDate, monthLabel, monthOf, nowMs } from "@/lib/dates";
@@ -118,13 +118,29 @@ export default async function EventsTeamPage({ searchParams }: { searchParams: P
     const target = (cycleRows ?? []).find((c) => c.month === asked);
     if (target) redirect(`/team/events/cycles/${target.id}`);
   }
-  const [cycles, days, { data: ideaRows }, { data: requests }] = await Promise.all([
+  const [cycles, days, { data: ideaRows }, { data: requests }, { data: bigRows }] = await Promise.all([
     cyclesWithProgress(supabase, cycleRows ?? []),
     loadTimelineDays(supabase),
     supabase.from("event_ideas").select("proposed_date").eq("status", "proposed").gte("proposed_date", monthOf(new Date(now).toISOString())),
     // The OCs' cancellation requests waiting for the Events team.
     supabase.from("cancellation_requests").select("id, event_id, events!inner(title, cycle_id)").is("decision", null),
+    // Weekend trips and special events on their own track (round 2026-12-20).
+    supabase
+      .from("events")
+      .select("id, title, type, status, starts_at, ocs_needed, helpers_needed, assignments(role, status), big_event_applications(status)")
+      .is("cycle_id", null)
+      .eq("source", "platform")
+      .in("type", ["weekend_trip", "special"])
+      .in("status", ["draft", "scheduled", "understaffed", "confirmed"])
+      .gte("starts_at", new Date(now - 86_400_000).toISOString())
+      .order("starts_at")
+      .limit(4),
   ]);
+  const bigEvents = (bigRows ?? []).map((e) => {
+    const active = (e.assignments ?? []).filter((a) => a.status === "active");
+    const open = Math.max(0, e.ocs_needed - active.filter((a) => a.role === "oc").length) + Math.max(0, e.helpers_needed - active.filter((a) => a.role === "helper").length);
+    return { ...e, open, answers: (e.big_event_applications ?? []).filter((a) => a.status === "applied").length };
+  });
   const planning = canEdit && (sp.new === "1" || !cycles.length);
   const upcoming = upcomingCycleMonth(now, days);
   const upcomingTimeline = cycleTimeline(upcoming, days);
@@ -171,6 +187,41 @@ export default async function EventsTeamPage({ searchParams }: { searchParams: P
             </CardContent>
           </Card>
         )}
+
+        <Card data-testid="big-events-card">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-fuchsia-600" aria-hidden="true" />
+              Big events
+            </CardTitle>
+            <Link href="/team/events/big" className="inline-flex items-center gap-1 text-sm font-semibold text-esn hover:underline" data-testid="big-events-link">
+              {canEdit ? "Plan and staff" : "See all"} <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-3 text-sm text-gray-500">Weekend trips and special events – outside the months, with the people you pick.</p>
+            {bigEvents.length ? (
+              <ul className="divide-y divide-gray-100">
+                {bigEvents.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`/team/events/big/${e.id}`} className="flex items-center gap-3 rounded-lg px-1 py-2 hover:bg-gray-50">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium text-gray-900">{e.title}</span>
+                        <span className="text-xs text-gray-500">
+                          {formatShortDate(e.starts_at)} · {e.status === "draft" ? "draft" : e.status === "confirmed" ? "team complete" : "on the calendar"}
+                        </span>
+                      </span>
+                      {e.answers > 0 && <span className="rounded-full bg-esn/[0.08] px-2 py-0.5 text-xs font-semibold text-esn">{plural(e.answers, "answer")}</span>}
+                      {e.open > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">{e.open} open</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-gray-500">None planned.</p>
+            )}
+          </CardContent>
+        </Card>
 
         <section className="space-y-4" aria-labelledby="months-heading">
           <SectionHeader

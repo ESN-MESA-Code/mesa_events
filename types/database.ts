@@ -171,6 +171,78 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"big_event_applications": {
+                  Row: {
+                    "created_at": string,"decided_at": string | null,"decided_by": string | null,"event_id": string,"note": string,"profile_id": string,"status": string,"updated_at": string,"wants": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"event_id": string,"note"?: string,"profile_id": string,"status"?: string,"updated_at"?: string,"wants"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"event_id"?: string,"note"?: string,"profile_id"?: string,"status"?: string,"updated_at"?: string,"wants"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "big_event_applications_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "big_event_applications_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"big_event_calls": {
+                  Row: {
+                    "audience": string,"closed_at": string | null,"closes_at": string | null,"event_id": string,"message": string,"opened_at": string,"opened_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "audience"?: string,"closed_at"?: string | null,"closes_at"?: string | null,"event_id": string,"message"?: string,"opened_at"?: string,"opened_by"?: string | null
+                  }
+                  Update: {
+                    "audience"?: string,"closed_at"?: string | null,"closes_at"?: string | null,"event_id"?: string,"message"?: string,"opened_at"?: string,"opened_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "big_event_calls_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"big_event_invites": {
+                  Row: {
+                    "event_id": string,"invited_at": string,"invited_by": string | null,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"invited_at"?: string,"invited_by"?: string | null,"profile_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"invited_at"?: string,"invited_by"?: string | null,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "big_event_invites_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "big_event_invites_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"calendar_feeds": {
                   Row: {
                     "created_at": string,"last_used_at": string | null,"profile_id": string,"token_hash": string,"token_prefix": string
@@ -385,14 +457,14 @@ isOneToOne: true
                   ]
                 },"event_budgets": {
                   Row: {
-                    "costs": NonNullable<Json>,"esncard_price_cents": number | null,"event_id": string,"expected_income_cents": number,"expected_participants": number | null,"price_cents": number | null,"reason": string,"remarks": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"submitted_at": string | null,"submitted_by": string | null,"updated_at": string,"updated_by": string | null
+                    "checked_at": string | null,"checked_by": string | null,"costs": NonNullable<Json>,"esncard_price_cents": number | null,"event_id": string,"expected_income_cents": number,"expected_participants": number | null,"price_cents": number | null,"reason": string,"remarks": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"submitted_at": string | null,"submitted_by": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "costs"?: NonNullable<Json>,"esncard_price_cents"?: number | null,"event_id": string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "checked_at"?: string | null,"checked_by"?: string | null,"costs"?: NonNullable<Json>,"esncard_price_cents"?: number | null,"event_id": string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "costs"?: NonNullable<Json>,"esncard_price_cents"?: number | null,"event_id"?: string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "checked_at"?: string | null,"checked_by"?: string | null,"costs"?: NonNullable<Json>,"esncard_price_cents"?: number | null,"event_id"?: string,"expected_income_cents"?: number,"expected_participants"?: number | null,"price_cents"?: number | null,"reason"?: string,"remarks"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"submitted_at"?: string | null,"submitted_by"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -603,14 +675,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "address_city": string | null,"address_country": string,"address_postal_code": string | null,"address_street": string | null,"archive_ref": string | null,"big": boolean | null,"cancel_reason": string | null,"cancellation_noted_at": string | null,"cancellation_noted_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"capacity": number | null,"category_id": string | null,"chat_space_name": string | null,"chat_space_requested_at": string | null,"chat_space_url": string | null,"cover_image_path": string | null,"created_at": string,"created_by": string | null,"cycle_id": string | null,"ends_at": string | null,"format_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_city": string | null,"meeting_country": string,"meeting_point": string | null,"meeting_postal_code": string | null,"meeting_street": string | null,"meeting_time": string | null,"non_crucial": boolean,"ocs_needed": number,"pretix_set_at": string | null,"pretix_set_by": string | null,"pretix_slug": string | null,"pretix_url": string | null,"price_cents": number | null,"proposed_by": string | null,"public_hidden": boolean,"series_id": string | null,"slug": string,"source": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"type": Database["public"]['Enums']["event_type"],"understaffed_decided_at": string | null,"understaffed_decided_by": string | null,"understaffed_decision": string | null,"updated_at": string,"visibility": string
+                    "address_city": string | null,"address_country": string,"address_postal_code": string | null,"address_street": string | null,"archive_ref": string | null,"big": boolean | null,"cancel_reason": string | null,"cancellation_noted_at": string | null,"cancellation_noted_by": string | null,"cancelled_at": string | null,"cancelled_by": string | null,"capacity": number | null,"category_id": string | null,"chat_space_name": string | null,"chat_space_requested_at": string | null,"chat_space_url": string | null,"cover_image_path": string | null,"created_at": string,"created_by": string | null,"cycle_id": string | null,"description_deadline": string | null,"ends_at": string | null,"format_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_city": string | null,"meeting_country": string,"meeting_point": string | null,"meeting_postal_code": string | null,"meeting_street": string | null,"meeting_time": string | null,"non_crucial": boolean,"ocs_needed": number,"pretix_set_at": string | null,"pretix_set_by": string | null,"pretix_slug": string | null,"pretix_url": string | null,"price_cents": number | null,"proposed_by": string | null,"public_hidden": boolean,"series_id": string | null,"slug": string,"source": string,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"type": Database["public"]['Enums']["event_type"],"understaffed_decided_at": string | null,"understaffed_decided_by": string | null,"understaffed_decision": string | null,"updated_at": string,"visibility": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_set_at"?: string | null,"pretix_set_by"?: string | null,"pretix_slug"?: string | null,"pretix_url"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"description_deadline"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_set_at"?: string | null,"pretix_set_by"?: string | null,"pretix_slug"?: string | null,"pretix_url"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Update: {
-                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_set_at"?: string | null,"pretix_set_by"?: string | null,"pretix_slug"?: string | null,"pretix_url"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
+                    "address_city"?: string | null,"address_country"?: string,"address_postal_code"?: string | null,"address_street"?: string | null,"archive_ref"?: string | null,"big"?: boolean | null,"cancel_reason"?: string | null,"cancellation_noted_at"?: string | null,"cancellation_noted_by"?: string | null,"cancelled_at"?: string | null,"cancelled_by"?: string | null,"capacity"?: number | null,"category_id"?: string | null,"chat_space_name"?: string | null,"chat_space_requested_at"?: string | null,"chat_space_url"?: string | null,"cover_image_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"cycle_id"?: string | null,"description_deadline"?: string | null,"ends_at"?: string | null,"format_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_city"?: string | null,"meeting_country"?: string,"meeting_point"?: string | null,"meeting_postal_code"?: string | null,"meeting_street"?: string | null,"meeting_time"?: string | null,"non_crucial"?: boolean,"ocs_needed"?: number,"pretix_set_at"?: string | null,"pretix_set_by"?: string | null,"pretix_slug"?: string | null,"pretix_url"?: string | null,"price_cents"?: number | null,"proposed_by"?: string | null,"public_hidden"?: boolean,"series_id"?: string | null,"slug"?: string,"source"?: string,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"type"?: Database["public"]['Enums']["event_type"],"understaffed_decided_at"?: string | null,"understaffed_decided_by"?: string | null,"understaffed_decision"?: string | null,"updated_at"?: string,"visibility"?: string
                   }
                   Relationships: [
                     {
@@ -1508,6 +1580,9 @@ isOneToOne: false
               "past_events": number,"profile_id": string,"recent_events": number,"unplaced_last_cycle": boolean
             }[]
                            },
+"answer_big_event_call":
+{ Args: { "event": string,"note"?: string,"wants": string }; Returns: undefined
+                           },
 "attendance_overview":
 { Args: { "from_date": string,"to_date": string }; Returns: {
               "answers": Json,"event_id": string,"event_type": string,"signins": number,"starts_at": string,"title": string
@@ -1613,6 +1688,9 @@ isOneToOne: false
 "clear_volunteer_response":
 { Args: { "cycle": string,"profile": string,"reason": string }; Returns: undefined
                            },
+"close_big_event_call":
+{ Args: { "event": string }; Returns: undefined
+                           },
 "close_cash_report":
 { Args: { "report": string }; Returns: undefined
                            },
@@ -1672,6 +1750,9 @@ isOneToOne: false
 { Args: { "month": string }; Returns: {
               "descriptions_due": string,"form_closes": string,"form_opens": string,"ideas_due": string
             }[]
+                           },
+"decide_big_event_answer":
+{ Args: { "decision": string,"event": string,"profile": string }; Returns: undefined
                            },
 "decide_cancellation":
 { Args: { "decision": string,"note"?: string,"request": string }; Returns: undefined
@@ -1812,6 +1893,9 @@ isOneToOne: false
               "category_id": string,"ends_at": string,"event_id": string,"format_id": string,"headcount": number,"helpers_needed": number,"hook": string,"intro": string,"photo_folder_url": string,"price": string,"source": string,"starts_at": string,"title": string,"type": Database["public"]['Enums']["event_type"],"venue": string
             }[]
                            },
+"invite_to_big_event":
+{ Args: { "event": string,"invited"?: boolean,"profile": string }; Returns: undefined
+                           },
 "is_board":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -1871,6 +1955,9 @@ isOneToOne: false
 "mark_photos_uploaded":
 { Args: { "event": string,"uploaded": boolean }; Returns: undefined
                            },
+"may_answer_big_call":
+{ Args: { "event": string }; Returns: boolean
+                           },
 "may_edit_event_cover":
 { Args: { "object_name": string }; Returns: boolean
                            },
@@ -1910,6 +1997,9 @@ isOneToOne: false
                            },
 "note_cancellation":
 { Args: { "event": string }; Returns: undefined
+                           },
+"open_big_event_call":
+{ Args: { "audience": string,"closes_at"?: string,"event": string,"message"?: string }; Returns: undefined
                            },
 "open_due_forms":
 { Args: { "at"?: string }; Returns: number
@@ -2057,6 +2147,9 @@ isOneToOne: false
                            },
 "send_sugar":
 { Args: { "anonymous"?: boolean,"drawing"?: string,"drawing_alt"?: string,"event"?: string,"is_public"?: boolean,"message": string,"recipient_member"?: string,"recipient_team"?: Database["public"]['Enums']["app_role"] }; Returns: string
+                           },
+"set_big_event_stage":
+{ Args: { "event": string,"stage": string }; Returns: undefined
                            },
 "set_cash_box_default":
 { Args: { "box": string,"kind": string }; Returns: undefined
@@ -2211,6 +2304,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "unmark_esn_uploaded":
+{ Args: { "event": string }; Returns: undefined
+                           },
+"withdraw_big_event_answer":
 { Args: { "event": string }; Returns: undefined
                            },
 "withdraw_internal":

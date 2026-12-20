@@ -3,8 +3,10 @@ import { loadEventForPage } from "@/lib/events";
 import { formatCents, formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
-import { Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
-import { EmptyState } from "@/components/ui";
+import { Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
+import Link from "next/link";
+import { EmptyState, buttonVariants } from "@/components/ui";
+import { onBigTrack } from "@/lib/bigEvents";
 import { Avatar, Callout } from "@/components/EventKit";
 import { Panel } from "@/components/Panel";
 import { cn } from "@/lib/utils";
@@ -35,7 +37,7 @@ export const metadata: Metadata = { title: "Event" };
 
 export default async function EventOverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { event, supabase, viewer, isOc, isEvents, canManage, isStaff, isTeam, cycle } = await loadEventForPage(id);
+  const { event, supabase, viewer, isOc, isEvents, canManage, isStaff, isTeam, descriptionDeadline } = await loadEventForPage(id);
 
   // After the start the OC (or the Events team) reports who was missing (2026-11-07).
   const [{ data: roster }, { data: slots }, { data: log }, { data: reasons }, { data: published }, { data: requests }] = await Promise.all([
@@ -84,7 +86,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   // Overhaul 2026-12-20: what needs a decision on top, full width; then the team at the left and
   // the facts for others (pricing, rooms, cover, where it is published, activity) at the right.
   // Where the event stands, in a few words per part (overhaul 2026-12-20): for its team and the teams.
-  const statusGroups = isStaff || isTeam ? buildStatus(await checklistInput(supabase, event, cycle?.description_deadline ?? null, viewer.id)) : null;
+  const statusGroups = isStaff || isTeam ? buildStatus(await checklistInput(supabase, event, descriptionDeadline, viewer.id)) : null;
   function buildStatus(input: Awaited<ReturnType<typeof checklistInput>>): StatusGroup[] {
     const base = `/events/${id}`;
     const items = new Map(eventChecklist(input).map((i) => [i.key, i]));
@@ -145,7 +147,19 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   const mayCancel = (isEvents && upcoming && ["confirmed", "understaffed"].includes(event.status)) || (mayAsk && upcoming && event.status === "confirmed");
   return (
     <div className="space-y-6">
-        {event.status === "understaffed" && (
+        {/* A weekend trip or special event on its own track (round 2026-12-20): the Events team staffs it on Big events. */}
+        {isTeam && onBigTrack(event) && (
+          <Callout tone="info" icon={Sparkles} title="A big event, staffed by hand." data-testid="big-event-banner"
+            actions={
+              <Link href={`/team/events/big/${id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                {isEvents ? "Plan and staff it" : "See its staffing"}
+              </Link>
+            }
+          >
+            The Events team picks its OCs and helpers (a call to everyone or to the people it invites). Its budget is checked by Finance and approved by the Treasurer.
+          </Callout>
+        )}
+        {event.status === "understaffed" && !onBigTrack(event) && (
           <Callout
             tone="warning"
             icon={TriangleAlert}

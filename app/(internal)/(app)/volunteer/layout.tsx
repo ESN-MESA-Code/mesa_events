@@ -7,6 +7,7 @@ import { dutyActions } from "@/lib/duties";
 import { PageHeader } from "@/components/ui";
 import { MembershipCheck } from "@/components/duties/MembershipCheck";
 import { VolunteerTabs } from "./VolunteerTabs";
+import { answerable, loadCallsForMe } from "@/lib/bigEvents";
 
 // Volunteer in two tabs (round 2026-12-20): the month's form for ESN events
 // (/volunteer) and the office hours and Stammtisch to put yourself down for
@@ -18,7 +19,12 @@ export default async function VolunteerLayout({ children }: { children: React.Re
   const supabase = await createSessionClient();
   const now = nowMs();
   const semester = semesterFor(berlinDate(new Date(now).toISOString()));
-  const [forms, slots, membership] = await Promise.all([volunteerForms(viewer.id), loadDutySlots(supabase, now), loadMyMembership(supabase, semester.key)]);
+  const [forms, slots, membership, calls] = await Promise.all([
+    volunteerForms(viewer.id),
+    loadDutySlots(supabase, now),
+    loadMyMembership(supabase, semester.key),
+    loadCallsForMe(supabase, viewer.id, now),
+  ]);
   const newbie = !!membership?.newbie;
   const takeable = slots.filter((s) => {
     const a = dutyActions(s, viewer.id, newbie, now);
@@ -33,7 +39,7 @@ export default async function VolunteerLayout({ children }: { children: React.Re
           <MembershipCheck m={membership} semester={semester.name} />
         </div>
       )}
-      <VolunteerTabs formOpen={forms.some((f) => !f.submittedAt)} dutiesOpen={takeable} />
+      <VolunteerTabs formOpen={forms.some((f) => !f.submittedAt)} dutiesOpen={takeable} callsOpen={answerable(calls, now).length} />
       {children}
     </>
   );

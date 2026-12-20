@@ -23,7 +23,7 @@ async function toEvent(deps: JobDeps, event: { chat_space_name: string | null },
 }
 
 export const budgetReview: JobHandler = async (job, deps) => {
-  const p = job.payload as { event_id: string; decision: "approved" | "declined" | "discussing" };
+  const p = job.payload as { event_id: string; decision: "checked" | "approved" | "declined" | "discussing" };
   const [{ data: event, error }, { data: budget }] = await Promise.all([
     deps.admin.from("events").select("id, title, chat_space_name").eq("id", p.event_id).maybeSingle(),
     deps.admin.from("event_budgets").select("status, remarks, reviewed_by").eq("event_id", p.event_id).maybeSingle(),

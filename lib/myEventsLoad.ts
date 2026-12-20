@@ -25,6 +25,7 @@ export interface MyEventData {
   chat_space_name: string | null;
   chat_space_url: string | null;
   chat_space_requested_at: string | null;
+  description_deadline: string | null;
   planning_cycles: { description_deadline: string | null } | null;
 }
 
@@ -39,7 +40,7 @@ export interface MyEvent {
 }
 
 const EVENT_FIELDS =
-  "id, title, status, starts_at, ends_at, location, meeting_point, meeting_street, meeting_postal_code, meeting_city, meeting_time, helpers_needed, chat_space_name, chat_space_url, chat_space_requested_at, planning_cycles(description_deadline)";
+  "id, title, status, starts_at, ends_at, location, meeting_point, meeting_street, meeting_postal_code, meeting_city, meeting_time, helpers_needed, chat_space_name, chat_space_url, chat_space_requested_at, description_deadline, planning_cycles(description_deadline)";
 
 /** Active assignments, drafts left out; with `since`, only events starting after it. */
 export async function loadMyEvents(supabase: Db, viewerId: string, now: number, { since }: { since?: number } = {}): Promise<MyEvent[]> {
@@ -59,7 +60,7 @@ export async function loadMyEvents(supabase: Db, viewerId: string, now: number, 
     .filter((a): a is { assignmentId: string; role: "oc" | "helper"; event: MyEventData } => !!a.event && a.event.status !== "draft" && (since === undefined || Date.parse(a.event.starts_at) > since));
   return Promise.all(
     mine.map(async (a) => {
-      const input = await checklistInput(supabase, a.event, a.event.planning_cycles?.description_deadline ?? null, viewerId);
+      const input = await checklistInput(supabase, a.event, a.event.description_deadline ?? a.event.planning_cycles?.description_deadline ?? null, viewerId);
       return { ...a, step: nextStep(input, a.role), live: happeningNow(a.event, now), openClaims: open.get(a.event.id) ?? { count: 0, cents: 0 } };
     })
   );

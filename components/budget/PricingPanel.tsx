@@ -5,14 +5,16 @@ import { ChevronDown, Plus, Send, Trash2, Users } from "lucide-react";
 import { Alert, Badge, Button, Field, Input, Textarea } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { saveEventBudget } from "@/app/actions/budgets";
-import { formatCents, formatDateTime } from "@/lib/dates";
-import { BUDGET_STATUS, budgetPriceText, centsToInput, costTotal, parseEuro, postPriceFields, type EventBudget } from "@/lib/eventPlanning";
+import { formatCents, formatDateTime, formatShortDate } from "@/lib/dates";
+import { BUDGET_STATUS, breakEven, budgetPriceText, centsToInput, costTotal, parseEuro, postPriceFields, type EventBudget } from "@/lib/eventPlanning";
 import { cn } from "@/lib/utils";
 import { BudgetReview } from "./BudgetReview";
 
 interface Line {
   label: string;
   amount: string;
+  /** By when it is paid (big events): YYYY-MM-DD or "". */
+  due: string;
 }
 
 /**
@@ -33,6 +35,9 @@ export function PricingPanel({
   participants,
   onEditParticipants,
   onPostPrice,
+  big = false,
+  finalSay = false,
+  checkedByMe = false,
 }: {
   eventId: string;
   budget: EventBudget | null;
@@ -44,6 +49,10 @@ export function PricingPanel({
   onEditParticipants: () => void;
   /** The post's prices, from the saved pricing. */
   onPostPrice: (price: string, esncardPrice: string) => void;
+  /** A weekend trip or special event (round 2026-12-20): costs required, with when they are paid; two-step approval. */
+  big?: boolean;
+  finalSay?: boolean;
+  checkedByMe?: boolean;
 }) {
   const status = budget?.status ?? null;
   const [editing, setEditing] = useState(canEdit && (!budget || status === "draft" || status === "declined"));
@@ -51,8 +60,8 @@ export function PricingPanel({
   const [price, setPrice] = useState(budget?.priceCents ? centsToInput(budget.priceCents) : "");
   const [card, setCard] = useState(centsToInput(budget?.esncardPriceCents ?? null));
   const [income, setIncome] = useState(budget && budget.priceCents ? centsToInput(budget.expectedIncomeCents) : "");
-  const [lines, setLines] = useState<Line[]>(budget?.costs.length ? budget.costs.map((c) => ({ label: c.label, amount: centsToInput(c.amount_cents) })) : [{ label: "", amount: "" }]);
-  const [showCosts, setShowCosts] = useState(!!budget?.costs.length);
+  const [lines, setLines] = useState<Line[]>(budget?.costs.length ? budget.costs.map((c) => ({ label: c.label, amount: centsToInput(c.amount_cents), due: c.due_on ?? "" })) : [{ label: "", amount: "", due: "" }]);
+  const [showCosts, setShowCosts] = useState(big || !!budget?.costs.length);
   const [reason, setReason] = useState(budget?.reason ?? "");
   const [problem, setProblem] = useState<string | null>(null);
   const { run, pending, error } = useAction();
@@ -63,7 +72,9 @@ export function PricingPanel({
   const perHead = cardCents !== null && Number.isFinite(cardCents) ? cardCents : priceCents;
   const suggested = participants !== null && perHead !== null && Number.isFinite(perHead) ? perHead * participants : null;
   const incomeCents = free ? 0 : income.trim() ? parseEuro(income) : suggested;
-  const costs = lines.filter((l) => l.label.trim() || l.amount.trim()).map((l) => ({ label: l.label.trim(), amount_cents: parseEuro(l.amount) ?? Number.NaN }));
+  const costs = lines
+    .filter((l) => l.label.trim() || l.amount.trim())
+    .map((l) => ({ label: l.label.trim(), amount_cents: parseEuro(l.amount) ?? Number.NaN, ...(big && l.due ? { due_on: l.due } : {}) }));
   const total = costTotal(costs.filter((c) => Number.isFinite(c.amount_cents)));
 
   function save(submit: boolean) {
@@ -74,6 +85,7 @@ export function PricingPanel({
     if (cardCents !== null && priceCents !== null && cardCents > priceCents) return setProblem("The ESNcard price is higher than the normal price.");
     if (incomeCents !== null && !Number.isFinite(incomeCents)) return setProblem("The expected return is not an amount.");
     if (costs.some((c) => !c.label || !Number.isFinite(c.amount_cents))) return setProblem("Each cost needs a name and an amount.");
+    if (big && submit && !costs.length) return setProblem("List what the trip or event costs (bus, hostel, venue …) – Finance and the Treasurer decide on it.");
     if (submit && !reason.trim()) return setProblem(free ? "Say briefly why it is free (and what MESA pays, if anything)." : "Say briefly why this price.");
     run(
       saveEventBudget,
@@ -124,7 +136,7 @@ export function PricingPanel({
         </Alert>
       )}
 
-      {!editing && budget && <PricingSummary budget={budget} />}
+      {!editing && budget && <PricingSummary budget={budget} big={big} />}
       {!editing && canEdit && (
         <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
           {budget ? "Change the pricing" : "Set the pricing"}
@@ -134,7 +146,12 @@ export function PricingPanel({
 
       {editing && (
         <div className="space-y-4">
-          {!budget && <p className="text-gray-600">Finance approves every event&apos;s pricing before Comms publishes the description.</p>}
+          {!budget && !big && <p className="text-gray-600">Finance approves every event&apos;s pricing before Comms publishes the description.</p>}
+          {big && (
+            <p className="rounded-lg bg-esn/[0.05] px-3 py-2 text-gray-700" data-testid="big-budget-note">
+              A weekend trip or special event: list every cost and, for deposits, when it has to be paid. Finance checks the budget, then the Treasurer approves it.
+            </p>
+          )}
 
           <label className="flex items-center gap-2 font-medium">
             <input type="checkbox" checked={free} onChange={(e) => setFree(e.target.checked)} data-testid="pricing-free" />
@@ -177,29 +194,47 @@ export function PricingPanel({
           <div className="rounded-lg border border-gray-200">
             <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left font-medium text-gray-700" onClick={() => setShowCosts((v) => !v)} aria-expanded={showCosts}>
               <ChevronDown className={cn("h-4 w-4 transition-transform", showCosts && "rotate-180")} aria-hidden="true" />
-              Costs (optional)
+              {big ? "Costs" : "Costs (optional)"}
               {total > 0 && <span className="ml-auto text-xs tabular-nums text-gray-600">{formatCents(total)}</span>}
             </button>
             {showCosts && (
               <fieldset className="space-y-2 border-t border-gray-100 p-3">
                 <legend className="sr-only">Costs</legend>
                 {lines.map((l, i) => (
-                  <div key={i} className="flex gap-2">
-                    <Input aria-label={`Cost ${i + 1}: what`} value={l.label} placeholder="Bus, entry tickets, snacks …" onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+                  <div key={i} className="flex flex-wrap gap-2 sm:flex-nowrap">
+                    <Input aria-label={`Cost ${i + 1}: what`} className="min-w-0 flex-1 basis-full sm:basis-auto" value={l.label} placeholder={big ? "Bus, hostel, venue, DJ …" : "Bus, entry tickets, snacks …"} onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                     <Input aria-label={`Cost ${i + 1}: amount (€)`} className="w-28" inputMode="decimal" value={l.amount} placeholder="0.00" onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
-                    <Button size="sm" variant="ghost" aria-label={`Remove cost ${i + 1}`} onClick={() => setLines((xs) => (xs.length > 1 ? xs.filter((_, j) => j !== i) : [{ label: "", amount: "" }]))}>
+                    {big && (
+                      <Input
+                        type="date"
+                        aria-label={`Cost ${i + 1}: pay by (optional)`}
+                        title="Pay by – for deposits (optional)"
+                        className="w-40"
+                        value={l.due}
+                        onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, due: e.target.value } : x)))}
+                      />
+                    )}
+                    <Button size="sm" variant="ghost" aria-label={`Remove cost ${i + 1}`} onClick={() => setLines((xs) => (xs.length > 1 ? xs.filter((_, j) => j !== i) : [{ label: "", amount: "", due: "" }]))}>
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 ))}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setLines((xs) => [...xs, { label: "", amount: "" }])}>
+                  <Button size="sm" variant="ghost" onClick={() => setLines((xs) => [...xs, { label: "", amount: "", due: "" }])}>
                     <Plus className="h-4 w-4" aria-hidden="true" /> Add a cost
                   </Button>
                   <span className="text-xs tabular-nums text-gray-600" data-testid="budget-totals">
                     Return {formatCents(incomeCents && Number.isFinite(incomeCents) ? incomeCents : 0)} − costs {formatCents(total)} = {formatCents((incomeCents && Number.isFinite(incomeCents) ? incomeCents : 0) - total)}
                   </span>
                 </div>
+                {big && (() => {
+                  const even = priceCents !== null && Number.isFinite(priceCents) ? breakEven({ priceCents, esncardPriceCents: cardCents !== null && Number.isFinite(cardCents) ? cardCents : null, costs: costs.filter((c) => Number.isFinite(c.amount_cents)) }) : null;
+                  return even !== null && total > 0 ? (
+                    <p className={cn("text-xs", participants !== null && even > participants ? "font-medium text-red-700" : "text-gray-600")} data-testid="break-even">
+                      Pays for itself from <strong>{even}</strong> participants{participants !== null ? ` (of up to ${participants})` : ""}.
+                    </p>
+                  ) : null;
+                })()}
               </fieldset>
             )}
           </div>
@@ -222,13 +257,14 @@ export function PricingPanel({
         </div>
       )}
 
-      {canReview && budget && budget.status !== "draft" && <BudgetReview eventId={eventId} status={budget.status} />}
+      {canReview && budget && budget.status !== "draft" && <BudgetReview eventId={eventId} status={budget.status} big={big} finalSay={finalSay} checkedByMe={checkedByMe} />}
     </div>
   );
 }
 
 /** The pricing as Finance and the overview see it. */
-export function PricingSummary({ budget }: { budget: EventBudget }) {
+export function PricingSummary({ budget, big = false }: { budget: EventBudget; big?: boolean }) {
+  const even = big ? breakEven(budget) : null;
   return (
     <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm" data-testid="pricing-summary">
       <dt className="text-gray-500">Price</dt>
@@ -246,13 +282,23 @@ export function PricingSummary({ budget }: { budget: EventBudget }) {
           <dt className="text-gray-500">Costs</dt>
           <dd className="text-right tabular-nums">{formatCents(costTotal(budget.costs))}</dd>
           {budget.costs.map((c, i) => (
-            <dd key={i} className="col-span-2 flex justify-between pl-3 text-xs text-gray-600">
-              <span>{c.label}</span>
+            <dd key={i} className="col-span-2 flex justify-between gap-2 pl-3 text-xs text-gray-600">
+              <span>
+                {c.label}
+                {c.due_on && <span className="text-amber-800"> · pay by {formatShortDate(`${c.due_on}T12:00:00Z`)}</span>}
+              </span>
               <span className="tabular-nums">{formatCents(c.amount_cents)}</span>
             </dd>
           ))}
         </>
       )}
+      {even !== null && budget.costs.length > 0 && (
+        <>
+          <dt className="text-gray-500">Break-even</dt>
+          <dd className="text-right tabular-nums">{even} participants</dd>
+        </>
+      )}
+      {budget.checkedBy && budget.status === "checked" && <dd className="col-span-2 text-xs text-gray-500">Checked by {budget.checkedBy}</dd>}
       {budget.reason && <dd className="col-span-2 whitespace-pre-line pt-1 text-gray-700">“{budget.reason}”</dd>}
     </dl>
   );

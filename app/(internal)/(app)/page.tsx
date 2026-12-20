@@ -23,6 +23,7 @@ import {
   UsersRound,
   Wallet,
   type LucideIcon,
+  Sparkles,
 } from "lucide-react";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { addMonths, cycleLabel, formatCents, formatShortDate, monthOf, monthStartIso, nextMonthStartIso, nowMs } from "@/lib/dates";
@@ -41,6 +42,7 @@ import { plural } from "@/lib/plural";
 import { OrientationCard } from "@/components/Orientation";
 import { dutyHref, stepHref } from "@/components/MyEventCard";
 import { ComingUpCard } from "@/components/ComingUpCard";
+import { answerable, loadCallsForMe } from "@/lib/bigEvents";
 import { LiveCard, SectionHeader, SlotCard, TeamCard, TodoRow, queueTotal, type QueueTone, type TeamQueue } from "@/components/home";
 import { StatCard } from "@/components/ui";
 import { familyStyle } from "@/lib/appreciation/colors";
@@ -168,6 +170,10 @@ export default async function HomePage() {
   const nextTitle = next ? (next.type === "event" ? next.item.event.title : next.item.duty.title) : null;
 
   const myIds = new Set(mine.map((a) => a.event.id));
+  // Weekend trips and big events looking for people (round 2026-12-20): an invitation is a to-do, an open call is help wanted.
+  const calls = answerable(await loadCallsForMe(supabase, viewer.id, now).catch(() => []), now);
+  const invitedCalls = calls.filter((c) => c.invited);
+  const openCalls = calls.filter((c) => !c.invited);
   const claimable = (slots ?? []).filter((s) => !myIds.has(s.event_id));
   const { data: slotEvents } = claimable.length
     ? await supabase.from("events").select("id, title, starts_at, location, event_categories(name, emoji, family)").in("id", claimable.map((s) => s.event_id)).order("starts_at")
@@ -215,6 +221,19 @@ export default async function HomePage() {
         } as Omit<React.ComponentProps<typeof SlotCard>, "startsAt">,
       };
     }),
+    ...openCalls.map((c) => ({
+      key: `call-${c.event.id}`,
+      startsAt: c.event.starts_at,
+      card: {
+        title: c.event.title,
+        href: "/volunteer/big",
+        kind: c.event.type === "weekend_trip" ? "Weekend trip" : "Special event",
+        need: "Looking for OCs and helpers",
+        location: c.event.location,
+        color: "#C026D3",
+        cta: { short: "Offer", long: "Offer to help" },
+      } as Omit<React.ComponentProps<typeof SlotCard>, "startsAt">,
+    })),
   ].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
   const moreSlots = Math.max(0, claimable.length - OPEN_SLOTS);
   const moreDuties = Math.max(0, openDuties.length - OPEN_DUTIES);
@@ -233,7 +252,7 @@ export default async function HomePage() {
   const liveDuties = neededDuties.filter((d) => d.live);
   const todoEvents = needed.filter((a) => !a.live);
   const todoDuties = neededDuties.filter((d) => !d.live);
-  const todo = todoEvents.length + todoDuties.length + openForms.length + partnerRequests.length + (noPayout ? 1 : 0) + receipts.length + notesWaiting.length;
+  const todo = todoEvents.length + todoDuties.length + openForms.length + invitedCalls.length + partnerRequests.length + (noPayout ? 1 : 0) + receipts.length + notesWaiting.length;
   const live = liveEvents.length + liveDuties.length;
   // "Pass some sugar on": after a while without a note, or when nothing else is to do. An invitation, so it is not counted.
   const reminder = lastSugar === undefined ? null : sugarReminder(lastSugar, todo, now);
@@ -292,6 +311,20 @@ export default async function HomePage() {
         now={now}
         cta="Fill in the form"
         variant="featured"
+      />
+    )),
+    // The Events team invited the member to help at a trip or big event (round 2026-12-20).
+    ...invitedCalls.map((c) => (
+      <TodoRow
+        key={`call-${c.event.id}`}
+        testId="home-big-invite"
+        href="/volunteer/big"
+        icon={Sparkles}
+        title={`You're invited to help at ${c.event.title}`}
+        detail={<>{formatShortDate(c.event.starts_at)}{c.call.closesAt ? <> · <DueLabel iso={c.call.closesAt} now={now} /></> : null} · the Events team asks you</>}
+        due={c.call.closesAt}
+        now={now}
+        cta="Answer"
       />
     )),
     ...partnerRequests.map(({ role, idea }) => (
@@ -724,11 +757,13 @@ async function loadAdminQueue(): Promise<TeamQueue> {
 
 async function loadFinanceQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
-  const [{ data: claims }, { data: batches }, { count: budgets }] = await Promise.all([
+  const [{ data: claims }, { data: batches }, { count: budgets }, { count: toApprove }] = await Promise.all([
     supabase.from("reimbursements").select("status, batch_id").in("status", ["not_submitted", "beleg_received", "checked"]),
     supabase.from("payout_batches").select("id").eq("status", "open"),
     // Event budgets to approve (round 2026-12-19).
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
+    // Big events' budgets Finance checked, for the Treasurer (round 2026-12-20).
+    supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "checked"),
   ]);
   const open = new Set((batches ?? []).map((b) => b.id));
   const toPay = new Set((claims ?? []).filter((c) => c.status === "checked" && c.batch_id && open.has(c.batch_id)).map((c) => c.batch_id));
@@ -740,6 +775,7 @@ async function loadFinanceQueue(): Promise<TeamQueue> {
     testId: "queue-finance",
     figures: [
       { label: "Budgets to review", value: budgets ?? 0, href: "/team/finance/budgets" },
+      { label: "Trip budgets for the Treasurer", value: toApprove ?? 0, href: "/team/finance/budgets#for-treasurer" },
       { label: "Paper receipts to receive", value: (claims ?? []).filter((c) => c.status === "not_submitted").length, tone: "amber", href: "/team/finance/claims" },
       { label: "Claims to check", value: (claims ?? []).filter((c) => c.status === "beleg_received").length, href: "/team/finance/claims" },
       { label: "Batches to pay", value: toPay.size, href: "/team/finance/claims" },

@@ -23,6 +23,8 @@ export const loadEventForPage = cache(async (id: string) => {
     supabase,
     event,
     cycle: event.planning_cycles as { id: string; month: string; status: string; description_deadline: string | null } | null,
+    /** When the description is due: the event's own deadline (big events, round 2026-12-20), else the month's. */
+    descriptionDeadline: event.description_deadline ?? (event.planning_cycles as { description_deadline: string | null } | null)?.description_deadline ?? null,
     myAssignment: mine,
     isOc: mine?.role === "oc",
     isStaff: !!mine,

@@ -26,7 +26,7 @@ import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
  */
 export default async function EventLayout({ params, children }: { params: Promise<{ id: string }>; children: React.ReactNode }) {
   const { id } = await params;
-  const { event, myAssignment, supabase, cycle, viewer, isEvents, isOc } = await loadEventForPage(id);
+  const { event, myAssignment, supabase, viewer, isEvents, isOc, descriptionDeadline } = await loadEventForPage(id);
   const cash = !!myAssignment || isEvents || hasRole(viewer.roles, "finance") || isBoard(viewer.roles);
   // Participant feedback (appreciation): the OC and executives, with a note when thank-yous wait for an OK.
   // Only once the event has started: before, there is nothing to read or ask (overhaul 2026-12-20).
@@ -35,7 +35,7 @@ export default async function EventLayout({ params, children }: { params: Promis
   const waiting = feedback ? ((await loadParticipantNotesWaiting(supabase, [id]))[0]?.waiting ?? 0) : 0;
 
   // The OC's (or helper's) one next step, on every tab.
-  const step = myAssignment ? nextStep(await checklistInput(supabase, event, cycle?.description_deadline ?? null, viewer.id), myAssignment.role as "oc" | "helper") : null;
+  const step = myAssignment ? nextStep(await checklistInput(supabase, event, descriptionDeadline, viewer.id), myAssignment.role as "oc" | "helper") : null;
   const notes: Partial<Record<string, string>> = step?.kind === "action" ? { [TAB_LABEL[step.tab]]: "Your next step is here" } : {};
   if (waiting) notes.Feedback = waiting === 1 ? "A thank-you waits for your OK" : `${waiting} thank-yous wait for your OK`;
   const off = event.status === "cancelled" || event.status === "dropped";

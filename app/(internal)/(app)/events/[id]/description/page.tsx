@@ -4,6 +4,7 @@ import { coerceFields, renderDescription } from "@/lib/description/template";
 import { prefillFromEvent } from "@/lib/description/prefill";
 import { searchEntry, type SearchEntry } from "@/lib/description/search";
 import { formatDateTime, nowMs } from "@/lib/dates";
+import { isBigType } from "@/lib/bigEvents";
 import { hasRole } from "@/lib/roles";
 import { EmptyState } from "@/components/ui";
 import { Panel } from "@/components/Panel";
@@ -21,9 +22,10 @@ export default async function DescriptionPage({ params, searchParams }: { params
   const { id } = await params;
   // A link can open a stage: the overview's "Change the pricing" opens Pricing (round 2026-12-20).
   const { stage } = await searchParams;
-  const { event, supabase, viewer, isOc, isStaff, isTeam, cycle } = await loadEventForPage(id);
+  const { event, supabase, viewer, isOc, isStaff, isTeam, descriptionDeadline } = await loadEventForPage(id);
   const isComms = hasRole(viewer.roles, "comms");
   const isEvents = hasRole(viewer.roles, "events");
+  const bigEvent = isBigType(event.type);
   const canEdit = isOc || isEvents || isComms;
 
   const { data: description } = await supabase.from("descriptions").select("*").eq("event_id", id).maybeSingle();
@@ -95,7 +97,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
     <div className="space-y-4">
       <DescriptionEditor
         eventId={id}
-        deadline={cycle?.description_deadline ? { iso: cycle.description_deadline, now: nowMs() } : null}
+        deadline={descriptionDeadline ? { iso: descriptionDeadline, now: nowMs() } : null}
         viewer={{ name: viewer.name, email: viewer.email }}
         initial={{
           fields: description ? coerceFields(description.fields) : prefillFromEvent(event, category?.esn_type),
@@ -117,10 +119,14 @@ export default async function DescriptionPage({ params, searchParams }: { params
         initialStage={stage}
         pricing={{
           budget,
-          canEdit: (isOc || hasRole(viewer.roles, "board")) && !["dropped", "cancelled", "completed"].includes(event.status),
+          // A weekend trip or special event: the Events team may write the budget before it has an OC (round 2026-12-20).
+          canEdit: (isOc || hasRole(viewer.roles, "board") || (bigEvent && isEvents)) && !["dropped", "cancelled", "completed"].includes(event.status),
           canReview: hasRole(viewer.roles, "finance") || hasRole(viewer.roles, "board"),
           chatUrl: event.chat_space_url,
           capacity: event.capacity,
+          big: bigEvent,
+          finalSay: viewer.roles.includes("treasurer") || viewer.roles.includes("board"),
+          checkedByMe: !!budget?.checkedBy && budget.checkedBy.toLowerCase() === viewer.email.toLowerCase(),
         }}
         rooms={{
           list: rooms,
