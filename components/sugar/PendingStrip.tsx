@@ -21,11 +21,11 @@ export function PendingStrip({ notes: initial, viewerId, now }: { notes: SugarNo
   }
   if (!notes.length) return null;
   return (
-    <section aria-labelledby="pending-title" className="rounded-2xl border border-[#E2DDE8] bg-white p-3 sm:p-4" data-testid="pending-strip">
-      <h2 id="pending-title" className="text-sm font-bold text-[#1D1B3A]">
+    <section aria-labelledby="pending-title" className="rounded-2xl border border-gray-200 bg-white p-3 sm:p-4" data-testid="pending-strip">
+      <h2 id="pending-title" className="text-sm font-bold text-gray-900">
         Waiting for your OK <span className="ml-1 rounded-full bg-esn-magenta px-2 py-0.5 text-xs text-white">{notes.length}</span>
       </h2>
-      <p className="mt-0.5 text-xs text-[#5E5A72]">Anonymous public notes and notes from event participants show on the board once you say yes.</p>
+      <p className="mt-0.5 text-xs text-gray-500">Anonymous public notes and notes from event participants show on the board once you say yes.</p>
       <ul className="-mx-3 mt-3 flex snap-x gap-3 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:px-4">
         {notes.map((note, i) => (
           <li key={note.id} className="w-64 shrink-0 snap-start sm:w-72">
@@ -58,7 +58,7 @@ function Decide({ noteId, onDone }: { noteId: string; onDone: (id: string) => vo
     });
   return (
     <div className="flex gap-2">
-      <Button type="button" size="sm" className="bg-[#1D1B3A] hover:bg-black" disabled={pending} onClick={() => run(approveSugar, "Approved – it is on the board now")} data-testid="approve-note">
+      <Button type="button" size="sm" className="bg-gray-900 hover:bg-black" disabled={pending} onClick={() => run(approveSugar, "Approved – it is on the board now")} data-testid="approve-note">
         Approve
       </Button>
       <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(declineSugar, "Declined – nobody else sees it")} data-testid="decline-note">

@@ -35,7 +35,7 @@ export function ComposePage({ data }: { data: ComposeData }) {
   const titleId = useId();
   return (
     <div className="-mx-3 -my-6 sm:-mx-4 sm:-my-8 lg:mx-auto lg:my-0 lg:max-w-[560px]">
-      <section aria-labelledby={titleId} className="min-h-[calc(100dvh-3rem-4rem)] bg-[#F6F3EE] lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[#E2DDE8] lg:shadow-sm">
+      <section aria-labelledby={titleId} className="min-h-[calc(100dvh-3rem-4rem)] bg-[#F6F3EE] lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-gray-200 lg:shadow-sm">
         <ComposeForm
           data={data}
           titleId={titleId}
@@ -100,7 +100,7 @@ function ComposeDialog({ data }: { data: ComposeData }) {
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-[#F6F3EE] p-0 backdrop:bg-[#1D1B3A]/50 lg:m-auto lg:h-auto lg:max-h-[min(92dvh,56rem)] lg:w-[560px] lg:rounded-2xl lg:shadow-2xl"
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-[#F6F3EE] p-0 backdrop:bg-gray-900/50 lg:m-auto lg:h-auto lg:max-h-[min(92dvh,56rem)] lg:w-[560px] lg:rounded-2xl lg:shadow-2xl"
       onCancel={(e) => {
         e.preventDefault();
         void close();

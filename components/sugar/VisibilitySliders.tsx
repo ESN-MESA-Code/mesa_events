@@ -18,7 +18,7 @@ export type VisibilityValues = Record<VisibilitySetting, VisibilityLevel>;
 function Preview({ level, name, setting }: { level: VisibilityLevel; name: string; setting: VisibilitySetting }) {
   const shape = setting === "constellation" ? "star" : setting === "screens" ? "note" : "dot";
   return (
-    <div aria-hidden="true" className="flex h-12 w-24 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1D1B3A] px-2 text-white">
+    <div aria-hidden="true" className="flex h-12 w-24 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gray-900 px-2 text-white">
       {level === "hidden" ? (
         <span className="h-3 w-3 rounded-full border border-dashed border-white/40" />
       ) : (
@@ -53,13 +53,13 @@ export function VisibilitySlider({
   const id = useId();
   const index = LEVELS.indexOf(value);
   return (
-    <div className="rounded-2xl border border-[#E2DDE8] bg-white p-4" data-testid={`visibility-${setting}`}>
+    <div className="rounded-2xl border border-gray-200 bg-white p-4" data-testid={`visibility-${setting}`}>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <label htmlFor={id} className="block text-[15px] font-bold text-[#1D1B3A]">
+          <label htmlFor={id} className="block text-[15px] font-bold text-gray-900">
             {SETTING_LABELS[setting]}
           </label>
-          <p className="mt-0.5 min-h-10 text-[13px] leading-snug text-[#5E5A72]" id={`${id}-text`}>
+          <p className="mt-0.5 min-h-10 text-[13px] leading-snug text-gray-500" id={`${id}-text`}>
             {levelExplanation(setting, value)}
           </p>
         </div>
@@ -84,7 +84,7 @@ export function VisibilitySlider({
             type="button"
             tabIndex={-1}
             onClick={() => onChange(l)}
-            className={cn("py-1", i === 0 ? "text-left" : i === 1 ? "text-center" : "text-right", l === value ? "font-semibold text-[#1D1B3A]" : "text-[#5E5A72]")}
+            className={cn("py-1", i === 0 ? "text-left" : i === 1 ? "text-center" : "text-right", l === value ? "font-semibold text-gray-900" : "text-gray-500")}
           >
             {LEVEL_LABELS[l]}
           </button>

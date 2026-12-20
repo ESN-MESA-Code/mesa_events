@@ -188,7 +188,7 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     await expect(notes).toHaveAttribute("aria-valuetext", "Members only");
     await page.getByTestId("onboarding-continue").click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: /^Hi / })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await page.goto("/calendar");
     await expect(page).toHaveURL(/\/calendar/);
     const { data } = await admin.from("profiles").select("onboarding_completed_at").eq("id", USERS.newcomer.id).single();

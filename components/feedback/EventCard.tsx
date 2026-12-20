@@ -22,7 +22,7 @@ export interface CardEvent {
 }
 
 const field =
-  "w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent";
+  "w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
 export function EventCard({
   event,
@@ -187,7 +187,7 @@ export function EventCard({
                 <input id={`${id}-sign`} value={signAs} onChange={(e) => setSignAs(e.target.value)} maxLength={40} autoComplete="given-name" className={cn(field, "mt-1")} />
               </div>
               <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm text-gray-800">
-                <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-esn focus:ring-esn-accent" />
+                <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-esn focus:ring-ring" />
                 <span>
                   Can be shown on their public board
                   <span className="block text-xs text-gray-600">{isPublic ? "It appears there once the team says OK." : "Only the team sees it."}</span>

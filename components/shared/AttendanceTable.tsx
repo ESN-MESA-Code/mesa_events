@@ -92,7 +92,7 @@ export function AttendanceTable({ rows, period }: { rows: AttendanceRow[]; perio
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search an event"
             aria-label="Search events"
-            className="h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent sm:w-64"
+            className="h-9 w-full rounded-md border border-gray-300 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring sm:w-64"
           />
           <Button type="button" size="sm" variant="outline" className="ml-auto" onClick={download} disabled={!shown.length}>
             <Download className="mr-1.5 size-4" aria-hidden="true" />

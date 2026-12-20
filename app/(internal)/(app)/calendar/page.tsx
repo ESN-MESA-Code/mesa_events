@@ -170,7 +170,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     return `/calendar?month=${monthParam(o.month ?? month)}${v === "list" ? "&view=list" : ""}${s !== "all" ? `&show=${s}` : ""}`;
   };
   const segment = (active: boolean) =>
-    cn("flex-1 px-2.5 py-1.5 text-center whitespace-nowrap first:rounded-l-md last:rounded-r-md md:flex-none md:px-3", active ? "bg-esn text-white" : "bg-white text-gray-700 hover:text-esn");
+    // Segmented controls (view switches, not page tabs): a white pill on a grey track, as on Sugar (redesign 2026-12-20).
+    cn(
+      "flex-1 rounded-md px-2.5 py-1 text-center font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex-none md:px-3",
+      active ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
+    );
   const empty = show === "mine" ? `You're not part of anything in ${monthLabel(month)}.` : `Nothing in ${monthLabel(month)}.`;
   const subscribe = <CalendarSubscribe feed={feed ? { since: formatDate(feed.created_at), lastUsed: feed.last_used_at ? formatDateTime(feed.last_used_at) : null } : null} />;
 
@@ -194,14 +198,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           </Link>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 md:ml-auto md:w-auto">
-          <nav aria-label="Show" className="flex w-full rounded-md border border-gray-300 text-sm md:w-auto" data-testid="calendar-show">
+          <nav aria-label="Show" className="flex w-full gap-0.5 rounded-lg bg-gray-200/70 p-1 text-sm md:w-auto" data-testid="calendar-show">
             {(Object.keys(SHOW) as Show[]).map((s) => (
               <Link key={s} href={query({ show: s })} aria-current={show === s ? "page" : undefined} className={segment(show === s)}>
                 {SHOW[s]}
               </Link>
             ))}
           </nav>
-          <nav aria-label="View" className="hidden rounded-md border border-gray-300 text-sm md:flex">
+          <nav aria-label="View" className="hidden gap-0.5 rounded-lg bg-gray-200/70 p-1 text-sm md:flex">
             {(["calendar", "list"] as const).map((v) => (
               <Link key={v} href={query({ view: v })} aria-current={view === v ? "page" : undefined} className={segment(view === v)}>
                 {v === "calendar" ? "Month" : "List"}

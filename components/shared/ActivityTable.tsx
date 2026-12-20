@@ -70,7 +70,7 @@ export function ActivityTable({ rows, semester, rule }: { rows: ActivityRow[]; s
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search a name or email"
             aria-label="Search members"
-            className="h-9 w-full rounded-md border border-gray-300 bg-white pl-8 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent"
+            className="h-9 w-full rounded-md border border-gray-300 bg-white pl-8 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </label>
         <div role="group" aria-label="Show" className="inline-flex rounded-lg bg-gray-100 p-0.5 text-sm" data-testid="activity-filter">

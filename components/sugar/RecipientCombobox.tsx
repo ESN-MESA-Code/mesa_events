@@ -47,7 +47,7 @@ export function Avatar({ name, team, size = 24 }: { name: string; team?: boolean
   return (
     <span
       aria-hidden="true"
-      className="flex shrink-0 items-center justify-center rounded-full font-bold text-[#1D1B3A]"
+      className="flex shrink-0 items-center justify-center rounded-full font-bold text-gray-900"
       style={{ width: size, height: size, background: team ? "#E8E4EE" : avatarColor(name), fontSize: Math.round(size * 0.42) }}
     >
       {team ? <Users style={{ width: size * 0.55, height: size * 0.55 }} /> : initials(name)}
@@ -113,12 +113,12 @@ export function RecipientCombobox({
 
   return (
     <div className="relative">
-      <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5E5A72]">
+      <label htmlFor={inputId} className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500">
         To
       </label>
-      <div className={cn("flex flex-wrap items-center gap-2 rounded-xl border bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-esn-accent", invalid ? "border-red-400" : "border-[#E2DDE8]")}>
+      <div className={cn("flex flex-wrap items-center gap-2 rounded-xl border bg-white px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-ring", invalid ? "border-red-400" : "border-gray-200")}>
         {selected && (
-          <span className="flex items-center gap-1.5 rounded-full bg-[#E3F5FC] py-1 pl-1 pr-1.5 text-sm font-medium text-[#1D1B3A]" data-testid="recipient-chip">
+          <span className="flex items-center gap-1.5 rounded-full bg-[#E3F5FC] py-1 pl-1 pr-1.5 text-sm font-medium text-gray-900" data-testid="recipient-chip">
             <Avatar name={selected.name} team={selected.ref.kind === "team"} />
             {selected.name}
             <button
@@ -128,7 +128,7 @@ export function RecipientCombobox({
                 inputRef.current?.focus();
               }}
               aria-label={`Remove ${selected.name}`}
-              className="ml-0.5 rounded-full p-0.5 text-[#5E5A72] hover:bg-white hover:text-[#1D1B3A]"
+              className="ml-0.5 rounded-full p-0.5 text-gray-500 hover:bg-white hover:text-gray-900"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -155,13 +155,13 @@ export function RecipientCombobox({
           onClick={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={onKeyDown}
-          className="min-w-[8rem] flex-1 bg-transparent py-1.5 text-[15px] text-[#1D1B3A] outline-none placeholder:text-[#6B6780]"
+          className="min-w-[8rem] flex-1 bg-transparent py-1.5 text-[15px] text-gray-900 outline-none placeholder:text-gray-500"
           data-testid="recipient-input"
         />
       </div>
       {open && (
         <ul id={listId} role="listbox" aria-label="People and teams" className="absolute inset-x-0 z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white py-1 shadow-xl">
-          {matches.length === 0 && <li className="px-3 py-2.5 text-sm text-[#5E5A72]">Nobody found by that name.</li>}
+          {matches.length === 0 && <li className="px-3 py-2.5 text-sm text-gray-500">Nobody found by that name.</li>}
           {matches.map((o, i) => (
             <li
               key={key(o.ref)}
@@ -171,11 +171,11 @@ export function RecipientCombobox({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(o)}
               onMouseEnter={() => setActive(i)}
-              className={cn("flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-[#1D1B3A]", i === active && "bg-[#F6F3EE]")}
+              className={cn("flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm text-gray-900", i === active && "bg-[#F6F3EE]")}
             >
               <Avatar name={o.name} team={o.ref.kind === "team"} size={28} />
               <span className="min-w-0 flex-1 truncate">{o.name}</span>
-              {o.hint && <span className="text-xs text-[#5E5A72]">{o.hint}</span>}
+              {o.hint && <span className="text-xs text-gray-500">{o.hint}</span>}
             </li>
           ))}
         </ul>

@@ -16,7 +16,7 @@ import { isActive, type Navigation, type NavItem } from "@/lib/nav";
 function Badge({ text, label }: { text: string; label?: string }) {
   return (
     <>
-      <span className="rounded-full bg-esn-orange px-1.5 text-[11px] font-semibold leading-4 text-white" aria-hidden="true">
+      <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold tabular-nums leading-none text-gray-900" aria-hidden="true">
         {text}
       </span>
       <span className="sr-only">({label ?? "needs your answer"})</span>
@@ -43,6 +43,12 @@ function useDismiss(open: boolean, close: () => void) {
   return ref;
 }
 
+// The header bar's items (redesign 2026-12-20): a lighter pill with a hairline for the current page, a faint one on hover, a white focus ring on the blue.
+const BAR_ITEM =
+  "flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white xl:px-3";
+const BAR_ACTIVE = "bg-white/[0.16] font-semibold text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)]";
+const BAR_IDLE = "text-white/75 hover:bg-white/[0.08] hover:text-white";
+
 function BarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(pathname, item.href);
   return (
@@ -50,8 +56,8 @@ function BarLink({ item, pathname }: { item: NavItem; pathname: string }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors xl:px-3",
-        active ? "bg-white/15 font-semibold text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
+        BAR_ITEM,
+        active ? BAR_ACTIVE : BAR_IDLE
       )}
     >
       {item.label}
@@ -74,15 +80,16 @@ function TeamMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
         aria-expanded={open}
         aria-controls="team-menu"
         className={cn(
-          "flex items-center gap-1 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors xl:px-3",
-          active ? "bg-white/15 font-semibold text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
+          BAR_ITEM,
+          "gap-1",
+          active || open ? BAR_ACTIVE : BAR_IDLE
         )}
       >
         Team
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
       </button>
       {open && (
-        <ul id="team-menu" className="absolute left-0 z-30 mt-2 w-56 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 text-sm text-gray-800 shadow-xl">
+        <ul id="team-menu" className="absolute left-0 z-30 mt-2 w-60 overflow-hidden rounded-xl border border-gray-200 bg-white p-1.5 text-sm text-gray-800 shadow-xl shadow-esn/10">
           {items.map((item) => {
             const current = isActive(pathname, item.href);
             return (
@@ -90,7 +97,7 @@ function TeamMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
                 <Link
                   href={item.href}
                   aria-current={current ? "page" : undefined}
-                  className={cn("block px-4 py-2.5 hover:bg-gray-50", current && "bg-esn/5 font-semibold text-esn")}
+                  className={cn("block rounded-lg px-3 py-2 transition-colors hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none", current && "bg-esn/[0.06] font-semibold text-esn")}
                 >
                   {item.label}
                 </Link>
@@ -137,7 +144,7 @@ function SheetLink({ item, pathname }: { item: NavItem; pathname: string }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={cn("flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium", active ? "bg-esn/10 font-semibold text-esn" : "text-gray-800 hover:bg-gray-50")}
+      className={cn("flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors", active ? "bg-esn/[0.07] font-semibold text-esn" : "text-gray-800 hover:bg-gray-50")}
     >
       {item.label}
       {item.badge && <Badge text={item.badge} label={item.badgeLabel} />}
@@ -187,17 +194,20 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
           )}
         </div>
       )}
-      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-white/85">
         {tabs.map(({ href, label, icon: Icon }) => {
           const active = !open && isActive(pathname, href);
           const item = badgeOf(href);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(tab, "relative", active ? "text-esn" : "text-gray-600")}>
-              <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              {/* The current tab's icon sits on a tinted pill, so it is not told by colour alone. */}
+              <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-esn/[0.09]")}>
+                <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
+              </span>
               {label}
               {item?.badge && (
                 <>
-                  <span className="absolute left-[calc(50%+4px)] top-1.5 min-w-4 rounded-full bg-esn-magenta px-1 text-center text-[10px] font-bold leading-4 text-white" aria-hidden="true">
+                  <span className="absolute left-[calc(50%+6px)] top-1 min-w-4 rounded-full bg-accent px-1 text-center text-[10px] font-bold leading-4 text-gray-900 ring-2 ring-white" aria-hidden="true">
                     {item.badge}
                   </span>
                   <span className="sr-only">({item.badgeLabel ?? "needs your answer"})</span>
@@ -213,9 +223,11 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
           aria-controls="mobile-nav"
           className={cn(tab, "relative", open || !onTab ? "text-esn" : "text-gray-600")}
         >
-          {open ? <X className="h-[22px] w-[22px]" aria-hidden="true" /> : <Menu className="h-[22px] w-[22px]" aria-hidden="true" />}
+          <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", (open || !onTab) && "bg-esn/[0.09]")}>
+            {open ? <X className="h-[22px] w-[22px]" aria-hidden="true" /> : <Menu className="h-[22px] w-[22px]" aria-hidden="true" />}
+          </span>
           Menu
-          {pending && !open && <span className="absolute right-[calc(50%-18px)] top-2.5 h-2 w-2 rounded-full bg-esn-orange" aria-label="something needs your answer" />}
+          {pending && !open && <span className="absolute right-[calc(50%-18px)] top-2 h-2 w-2 rounded-full bg-accent ring-2 ring-white" aria-label="something needs your answer" />}
         </button>
       </nav>
     </div>

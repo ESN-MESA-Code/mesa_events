@@ -24,7 +24,7 @@ export function Segmented<T extends string>({
 }) {
   const id = useId();
   return (
-    <div role="radiogroup" aria-label={label} className={cn("grid gap-1 rounded-xl bg-[#E8E4EE] p-1", className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="radiogroup" aria-label={label} className={cn("grid gap-1 rounded-xl bg-gray-200 p-1", className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => {
         const checked = o.value === value;
         return (
@@ -32,8 +32,8 @@ export function Segmented<T extends string>({
             key={o.value}
             className={cn(
               "relative flex min-h-10 cursor-pointer items-center justify-center rounded-[9px] px-2 py-2 text-center text-[13px] leading-tight transition-colors sm:text-sm",
-              "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-esn-accent",
-              checked ? "bg-white font-semibold text-[#1D1B3A] shadow-sm" : "font-medium text-[#5E5A72] hover:text-[#1D1B3A]"
+              "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-ring",
+              checked ? "bg-white font-semibold text-gray-900 shadow-sm" : "font-medium text-gray-500 hover:text-gray-900"
             )}
             data-testid={o.testId}
           >

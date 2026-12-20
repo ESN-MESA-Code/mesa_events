@@ -34,8 +34,8 @@ export default async function MemberSugarPage({ params }: { params: Promise<{ me
           <div className="flex justify-center">
             <Avatar name={name} size={72} />
           </div>
-          <p className="mt-3 font-bold text-[#1D1B3A]">{name}</p>
-          <p className="text-xs text-[#5E5A72]">ESN MESA member</p>
+          <p className="mt-3 font-bold text-gray-900">{name}</p>
+          <p className="text-xs text-gray-500">ESN MESA member</p>
         </aside>
         <BoardNotes
           board={{ kind: "member", id: profile.id }}

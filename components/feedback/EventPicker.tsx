@@ -168,7 +168,7 @@ function NameSearch({
             maxLength={40}
             autoComplete="given-name"
             aria-describedby={`${id}-hint`}
-            className="w-full rounded-xl border border-gray-300 bg-white py-3 pl-10 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-esn-accent"
+            className="w-full rounded-xl border border-gray-300 bg-white py-3 pl-10 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
         <p id={`${id}-hint`} className="mt-1 text-xs text-gray-600">

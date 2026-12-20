@@ -429,7 +429,7 @@ function Segmented({
             key={o.label}
             className={cn(
               // relative: the radio sits inside its own option, not under a neighbour.
-              "relative flex min-h-10 cursor-pointer items-center justify-center rounded-md px-2 py-1 text-center font-medium leading-tight has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-esn-accent sm:min-h-9",
+              "relative flex min-h-10 cursor-pointer items-center justify-center rounded-md px-2 py-1 text-center font-medium leading-tight has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring sm:min-h-9",
               scale ? "px-1" : "min-w-10",
               checked ? o.tone : "text-gray-600 hover:bg-gray-100"
             )}

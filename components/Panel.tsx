@@ -37,7 +37,7 @@ export function Panel({
   testId?: string;
 }) {
   return (
-    <section id={id} aria-label={title} className={cn("scroll-mt-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5", className)} data-testid={testId}>
+    <section id={id} aria-label={title} className={cn("scroll-mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6", className)} data-testid={testId}>
       <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="mr-auto flex min-w-0 items-center gap-3">
           {Icon && (

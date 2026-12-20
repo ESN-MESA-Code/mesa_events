@@ -1,20 +1,47 @@
 @import "tailwindcss";
 
-/* ── ESN brand colours ─────────────────────────────────────────────────────
-   Primary:  #2E3192  (ESN dark blue / indigo)
-   Hover:    #252780  (slightly darker for interactive hover states)
-   Accent:   #00AEEF  (ESN cyan – focus rings, highlights)
-   Orange:   #F47920  (ESN orange)
-   Green:    #7AC143  (ESN green)
-   Magenta:  #EC008C  (ESN magenta)
+/* ── Design tokens (product redesign 2026-12-20, docs/AUDIT-2026-12-20-redesign.md) ──
+   One palette for the member app. The ESN colours stay for categories and
+   team marks; the interface itself is primary blue, a cool grey scale and
+   one warm accent.
+   Primary    #303783  buttons, links, active states
+   Secondary  #484CA6  focus rings, hover tints
+   Page       #F4F5FA  · Card #FFFFFF · Border #E9EAF0
+   Text       #171B2C  · Muted #697080
+   Accent     #F39A3C  badges, highlights (sparingly)
+   ESN:       cyan #00AEEF · orange #F47920 · green #7AC143 · magenta #EC008C
 ──────────────────────────────────────────────────────────────────────────── */
 @theme {
-  --color-esn: #2E3192;
-  --color-esn-dark: #252780;
+  --color-esn: #303783;
+  --color-esn-dark: #262B6A;
+  --color-esn-secondary: #484CA6;
   --color-esn-accent: #00AEEF;
   --color-esn-orange: #F47920;
   --color-esn-green: #7AC143;
   --color-esn-magenta: #EC008C;
+  --color-accent: #F39A3C;
+  /* Focus rings: the secondary blue (the cyan was 2.6:1 on white). */
+  --color-ring: #484CA6;
+  /* A cool grey scale tuned to the page: every gray-* class follows it.
+     200 is the border, 500 the muted text (4.9:1), 900 the main text. */
+  --color-gray-50: #F7F8FB;
+  --color-gray-100: #EFF0F5;
+  --color-gray-200: #E9EAF0;
+  --color-gray-300: #D6D8E1;
+  --color-gray-400: #8A90A0;
+  --color-gray-500: #697080;
+  --color-gray-600: #555B6B;
+  --color-gray-700: #3E4353;
+  --color-gray-800: #282C3D;
+  --color-gray-900: #171B2C;
+  --color-gray-950: #0D1020;
+  /* Soft success and warning surfaces. */
+  --color-success-soft: #EAF7EF;
+  --color-warning-soft: #FEF3E6;
+  /* shadow-sm is the card shadow app-wide: softer than Tailwind's, tinted to the ink. */
+  --shadow-sm: 0 1px 2px rgb(23 27 44 / 0.04), 0 1px 3px rgb(23 27 44 / 0.05);
+  --shadow-card: 0 1px 2px rgb(23 27 44 / 0.04), 0 1px 3px rgb(23 27 44 / 0.04);
+  --shadow-card-hover: 0 2px 4px rgb(23 27 44 / 0.04), 0 10px 24px -8px rgb(48 55 131 / 0.16);
   /* Figtree everywhere (shell redesign 2026-11-04); --font-figtree is set on <html> by next/font. */
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 }
@@ -22,7 +49,23 @@
 :root {
   /* A light grey page, so white cards stand apart (shell redesign 2026-11-04). */
   --background: #f4f5fa;
-  --foreground: #171717;
+  --foreground: #171b2c;
+}
+
+/* Calm, consistent motion for interactive elements. */
+@layer base {
+  a,
+  button,
+  [role="button"],
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline-color: var(--color-ring);
+  }
+  ::selection {
+    background: rgb(72 76 166 / 0.18);
+  }
 }
 
 body {

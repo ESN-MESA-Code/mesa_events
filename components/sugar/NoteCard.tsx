@@ -57,7 +57,7 @@ export function NoteCard({
       tabIndex={-1}
       aria-labelledby={headingId}
       className={cn(
-        "sugar-paper relative flex scroll-mt-24 flex-col gap-2 rounded-2xl p-3 text-[#1D1B3A] outline-none sm:p-3.5",
+        "sugar-paper relative flex scroll-mt-24 flex-col gap-2 rounded-2xl p-3 text-gray-900 outline-none sm:p-3.5",
         highlight && "ring-2 ring-esn-magenta ring-offset-2 ring-offset-[#f4f5fa]",
         arrive && "sugar-arrive"
       )}
@@ -65,9 +65,9 @@ export function NoteCard({
       data-testid="note-card"
     >
       <div className="flex items-start gap-1">
-        <h3 id={headingId} className="min-w-0 flex-1 pt-0.5 text-xs leading-snug text-[#5E5A72]">
-          <span className="font-semibold text-[#1D1B3A]">{from}</span> <span aria-hidden="true">→</span>
-          <span className="sr-only">to</span> <span className="font-semibold text-[#1D1B3A]">{to}</span>
+        <h3 id={headingId} className="min-w-0 flex-1 pt-0.5 text-xs leading-snug text-gray-500">
+          <span className="font-semibold text-gray-900">{from}</span> <span aria-hidden="true">→</span>
+          <span className="sr-only">to</span> <span className="font-semibold text-gray-900">{to}</span>
         </h3>
         <NoteMenu note={note} onRemoved={onRemoved} />
       </div>
@@ -77,7 +77,7 @@ export function NoteCard({
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="-mx-1 block rounded-lg px-1 text-left focus-visible:outline-2 focus-visible:outline-esn-accent"
+        className="-mx-1 block rounded-lg px-1 text-left focus-visible:outline-2 focus-visible:outline-ring"
         data-testid="open-note"
       >
         <span className="block whitespace-pre-line break-words text-[14px] leading-snug lg:text-[15px]">{note.body}</span>
@@ -88,7 +88,7 @@ export function NoteCard({
         )}
       </button>
       {footer ?? <NoteFooter note={note} viewerId={viewerId} reactions={reactions} setReactions={setReactions} />}
-      <p className="text-[11px] text-[#5E5A72]">
+      <p className="text-[11px] text-gray-500">
         <time dateTime={note.created_at}>{relativeDate(note.created_at, now)}</time>
       </p>
       {open && (
@@ -112,7 +112,7 @@ function NoteMeta({ note }: { note: SugarNote }) {
     <div className="flex flex-wrap gap-1.5">
       {note.source === "participant" && <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#006C94]">Event participant</span>}
       {note.event_title && (
-        <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium text-[#1D1B3A]">
+        <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/70 px-2 py-0.5 text-[11px] font-medium text-gray-900">
           <CalendarDays className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span className="truncate">{note.event_title}</span>
         </span>
@@ -128,7 +128,7 @@ function NoteFooter({ note, viewerId, reactions, setReactions }: { note: SugarNo
         <Reactions noteId={note.id} state={reactions} setState={setReactions} canReact={note.can_react} />
       )}
       {note.visibility === "private" && (
-        <p className="flex items-center gap-1.5 text-xs text-[#5E5A72]">
+        <p className="flex items-center gap-1.5 text-xs text-gray-500">
           <Lock className="h-3 w-3" aria-hidden="true" />
           {lockLine(note, viewerId)}
         </p>
@@ -165,7 +165,7 @@ function OpenNote({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="m-auto w-[min(34rem,calc(100vw-1.5rem))] overflow-visible bg-transparent p-0 backdrop:bg-[#1D1B3A]/55 backdrop:backdrop-blur-[2px]"
+      className="m-auto w-[min(34rem,calc(100vw-1.5rem))] overflow-visible bg-transparent p-0 backdrop:bg-gray-900/55 backdrop:backdrop-blur-[2px]"
       onCancel={(e) => {
         e.preventDefault();
         onClose();
@@ -173,13 +173,13 @@ function OpenNote({
       onClick={(e) => e.target === e.currentTarget && onClose()}
       data-testid="open-note-dialog"
     >
-      <div className="sugar-paper sugar-arrive relative space-y-3 rounded-[22px] p-5 text-[#1D1B3A] sm:p-7" style={{ backgroundColor: tint }}>
+      <div className="sugar-paper sugar-arrive relative space-y-3 rounded-[22px] p-5 text-gray-900 sm:p-7" style={{ backgroundColor: tint }}>
         <div className="flex items-start gap-2">
-          <h2 id={titleId} className="min-w-0 flex-1 text-sm text-[#5E5A72]">
-            <span className="font-semibold text-[#1D1B3A]">{from}</span> <span aria-hidden="true">→</span>
-            <span className="sr-only">to</span> <span className="font-semibold text-[#1D1B3A]">{to}</span>
+          <h2 id={titleId} className="min-w-0 flex-1 text-sm text-gray-500">
+            <span className="font-semibold text-gray-900">{from}</span> <span aria-hidden="true">→</span>
+            <span className="sr-only">to</span> <span className="font-semibold text-gray-900">{to}</span>
           </h2>
-          <button type="button" onClick={onClose} aria-label="Close" autoFocus className="-mr-2 -mt-2 flex h-9 w-9 items-center justify-center rounded-full text-[#5E5A72] hover:bg-white/70 hover:text-[#1D1B3A]">
+          <button type="button" onClick={onClose} aria-label="Close" autoFocus className="-mr-2 -mt-2 flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-white/70 hover:text-gray-900">
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
@@ -191,7 +191,7 @@ function OpenNote({
           </div>
         )}
         {footer}
-        <p className="text-xs text-[#5E5A72]">
+        <p className="text-xs text-gray-500">
           <time dateTime={note.created_at}>{relativeDate(note.created_at, now)}</time>
         </p>
       </div>
@@ -280,7 +280,7 @@ function NoteMenu({ note, onRemoved }: { note: SugarNote; onRemoved?: (id: strin
         aria-label="More for this note"
         disabled={pending}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-8 w-8 items-center justify-center rounded-full text-[#5E5A72] hover:bg-white/70 hover:text-[#1D1B3A] focus-visible:outline-2 focus-visible:outline-esn-accent"
+        className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-white/70 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-ring"
         data-testid="note-menu"
       >
         <EllipsisVertical className="h-4 w-4" aria-hidden="true" />
@@ -364,7 +364,7 @@ function ReportDialog({ onClose, onSubmit }: { onClose: () => void; onSubmit: (r
             onChange={(e) => setReason(e.target.value.slice(0, REPORT_REASON_MAX))}
             maxLength={REPORT_REASON_MAX}
             rows={3}
-            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent"
+            className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
             data-testid="report-reason"
           />
         </div>

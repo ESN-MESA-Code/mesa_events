@@ -97,7 +97,7 @@ export function MonthSelector({
         className={
           title
             ? "w-auto min-w-0 cursor-pointer border-transparent bg-transparent px-1.5 py-1 pr-7 text-lg font-bold text-gray-900 hover:border-gray-200 sm:text-xl"
-            : "w-auto min-w-0 flex-1 sm:max-w-[22rem] sm:flex-none"
+            : "w-0 min-w-0 flex-1 sm:w-auto sm:max-w-[22rem] sm:flex-none"
         }
         value={current ?? ""}
         onChange={(e) => {

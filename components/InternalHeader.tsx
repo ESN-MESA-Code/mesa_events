@@ -23,7 +23,7 @@ export function InternalHeader({
         </Link>
       </nav>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <h1 className="mr-2 break-words text-2xl font-bold text-gray-900" data-testid="internal-title">
+        <h1 className="mr-2 break-words text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900" data-testid="internal-title">
           {event.title}
         </h1>
         <Badge tone={INTERNAL_KIND_TONES[event.kind]}>{INTERNAL_KIND_LABELS[event.kind]}</Badge>

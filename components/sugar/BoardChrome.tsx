@@ -25,16 +25,16 @@ export function BoardHeader({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <Link href={back.href} aria-label={back.label} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-[#1D1B3A] shadow-sm hover:bg-gray-50">
+      <Link href={back.href} aria-label={back.label} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-700 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <ChevronLeft className="h-5 w-5" aria-hidden="true" />
       </Link>
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[22px] font-extrabold leading-tight tracking-tight text-[#1D1B3A] lg:text-2xl">{title}</h1>
-        {subtitle && <div className="text-[13px] text-[#5E5A72]">{subtitle}</div>}
+        <h1 className="truncate text-2xl font-bold leading-tight tracking-tight text-gray-900 sm:text-[1.875rem]">{title}</h1>
+        {subtitle && <div className="mt-0.5 text-sm text-gray-500">{subtitle}</div>}
       </div>
       {aside}
       {action && (
-        <Link href={action.href} className="hidden shrink-0 items-center gap-1.5 rounded-2xl bg-esn-magenta px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#C70077] lg:inline-flex" data-testid="board-thank">
+        <Link href={action.href} className="hidden h-10 shrink-0 items-center gap-1.5 rounded-lg bg-esn-magenta px-4 text-sm font-semibold text-white shadow-sm shadow-esn-magenta/20 transition-colors hover:bg-[#C70077] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px lg:inline-flex" data-testid="board-thank">
           <Plus className="h-4 w-4" aria-hidden="true" />
           {action.label}
         </Link>
@@ -46,9 +46,9 @@ export function BoardHeader({
 /** Public | Private · only you, as links (each tab is its own page of the board). */
 export function BoardTabs({ base, tab, privateLabel = "Private · only you" }: { base: string; tab: "public" | "private"; privateLabel?: string }) {
   const cls = (active: boolean) =>
-    cn("flex min-h-10 items-center justify-center rounded-[9px] px-4 text-sm", active ? "bg-white font-semibold text-[#1D1B3A] shadow-sm" : "font-medium text-[#5E5A72] hover:text-[#1D1B3A]");
+    cn("flex min-h-10 items-center justify-center rounded-[9px] px-4 text-sm", active ? "bg-white font-semibold text-gray-900 shadow-sm" : "font-medium text-gray-500 hover:text-gray-900");
   return (
-    <nav aria-label="Board" className="grid grid-cols-2 gap-1 rounded-xl bg-[#E8E4EE] p-1 lg:inline-grid lg:min-w-[22rem]" data-testid="board-tabs">
+    <nav aria-label="Board" className="grid grid-cols-2 gap-1 rounded-xl bg-gray-200 p-1 lg:inline-grid lg:min-w-[22rem]" data-testid="board-tabs">
       <Link href={base} aria-current={tab === "public" ? "page" : undefined} className={cls(tab === "public")} scroll={false}>
         Public
       </Link>
@@ -65,7 +65,7 @@ export function StickyThank({ href, label }: { href: string; label: string }) {
     <>
       <div className="h-20 lg:hidden" aria-hidden="true" />
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 px-4 pb-3 lg:hidden">
-        <Link href={href} className="flex items-center justify-center gap-2 rounded-2xl bg-[#1D1B3A] px-4 py-4 text-[15px] font-semibold text-white shadow-lg" data-testid="sticky-thank">
+        <Link href={href} className="flex items-center justify-center gap-2 rounded-2xl bg-gray-900 px-4 py-4 text-[15px] font-semibold text-white shadow-lg" data-testid="sticky-thank">
           <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
           {label}
         </Link>
@@ -99,9 +99,9 @@ export function EmptyIllustration({ className }: { className?: string }) {
 
 export function EmptyBoard({ text, action }: { text: string; action?: { href: string; label: string } }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-[#CFC8DA] bg-white/70 px-6 py-10 text-center" data-testid="board-empty">
+    <div className="flex flex-col items-center rounded-3xl border border-dashed border-gray-300 bg-white/70 px-6 py-10 text-center" data-testid="board-empty">
       <EmptyIllustration className="h-32 w-auto" />
-      <p className="mt-4 max-w-sm text-[15px] text-[#1D1B3A]">{text}</p>
+      <p className="mt-4 max-w-sm text-[15px] text-gray-900">{text}</p>
       {action && (
         <Link href={action.href} className="mt-4 inline-flex items-center gap-1.5 rounded-2xl bg-esn-magenta px-4 py-2.5 text-sm font-semibold text-white transition-transform hover:scale-[1.03] hover:bg-[#C70077] motion-reduce:transition-none">
           <Plus className="h-4 w-4" aria-hidden="true" />

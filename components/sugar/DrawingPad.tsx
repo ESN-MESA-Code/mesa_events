@@ -55,7 +55,7 @@ export function DrawingPad({ strokes, onChange }: { strokes: Stroke[]; onChange:
   return (
     <div role="group" aria-labelledby={titleId} className="space-y-2" data-testid="drawing-pad">
       <div className="flex items-center justify-between gap-2">
-        <span id={titleId} className="text-xs font-semibold uppercase tracking-wider text-[#5E5A72]">
+        <span id={titleId} className="text-xs font-semibold uppercase tracking-wider text-gray-500">
           Drawing pad (optional)
         </span>
         <div className="flex gap-1">
@@ -64,7 +64,7 @@ export function DrawingPad({ strokes, onChange }: { strokes: Stroke[]; onChange:
             onClick={() => onChange(strokes.slice(0, -1))}
             disabled={!strokes.length}
             aria-label="Undo the last stroke"
-            className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-[#1D1B3A] shadow-sm hover:bg-gray-50 disabled:opacity-40"
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-gray-900 shadow-sm hover:bg-gray-50 disabled:opacity-40"
           >
             <Undo2 className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -73,7 +73,7 @@ export function DrawingPad({ strokes, onChange }: { strokes: Stroke[]; onChange:
             onClick={() => onChange([])}
             disabled={!strokes.length}
             aria-label="Clear the drawing"
-            className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-[#1D1B3A] shadow-sm hover:bg-gray-50 disabled:opacity-40"
+            className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white text-gray-900 shadow-sm hover:bg-gray-50 disabled:opacity-40"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -82,7 +82,7 @@ export function DrawingPad({ strokes, onChange }: { strokes: Stroke[]; onChange:
       <svg
         ref={svgRef}
         viewBox={`0 0 ${SUGAR_VIEWBOX.width} ${SUGAR_VIEWBOX.height}`}
-        className={cn("block aspect-[358/150] w-full rounded-xl border border-dashed border-[#CFC8DA] bg-white", full ? "cursor-not-allowed" : "cursor-crosshair")}
+        className={cn("block aspect-[358/150] w-full rounded-xl border border-dashed border-gray-300 bg-white", full ? "cursor-not-allowed" : "cursor-crosshair")}
         style={{ touchAction: "none" }}
         onPointerDown={down}
         onPointerMove={move}
@@ -98,19 +98,19 @@ export function DrawingPad({ strokes, onChange }: { strokes: Stroke[]; onChange:
       </svg>
       <div className="flex items-center gap-2.5" role="radiogroup" aria-label="Drawing colour">
         {SUGAR_PALETTE.map((c) => (
-          <label key={c.hex} className="relative cursor-pointer rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-esn-accent">
+          <label key={c.hex} className="relative cursor-pointer rounded-full has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring">
             <input type="radio" name="sugar-colour" value={c.hex} checked={color === c.hex} onChange={() => setColor(c.hex)} className="sr-only" aria-label={c.name} />
             <span
               aria-hidden="true"
               className={cn(
-                "block h-8 w-8 rounded-full border-[3px] ring-1 ring-[#CFC8DA] transition-transform duration-150 active:scale-90 motion-reduce:transition-none",
-                color === c.hex ? "scale-110 border-[#1D1B3A] shadow-md" : "border-white hover:scale-105"
+                "block h-8 w-8 rounded-full border-[3px] ring-1 ring-gray-300 transition-transform duration-150 active:scale-90 motion-reduce:transition-none",
+                color === c.hex ? "scale-110 border-gray-900 shadow-md" : "border-white hover:scale-105"
               )}
               style={{ background: c.hex }}
             />
           </label>
         ))}
-        {full && <span className="text-xs text-[#5E5A72]">That is the most strokes a drawing can have.</span>}
+        {full && <span className="text-xs text-gray-500">That is the most strokes a drawing can have.</span>}
       </div>
     </div>
   );

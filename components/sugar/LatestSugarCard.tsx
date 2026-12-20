@@ -69,7 +69,7 @@ export function LatestSugarCard({ notes, viewerId }: { notes: SugarNote[]; viewe
                   aria-current={i === index ? "true" : undefined}
                   className="flex h-6 items-center"
                 >
-                  <span className={cn("block h-1.5 rounded-full transition-all duration-500", i === index ? "w-[18px] bg-[#1D1B3A]" : "w-1.5 bg-[#D6D1E0]")} />
+                  <span className={cn("block h-1.5 rounded-full transition-all duration-500", i === index ? "w-[18px] bg-gray-900" : "w-1.5 bg-[#D6D1E0]")} />
                 </button>
               ))}
             </div>
@@ -78,7 +78,7 @@ export function LatestSugarCard({ notes, viewerId }: { notes: SugarNote[]; viewe
                 type="button"
                 onClick={() => setStopped((s) => !s)}
                 aria-label={stopped ? "Play the notes" : "Pause the notes"}
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[#5E5A72] hover:bg-gray-100 hover:text-[#1D1B3A]"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900"
               >
                 {stopped ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
               </button>
@@ -89,7 +89,7 @@ export function LatestSugarCard({ notes, viewerId }: { notes: SugarNote[]; viewe
 
       {notes.length === 0 ? (
         <div className="py-3">
-          <p className="text-[15px] text-[#1D1B3A]">No sugar yet. Be the first to thank someone who made a difference.</p>
+          <p className="text-[15px] text-gray-900">No sugar yet. Be the first to thank someone who made a difference.</p>
           <Link href="/sugar/new" className="mt-3 inline-flex items-center gap-1.5 rounded-2xl bg-esn-magenta px-4 py-2 text-sm font-semibold text-white hover:bg-[#C70077]">
             <Plus className="h-4 w-4" aria-hidden="true" />
             Thank someone
@@ -109,19 +109,19 @@ export function LatestSugarCard({ notes, viewerId }: { notes: SugarNote[]; viewe
                 aria-hidden={!shown}
                 tabIndex={shown ? 0 : -1}
                 className={cn(
-                  "col-start-1 row-start-1 block rounded-xl outline-none transition-[opacity,transform] duration-700 ease-out focus-visible:ring-2 focus-visible:ring-esn-accent motion-reduce:transition-none",
+                  "col-start-1 row-start-1 block rounded-xl outline-none transition-[opacity,transform] duration-700 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none",
                   shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
                 )}
                 data-testid={shown ? "latest-sugar-note" : undefined}
               >
-                <p className="text-[13px] text-[#5E5A72]">
+                <p className="text-[13px] text-gray-500">
                   {from} <span aria-hidden="true">→</span>
-                  <span className="sr-only">to</span> <b className="font-semibold text-[#1D1B3A]">{to}</b>
+                  <span className="sr-only">to</span> <b className="font-semibold text-gray-900">{to}</b>
                 </p>
-                <p className="mt-2 line-clamp-4 text-[17px] font-medium leading-snug text-[#1D1B3A]">“{note.body}”</p>
+                <p className="mt-2 line-clamp-4 text-[17px] font-medium leading-snug text-gray-900">“{note.body}”</p>
                 <div className="mt-3 flex items-end justify-between gap-3">
                   {note.drawing_svg ? <SugarDrawing svg={note.drawing_svg} alt={note.drawing_alt} className="h-14 w-auto max-w-[9rem]" replay={shown} /> : <span />}
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-[#1D1B3A]">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-gray-900">
                     <Heart className="h-[18px] w-[18px] text-esn-magenta" fill="currentColor" aria-hidden="true" />
                     <span aria-hidden="true">{hearts}</span>
                     <span className="sr-only">{`${hearts} ${hearts === 1 ? "heart" : "hearts"}`}</span>

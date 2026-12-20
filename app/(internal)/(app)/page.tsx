@@ -11,13 +11,16 @@ import {
   Heart,
   FileText,
   Hand,
+  HandHeart,
   Landmark,
+  ListTodo,
   Lightbulb,
   MessageCircleHeart,
   MessagesSquare,
   Receipt,
-  TriangleAlert,
+  Ticket,
   Upload,
+  UsersRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -34,12 +37,13 @@ import { peopleOf } from "@/lib/internalEvents";
 import { loadEsn } from "@/lib/esn/load";
 import type { NextStep } from "@/lib/checklist";
 import { DueLabel } from "@/components/status";
-import { cn } from "@/lib/utils";
 import { plural } from "@/lib/plural";
 import { OrientationCard } from "@/components/Orientation";
 import { dutyHref, stepHref } from "@/components/MyEventCard";
 import { ComingUpCard } from "@/components/ComingUpCard";
-import { LiveCard, SectionHeader, SlotCard, TodoRow } from "@/components/home";
+import { LiveCard, SectionHeader, SlotCard, TeamCard, TodoRow, queueTotal, type QueueTone, type TeamQueue } from "@/components/home";
+import { StatCard } from "@/components/ui";
+import { familyStyle } from "@/lib/appreciation/colors";
 import { byUrgency, needsYou } from "@/lib/myEvents";
 import { itemTimed, loadMyDuties, loadMyEvents, myItems } from "@/lib/myEventsLoad";
 import { dutyTimed } from "@/lib/myDuties";
@@ -166,7 +170,7 @@ export default async function HomePage() {
   const myIds = new Set(mine.map((a) => a.event.id));
   const claimable = (slots ?? []).filter((s) => !myIds.has(s.event_id));
   const { data: slotEvents } = claimable.length
-    ? await supabase.from("events").select("id, title, starts_at").in("id", claimable.map((s) => s.event_id)).order("starts_at")
+    ? await supabase.from("events").select("id, title, starts_at, location, event_categories(name, emoji, family)").in("id", claimable.map((s) => s.event_id)).order("starts_at")
     : { data: [] };
   const slotOf = new Map(claimable.map((s) => [s.event_id, s]));
   // Duties the viewer can take now (a newbie only helps); the same rules as Volunteer → Duties.
@@ -178,7 +182,19 @@ export default async function HomePage() {
   const helpWanted = [
     ...(slotEvents ?? []).slice(0, OPEN_SLOTS).map((e) => {
       const s = slotOf.get(e.id);
-      return { key: e.id, startsAt: e.starts_at, card: { title: e.title, href: `/events/${e.id}?from=home`, need: s?.open_oc ? "Needs an OC" : `Needs ${plural(s?.open_helpers || 1, "helper")}` } };
+      const cat = e.event_categories as unknown as { name: string; emoji: string; family: string } | null;
+      return {
+        key: e.id,
+        startsAt: e.starts_at,
+        card: {
+          title: e.title,
+          href: `/events/${e.id}?from=home`,
+          need: s?.open_oc ? "Needs an OC" : `Needs ${plural(s?.open_helpers || 1, "helper")}`,
+          location: e.location,
+          category: cat ? `${cat.emoji ? `${cat.emoji} ` : ""}${cat.name}` : null,
+          color: familyStyle(cat?.family).color,
+        } as Omit<React.ComponentProps<typeof SlotCard>, "startsAt">,
+      };
     }),
     ...openDuties.slice(0, OPEN_DUTIES).map(({ slot, can }) => {
       const helpers = dutyGaps(slot).helpers;
@@ -193,8 +209,10 @@ export default async function HomePage() {
           // The kind only when the title does not say it already.
           kind: slot.title.toLowerCase().includes(kind.toLowerCase()) ? undefined : kind,
           need: `Needs ${need}`,
+          location: slot.location || null,
+          color: slot.kind === "office_hour" ? "#697080" : "#F59E0B",
           cta: { short: "Sign up", long: "Sign up" },
-        },
+        } as Omit<React.ComponentProps<typeof SlotCard>, "startsAt">,
       };
     }),
   ].sort((a, b) => a.startsAt.localeCompare(b.startsAt));
@@ -202,8 +220,8 @@ export default async function HomePage() {
   const moreDuties = Math.max(0, openDuties.length - OPEN_DUTIES);
   const helpLink =
     moreSlots || !moreDuties
-      ? { href: "/calendar", label: moreSlots ? `${plural(moreSlots, "more")} on the Calendar →` : "Calendar →" }
-      : { href: "/volunteer/duties", label: `${plural(moreDuties, "more duty", "more duties")} →` };
+      ? { href: "/calendar", label: moreSlots ? `${plural(moreSlots, "more")} on the Calendar` : "Calendar" }
+      : { href: "/volunteer/duties", label: `${plural(moreDuties, "more duty", "more duties")}` };
 
   const openForms = forms.filter((f) => !f.submittedAt);
   // Saved profile details reach every open claim; without them Finance cannot pay.
@@ -223,7 +241,7 @@ export default async function HomePage() {
   const isAdmin = hasRole(viewer.roles, "admin");
   const hasTeam = isEvents || isComms || isFinance || isExec || isPlanner || isAdmin;
 
-  // To do's rows (capped at 3 + "See all" with the appreciation features on).
+  // The priorities' rows (capped at 3 + "See all").
   const todoRows: React.ReactNode[] = [
     ...todoEvents.map(({ event, step }) => (
       <TodoRow
@@ -246,6 +264,7 @@ export default async function HomePage() {
         }
         due={step.due}
         now={now}
+        cta="Continue"
       />
     )),
     ...todoDuties.map((d) => (
@@ -260,6 +279,7 @@ export default async function HomePage() {
         now={now}
       />
     )),
+    // The open volunteer form is the month's one big ask: featured.
     ...openForms.map((f) => (
       <TodoRow
         key={f.id}
@@ -271,6 +291,7 @@ export default async function HomePage() {
         due={f.form_closes_at}
         now={now}
         cta="Fill in the form"
+        variant="featured"
       />
     )),
     ...partnerRequests.map(({ role, idea }) => (
@@ -311,6 +332,7 @@ export default async function HomePage() {
           title="Hand the paper receipt to Finance"
           detail={`${r?.vendor} · ${formatCents(r?.amount_cents)}${e ? ` · ${e.title}` : ""}`}
           now={now}
+          cta="Details"
         />
       );
     }),
@@ -323,27 +345,57 @@ export default async function HomePage() {
         title={`${n.waiting === 1 ? "A thank-you from a participant waits" : `${n.waiting} thank-yous from participants wait`} for your OK`}
         detail={n.eventTitle}
         now={now}
+        cta="Review"
       />
     )),
   ];
-  const sugarRow = reminder && <TodoRow key="sugar" testId="home-sugar-reminder" href="/sugar/new" icon={Heart} title="Pass some sugar on" detail={reminder} now={now} />;
+  // The sugar invitation: an invitation, not a task – soft, last, never counted.
+  const sugarRow = reminder && <TodoRow key="sugar" testId="home-sugar-reminder" href="/sugar/new" icon={Heart} title="Pass some sugar on" detail={reminder} now={now} variant="soft" />;
   if (sugarRow && todo > 0) todoRows.push(sugarRow);
 
+  // The teams' queues, loaded once: the overview's figure and the team cards.
+  const queues = hasTeam
+    ? (
+        await Promise.all([
+          isEvents || board ? loadEventsQueue() : null,
+          isComms || board ? loadCommsQueue() : null,
+          isFinance || board ? loadFinanceQueue() : null,
+          isPlanner || board ? loadInternalQueue() : null,
+          isExec ? loadEsnQueue() : null,
+          isAdmin ? loadAdminQueue() : null,
+        ])
+      ).filter((q): q is TeamQueue => !!q && queueTotal(q) > 0)
+    : [];
+  const teamWaiting = queues.reduce((n, q) => n + queueTotal(q), 0);
+  const openSlots = claimable.length + openDuties.length;
+  const upcomingMine = myItems(mine, duties).filter((x) => Date.parse(itemTimed(x).starts_at) > now).length;
+  const firstName = viewer.name.split(" ")[0];
+  const berlinNow = new TZDate(now, TIME_ZONE);
+  const hour = berlinNow.getHours();
+  const greeting = hour < 5 ? "Good evening" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const mostUrgent = [...todoEvents.map((a) => a.step.due), ...openForms.map((f) => f.form_closes_at)].filter((d): d is string => !!d).sort()[0];
+
   return (
-    <div className="space-y-6">
-      {/* One row (round 2026-12-20): the greeting, then the day and the next event in small type, cut to fit. */}
-      <div className="flex items-center gap-x-4">
-        <div className="flex min-w-0 flex-1 items-baseline gap-x-3">
-          <h1 className="shrink-0 text-2xl font-extrabold tracking-tight text-gray-900">Hi {viewer.name.split(" ")[0]}</h1>
-          <p className="flex min-w-0 items-baseline gap-1 whitespace-nowrap text-sm text-gray-600" data-testid="home-next">
-            <span className="hidden shrink-0 sm:inline">{format(new TZDate(now, TIME_ZONE), "EEEE, d MMMM")} ·</span>
+    <div className="space-y-6 sm:space-y-8">
+      {/* The welcome (product redesign 2026-12-20): the date, a greeting by the time of day, one line about the community; the next event and the newest sugar in small type. */}
+      <header className="flex flex-col gap-3 md:flex-row md:items-end md:gap-8">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-gray-500">{format(berlinNow, "EEEE, d MMMM")}</p>
+          <h1 className="mt-1 text-[1.625rem] font-bold leading-tight tracking-tight text-gray-900 sm:text-[2rem]">
+            {greeting}, {firstName}! <span aria-hidden="true">👋</span>
+          </h1>
+          <p className="mt-1 text-[15px] text-gray-500">Here&apos;s what&apos;s happening in your ESN community.</p>
+        </div>
+        <div className="flex min-w-0 max-w-full flex-col gap-1.5 text-sm text-gray-600 md:max-w-[45%] md:items-end">
+          <p className="flex min-w-0 max-w-full items-baseline gap-1 whitespace-nowrap" data-testid="home-next">
+            <CalendarDays className="h-4 w-4 shrink-0 self-center text-gray-400" aria-hidden="true" />
             {next && nextHref ? (
               <>
                 <span className="shrink-0">Next:</span>
                 <Link href={nextHref} className="min-w-0 truncate font-semibold text-gray-900 hover:text-esn">
                   {nextTitle}
                 </Link>
-                <span className="shrink-0">
+                <span className="shrink-0 tabular-nums">
                   · {formatShortDate(itemTimed(next).starts_at)}, {berlinTime(itemTimed(next).starts_at)}
                 </span>
               </>
@@ -351,30 +403,23 @@ export default async function HomePage() {
               <span className="truncate">{mine.length || duties.length ? "Nothing else coming up for you" : "Nothing planned for you yet"}</span>
             )}
           </p>
+          {/* Sugar (round 2026-12-20): a short quote of the newest note, or what waits for the viewer's OK. */}
+          {(newestNote || pending || (appreciation && sugarUnread.unread > 0)) && (
+            <Link href="/sugar" className="hidden min-w-0 max-w-full items-center gap-1.5 rounded-md hover:text-esn md:flex" data-testid="sugar-excerpt">
+              <Heart className="h-4 w-4 shrink-0 text-esn-magenta" strokeWidth={2.4} aria-hidden="true" />
+              {newestNote ? (
+                <>
+                  <span className="min-w-0 truncate italic">“{noteExcerpt(newestNote)}”</span>
+                  <span className="shrink-0 text-gray-500">– {newestNote.author_label}</span>
+                  {sugarUnread.unread > 1 && <span className="shrink-0 font-semibold text-esn-magenta">+{sugarUnread.unread - 1}</span>}
+                </>
+              ) : (
+                <span className="truncate font-medium">{pending ?? unreadPill(sugarUnread.unread, 0)}</span>
+              )}
+            </Link>
+          )}
         </div>
-        {/* Sugar in the greeting row (round 2026-12-20; a black pill before): a short quote of the newest note, or what waits for the viewer's OK. */}
-        {(newestNote || pending || (appreciation && sugarUnread.unread > 0)) && (
-          <Link
-            href="/sugar"
-            className="hidden min-w-0 max-w-[45%] shrink items-center gap-1.5 text-sm text-gray-600 hover:text-esn md:flex"
-            data-testid="sugar-excerpt"
-          >
-            <Heart className="h-4 w-4 shrink-0 text-esn-magenta" strokeWidth={2.4} aria-hidden="true" />
-            {newestNote ? (
-              <>
-                <span className="min-w-0 truncate italic">“{noteExcerpt(newestNote)}”</span>
-                <span className="shrink-0 text-gray-500">– {newestNote.author_label}</span>
-                {sugarUnread.unread > 1 && <span className="shrink-0 font-semibold text-esn-magenta">+{sugarUnread.unread - 1}</span>}
-              </>
-            ) : (
-              <span className="truncate font-medium">{pending ?? unreadPill(sugarUnread.unread, 0)}</span>
-            )}
-          </Link>
-        )}
-      </div>
-
-      {!everAssigned && <OrientationCard hasPayout={!!payout} />}
-      {membership?.newbie && <MembershipCheck m={membership} semester={semester.name} compact />}
+      </header>
 
       {liveEvents.map(({ event, step }) => (
         <LiveCard
@@ -402,30 +447,76 @@ export default async function HomePage() {
         />
       ))}
 
-      {/* The member's own things on the left; the teams' figures and what is coming in MESA on the right (round 2026-12-19: calmer Home). */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_23rem]">
+      {/* The overview: three real counts, each a way into its section. */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-4" data-testid="home-stats">
+        <StatCard
+          label="Your to-dos"
+          value={todo}
+          hint={todo ? (mostUrgent ? `Next deadline ${formatShortDate(mostUrgent)}` : "Most urgent first") : "You're all caught up"}
+          icon={ListTodo}
+          tone={todo ? "blue" : "green"}
+          href="#priorities"
+        />
+        <StatCard
+          label="Open volunteer slots"
+          value={openSlots}
+          hint={openSlots ? "ESN events, office hours & Stammtisch" : "Every slot is taken"}
+          icon={HandHeart}
+          tone="orange"
+          href={claimable.length || !openDuties.length ? "#help-wanted" : "/volunteer/duties"}
+        />
+        {hasTeam ? (
+          <StatCard
+            label="Waiting in your teams"
+            value={teamWaiting}
+            hint={teamWaiting ? queues.map((q) => q.title).join(" · ") : "Nothing waiting"}
+            icon={UsersRound}
+            tone={teamWaiting ? "magenta" : "green"}
+            href={queues[0]?.href ?? "#coming-up-title"}
+          />
+        ) : (
+          <StatCard
+            label="Your upcoming events"
+            value={upcomingMine}
+            hint={nextTitle ?? "Claim a slot to join one"}
+            icon={Ticket}
+            tone="green"
+            href="/me"
+          />
+        )}
+      </div>
+
+      {/* Two columns on wide screens (about 2 : 1): the member's own things, then the teams and what comes up in MESA. One column on phones, priorities first. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
         <div className="min-w-0 space-y-6">
           {todo > 0 ? (
-            <section aria-labelledby="todo-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white" data-testid="home-needs-you">
-              <div className="px-4 pb-2 pt-4 sm:px-5">
-                <SectionHeader id="todo-title" title="To do" count={todo} note="Most urgent first" />
+            <section id="priorities" aria-labelledby="todo-title" className="scroll-mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card" data-testid="home-needs-you">
+              <div className="px-5 pb-3 pt-5 sm:px-6">
+                <SectionHeader id="todo-title" title="Your priorities" count={todo} note="Most urgent first" />
               </div>
               <TodoCap rows={todoRows} />
             </section>
           ) : (
-            <section aria-label="To do" className="overflow-hidden rounded-2xl border border-emerald-200 bg-white" data-testid="home-needs-you">
-              <p className="flex items-center gap-2 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 sm:px-5">
-                <CircleCheck className="h-5 w-5" aria-hidden="true" />
-                {live ? "Nothing else waiting for you" : "Nothing waiting for you"}
-              </p>
+            <section id="priorities" aria-label="Your priorities" className="scroll-mt-6 overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-card" data-testid="home-needs-you">
+              <div className="flex items-center gap-3 bg-success-soft px-5 py-4 sm:px-6">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm" aria-hidden="true">
+                  <CircleCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-semibold text-emerald-900">{live ? "Nothing else waiting for you" : "Nothing waiting for you"}</p>
+                  <p className="text-sm text-emerald-800/80">You&apos;re all caught up – have a look at the open slots below.</p>
+                </div>
+              </div>
               {sugarRow && <ul className="border-t border-emerald-100">{sugarRow}</ul>}
             </section>
           )}
 
+          {!everAssigned && <OrientationCard hasPayout={!!payout} />}
+          {membership?.newbie && <MembershipCheck m={membership} semester={semester.name} compact />}
+
           {helpWanted.length > 0 && (
-            // Headings inside the cards, like To do and Coming up (round 2026-12-20: some sat on the background).
-            <section aria-labelledby="help-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white" data-testid="home-open-slots">
-              <div className="px-4 pb-2 pt-4 sm:px-5">
+            <section id="help-wanted" aria-labelledby="help-title" className="scroll-mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card" data-testid="home-open-slots">
+              <div className="px-5 pb-3 pt-5 sm:px-6">
                 <SectionHeader id="help-title" title="Help wanted" note="Claim an open slot" link={helpLink} />
               </div>
               <ul className="divide-y divide-gray-100 border-t border-gray-100">
@@ -438,18 +529,15 @@ export default async function HomePage() {
         </div>
 
         <div className="min-w-0 space-y-6">
-          {hasTeam && (
-            <section aria-labelledby="teams-title" className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white has-[[data-queue]]:block" data-testid="home-teams">
-              <div className="px-4 pb-2 pt-4 sm:px-5">
+          {queues.length > 0 && (
+            <section aria-labelledby="teams-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card" data-testid="home-teams">
+              <div className="px-5 pb-3 pt-5 sm:px-6">
                 <SectionHeader id="teams-title" title="Waiting in your teams" />
               </div>
               <div className="divide-y divide-gray-100 border-t border-gray-100">
-                {(isEvents || board) && <EventsQueue />}
-                {(isComms || board) && <CommsQueue />}
-                {(isFinance || board) && <FinanceQueue />}
-                {(isPlanner || board) && <InternalQueue />}
-                {isExec && <EsnQueue />}
-                {isAdmin && <AdminQueue />}
+                {queues.map((q) => (
+                  <TeamCard key={q.key} queue={q} />
+                ))}
               </div>
             </section>
           )}
@@ -462,52 +550,14 @@ export default async function HomePage() {
   );
 }
 
-/** A team's card in the band; `clear` when nothing in it waits (figures at zero are hidden). */
-function QueueCard({ title, dot, href, testId, clear, children }: { title: string; dot: string; href: string; testId: string; clear?: boolean; children: React.ReactNode }) {
-  // Nothing waiting: the team is left out (round 2026-12-19, a calmer Home); its page has the rest.
-  if (clear) return null;
-  return (
-    <div className="flex flex-col gap-1.5 px-4 py-3 sm:px-5" data-testid={testId} data-queue>
-      <div className="flex items-center gap-2.5">
-        <span className={cn("h-2.5 w-2.5 rounded-[3px]", dot)} aria-hidden="true" />
-        <h3 className="font-bold text-gray-900">{title}</h3>
-        <Link href={href} className="ml-auto text-sm font-semibold text-esn hover:underline">
-          Open →
-        </Link>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-const FIGURE_TONE = { blue: "text-esn", amber: "text-amber-700", red: "text-red-700" };
-
-function Figure({ label, value, tone, href }: { label: string; value: number; tone?: keyof typeof FIGURE_TONE; href?: string }) {
-  if (!value) return null;
-  const body = (
-    <>
-      {label}
-      <span className={cn("ml-auto pl-3 font-bold tabular-nums", FIGURE_TONE[tone ?? "blue"])}>{value}</span>
-    </>
-  );
-  const row = "-mx-2 flex items-center rounded-md px-2 py-1 text-sm text-gray-700";
-  return href ? (
-    <Link href={href} className={cn(row, "hover:bg-gray-50")}>
-      {body}
-    </Link>
-  ) : (
-    <p className={row}>{body}</p>
-  );
-}
-
-async function EventsQueue() {
+async function loadEventsQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
   const [{ data: cycles }, { data: slots }, days] = await Promise.all([
     supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline").order("month"),
     supabase.rpc("open_slots"),
     loadTimelineDays(supabase),
   ]);
-  // Done cycles drop out (review 2026-10-29 A4); only last month to two months ahead are listed, the rest behind "more" (usability review #11).
+  // Done cycles drop out (review 2026-10-29 A4); only last month to two months ahead count (usability review #11).
   const progress = (await cyclesWithProgress(supabase, cycles ?? [])).filter((c) => !c.progress.done);
   const now = nowMs();
   const thisMonth = monthOf(new Date(now).toISOString());
@@ -516,37 +566,28 @@ async function EventsQueue() {
   const upcoming = upcomingCycleMonth(now, days);
   const missing = !(cycles ?? []).some((c) => c.month === upcoming);
   const late = Date.parse(cycleTimeline(upcoming, days).formOpens) < now;
-  const short = (slots ?? []).length;
   const lateCycles = near.filter((c) => c.progress.late);
-  return (
-    <QueueCard title="Events team" dot="bg-esn" href="/team/events" testId="queue-events" clear={!missing && !short && !lateCycles.length}>
-      {missing && (
-        <Link
-          href="/team/events?new=1"
-          className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold hover:underline", late ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900")}
-        >
-          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-          No cycle for {cycleLabel(upcoming)} yet – plan it
-        </Link>
-      )}
-      {lateCycles.length > 0 && (
-        <ul>
-          {lateCycles.map((c) => (
-            <li key={c.id}>
-              <Link href={`/team/events/cycles/${c.id}`} className="-mx-2 block rounded-md px-2 py-1 hover:bg-gray-50">
-                <span className={cn("block text-sm font-semibold", c.progress.late ? "text-red-700" : "text-gray-900")}>{cycleLabel(c.month)}</span>
-                <span className="block text-[13px] text-gray-600">{c.progress.current ? `${c.progress.steps.find((s) => s.state === "current")!.label}: ${c.progress.action}` : c.progress.summary}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Figure label="Upcoming events short of people" value={short} tone="amber" href="/team/events" />
-    </QueueCard>
-  );
+  return {
+    key: "events",
+    title: "Events team",
+    dot: "bg-esn",
+    href: "/team/events",
+    testId: "queue-events",
+    figures: [
+      ...(missing ? [{ label: `No cycle for ${cycleLabel(upcoming)} yet – plan it`, value: 1, tone: (late ? "red" : "amber") as QueueTone, href: "/team/events?new=1" }] : []),
+      ...lateCycles.map((c) => ({
+        label: `${cycleLabel(c.month)} is behind`,
+        note: c.progress.current ? `${c.progress.steps.find((s) => s.state === "current")!.label}: ${c.progress.action}` : c.progress.summary,
+        value: 1,
+        tone: "red" as QueueTone,
+        href: `/team/events/cycles/${c.id}`,
+      })),
+      { label: "Upcoming events short of people", value: (slots ?? []).length, tone: "amber", href: "/team/events" },
+    ],
+  };
 }
 
-async function CommsQueue() {
+async function loadCommsQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
   const now = nowMs();
   const endOfToday = berlinInputToIso(`${berlinDate(new Date(now + DAY).toISOString())}T00:00`);
@@ -564,31 +605,34 @@ async function CommsQueue() {
     // Advertising to-dos due by the end of today, not ticked off (round 2026-12-19).
     supabase.from("comms_todos").select("id", { count: "exact", head: true }).is("done_at", null).lt("due_at", endOfToday),
   ]);
-  const pretix = noPretix ?? [];
   // Only what can still be done: no missed events, Late only while the event is ahead (review 2026-10-29 A6).
   const rows = (data ?? []).filter((r) => !r.missed).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   // Each figure leads to the month of its first event, filtered to that stage (brief 2026-10-29, C).
   const link = (list: typeof rows, show: string) => (list.length ? `/team/comms?month=${monthParam(monthOf(list[0].starts_at))}&show=${show}` : undefined);
   const review = rows.filter((r) => r.status === "submitted");
   const late = rows.filter((r) => r.late);
-  const clear = !review.length && !late.length && !pretix.length && !todos;
-  return (
-    <QueueCard title="Comms" dot="bg-esn-magenta" href={link([...review, ...late].sort((a, b) => a.starts_at.localeCompare(b.starts_at)), "needs") ?? "/team/comms"} testId="queue-comms" clear={clear}>
-      <Figure label="Awaiting review" value={review.length} href={link(review, "review")} />
-      <Figure label="Late" value={late.length} tone="red" href={link(late, "write")} />
-      {/* Approved descriptions go to the Chat space by themselves; then the pretix page (round 2026-11-03). */}
-      <Figure label="pretix pages to set up" value={pretix.length} tone="amber" href="/team/comms/pretix" />
-      <Figure label="Posts due today" value={todos ?? 0} tone="amber" href="/team/comms/todo" />
-    </QueueCard>
-  );
+  return {
+    key: "comms",
+    title: "Comms",
+    dot: "bg-esn-magenta",
+    href: link([...review, ...late].sort((a, b) => a.starts_at.localeCompare(b.starts_at)), "needs") ?? "/team/comms",
+    testId: "queue-comms",
+    figures: [
+      { label: "Descriptions awaiting review", value: review.length, href: link(review, "review") },
+      { label: "Descriptions late", value: late.length, tone: "red", href: link(late, "write") },
+      // Approved descriptions go to the Chat space by themselves; then the pretix page (round 2026-11-03).
+      { label: "pretix pages to set up", value: (noPretix ?? []).length, tone: "amber", href: "/team/comms/pretix" },
+      { label: "Posts due today", value: todos ?? 0, tone: "amber", href: "/team/comms/todo" },
+    ],
+  };
 }
 
 /**
- * HR and the Vice President (and the executives, who look): the next four
- * weeks' Stammtisch and office hours without an OC or short of helpers, and
- * next month with nothing planned yet.
+ * HR and the Vice President (and the Board, who look): the next four
+ * weeks' Stammtisch and office hours without an OC or short of helpers, next
+ * month with nothing planned yet, and university rooms to book.
  */
-async function InternalQueue() {
+async function loadInternalQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
   const now = nowMs();
   const nextMonth = addMonths(monthOf(new Date(now).toISOString()), 1);
@@ -612,25 +656,23 @@ async function InternalQueue() {
   const noOc = staffing.filter((s) => s === "no_oc").length;
   // Helpers missing whether or not there is an OC (review 2026-12-12).
   const short = (soon ?? []).filter((e) => (people.get(e.id) ?? []).filter((p) => p.role === "helper").length < e.helpers_needed).length;
-  const empty = !planned;
-  return (
-    <QueueCard title="Internal" dot="bg-esn-accent" href="/team/internal" testId="queue-internal" clear={!noOc && !short && !empty && !rooms}>
-      <Figure label="Rooms to book" value={rooms ?? 0} href="/team/internal/rooms" />
-      {empty && (
-        <Link href={`/team/internal?view=month&month=${monthParam(nextMonth)}`} className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 hover:underline">
-          <TriangleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Nothing planned for {cycleLabel(nextMonth)} yet – plan it
-        </Link>
-      )}
-      {(noOc > 0 || short > 0) && <p className="text-[13px] text-gray-600">Stammtisch and office hours in the next 4 weeks</p>}
-      <Figure label="Without an OC" value={noOc} tone="red" href="/team/internal/roster?only=open" />
-      <Figure label="Short of helpers" value={short} tone="amber" href="/team/internal/roster?only=open" />
-    </QueueCard>
-  );
+  return {
+    key: "internal",
+    title: "HR",
+    dot: "bg-esn-accent",
+    href: "/team/internal",
+    testId: "queue-internal",
+    figures: [
+      { label: "Rooms to book", value: rooms ?? 0, href: "/team/internal/rooms" },
+      { label: `Nothing planned for ${cycleLabel(nextMonth)} yet – plan it`, value: planned ? 0 : 1, tone: "amber", href: `/team/internal?view=month&month=${monthParam(nextMonth)}` },
+      { label: "Duties without an OC (next 4 weeks)", value: noOc, tone: "red", href: "/team/internal/roster?only=open" },
+      { label: "Duties short of helpers (next 4 weeks)", value: short, tone: "amber", href: "/team/internal/roster?only=open" },
+    ],
+  };
 }
 
 /** The executive board: events of the last half year still to upload to activities.esn.org (as the ESN Activities page counts them). */
-async function EsnQueue() {
+async function loadEsnQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
   const now = nowMs();
   const { data: happened } = await supabase
@@ -642,34 +684,40 @@ async function EsnQueue() {
     .lte("starts_at", new Date(now).toISOString());
   const esn = await loadEsn(supabase, (happened ?? []).map((e) => e.id));
   const states = [...esn.values()].map((x) => x.status.state);
-  const ready = states.filter((s) => s === "ready").length;
-  const notReady = states.filter((s) => s === "not_ready").length;
-  return (
-    <QueueCard title="ESN Activities" dot="bg-esn-orange" href="/team/esn-activities" testId="queue-esn" clear={!ready && !notReady}>
-      <Figure label="Ready to upload" value={ready} href="/team/esn-activities" />
-      <Figure label="Still missing details" value={notReady} tone="amber" href="/team/esn-activities" />
-    </QueueCard>
-  );
+  return {
+    key: "esn",
+    title: "ESN Activities",
+    dot: "bg-esn-orange",
+    href: "/team/esn-activities",
+    testId: "queue-esn",
+    figures: [
+      { label: "Events ready to upload", value: states.filter((s) => s === "ready").length, href: "/team/esn-activities" },
+      { label: "Events still missing details", value: states.filter((s) => s === "not_ready").length, tone: "amber", href: "/team/esn-activities" },
+    ],
+  };
 }
 
 /** IT: background jobs that failed (retrying or given up) and role groups without an address. */
-async function AdminQueue() {
+async function loadAdminQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
   const { data: jobs } = await supabase.from("jobs").select("status").in("status", ["failed", "dead"]);
   const dead = (jobs ?? []).filter((j) => j.status === "dead").length;
-  const retrying = (jobs ?? []).length - dead;
   const groups = roleGroups();
-  const unset = APP_ROLES.filter((r) => !groups[r]).length;
-  return (
-    <QueueCard title="Admin" dot="bg-gray-500" href="/admin" testId="queue-admin" clear={!dead && !retrying && !unset}>
-      <Figure label="Jobs that gave up" value={dead} tone="red" href="/admin" />
-      <Figure label="Jobs retrying" value={retrying} tone="amber" href="/admin" />
-      <Figure label="Role groups not configured" value={unset} tone="amber" href="/admin" />
-    </QueueCard>
-  );
+  return {
+    key: "admin",
+    title: "Admin",
+    dot: "bg-gray-500",
+    href: "/admin",
+    testId: "queue-admin",
+    figures: [
+      { label: "Jobs that gave up", value: dead, tone: "red", href: "/admin" },
+      { label: "Jobs retrying", value: (jobs ?? []).length - dead, tone: "amber", href: "/admin" },
+      { label: "Role groups not configured", value: APP_ROLES.filter((r) => !groups[r]).length, tone: "amber", href: "/admin" },
+    ],
+  };
 }
 
-async function FinanceQueue() {
+async function loadFinanceQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
   const [{ data: claims }, { data: batches }, { count: budgets }] = await Promise.all([
     supabase.from("reimbursements").select("status, batch_id").in("status", ["not_submitted", "beleg_received", "checked"]),
@@ -679,16 +727,19 @@ async function FinanceQueue() {
   ]);
   const open = new Set((batches ?? []).map((b) => b.id));
   const toPay = new Set((claims ?? []).filter((c) => c.status === "checked" && c.batch_id && open.has(c.batch_id)).map((c) => c.batch_id));
-  const receive = (claims ?? []).filter((c) => c.status === "not_submitted").length;
-  const check = (claims ?? []).filter((c) => c.status === "beleg_received").length;
-  return (
-    <QueueCard title="Finance" dot="bg-esn-green" href="/team/finance" testId="queue-finance" clear={!receive && !check && !toPay.size && !budgets}>
-      <Figure label="Budgets to review" value={budgets ?? 0} href="/team/finance/budgets" />
-      <Figure label="Paper receipts to receive" value={receive} tone="amber" />
-      <Figure label="Claims to check" value={check} />
-      <Figure label="Batches to pay" value={toPay.size} />
-    </QueueCard>
-  );
+  return {
+    key: "finance",
+    title: "Finance",
+    dot: "bg-esn-green",
+    href: "/team/finance",
+    testId: "queue-finance",
+    figures: [
+      { label: "Budgets to review", value: budgets ?? 0, href: "/team/finance/budgets" },
+      { label: "Paper receipts to receive", value: (claims ?? []).filter((c) => c.status === "not_submitted").length, tone: "amber", href: "/team/finance/claims" },
+      { label: "Claims to check", value: (claims ?? []).filter((c) => c.status === "beleg_received").length, href: "/team/finance/claims" },
+      { label: "Batches to pay", value: toPay.size, href: "/team/finance/claims" },
+    ],
+  };
 }
 
 /** A note's words on one line for the greeting row; a drawing without words says so. */

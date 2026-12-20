@@ -106,7 +106,7 @@ function DragRow({ id, data, disabled, className, children, testId }: { id: stri
       ref={setNodeRef}
       {...listeners}
       style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
-      className={cn("group/row relative touch-pan-y", !disabled && "cursor-grab active:cursor-grabbing", isDragging && "z-20 opacity-80 shadow-lg ring-2 ring-esn-accent", className)}
+      className={cn("group/row relative touch-pan-y", !disabled && "cursor-grab active:cursor-grabbing", isDragging && "z-20 opacity-80 shadow-lg ring-2 ring-ring", className)}
       data-testid={testId}
     >
       {children}
@@ -285,7 +285,7 @@ export function RosterBoard({
               <input
                 aria-label="Filter volunteers"
                 placeholder="Find a volunteer"
-                className="w-full rounded-lg border border-gray-200 py-1.5 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent"
+                className="w-full rounded-lg border border-gray-200 py-1.5 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -668,7 +668,7 @@ function AddPicker({ ev, role, onClose }: { ev: BoardEvent; role: Role; onClose:
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && onClose()}
-            className="w-full rounded-lg border border-gray-200 py-1 pl-7 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent"
+            className="w-full rounded-lg border border-gray-200 py-1 pl-7 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
         <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700">

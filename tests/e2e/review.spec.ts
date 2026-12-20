@@ -25,7 +25,9 @@ test.describe("Home per role", () => {
     test(`${name}: what's next, and their team queues`, async ({ page, context, baseURL }) => {
       await signInAs(context, baseURL!, user);
       await page.goto("/");
-      await expect(page.getByRole("heading", { name: `Hi ${user.name.split(" ")[0]}` })).toBeVisible();
+      // The greeting by the time of day with the first name (product redesign 2026-12-20).
+      await expect(page.getByRole("heading", { level: 1, name: new RegExp(`^Good (morning|afternoon|evening), ${user.name.split(" ")[0]}!`) })).toBeVisible();
+      await expect(page.getByTestId("home-stats")).toBeVisible();
       // The very next event as one line (round 2026-12-19: no event cards on Home – their steps are in To do).
       await expect(page.getByTestId("home-next")).toContainText(/Next:|Nothing/);
       await expect(page.getByRole("heading", { name: "Coming up in MESA" })).toBeVisible();

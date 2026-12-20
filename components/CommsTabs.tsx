@@ -1,6 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowUpRight, ClipboardList, ListChecks, Ticket } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { TabBar } from "@/components/TabBar";
 
 /**
  * The Comms pages as tabs (round 2026-10-30; redesign 2026-11-08): the
@@ -16,28 +18,19 @@ export function CommsTabs({ current, month, executive }: { current: "stages" | "
     { id: "pretix", label: "pretix pages", href: "/team/comms/pretix", icon: Ticket },
     { id: "todo", label: "Advertising to-dos", href: "/team/comms/todo", icon: ClipboardList },
   ] as const;
+  // The shared underlined tabs (product redesign 2026-12-20: one tab style for page sections).
   return (
-    <nav aria-label="Comms pages" className="mb-6 flex items-center gap-1 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="comms-tabs">
-      {tabs.map((t) => {
-        const on = current === t.id;
-        return (
-          <Link
-            key={t.id}
-            href={t.href}
-            aria-current={on ? "page" : undefined}
-            className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors", on ? "bg-esn/[0.07] text-esn" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900")}
-          >
-            <t.icon className={cn("h-4 w-4", on ? "text-esn" : "text-gray-400")} aria-hidden="true" />
-            {t.label}
-          </Link>
-        );
-      })}
+    <div className="relative mb-6">
+      <TabBar label="Comms pages" testId="comms-tabs" tabs={tabs.map((t) => ({ href: t.href, label: t.label, icon: t.icon, active: current === t.id }))} />
       {executive && (
-        <Link href={`/team/esn-activities${q}`} className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-3 py-2 text-sm font-medium text-esn hover:underline">
+        <Link
+          href={`/team/esn-activities${q}`}
+          className="absolute bottom-2 right-0 hidden items-center gap-1 whitespace-nowrap text-sm font-medium text-esn hover:underline md:inline-flex"
+        >
           ESN Activities (executive board)
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       )}
-    </nav>
+    </div>
   );
 }

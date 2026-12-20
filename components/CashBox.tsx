@@ -109,7 +109,7 @@ function CountForm({
           min={0}
           max={100000}
           aria-label={`${label}: ${denominationLabel(d)}`}
-          className="h-8 w-16 rounded-md border border-gray-300 px-2 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-esn-accent disabled:bg-gray-50"
+          className="h-8 w-16 rounded-md border border-gray-300 px-2 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-gray-50"
           value={counts[String(d)] ?? ""}
           disabled={disabled}
           onChange={(e) => setCounts((c) => ({ ...c, [String(d)]: e.target.value.replace(/\D/g, "").slice(0, 6) }))}

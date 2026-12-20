@@ -123,7 +123,7 @@ export function RosterBoard({
             value=""
             disabled={pending}
             onChange={(e) => e.target.value && run(assignInternal, { internal_event_id: ev.id, profile_id: e.target.value, role })}
-            className="h-7 min-w-0 max-w-full cursor-pointer rounded-md border-0 bg-transparent pl-1.5 pr-6 text-xs text-gray-500 hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-esn-accent"
+            className="h-7 min-w-0 max-w-full cursor-pointer rounded-md border-0 bg-transparent pl-1.5 pr-6 text-xs text-gray-500 hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="">{role === "oc" ? "+ Pick the OC" : "+ Pick a helper"}</option>
             {members
@@ -195,7 +195,7 @@ export function RosterBoard({
                 <input
                   aria-label="Filter members"
                   placeholder="Search…"
-                  className="w-full rounded-md border border-gray-200 py-1.5 pl-7 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent"
+                  className="w-full rounded-md border border-gray-200 py-1.5 pl-7 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 />

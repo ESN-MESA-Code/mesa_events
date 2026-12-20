@@ -79,7 +79,7 @@ export function CycleNav({
             Events team
           </Link>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+            <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900 sm:text-[1.875rem]">{title}</h1>
             <span
               className={cn(
                 "rounded-full px-2.5 py-0.5 text-xs font-semibold",

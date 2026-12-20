@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Input } from "@/components/ui";
+import { CalendarPlus } from "lucide-react";
+import { Button, Input, buttonVariants } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { createCalendarFeed, revokeCalendarFeed } from "@/app/actions/calendar";
 
@@ -41,9 +42,10 @@ export function CalendarSubscribe({ feed }: { feed: { since: string; lastUsed: s
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:text-esn"
+        className={buttonVariants({ variant: "outline", size: "sm" })}
       >
-        📅 Subscribe
+        <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+        Subscribe
       </button>
       {open && (
         <div role="region" aria-label="Subscribe to the calendar" className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] sm:left-auto sm:right-0 space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-xl">

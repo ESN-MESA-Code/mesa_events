@@ -141,7 +141,7 @@ test("a member signs up, finds no ranking and subscribes to the calendar", async
     await expect(page).toHaveURL(/:\d+\/$/);
 
     await page.goto("/calendar?show=internal");
-    await page.getByRole("button", { name: "📅 Subscribe" }).click(); // a button in the top row (round 2026-11-03 (2))
+    await page.getByRole("button", { name: "Subscribe", exact: true }).click(); // a button in the top row (round 2026-11-03 (2))
     await page.getByRole("button", { name: /calendar link/ }).click();
     const url = await page.getByTestId("feed-url").inputValue();
     expect(url).toMatch(/\/api\/calendar\/mesa_cal_[A-Za-z0-9_-]{43}\.ics$/);

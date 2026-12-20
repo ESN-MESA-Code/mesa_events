@@ -21,7 +21,7 @@ import { RecipientCombobox, recipientOptions } from "@/components/sugar/Recipien
 import { Segmented } from "@/components/sugar/Segmented";
 import { celebrateSend } from "@/components/sugar/celebrate";
 
-const fieldLabel = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#5E5A72]";
+const fieldLabel = "mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500";
 
 export function ComposeForm({
   data,
@@ -103,9 +103,9 @@ export function ComposeForm({
   }
 
   return (
-    <form onSubmit={submit} noValidate className={cn("flex min-h-full flex-col bg-[#F6F3EE] text-[#1D1B3A]", layout === "dialog" ? "lg:min-h-0" : "")} data-testid="compose">
+    <form onSubmit={submit} noValidate className={cn("flex min-h-full flex-col bg-[#F6F3EE] text-gray-900", layout === "dialog" ? "lg:min-h-0" : "")} data-testid="compose">
       <div className="sticky top-0 z-10 grid grid-cols-[1fr_auto_1fr] items-center bg-[#F6F3EE] px-4 pb-2 pt-3">
-        <button type="button" onClick={() => onCancel(dirty)} className="justify-self-start rounded-md px-1 py-2.5 text-[15px] text-[#5E5A72] hover:text-[#1D1B3A]">
+        <button type="button" onClick={() => onCancel(dirty)} className="justify-self-start rounded-md px-1 py-2.5 text-[15px] text-gray-500 hover:text-gray-900">
           Cancel
         </button>
         <h1 id={titleId} className="text-lg font-bold">
@@ -119,7 +119,7 @@ export function ComposeForm({
           <RecipientCombobox options={options} value={to} onChange={setTo} invalid={missing.to && !to} />
           {data.events.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="For event (optional)">
-              <span className="py-1 pr-1 text-[#5E5A72]">For event:</span>
+              <span className="py-1 pr-1 text-gray-500">For event:</span>
               {data.events.map((ev) => {
                 const on = eventId === ev.id;
                 return (
@@ -131,7 +131,7 @@ export function ComposeForm({
                     title={formatShortDate(ev.starts_at)}
                     className={cn(
                       "min-h-8 rounded-full border px-2.5 py-1 font-medium transition-colors",
-                      on ? "border-[#1D1B3A] bg-[#1D1B3A] text-white" : "border-[#E2DDE8] bg-white text-[#1D1B3A] hover:border-[#1D1B3A]"
+                      on ? "border-gray-900 bg-gray-900 text-white" : "border-gray-200 bg-white text-gray-900 hover:border-gray-900"
                     )}
                   >
                     {ev.title}
@@ -158,13 +158,13 @@ export function ComposeForm({
             aria-describedby={showCounter(message.length) ? counterId : undefined}
             placeholder="What did they do that made a difference?"
             className={cn(
-              "block w-full resize-none rounded-xl border bg-white p-3 text-[15px] leading-snug text-[#1D1B3A] placeholder:text-[#6B6780] focus:outline-none focus:ring-2 focus:ring-esn-accent",
-              missing.message && !message.trim() ? "border-red-400" : "border-[#E2DDE8]"
+              "block w-full resize-none rounded-xl border bg-white p-3 text-[15px] leading-snug text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring",
+              missing.message && !message.trim() ? "border-red-400" : "border-gray-200"
             )}
             data-testid="compose-message"
           />
           {showCounter(message.length) && (
-            <p id={counterId} className={cn("mt-1 text-right text-xs tabular-nums", message.length >= MESSAGE_MAX ? "font-semibold text-[#B0006A]" : "text-[#5E5A72]")} aria-live="polite">
+            <p id={counterId} className={cn("mt-1 text-right text-xs tabular-nums", message.length >= MESSAGE_MAX ? "font-semibold text-[#B0006A]" : "text-gray-500")} aria-live="polite">
               {message.length} / {MESSAGE_MAX}
             </p>
           )}
@@ -174,7 +174,7 @@ export function ComposeForm({
           <DrawingPad strokes={strokes} onChange={setStrokes} />
           {strokes.length > 0 && (
             <div>
-              <label htmlFor={altId} className="mb-1 block text-xs font-medium text-[#5E5A72]">
+              <label htmlFor={altId} className="mb-1 block text-xs font-medium text-gray-500">
                 Describe your drawing (optional)
               </label>
               <input
@@ -183,7 +183,7 @@ export function ComposeForm({
                 onChange={(e) => setAlt(e.target.value.slice(0, ALT_MAX))}
                 maxLength={ALT_MAX}
                 placeholder="A heart and a little sun"
-                className="block w-full rounded-xl border border-[#E2DDE8] bg-white px-3 py-2 text-sm placeholder:text-[#6B6780] focus:outline-none focus:ring-2 focus:ring-esn-accent"
+                className="block w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
           )}
@@ -208,7 +208,7 @@ export function ComposeForm({
               { value: "anonymous", label: "Anonymous", testId: "signature-anonymous" },
             ]}
           />
-          <p id={helpId} className="min-h-9 text-xs leading-snug text-[#5E5A72]" aria-live="polite" data-testid="compose-help">
+          <p id={helpId} className="min-h-9 text-xs leading-snug text-gray-500" aria-live="polite" data-testid="compose-help">
             {composeHelpText(isPublic, anonymous, name)}
           </p>
         </div>
@@ -230,7 +230,7 @@ export function ComposeForm({
         <button
           type="submit"
           disabled={pending}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-esn-magenta px-4 py-4 text-base font-semibold text-white shadow-sm hover:bg-[#C70077] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D1B3A] disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-esn-magenta px-4 py-4 text-base font-semibold text-white shadow-sm hover:bg-[#C70077] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:opacity-60"
           data-testid="send-sugar"
         >
           <Send className="h-[18px] w-[18px]" aria-hidden="true" />

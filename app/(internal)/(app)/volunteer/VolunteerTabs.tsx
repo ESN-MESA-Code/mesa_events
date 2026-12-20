@@ -1,14 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { CalendarHeart, Coffee } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { TabBar } from "@/components/TabBar";
 
 /**
- * Volunteer's two pages as tabs (round 2026-12-20), styled like the team
- * tabs: the month's volunteer form for ESN events, and the office hours and
+ * Volunteer's two pages as tabs (round 2026-12-20), the shared TabBar: the month's volunteer form for ESN events, and the office hours and
  * Stammtisch to put yourself down for. A dot marks the tab with something
  * open for the viewer: a form not answered yet, a duty they can take.
  */
@@ -24,27 +22,11 @@ export function VolunteerTabs({ formOpen, dutiesOpen }: { formOpen: boolean; dut
       note: dutiesOpen ? `${dutiesOpen} open ${dutiesOpen === 1 ? "slot" : "slots"} you can take` : null,
     },
   ];
+  // The same underlined tabs as the event page, Finance and the cycles (product redesign 2026-12-20: one tab style for page sections).
   return (
-    <nav aria-label="Volunteer pages" className="mb-6 flex items-center gap-1 overflow-x-auto rounded-2xl border border-gray-200 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="volunteer-tabs">
-      {tabs.map((t) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          aria-current={t.on ? "page" : undefined}
-          title={t.note ?? undefined}
-          className={cn("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-colors", t.on ? "bg-esn/[0.07] text-esn" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900")}
-        >
-          <t.icon className={cn("h-4 w-4", t.on ? "text-esn" : "text-gray-400")} aria-hidden="true" />
-          {t.label}
-          {t.note && (
-            <>
-              <span className="h-2 w-2 rounded-full bg-esn-orange" aria-hidden="true" />
-              <span className="sr-only">({t.note})</span>
-            </>
-          )}
-        </Link>
-      ))}
-    </nav>
+    <div className="mb-6">
+      <TabBar label="Volunteer pages" testId="volunteer-tabs" tabs={tabs.map((t) => ({ href: t.href, label: t.label, icon: t.icon, active: t.on, note: t.note ?? undefined }))} />
+    </div>
   );
 }
 

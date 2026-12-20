@@ -6,8 +6,7 @@ import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { berlinDate, berlinTime, formatCents, formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
 import { maskEmail, maskIban, type ClaimKind, type ClaimStatus } from "@/lib/reimbursement";
 import { plural } from "@/lib/plural";
-import { cn } from "@/lib/utils";
-import { PageHeader } from "@/components/ui";
+import { PageHeader, StatCard } from "@/components/ui";
 import { SectionHeader } from "@/components/home";
 import { DateTile } from "@/components/DateTile";
 import { ClaimStatusBadge } from "@/components/status";
@@ -111,7 +110,7 @@ export default async function ReimbursementsPage() {
       <PageHeader title="Expenses" description="What you paid for MESA, and where Finance pays you back. Register an event's receipts on its Hand-in tab, anything else here." />
 
       <div className="space-y-8">
-        <ul className="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Totals">
+        <ul className="grid grid-cols-3 gap-2 sm:gap-4" aria-label="Totals">
           <Stat icon={Wallet} label="Open" value={formatCents(openCents)} note={open.length ? `${plural(open.length, "claim")} on the way` : "Nothing open"} />
           <Stat
             icon={ReceiptText}
@@ -277,21 +276,13 @@ export default async function ReimbursementsPage() {
   );
 }
 
-const STAT_TONE = { default: "bg-esn/5 text-esn", todo: "bg-amber-50 text-amber-700", done: "bg-emerald-50 text-emerald-700" } as const;
+const STAT_TONE = { default: "blue", todo: "orange", done: "green" } as const;
 
-/** One total on top: an icon, the figure, a line under it. */
-function Stat({ icon: Icon, label, value, note, tone = "default" }: { icon: LucideIcon; label: string; value: string; note: string; tone?: keyof typeof STAT_TONE }) {
+/** One total on top: the shared figure card (as on Home), in a list item. */
+function Stat({ icon, label, value, note, tone = "default" }: { icon: LucideIcon; label: string; value: string; note: string; tone?: keyof typeof STAT_TONE }) {
   return (
-    <li className="flex min-w-0 items-center gap-3 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-      <span className={cn("hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:flex", STAT_TONE[tone])} aria-hidden="true">
-        <Icon className="h-5 w-5" />
-      </span>
-      <div className="min-w-0">
-        <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-gray-500 sm:text-xs">{label}</p>
-        <p className="truncate text-lg font-bold tabular-nums text-gray-900 sm:text-xl">{value}</p>
-        <p className="hidden truncate text-xs text-gray-600 sm:block">{note}</p>
-      </div>
+    <li className="min-w-0">
+      <StatCard icon={icon} label={label} value={value} hint={note} tone={STAT_TONE[tone]} className="h-full" />
     </li>
   );
 }
-

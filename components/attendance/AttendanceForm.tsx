@@ -49,7 +49,7 @@ type FormData = z.infer<typeof schema>;
 type Step = "form" | "save" | "done";
 
 const inputClass =
-  "w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-esn-accent";
+  "w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
 
 // Seconds the kiosk "thank you" screen stays up before the next person's form.
 const KIOSK_RESET_SECONDS = 5;
@@ -375,7 +375,7 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
     );
   }
 
-  const radio = "h-4 w-4 border-gray-300 text-esn focus:ring-esn-accent";
+  const radio = "h-4 w-4 border-gray-300 text-esn focus:ring-ring";
   const option = "flex items-center gap-1.5 cursor-pointer text-sm text-gray-700";
 
   return (
@@ -539,7 +539,7 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                 <input
                   {...register("terms_accepted")}
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-esn focus:ring-esn-accent shrink-0"
+                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-esn focus:ring-ring shrink-0"
                 />
                 <span className="text-sm text-gray-700">
                   I accept the participation terms{event.risk_notice ? " and the risk notice above" : ""}.{" "}
@@ -557,7 +557,7 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                   type="checkbox"
                   checked={remember}
                   onChange={(e) => setRemember(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-esn focus:ring-esn-accent shrink-0"
+                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-esn focus:ring-ring shrink-0"
                 />
                 <span className="text-sm text-gray-700">
                   Recognise me on the feedback page (optional). This browser keeps a random ID – no name – so you can rate the

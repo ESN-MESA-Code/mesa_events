@@ -139,7 +139,7 @@ export function FormatSelect({
         value={open ? text : labelOf(selected)}
         placeholder={open ? "Search earlier events…" : empty}
         className={cn(
-          "w-full rounded-md border border-gray-300 bg-white pr-8 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-esn-accent disabled:bg-gray-50",
+          "w-full rounded-md border border-gray-300 bg-white pr-8 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-gray-50",
           sm ? "h-8 pl-8 text-xs" : "py-2 pl-9",
           !open && !selected && "placeholder:text-gray-700"
         )}
