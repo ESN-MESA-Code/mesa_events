@@ -56,7 +56,7 @@ export interface InternalSummary {
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-const OFFICE = "ESN office, Leopoldstraße 15, 80802 München";
+const OFFICE = "ESN office, Schellingstraße 7, 80799 München-Maxvorstadt";
 const KOSMOS = "Café Kosmos, Dachauer Straße 7, 80335 München";
 const DENOMINATIONS = [5000, 2000, 1000, 500, 200, 100, 50, 20, 10] as const;
 

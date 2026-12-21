@@ -9,7 +9,7 @@ export const SITE = {
     "The Erasmus Student Network Munich, a non-profit student organisation, is the local association of students taking care of Erasmus and international students during their exchange in Munich.",
   office: {
     street: "Schellingstraße 7, Raum 012",
-    city: "80799 München",
+    city: "80799 München-Maxvorstadt",
     directions: "Ground floor, follow the corridor about 5 m to the first door on the right",
     hours: "Tuesdays 18:00–19:30 during the semester",
     mapQuery: "Schellingstraße 7, 80799 München",
