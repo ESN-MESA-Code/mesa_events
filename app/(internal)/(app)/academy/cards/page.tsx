@@ -47,7 +47,7 @@ export default function CardsPage() {
                 <strong>⭐ Bonus:</strong> {m.card.bonus}
               </p>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-gray-300 pt-3 text-sm text-gray-600">
-                <span>Team: ____________________</span>
+                <span>Name: ____________________</span>
                 <span className="flex items-center gap-2">
                   Mission complete
                   <span className="inline-block h-6 w-6 rounded-md border-2 border-esn" aria-hidden="true" />

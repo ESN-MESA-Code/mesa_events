@@ -91,7 +91,7 @@ function ScriptStage({ s }: { s: Stage & { start: number } }) {
           {s.hints && (
             <div className="rounded-xl bg-gray-50 p-3">
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[#9A4F06]">
-                <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" /> If a team is stuck
+                <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" /> If someone is stuck
               </p>
               <ul className="mt-1 list-disc space-y-1 pl-5">
                 {s.hints.map((l) => (

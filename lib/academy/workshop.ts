@@ -22,7 +22,7 @@ export const ONE_SCREEN = "Only one screen (laptop mirrored to the projector)? S
 export const BEFORE_THE_WORKSHOP = [
   "Invite people: “Bring a charged phone and sign in to the practice site before you come” – with its address. Signing in is the step that eats the most time.",
   "Try the demo sign-in once, in a private window on the practice site: Events team, OC (organiser), Finance team. The access code is for presenters only – never on a slide.",
-  "Plan teams of 2–4: mix newcomers with someone who has used MESA.",
+  "No teams: everyone works on their own phone. Whoever is stuck raises a hand, or opens the mission in MESA Academy (every step, with screenshots). With 30–40 people, a second person walking around helps – anyone who has done the Academy beforehand.",
   "Know where paper receipts are handed in (Quick Reference → To fill in) – the question comes in Mission 04.",
   "Optional: print this kit (the mission cards only for the read-only version).",
 ];
@@ -81,12 +81,12 @@ export const SURPRISE_CHALLENGES: Array<{ title: string; scenario: string; answe
 ];
 
 /**
- * No points and no score sheet: with 30–40 people in 10+ teams, a facilitator
+ * No points and no score sheet: with 30–40 people, a facilitator
  * who also presents and plays three teams can't keep score. The game is in the
  * Academy (badges, XP, missions complete – counted by itself, never for speed);
  * the workshop thanks the helpers with a shout-out in the debrief (docs/academy/README.md).
  */
-export const NO_SCORING = "No points, no score sheet – nobody has to keep count, and nobody races. The game is the work itself: real buttons, a real event day. In the debrief, a shout-out: which team helped you today? (Badges and XP are in the self-guided Academy, for afterwards.)";
+export const NO_SCORING = "No points, no score sheet – nobody has to keep count, and nobody races. The game is the work itself: real buttons, a real event day. In the debrief, a shout-out: who helped you today? (Badges and XP are in the self-guided Academy, for afterwards.)";
 
 export const RUNNING_LATE = [
   "Skip the surprise challenges.",

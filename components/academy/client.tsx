@@ -295,9 +295,9 @@ export function MissionMeter({ mission }: { mission: Mission }) {
  * "Do these in MESA" (or a task's Open) starts the mission bar
  * (components/academy/MissionBar.tsx) and opens MESA in this tab.
  */
-export function TaskList({ missionId, number, workflowId, part, tasks, safety }: { missionId: MissionId; number: string; workflowId: string; part: string; tasks: Task[]; safety?: string }) {
+export function TaskList({ missionId, number, workflowId, part, intro, outro, tasks, safety }: { missionId: MissionId; number: string; workflowId: string; part: string; intro?: string; outro?: string; tasks: Task[]; safety?: string }) {
   const { has, set, start } = useAcademyProgress();
-  const begin = () => start({ mission: missionId, number, workflow: workflowId, part, tasks: tasks.map((t) => ({ id: t.id, text: t.text, href: t.href })), safety });
+  const begin = () => start({ mission: missionId, number, workflow: workflowId, part, intro, outro, tasks: tasks.map(({ id, text, href, ask, tell, spot }) => ({ id, text, href, ask, tell, spot })), safety });
   const open = tasks.filter((t) => !has(`${missionId}:${workflowId}:${t.id}`));
   return (
     <>
@@ -333,7 +333,7 @@ export function TaskList({ missionId, number, workflowId, part, tasks, safety }:
             Do these in MESA
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <span className="text-sm text-gray-600">The tasks come with you, in a bar at the bottom.</span>
+          <span className="text-sm text-gray-600">A guide comes with you: it asks, checks and shows you where.</span>
         </div>
       )}
     </>

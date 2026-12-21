@@ -47,39 +47,88 @@ test("progress: tasks and checks complete a mission, kept across visits", async 
   await expect(page.getByTestId("academy-start")).toContainText("Mission 02");
 });
 
-test("the mission bar: a part's tasks come along into MESA, Done ticks them, the Academy keeps the ticks", async ({ as }) => {
+test("the mission guide: it explains, asks and checks, shows where things are, and the Academy keeps the ticks", async ({ as }) => {
   const page = await as(USERS.member);
   await page.goto("/academy/basecamp");
   await page.getByTestId("do-in-mesa-read-home").click();
   await expect(page).toHaveURL(/localhost:\d+\/$/);
   const bar = page.getByTestId("mission-bar");
   await expect(bar).toContainText("Mission 01 · Read your Home in 30 seconds");
-  await expect(bar).toContainText("1 of 3");
+
+  // First what the part is for, then the tasks.
+  await expect(page.getByTestId("mission-bar-intro")).toContainText("Home gathers what needs you");
+  await page.getByTestId("mission-bar-start").click();
+  await expect(page.getByTestId("mission-bar-count")).toHaveText("1 of 3");
   await expect(page.getByTestId("mission-bar-task")).toContainText("Read your three figures");
 
-  // Done shows the next task – also after moving to another page.
-  await page.getByTestId("mission-bar-done").click();
-  await expect(page.getByTestId("mission-bar-task")).toContainText("Find your next deadline");
-  await page.goto("/calendar");
-  await expect(bar).toContainText("2 of 3");
-  await page.getByTestId("mission-bar-done").click();
-  await page.getByTestId("mission-bar-done").click();
-  await expect(page.getByTestId("mission-bar-task")).toContainText("All tasks of this part done");
+  // Show me highlights the spot on the page.
+  await page.getByTestId("mission-bar-show").click();
+  await expect(page.getByTestId("mission-spotlight")).toBeVisible();
+  // Around the element itself (the card's blur must not shift it).
+  const [ring, stats] = [await page.getByTestId("mission-spotlight").boundingBox(), await page.getByTestId("home-stats").boundingBox()];
+  expect(Math.abs(ring!.x + 4 - stats!.x)).toBeLessThan(3);
+  expect(Math.abs(ring!.y + 4 - stats!.y)).toBeLessThan(3);
 
-  // Back in the Academy: the ticks are there, and the bar isn't.
+  // An answer in your own words, then what to compare it with.
+  await page.getByTestId("mission-bar-input").fill("1");
+  await page.getByTestId("mission-bar-check").click();
+  await expect(page.getByTestId("mission-bar-feedback")).toContainText("Compare:");
+  await page.getByTestId("mission-bar-next").click();
+  await expect(page.getByTestId("mission-bar-count")).toHaveText("2 of 3");
+
+  // It comes along to other pages.
+  await page.goto("/calendar");
+  await expect(page.getByTestId("mission-bar-task")).toContainText("Find your next deadline");
+  for (let i = 0; i < 2; i++) {
+    await page.getByTestId("mission-bar-input").fill("Thursday");
+    await page.getByTestId("mission-bar-check").click();
+    await page.getByTestId("mission-bar-next").click();
+  }
+  await expect(page.getByTestId("mission-bar-end")).toContainText("What happens next");
+
+  // Back in the Academy: the ticks are there, and the guide isn't.
   await page.getByTestId("mission-bar-back").click();
   await expect(page).toHaveURL(/\/academy\/basecamp#read-home$/);
   await expect(page.getByTestId("mission-bar")).toHaveCount(0);
   for (const box of await page.getByTestId("workflow-read-home").locator("input[type=checkbox]").all()) await expect(box).toBeChecked();
-  await expect(page.getByTestId("do-in-mesa-read-home")).toHaveCount(0);
+
+  // Choices: a wrong one explains itself and doesn't count; the right one does.
+  await page.getByTestId("do-in-mesa-news").click();
+  await page.getByTestId("mission-bar-start").click();
+  await page.getByTestId("mission-bar-choice").filter({ hasText: "You have new messages in MESA" }).click();
+  await expect(page.getByTestId("mission-bar-feedback")).toContainText("MESA has no inbox");
+  await expect(page.getByTestId("mission-bar-next")).toHaveCount(0);
+  await page.getByTestId("mission-bar-choice").filter({ hasText: "The volunteer form waits" }).click();
+  await page.getByTestId("mission-bar-next").click();
+  // A plain task: Done, then a tip, then Next.
+  await page.getByTestId("mission-bar-done").click();
+  await expect(page.getByTestId("mission-bar-tell")).toContainText("Google Chat");
 
   // Closed with ×, it stays closed.
-  await page.getByTestId("do-in-mesa-news").click();
-  await expect(page.getByTestId("mission-bar")).toBeVisible();
   await page.getByRole("button", { name: "Close the mission bar" }).click();
   await expect(page.getByTestId("mission-bar")).toHaveCount(0);
   await page.goto("/");
   await expect(page.getByTestId("mission-bar")).toHaveCount(0);
+});
+
+test("the mission guide checks numbers: the receipt question", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/academy/money");
+  await page.getByTestId("do-in-mesa-rules").click();
+  await page.getByTestId("mission-bar-start").click();
+  await page.getByTestId("mission-bar-input").fill("8");
+  await page.getByTestId("mission-bar-check").click();
+  await expect(page.getByTestId("mission-bar-feedback")).toContainText("Not quite");
+  await page.getByTestId("mission-bar-input").fill("7,25");
+  await page.getByTestId("mission-bar-check").click();
+  await expect(page.getByTestId("mission-bar-feedback")).toContainText("Right: helpers get 50 %");
+});
+
+test("every spot the mission guide shows exists on Home", async ({ as }) => {
+  const { GUIDE } = await import("../../lib/academy/guide");
+  const page = await as(USERS.member);
+  await page.goto("/");
+  for (const spot of new Set(Object.values(GUIDE).flatMap((g) => (g.spot ? [g.spot] : [])))) await expect(page.locator(spot).first(), spot).toBeVisible();
 });
 
 test("the receipt studio uses the rules in force; the description studio MESA's checks", async ({ as }) => {

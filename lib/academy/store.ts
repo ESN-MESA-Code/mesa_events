@@ -8,7 +8,7 @@
 // Kept apart from the mission texts (lib/academy/missions.ts) on purpose: the
 // mission bar (components/academy/MissionBar.tsx) reads it on every app page,
 // so it must stay small.
-import type { MissionId } from "./types";
+import type { Ask, MissionId } from "./types";
 
 const KEY = "mesa-academy-v1";
 
@@ -20,7 +20,13 @@ export interface Doing {
   workflow: string;
   /** The part's title. */
   part: string;
-  tasks: Array<{ id: string; text: string; href?: string }>;
+  /** What the part is for – the bar's first card. */
+  intro?: string;
+  /** What happens next – the bar's last card. */
+  outro?: string;
+  /** The intro has been read. */
+  introSeen?: boolean;
+  tasks: Array<{ id: string; text: string; href?: string; ask?: Ask; tell?: string; spot?: string }>;
   safety?: string;
 }
 
@@ -41,6 +47,22 @@ let cache: { raw: string | null; state: AcademyState } = { raw: null, state: EMP
 
 const str = (x: unknown): x is string => typeof x === "string";
 
+const optStr = (x: unknown) => (str(x) ? x : undefined);
+
+function parseAsk(x: unknown): Ask | undefined | null {
+  if (x === undefined) return undefined;
+  if (!x || typeof x !== "object") return null;
+  const a = x as Record<string, unknown>;
+  if (!str(a.question)) return null;
+  if (a.kind === "text" && str(a.reveal)) return { kind: "text", question: a.question, reveal: a.reveal, placeholder: optStr(a.placeholder) };
+  if (a.kind === "number" && typeof a.answer === "number" && str(a.right) && str(a.hint)) return { kind: "number", question: a.question, answer: a.answer, unit: optStr(a.unit), right: a.right, hint: a.hint };
+  if (a.kind === "choice" && Array.isArray(a.choices) && a.choices.length > 1) {
+    const choices = a.choices.map((c) => (c && typeof c === "object" && str(c.text) && str(c.feedback) ? { text: c.text, feedback: c.feedback, correct: c.correct === true || undefined } : null));
+    if (choices.every((c) => c) && choices.some((c) => c!.correct)) return { kind: "choice", question: a.question, choices: choices as Array<{ text: string; feedback: string; correct?: boolean }> };
+  }
+  return null;
+}
+
 /** A stored "doing" only if every field is what the bar expects – anything else is dropped, never shown half. */
 function parseDoing(x: unknown): Doing | undefined {
   if (!x || typeof x !== "object") return undefined;
@@ -49,10 +71,22 @@ function parseDoing(x: unknown): Doing | undefined {
   const tasks: Doing["tasks"] = [];
   for (const t of d.tasks) {
     if (!t || typeof t !== "object" || !str(t.id) || !str(t.text)) return undefined;
+    const ask = parseAsk(t.ask);
+    if (ask === null) return undefined;
     // Only links inside MESA.
-    tasks.push({ id: t.id, text: t.text, href: str(t.href) && t.href.startsWith("/") && !t.href.startsWith("//") ? t.href : undefined });
+    tasks.push({ id: t.id, text: t.text, href: str(t.href) && t.href.startsWith("/") && !t.href.startsWith("//") ? t.href : undefined, ask, tell: optStr(t.tell), spot: optStr(t.spot) });
   }
-  return { mission: d.mission as MissionId, number: d.number, workflow: d.workflow, part: d.part, tasks, safety: str(d.safety) ? d.safety : undefined };
+  return {
+    mission: d.mission as MissionId,
+    number: d.number,
+    workflow: d.workflow,
+    part: d.part,
+    intro: optStr(d.intro),
+    outro: optStr(d.outro),
+    introSeen: d.introSeen === true,
+    tasks,
+    safety: optStr(d.safety),
+  };
 }
 
 export function read(): AcademyState {

@@ -38,13 +38,13 @@ export const STAGES: Stage[] = [
     key: "welcome",
     title: "Welcome",
     minutes: 0,
-    screen: { headline: "Operation MESA", lines: ["Open MESA on your phone and sign in with your ESN Google account.", "Find your team: 2–4 people, mix newcomers with someone who has used MESA."] },
+    screen: { headline: "Operation MESA", lines: ["Open MESA on your phone and sign in with your ESN Google account.", "Everyone on their own phone – no teams."] },
     tasks: ["Sign in to the practice site.", "Accept the confidentiality rules – every member's first step."],
     say: [
       "While people come in: help everyone sign in. Phones work; a laptop helps for Mission 04.",
       "Today we use the practice site: real MESA, made-up events and people – press every button.",
     ],
-    hints: ["Sign-in fails? Check it's the ESN Google account, not a private one.", "No phone? Pair them with a teammate."],
+    hints: ["Sign-in fails? Check it's the ESN Google account, not a private one.", "No phone or laptop? They sit with a neighbour and watch – and do the missions in the Academy afterwards."],
   },
   {
     key: "brief",
@@ -52,9 +52,9 @@ export const STAGES: Stage[] = [
     minutes: 3,
     screen: {
       headline: "Your mission. Your team. Your MESA.",
-      lines: ["Five missions. The tasks are on this screen – you stay in MESA.", "One drives, everyone reads along. Swap every mission.", "No race: help the team next to you."],
+      lines: ["Five missions. The tasks are on this screen – you stay in MESA.", "Everyone on their own phone: your form, your event, your receipt.", "No race. Stuck? Hand up – or open the mission in MESA Academy: every step, with screenshots."],
     },
-    tasks: ["Open MESA on Home and keep it open – the tasks come on this screen.", "Say hi to your team – who has used MESA before?"],
+    tasks: ["Open MESA on Home and keep it open – the tasks come on this screen.", "Check that Home greets you by your name."],
     say: [
       "Welcome to Operation MESA! In 40 minutes you'll know your way around MESA – the app for every event, volunteer slot and euro.",
       "You stay in MESA the whole time – the tasks are on this screen. Each mission is also a page in MESA Academy, with every step and screenshots: for when you're stuck, and for later.",
@@ -116,7 +116,7 @@ export const STAGES: Stage[] = [
       "Open it: who's the OC, who helps, what does Status say is done? The Chat space is where the team talks.",
       "Find where you'd drop out – and why the reason matters. Don't press it.",
     ],
-    hints: ["Not placed? That happens in real months too – team up with someone who was.", "The Chat welcome messages: Admin → Demo outbox on the practice site."],
+    hints: ["Not placed? That happens in real months too – look at your neighbour's event.", "The Chat welcome messages: Admin → Demo outbox on the practice site."],
     play: { as: "Events team", steps: ["“Confirm roster” → Confirm roster.", "Show one event's team on the big screen."] },
   },
   {
@@ -183,8 +183,8 @@ export const STAGES: Stage[] = [
     minutes: 4,
     mission: "community",
     screen: { headline: "Make MESA Better", lines: ["Thank someone. Bring an idea."] },
-    tasks: ["Sugar → thank someone in your team – say what they did.", "Ideas → propose an idea for an event.", "Where do wishes for the app go?"],
-    say: ["Two ways to make MESA better: thank people, and bring ideas.", "A sugar note to someone in your team – specific, not “thanks for everything”. Then pitch an event idea."],
+    tasks: ["Sugar → thank someone in this room – say what they did.", "Ideas → propose an idea for an event.", "Where do wishes for the app go?"],
+    say: ["Two ways to make MESA better: thank people, and bring ideas.", "A sugar note to someone in this room – specific, not “thanks for everything”. Then pitch an event idea."],
     hints: ["Good pitch: what it is, why internationals would love it, rough costs.", "App wishes go to the Feedback button, not to Ideas."],
   },
   {
@@ -192,9 +192,9 @@ export const STAGES: Stage[] = [
     title: "Debrief",
     minutes: 3,
     screen: { headline: "Mission accomplished", lines: ["What did you discover?", "What will you use MESA for most often?", "What is still unclear?"] },
-    tasks: ["One answer from your team per question.", "Shout-out: which team helped you today?"],
+    tasks: ["Your answers – out loud.", "Shout-out: who helped you today?"],
     say: [
-      "One answer per team to each question. Then a shout-out: which team helped you today? Let them hear it.",
+      "A few answers from the room to each question. Then a shout-out: who helped you today? Let them hear it.",
       "Missed something? Everything is in MESA Academy, at your own pace – and the Quick Reference is yours to keep.",
       "Anything that confused you today: send it with the Feedback button.",
     ],

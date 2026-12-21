@@ -198,7 +198,7 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
                   1. Open <span className="font-bold">{host}</span> – or scan the code
                 </li>
                 <li>2. Sign in with your ESN Google account</li>
-                <li>3. Find your team: 2–4 people</li>
+                <li>3. Keep MESA open – the tasks come on the big screen</li>
               </ol>
             </div>
             <div className="justify-self-center">
@@ -397,7 +397,7 @@ export function PresenterView({ links }: { links: SlideLinks }) {
             </ul>
             {stage.hints && (
               <div className="mt-3 rounded-lg bg-[#FEF3E6] p-3 text-sm text-gray-800">
-                <p className="font-semibold text-[#7A3E05]">If a team is stuck</p>
+                <p className="font-semibold text-[#7A3E05]">If someone is stuck</p>
                 <ul className="mt-1 list-disc space-y-1 pl-5">
                   {stage.hints.map((h) => (
                     <li key={h}>{h}</li>

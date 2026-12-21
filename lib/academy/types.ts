@@ -36,7 +36,19 @@ export interface Task {
   text: string;
   /** A tap-through link in MESA. */
   href?: string;
+  /** The mission bar's question for this task (lib/academy/guide.ts). */
+  ask?: Ask;
+  /** Good to know – shown once the task is done. */
+  tell?: string;
+  /** CSS selector of what "Show me" highlights on the page. */
+  spot?: string;
 }
+
+/** A question in the mission bar: answered by choosing, by a number it checks, or in words it then compares. */
+export type Ask =
+  | { kind: "choice"; question: string; choices: Array<{ text: string; correct?: boolean; feedback: string }> }
+  | { kind: "number"; question: string; answer: number; unit?: string; right: string; hint: string }
+  | { kind: "text"; question: string; placeholder?: string; reveal: string };
 
 export interface Workflow {
   id: string;

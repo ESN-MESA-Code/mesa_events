@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Clock, Lightbulb, ShieldCheck, Target, Wrench } 
 import { MISSIONS, XP, mission as findMission, nextMission, previousMission } from "@/lib/academy/missions";
 import { rulesInForce } from "@/lib/academy/rules";
 import type { Mission, StudioId, Workflow } from "@/lib/academy/types";
+import { guided } from "@/lib/academy/guide";
 import { BonusToggle, KnowledgeCheck, MissionAccomplished, MissionMeter, MissionNav, TaskList } from "@/components/academy/client";
 import { DescriptionStudio, IdeaStudio, ReceiptStudio, SugarStudio } from "@/components/academy/studios";
 import { AnnotatedShot, Kicker, ModeBadge, Rich } from "@/components/academy/ui";
@@ -84,7 +85,7 @@ function WorkflowSection({ m, w, index }: { m: Mission; w: Workflow; index: numb
           {w.practice.scenario}
         </p>
         <div className="mt-3">
-          <TaskList missionId={m.id} number={m.number} workflowId={w.id} part={w.title} tasks={w.practice.tasks} safety={w.practice.safety} />
+          <TaskList missionId={m.id} number={m.number} workflowId={w.id} part={w.title} intro={w.purpose} outro={w.result} tasks={w.practice.tasks.map((t) => guided(m.id, w.id, t))} safety={w.practice.safety} />
         </div>
         {w.practice.safety && (
           <p className="mt-3 flex gap-2 rounded-lg bg-white px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200">
