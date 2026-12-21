@@ -5,7 +5,11 @@ import { supabase } from "@/lib/supabase/client";
 import type { Participant } from "@/types/attendance";
 
 const COLUMNS = "id, event_id, first_name, last_name, entry_method, recorded_by, notice_version, terms_version, created_at";
-/** Without live updates (Realtime down or blocked) the list is fetched this often. */
+/**
+ * The list is fetched this often – also while live: Realtime can drop a
+ * change made right after it confirmed the subscription, and the OC's list
+ * must not stay short of a name until a reload (security review 2026-12-21).
+ */
 const POLL_MS = 15_000;
 
 /** `a` plus the rows of `b` it does not have yet, in sign-in order. */
@@ -18,9 +22,10 @@ function merge(a: Participant[], b: Participant[]) {
 
 /**
  * The event's sign-ins, live. Empty when the viewer may not see the names
- * (closed list, not an executive) – the database decides. When Realtime
- * cannot connect, the list is fetched every 15 seconds instead, and a failed
- * fetch is reported rather than "loading" forever (usability review #25).
+ * (closed list, not an executive) – the database decides. The list is also
+ * fetched every 15 seconds – what Realtime missed or, when it cannot
+ * connect, everything – and a failed fetch is reported rather than
+ * "loading" forever (usability review #25).
  */
 export function useParticipants(eventId: string) {
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -47,12 +52,12 @@ export function useParticipants(eventId: string) {
     }
 
     function startPolling() {
-      if (poll) return;
       setLive(false);
-      poll = setInterval(fetchParticipants, POLL_MS);
+      if (!poll) poll = setInterval(fetchParticipants, POLL_MS);
     }
 
     fetchParticipants();
+    poll = setInterval(fetchParticipants, POLL_MS);
 
     const channel = supabase
       .channel(`participants:${eventId}`)
@@ -72,8 +77,6 @@ export function useParticipants(eventId: string) {
       // fetch again then so a sign-in in between is not missed.
       .on("system", {}, (payload) => {
         if (payload.extension === "postgres_changes" && payload.status === "ok") {
-          if (poll) clearInterval(poll);
-          poll = null;
           setLive(true);
           fetchParticipants();
         }
@@ -81,7 +84,7 @@ export function useParticipants(eventId: string) {
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") startPolling();
       });
-    // No confirmation within 10 seconds: poll meanwhile.
+    // No confirmation within 10 seconds: not live (the fetching goes on).
     const fallback = setTimeout(() => {
       if (!stopped && channel.state !== "joined") startPolling();
     }, 10_000);

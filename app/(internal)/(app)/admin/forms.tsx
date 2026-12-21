@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button, Input, Label, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { APP_ROLES, ROLE_LABELS } from "@/lib/roles";
-import { addManualRole, updateSetting } from "@/app/actions/admin";
+import { addManualRole, setSitePassword, updateSetting } from "@/app/actions/admin";
 import { FORM_OPENS_AT, parseTimelineDays, timelineDaysError, timelineSetting, type TimelineDays } from "@/lib/timeline";
 import { describeDescriptionReminders, describeHandinReminders, parseReminderDays, reminderDaysError, reminderSetting, type ReminderDays } from "@/lib/reminders";
 
@@ -189,6 +189,42 @@ function RemindersForm({ value, pending, save }: { value: unknown; pending: bool
         </Button>
         {problem && <p className="text-xs text-amber-800">{problem}</p>}
       </div>
+    </form>
+  );
+}
+
+/** Admin → Public website: the website's password (lib/siteAccess.ts). */
+export function SitePasswordForm({ hasPassword, minLength }: { hasPassword: boolean; minLength: number }) {
+  const { run, pending, error } = useAction();
+  const [password, setPassword] = useState("");
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      data-testid="site-password-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(setSitePassword, { password }, () => setPassword(""), "Password saved – browsers that knew the old one have to enter the new one.");
+      }}
+    >
+      <div className="grow min-w-56">
+        <Label htmlFor="site-password">{hasPassword ? "New password" : "Password"}</Label>
+        <Input
+          id="site-password"
+          type="password"
+          autoComplete="new-password"
+          minLength={minLength}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder={`At least ${minLength} characters`}
+          required
+        />
+      </div>
+      <Button disabled={pending}>{hasPassword ? "Change password" : "Set password"}</Button>
+      {error && (
+        <p role="alert" className="w-full text-xs text-red-600">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

@@ -5,9 +5,10 @@
 // HTML, and nothing of the app is reachable on that host (deny by default).
 // Chromium resolves *.localhost to this machine, so pages go through `page`.
 import { TEST_TAG, USERS, createEvent, daysFromNow } from "../helpers/local";
+import { unlockSite } from "../helpers/siteAccess";
 import { admin, expect, test } from "./fixtures";
 
-const PORT = 3100;
+const PORT = Number(process.env.E2E_PORT || 3100);
 const SITE = `http://site.localhost:${PORT}`;
 const APP = `http://localhost:${PORT}`;
 
@@ -18,6 +19,9 @@ const APP_LINKS = new Set([`${APP}/feedback`, `${APP}/login`]);
 const SITE_PATHS = /^\/(?:|events(?:\/[a-z0-9-]+(?:\/calendar\.ics)?)?|together|esncard|partners|get-involved|about|contact|faq|code-of-conduct|satzung|impressum|datenschutz)$/;
 
 test.describe("public website", () => {
+  // Behind its password until launch (site-access.spec.ts tests the lock): this browser knows it.
+  test.beforeEach(async ({ context }) => unlockSite(context, SITE));
+
   for (const path of PAGES) {
     test(`${path} – 200, h1, metadata, no internal data`, async ({ page }) => {
       const res = await page.goto(SITE + path);
@@ -28,7 +32,7 @@ test.describe("public website", () => {
       const meta = (sel: string) => page.locator(sel).first().getAttribute("content");
       expect(await meta('meta[property="og:title"]')).toBeTruthy();
       expect(await meta('meta[property="og:site_name"]')).toBeTruthy();
-      expect(await meta('meta[property="og:image"]')).toMatch(/^http:\/\/site\.localhost:3100\/site\/og\.png/);
+      expect(await meta('meta[property="og:image"]')).toMatch(new RegExp(`^http://site\\.localhost:${PORT}/site/og\\.png`));
       expect(await meta('meta[name="twitter:card"]')).toBe("summary_large_image");
       const robotsTags = await page.locator('meta[name="robots"]').evaluateAll((els) => els.map((e) => e.getAttribute("content") ?? ""));
       const robots = robotsTags.join(",");
@@ -62,7 +66,7 @@ test.describe("public website", () => {
 
   test("an event page: 200, its own OG image, no organisers in metadata, calendar file", async ({ page }) => {
     const sitemap = await (await page.goto(`${SITE}/sitemap.xml`))!.text();
-    const eventUrl = /<loc>(http:\/\/site\.localhost:3100\/events\/[a-z0-9-]+)<\/loc>/.exec(sitemap)?.[1];
+    const eventUrl = new RegExp(`<loc>(http://site\\.localhost:${PORT}/events/[a-z0-9-]+)</loc>`).exec(sitemap)?.[1];
     test.skip(!eventUrl, "no upcoming event in the database");
     const res = await page.goto(eventUrl!);
     expect(res?.status()).toBe(200);
@@ -82,6 +86,7 @@ test.describe("public website", () => {
 
   test("filters work without JavaScript", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
+    await unlockSite(context, SITE);
     const page = await context.newPage();
     const res = await page.goto(`${SITE}/events?family=party&free=1`);
     expect(res?.status()).toBe(200);

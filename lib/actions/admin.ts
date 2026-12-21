@@ -1,6 +1,7 @@
 // Admin (IT): manual role members, job retries, settings, role sync.
 import { z } from "zod";
-import { dbError, defineAction, PAGES, requireRole } from "@/lib/actions/core";
+import { dbError, defineAction, forbidden, PAGES, requireRole, type ActionContext, type Member } from "@/lib/actions/core";
+import { hashSitePassword, sitePasswordError, SITE_PASSWORD_MAX } from "@/lib/siteAccess";
 import { APP_ROLES } from "@/lib/roles";
 import { WORKSPACE_DOMAIN } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -106,4 +107,42 @@ export const updateSetting = defineAction(
   },
   // The timeline shows on every page (Home, Ideas, calendar, the Events team).
   { revalidate: [PAGES.admin, PAGES.all] }
+);
+
+// The public website's password (2026-12-21, lib/siteAccess.ts): IT sets it
+// and switches the protection off once the website goes public. RLS lets
+// only admins change the row as well.
+async function updateSiteAccess(ctx: ActionContext & { viewer: Member }, patch: { enabled?: boolean; password_hash?: string }) {
+  const { error, count } = await ctx.supabase
+    .from("site_access")
+    .update({ ...patch, updated_by: ctx.viewer.email }, { count: "exact" })
+    .eq("id", true);
+  dbError(error);
+  if (count !== 1) throw forbidden();
+}
+
+export const setSitePassword = defineAction(
+  z.object({
+    password: z
+      .string()
+      .max(SITE_PASSWORD_MAX)
+      .superRefine((v, c) => {
+        const problem = sitePasswordError(v);
+        if (problem) c.addIssue({ code: "custom", message: problem });
+      }),
+  }),
+  async (ctx, { password }) => {
+    requireRole(ctx, "admin");
+    await updateSiteAccess(ctx, { password_hash: hashSitePassword(password) });
+  },
+  { revalidate: [PAGES.admin] }
+);
+
+export const setSiteProtection = defineAction(
+  z.object({ enabled: z.boolean() }),
+  async (ctx, { enabled }) => {
+    requireRole(ctx, "admin");
+    await updateSiteAccess(ctx, { enabled });
+  },
+  { revalidate: [PAGES.admin] }
 );

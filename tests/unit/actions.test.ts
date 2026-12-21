@@ -31,7 +31,8 @@ describe("revalidation", () => {
     // 85 before round 2026-12-19; the posting schedule's actions went, the to-do list's came.
     // +1 on 2026-12-20: registerGeneralReceipt (expenses outside any event).
     // +1 later that day: payClaims (one transfer per person, no monthly batch).
-    expect(actions.length).toBe(69);
+    // +2 on 2026-12-21: setSitePassword, setSiteProtection (the website's password).
+    expect(actions.length).toBe(71);
   });
 
   it("autosave revalidates nothing", () => {

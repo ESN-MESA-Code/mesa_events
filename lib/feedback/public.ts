@@ -47,11 +47,8 @@ export type FeedbackError = "invalid_input" | "rate_limited" | "closed" | "not_f
 export type FeedbackResult<T> = { ok: true; data: T } | { ok: false; error: FeedbackError; message: string };
 
 // ── The visitor ─────────────────────────────────────────────────────────────
-/** The client IP from the proxy headers (first X-Forwarded-For entry), or "unknown". */
-export function clientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
-}
+/** The client IP as the reverse proxy reports it (lib/clientIp.ts), or "unknown". */
+export { clientIp } from "@/lib/clientIp";
 
 /**
  * HMAC-SHA256 of the IP with a server secret and the UTC day: the rate

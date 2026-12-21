@@ -5,6 +5,7 @@
 // that is an HMAC of the code – changing the code signs everyone out of the
 // picker. Server only.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { clientIp } from "@/lib/clientIp";
 
 export const ACCESS_COOKIE = "mesa_staging_access";
 
@@ -24,10 +25,9 @@ export function hasAccess(cookie: string | undefined, code: string | undefined, 
   return codeMatches(cookie, accessCookieValue(code, projectRef));
 }
 
-/** The client's address as the proxy in front reports it (Vercel, Caddy, nginx). */
+/** The client's address as the proxy in front reports it (Vercel, Caddy, nginx; lib/clientIp.ts). */
 export function clientKey(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
+  return clientIp(headers);
 }
 
 /**
