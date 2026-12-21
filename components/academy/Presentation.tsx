@@ -410,7 +410,7 @@ export function PresenterView({ links }: { links: SlideLinks }) {
           {stage.play && (
             <Card title={`You play the ${stage.play.as}`} icon={UserCog} className="border-esn/30">
               <p className="text-sm text-gray-600">
-                In a second browser (or a private window) on the practice site: demo sign-in → <span className="font-semibold">{stage.play.as}</span>. Show it on the projector.
+                Bring the private window to the front on the projector (Alt+Tab, on a Mac Cmd+Tab) – demo sign-in → <span className="font-semibold">{stage.play.as}</span>. Afterwards switch the projector back to the slides.
               </p>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-[15px] text-gray-900" data-testid="play">
                 {stage.play.steps.map((s) => (

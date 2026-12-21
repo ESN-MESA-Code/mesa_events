@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { MISSIONS } from "@/lib/academy/missions";
-import { SEGMENTS } from "@/lib/academy/workshop";
+import { STAGES } from "@/lib/academy/presentation";
 import { PrintButton } from "@/components/academy/client";
 import { PrintStyles } from "@/components/academy/ui";
 import { PageHeader } from "@/components/ui";
@@ -15,7 +15,7 @@ export default function CardsPage() {
   return (
     <div className="mx-auto max-w-3xl print:max-w-none">
       <PrintStyles />
-      <PageHeader title="Mission cards" description="One card per mission for Operation MESA. Open on a phone, or print one set per team.">
+      <PageHeader title="Mission cards" description="One card per mission, read-only – for Operation MESA without the practice site, or to check yourself. Open on a phone, or print one set per team.">
         <PrintButton label="Print the cards" />
       </PageHeader>
       <ol className="grid gap-5 print:block">
@@ -29,7 +29,7 @@ export default function CardsPage() {
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#F7B567]">Mission {m.number}</p>
                 <h2 className="text-xl font-extrabold leading-tight">{m.title}</h2>
               </div>
-              <span className="ml-auto text-sm text-white/80">{SEGMENTS.find((s) => s.mission === m.id)?.minutes} min</span>
+              <span className="ml-auto text-sm text-white/80">{STAGES.filter((s) => s.mission === m.id).reduce((n, s) => n + s.minutes, 0)} min</span>
             </div>
             <div className="p-5">
               <p className="text-[15px] font-semibold text-gray-900">🎯 {m.objective}</p>

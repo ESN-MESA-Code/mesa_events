@@ -58,7 +58,7 @@ export const STAGES: Stage[] = [
     say: [
       "Welcome to Operation MESA! In 40 minutes you'll know your way around MESA – the app for every event, volunteer slot and euro.",
       "Each mission is a page in MESA Academy, with its tasks. Missed today? The same pages work on your own.",
-      "I'll play the Events team and Finance on the big screen – you'll see what happens on their side.",
+      "I'll play the Events team, an OC and Finance on the big screen – you'll see what happens on their side.",
     ],
   },
   {

@@ -92,11 +92,23 @@ image optimiser cannot fetch them there), with a half-size copy for phones.
 
 **Recommended: on the practice site (staging).** The room signs in to the staging site with
 their own Google accounts and does the real steps on demo data – the volunteer form, an
-expense, a sugar note, an idea. The facilitator plays the Events team and Finance there, in a
-private window through staging's demo sign-in (*Events team*, *OC (organiser)*, *Finance
+expense, a sugar note, an idea. The facilitator plays the Events team, an OC and Finance there,
+in a private window through staging's demo sign-in (*Events team*, *OC (organiser)*, *Finance
 team*), and shows MESA's real screens: close the form, run the allocation, confirm the roster,
 the event day (attendance list, cash box, sign-off, feedback, hand-in), *Paper receipt
 received*, *Approve*, *Mark checked*. Nothing of this is code of its own – it is MESA as it is.
+
+**Equipment: one laptop and one projector**, the projector as an extended screen (not
+mirrored). The laptop shows the presenter view (notes, clock, Next) to the facilitator only. The
+projector holds two full-screen windows: the slides, and the private window with the demo
+sign-in. Slides most of the time; when a stage says *You play …*, bring the private window to
+the front (Alt+Tab / Cmd+Tab), click through MESA, then back to the slides. With only one
+screen: mirror it, skip the presenter view, and run from the printed kit.
+
+`/academy/workshop` (the Workshop kit) is for preparing and printing: equipment, checklists
+(the week before, on the day, afterwards), the schedule, the script on paper, the surprise
+challenges and the score sheet. The script is the presenter view's (`lib/academy/presentation.ts`)
+– one source, so the kit and the projector never disagree.
 
 1. On the day, a few hours before: Admin → Demo data → *Reset demo data* on the practice site
    (the Language Café's attendance list closes 24 hours after its start – not the day before). Try the demo
@@ -104,7 +116,7 @@ received*, *Approve*, *Mark checked*. Nothing of this is code of its own – it 
 2. On the day, on the practice site: Academy → Workshop kit → **Presenter view**, then
    *Open the slides* and move that window to the projector (**F** = full screen). → / ← or a
    clicker move both windows; the presenter view has the notes, the clock, what to play as the
-   Events team or Finance, and the surprise challenges. The first slide's QR code leads to the
+   Events team, the OC or Finance, and the surprise challenges. The first slide's QR code leads to the
    site you present from.
 3. Schedule: briefing 3 · big picture 4 · Missions 01 4 · 02 6 · 03 4 · **03 part 2, the event
    day and the hand-in, 8** · 04 4 · 05 4 · debrief 3 = 40 minutes. In part 2 you're the demo OC
@@ -113,9 +125,9 @@ received*, *Approve*, *Mark checked*. Nothing of this is code of its own – it 
    hand-in.
 4. Afterwards: *Reset demo data* again.
 
-**Without the practice site:** the script on `/academy/workshop` runs read-only on the live
-MESA with the printed mission cards (`/academy/cards`); where a card says “open the dialog”,
-teams press *Cancel*.
+**Without the practice site:** run it read-only on the live MESA with the mission cards
+(`/academy/cards`): where a card says “open the dialog”, teams press *Cancel*; instead of
+playing a team, show the mission's screenshots in the Academy. Nobody submits anything real.
 
 Either way: teams of 2–4, newcomers mixed with someone who knows MESA; score with the sheet
 (missions, understanding, helping other teams, discoveries, teamwork, surprise challenges –

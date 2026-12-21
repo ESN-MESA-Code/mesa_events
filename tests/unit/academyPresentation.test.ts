@@ -4,14 +4,14 @@
 import { describe, expect, it } from "vitest";
 import { PHASES } from "../../lib/academy/bigPicture";
 import { MISSIONS } from "../../lib/academy/missions";
-import { SEGMENTS, WORKSHOP_MINUTES } from "../../lib/academy/workshop";
+import { WORKSHOP_MINUTES } from "../../lib/academy/workshop";
 import { STAGES, TOTAL_MINUTES, move, stageAt } from "../../lib/academy/presentation";
 import { PERSONAS } from "../../lib/staging/people";
 
 describe("Operation MESA presentation", () => {
-  it("fits the workshop's 40 minutes, like the printed schedule", () => {
-    expect(TOTAL_MINUTES).toBe(WORKSHOP_MINUTES);
-    expect(SEGMENTS.reduce((n, s) => n + s.minutes, 0)).toBe(WORKSHOP_MINUTES);
+  it("takes 40 minutes – the kit's schedule is the same script", () => {
+    expect(TOTAL_MINUTES).toBe(40);
+    expect(WORKSHOP_MINUTES).toBe(TOTAL_MINUTES);
   });
 
   it("has the five missions in order, each with tasks, after the big picture", () => {

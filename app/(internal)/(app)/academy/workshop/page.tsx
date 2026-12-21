@@ -1,220 +1,223 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock, Lightbulb, MessageSquareQuote, MonitorPlay, MousePointerClick, Users } from "lucide-react";
-import { mission } from "@/lib/academy/missions";
-import { BEFORE_THE_WORKSHOP, DEBRIEF, PRACTICE_SETUP, RUNNING_LATE, SCORING, SEGMENTS, SURPRISE_CHALLENGES, WORKSHOP_MINUTES } from "@/lib/academy/workshop";
+import { CalendarCheck, Clock, FileText, Lightbulb, MonitorPlay, Projector, UserCog, Users } from "lucide-react";
+import { STAGES, missionNumber, type Stage } from "@/lib/academy/presentation";
+import { AFTERWARDS, BEFORE_THE_WORKSHOP, EQUIPMENT, FALLBACK, ONE_SCREEN, ON_THE_DAY, RUNNING_LATE, SCORING, SURPRISE_CHALLENGES, WORKSHOP_MINUTES } from "@/lib/academy/workshop";
 import { PrintButton } from "@/components/academy/client";
 import { PrintStyles } from "@/components/academy/ui";
 import { PageHeader, buttonVariants } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Workshop kit: Operation MESA – MESA Academy" };
 
+// The facilitator's preparation and print page. During the workshop they work
+// from the presenter view (/academy/present); the script printed here is the
+// same one (lib/academy/presentation.ts), as a paper backup.
+
 function clock(min: number) {
   return `${Math.floor(min / 60) ? `${Math.floor(min / 60)}:` : ""}${String(min % 60).padStart(Math.floor(min / 60) ? 2 : 1, "0")}`;
 }
 
-export default function WorkshopPage() {
-  const timed = SEGMENTS.map((s, i) => ({ ...s, start: SEGMENTS.slice(0, i).reduce((n, x) => n + x.minutes, 0) }));
+const timed = STAGES.map((s, i) => ({ ...s, start: STAGES.slice(0, i).reduce((n, x) => n + x.minutes, 0) }));
+
+function Checklist({ items }: { items: string[] }) {
   return (
-    <div className="mx-auto max-w-4xl space-y-8 print:max-w-none">
+    <ul className="mt-2 space-y-1.5 text-[15px] text-gray-800">
+      {items.map((b) => (
+        <li key={b} className="flex gap-2">
+          <span aria-hidden="true">☐</span>
+          {b}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Section({ id, title, icon: Icon, children, className = "" }: { id: string; title: string; icon?: typeof Clock; children: React.ReactNode; className?: string }) {
+  return (
+    <section aria-labelledby={`${id}-title`} className={`rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6 ${className}`} data-testid={id}>
+      <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-bold text-gray-900">
+        {Icon && <Icon className="h-5 w-5 text-esn" aria-hidden="true" />}
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** One stage of the script, as on paper: what the room does, what you say, what you click. */
+function ScriptStage({ s }: { s: Stage & { start: number } }) {
+  const n = missionNumber(s.mission);
+  return (
+    <article className="print-avoid border-t border-gray-200 pt-4 first:border-t-0 first:pt-0">
+      <header className="flex flex-wrap items-baseline gap-x-3">
+        <h3 className="mr-auto font-bold text-gray-900">
+          {s.part && n && <span className="font-semibold text-esn">Mission {n} · {s.part} – </span>}
+          {s.title}
+        </h3>
+        <span className="text-sm tabular-nums text-gray-500">{s.minutes ? `${clock(s.start)}–${clock(s.start + s.minutes)} · ${s.minutes} min` : "before / after"}</span>
+      </header>
+      <div className="mt-2 grid gap-3 text-sm text-gray-800 md:grid-cols-2 print:grid-cols-2">
+        <div className="space-y-2">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-esn">Say</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {s.say.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          {s.tasks.length > 0 && (
+            <>
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-esn">The room does (on the slide)</p>
+              <ol className="list-decimal space-y-1 pl-5">
+                {s.tasks.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
+        <div className="space-y-2">
+          {s.play && (
+            <>
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-esn">
+                <UserCog className="h-3.5 w-3.5" aria-hidden="true" /> You play the {s.play.as} – projector on the app
+              </p>
+              <ol className="list-decimal space-y-1 pl-5">
+                {s.play.steps.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ol>
+            </>
+          )}
+          {s.hints && (
+            <div className="rounded-xl bg-gray-50 p-3">
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[#9A4F06]">
+                <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" /> If a team is stuck
+              </p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                {s.hints.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Script() {
+  return (
+    <div className="mt-4 space-y-4">
+      {timed.map((s) => (
+        <ScriptStage key={s.key} s={s} />
+      ))}
+    </div>
+  );
+}
+
+function Challenges() {
+  return (
+    <ul className="mt-4 grid gap-3 md:grid-cols-2 print:grid-cols-2">
+      {SURPRISE_CHALLENGES.map((c) => (
+        <li key={c.title} className="print-avoid rounded-xl border border-gray-200 p-4">
+          <p className="font-bold text-gray-900">⚡ {c.title}</p>
+          <p className="mt-1 text-[15px] text-gray-700">{c.scenario}</p>
+          <p className="mt-2 text-sm text-gray-700">
+            <strong>Answer:</strong> {c.answer}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function WorkshopPage() {
+  return (
+    <div className="mx-auto max-w-4xl space-y-6 print:max-w-none">
       <PrintStyles />
-      <PageHeader title="Workshop kit: Operation MESA" description={`A ${WORKSHOP_MINUTES}-minute facilitated workshop on the five missions, for small teams on phones and laptops. Everything a participant needs is also in the self-guided Academy.`}>
-        <Link href="/academy/cards" className="rounded-lg px-3 py-2 text-sm font-semibold text-esn hover:bg-esn/[0.06]" data-no-print>
-          Mission cards →
-        </Link>
+      <PageHeader
+        title="Workshop kit: Operation MESA"
+        description={`Prepare and print the ${WORKSHOP_MINUTES}-minute workshop here. During the workshop you work from the presenter view – the same script, with the clock and Next.`}
+      >
         <PrintButton label="Print the kit" />
+        <Link href="/academy/present" className={buttonVariants()} data-no-print data-testid="start-presenter">
+          <MonitorPlay className="h-4 w-4" aria-hidden="true" /> Presenter view
+        </Link>
       </PageHeader>
 
-      <section aria-labelledby="practice-title" className="rounded-2xl border border-esn/20 bg-white p-5 shadow-card sm:p-6" data-testid="practice-setup">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="practice-title" className="text-lg font-bold text-gray-900">
-              Recommended: run it on the practice site
-            </h2>
-            <p className="mt-1 text-[15px] text-gray-700">
-              The room signs in to the staging site with their own accounts and does the real steps on demo data – the volunteer form, a receipt, a sugar note, an idea. You play the Events team and Finance there, and project the slides from presentation mode.
-            </p>
-          </div>
-          <Link href="/academy/present" className={buttonVariants()} data-no-print>
-            <MonitorPlay className="h-4 w-4" aria-hidden="true" /> Presenter view
-          </Link>
-        </div>
-        <ul className="mt-3 space-y-1.5 text-[15px] text-gray-800">
-          {PRACTICE_SETUP.map((b) => (
-            <li key={b} className="flex gap-2">
-              <span aria-hidden="true">☐</span>
-              {b}
-            </li>
+      <Section id="equipment" title="What you need: a laptop and one projector" icon={Projector}>
+        <dl className="mt-3 space-y-3 text-[15px]">
+          {EQUIPMENT.map((e) => (
+            <div key={e.what}>
+              <dt className="font-semibold text-gray-900">{e.what}</dt>
+              <dd className="text-gray-700">{e.how}</dd>
+            </div>
           ))}
-        </ul>
-        <p className="mt-3 text-sm text-gray-600">No practice site at hand? The script below runs read-only on the live MESA, with the printed mission cards.</p>
-      </section>
+        </dl>
+        <p className="mt-3 rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700">{ONE_SCREEN}</p>
+      </Section>
 
-      <section aria-labelledby="schedule-title" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6">
-        <h2 id="schedule-title" className="flex items-center gap-2 text-lg font-bold text-gray-900">
-          <Clock className="h-5 w-5 text-esn" aria-hidden="true" />
-          Schedule – {WORKSHOP_MINUTES} minutes
-        </h2>
+      <Section id="practice-setup" title="Checklist" icon={CalendarCheck}>
+        <h3 className="mt-3 font-semibold text-gray-900">The week before</h3>
+        <Checklist items={BEFORE_THE_WORKSHOP} />
+        <h3 className="mt-4 font-semibold text-gray-900">On the day</h3>
+        <Checklist items={ON_THE_DAY} />
+        <h3 className="mt-4 font-semibold text-gray-900">Afterwards</h3>
+        <Checklist items={AFTERWARDS} />
+      </Section>
+
+      <Section id="schedule" title={`Schedule – ${WORKSHOP_MINUTES} minutes`} icon={Clock}>
         <table className="mt-3 w-full text-left text-sm">
           <thead>
             <tr className="border-b border-gray-200 text-gray-500">
               <th scope="col" className="py-2 pr-3 font-semibold">From</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">Activity</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">Stage</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">You play</th>
               <th scope="col" className="py-2 text-right font-semibold">Minutes</th>
             </tr>
           </thead>
           <tbody>
-            {timed.map((s) => (
-              <tr key={s.id} className="border-b border-gray-100">
-                <td className="py-2 pr-3 tabular-nums text-gray-500">{clock(s.start)}</td>
-                <td className="py-2 pr-3">
-                  <a href={`#seg-${s.id}`} className="font-medium text-gray-900 hover:text-esn">
-                    {s.title}
-                  </a>
-                </td>
-                <td className="py-2 text-right tabular-nums">{s.minutes}</td>
-              </tr>
-            ))}
+            {timed
+              .filter((s) => s.minutes > 0)
+              .map((s) => (
+                <tr key={s.key} className="border-b border-gray-100">
+                  <td className="py-2 pr-3 tabular-nums text-gray-500">{clock(s.start)}</td>
+                  <td className="py-2 pr-3 font-medium text-gray-900">{s.title}</td>
+                  <td className="py-2 pr-3 text-gray-600">{s.play?.as ?? "–"}</td>
+                  <td className="py-2 text-right tabular-nums">{s.minutes}</td>
+                </tr>
+              ))}
           </tbody>
         </table>
         <p className="mt-3 text-sm text-gray-600">
           <strong>Running late?</strong> {RUNNING_LATE.join(" ")}
         </p>
-      </section>
+      </Section>
 
-      <section aria-labelledby="before-title" className="rounded-2xl border border-[#F39A3C]/40 bg-warning-soft/50 p-5 sm:p-6">
-        <h2 id="before-title" className="text-lg font-bold text-gray-900">
-          Before the workshop
-        </h2>
-        <ul className="mt-2 space-y-1.5 text-[15px] text-gray-800">
-          {BEFORE_THE_WORKSHOP.map((b) => (
-            <li key={b} className="flex gap-2">
-              <span aria-hidden="true">☐</span>
-              {b}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-sm text-gray-700">
-          <strong>Safety rule:</strong> every task works read-only in the real MESA. Where a card says “open the dialog”, teams press <em>Cancel</em>. Real actions (sending sugar, proposing an idea) are each participant’s own choice.
-        </p>
-      </section>
+      <Section id="script" title="The script on paper" icon={FileText} className="print-break">
+        <p className="mt-1 text-sm text-gray-600">The presenter view shows this stage by stage. Print it as a backup – or to read through before.</p>
+        <details className="mt-3 print:hidden">
+          <summary className="cursor-pointer font-medium text-esn">Show the whole script</summary>
+          <Script />
+        </details>
+        <div className="hidden print:block">
+          <Script />
+        </div>
+      </Section>
 
-      <section aria-labelledby="script-title" className="space-y-4">
-        <h2 id="script-title" className="text-xl font-bold text-gray-900">
-          Facilitator script
-        </h2>
-        {timed.map((s) => {
-          const m = s.mission ? mission(s.mission) : undefined;
-          return (
-            <article key={s.id} id={`seg-${s.id}`} className="print-avoid scroll-mt-20 rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6">
-              <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h3 className="mr-auto text-lg font-bold text-gray-900">{s.title}</h3>
-                <span className="text-sm tabular-nums text-gray-500">
-                  {clock(s.start)}–{clock(s.start + s.minutes)} · {s.minutes} min
-                </span>
-              </header>
-              {m && <p className="mt-1 text-sm text-gray-600">Objective: {m.objective}</p>}
-              <div className="mt-3 grid gap-4 md:grid-cols-2 print:grid-cols-2">
-                <div>
-                  <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-esn">
-                    <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden="true" />
-                    Say
-                  </p>
-                  <ul className="mt-1.5 space-y-1.5 text-[15px] text-gray-800">
-                    {s.say.map((l) => (
-                      <li key={l}>“{l}”</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="space-y-3">
-                  {s.doNow && (
-                    <div>
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-esn">
-                        <MousePointerClick className="h-3.5 w-3.5" aria-hidden="true" />
-                        Teams do
-                      </p>
-                      <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-gray-700">
-                        {s.doNow.map((l) => (
-                          <li key={l}>{l}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                  {s.hints && (
-                    <div className="rounded-xl bg-gray-50 p-3">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.08em] text-[#9A4F06]">
-                        <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                        If a team is stuck
-                      </p>
-                      <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-gray-700">
-                        {s.hints.map((l) => (
-                          <li key={l}>{l}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
-              {s.transition && <p className="mt-3 border-t border-gray-100 pt-3 text-sm italic text-gray-600">Transition: {s.transition}</p>}
-              {m && (
-                <p className="mt-2 text-sm" data-no-print>
-                  <Link href={`/academy/${m.id}`} className="font-medium text-esn hover:underline">
-                    Mission {m.number} in the Academy
-                  </Link>
-                  {" · "}
-                  <Link href={`/academy/cards#card-${m.id}`} className="font-medium text-esn hover:underline">
-                    its mission card
-                  </Link>
-                </p>
-              )}
-            </article>
-          );
-        })}
-      </section>
+      <Section id="surprise" title="Surprise challenges" className="print-break">
+        <p className="mt-1 text-sm text-gray-600">In the presenter view you show one on the slides between missions, and its answer afterwards.</p>
+        <details className="mt-3 print:hidden">
+          <summary className="cursor-pointer font-medium text-esn">Show the challenges and answers</summary>
+          <Challenges />
+        </details>
+        <div className="hidden print:block">
+          <Challenges />
+        </div>
+      </Section>
 
-      <section aria-labelledby="debrief-title" className="rounded-2xl bg-gradient-to-br from-esn to-esn-secondary p-5 text-white shadow-card sm:p-6">
-        <h2 id="debrief-title" className="text-lg font-bold">
-          Final debrief – one answer per team
-        </h2>
-        <ol className="mt-3 grid gap-3 sm:grid-cols-3 print:grid-cols-3">
-          {DEBRIEF.map((q, i) => (
-            <li key={q} className="rounded-xl bg-white/10 p-4 text-[17px] font-semibold">
-              <span className="block text-sm font-bold text-[#F7B567]">{i + 1}</span>
-              {q}
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-sm text-white/85">Write the “still unclear” answers down and send them with the Feedback button – they’re the best input for the next version of MESA and of this Academy.</p>
-      </section>
-
-      <section aria-labelledby="surprise-title" className="print-break">
-        <h2 id="surprise-title" className="text-xl font-bold text-gray-900">
-          Surprise challenges
-        </h2>
-        <p className="mt-1 text-sm text-gray-600">Read one out between missions. Teams answer by showing where in MESA – the answer is folded away for you.</p>
-        <ul className="mt-4 grid gap-3 md:grid-cols-2 print:grid-cols-2">
-          {SURPRISE_CHALLENGES.map((c) => (
-            <li key={c.title} className="print-avoid rounded-2xl border border-gray-200 bg-white p-4 shadow-card">
-              <p className="font-bold text-gray-900">⚡ {c.title}</p>
-              <p className="mt-1 text-[15px] text-gray-700">{c.scenario}</p>
-              <details className="mt-2 text-sm print:hidden">
-                <summary className="cursor-pointer font-medium text-esn">Answer</summary>
-                <p className="mt-1 text-gray-700">{c.answer}</p>
-              </details>
-              {/* On paper the answer is always there (the kit is the facilitator's). */}
-              <p className="mt-2 hidden text-sm text-gray-700 print:block">
-                <strong>Answer:</strong> {c.answer}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="scoring-title" className="print-break rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6">
-        <h2 id="scoring-title" className="flex items-center gap-2 text-lg font-bold text-gray-900">
-          <Users className="h-5 w-5 text-esn" aria-hidden="true" />
-          Scoring – no points for speed
-        </h2>
+      <Section id="scoring" title="Scoring – no points for speed" icon={Users} className="print-break">
         <p className="mt-1 text-sm text-gray-600">Points reward finding, understanding and helping. A team that finishes last but helped two others can win.</p>
         <table className="mt-3 w-full text-left text-sm">
           <thead>
@@ -261,7 +264,16 @@ export default function WorkshopPage() {
             </tbody>
           </table>
         </div>
-      </section>
+      </Section>
+
+      <Section id="fallback" title="Without the practice site">
+        <p className="mt-2 text-[15px] text-gray-700">{FALLBACK}</p>
+        <p className="mt-2 text-sm" data-no-print>
+          <Link href="/academy/cards" className="font-medium text-esn hover:underline">
+            The read-only mission cards →
+          </Link>
+        </p>
+      </Section>
     </div>
   );
 }

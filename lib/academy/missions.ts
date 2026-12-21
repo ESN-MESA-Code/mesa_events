@@ -9,13 +9,13 @@ export const MISSIONS: Mission[] = [
     id: "basecamp",
     number: "01",
     title: "Your Basecamp",
-    tagline: "Sign in, read your Home, know how MESA tells you things.",
+    tagline: "Read your Home, know who you are in MESA, know how MESA tells you things.",
     objective: "Understand Home and find what matters to you: your to-dos, your events and the news.",
     minutes: 8,
     badge: { name: "Basecamp", emoji: "🏕️" },
     briefing:
       "Every mission starts at basecamp. In MESA that is **Home**: one page that answers “what's next for me?”. Learn to read it and you will never wonder where to start.",
-    goals: ["Sign in and get through the first start", "Read the three figures and Your priorities on Home", "Know where MESA's news reaches you – in MESA and in Google Chat"],
+    goals: ["Know what your first start set up – and your roles", "Read the three figures and Your priorities on Home", "Know where MESA's news reaches you – in MESA and in Google Chat"],
     concepts: [
       { term: "Home", text: "Your personal start page. It lists only what concerns you: what needs you, open slots, your next events." },
       { term: "Your priorities", text: "Everything that waits for you, most urgent first – a form to fill in, a receipt to hand in, a step for your event." },
@@ -25,23 +25,23 @@ export const MISSIONS: Mission[] = [
     workflows: [
       {
         id: "sign-in",
-        title: "Sign in and get through the first start",
-        purpose: "MESA is only for ESN MESA members. You sign in with your ESN MESA Google account – no extra password.",
+        title: "You're in: what your first start set up",
+        purpose: "You're reading this, so you've already signed in – with your ESN MESA Google account, no extra password. Here is what that first start set up, and how to get back in next time.",
         steps: [
-          "Open MESA and choose **Sign in with Google**. Use your @esnmesa.org account, not a private Gmail.",
-          "The first time: read the **Confidentiality** rules and accept them. Members' names and event details stay inside ESN MESA.",
-          "Then **How visible do you want to be?**: whether thank-you notes to or from you may appear on the website. Pick one and **Continue** – you can change it any time under your profile (your initials, top right) → **Profile & visibility**.",
-          "You land on **Home**.",
+          "**Signing in** is always the same: open MESA → **Sign in with Google** with your @esnmesa.org account – also on your phone.",
+          "On your first start you accepted the **Confidentiality** rules: members' names and event details stay inside ESN MESA.",
+          "If MESA asked **How visible do you want to be?**, you chose thank-you notes to or from you may appear on the website. Change it any time under your initials (top right) → **Profile & visibility**.",
+          "Your **roles** (for example Events team) are shown in the menu behind your initials. They come from the Google groups you are in and decide which team pages you see.",
         ],
         practice: {
           mode: "explore",
-          scenario: "It's your first week in ESN MESA. Get in and find your feet.",
+          scenario: "It's your first week in ESN MESA. Check that MESA knows who you are.",
           tasks: [
-            { id: "signed-in", text: "Sign in to MESA with your @esnmesa.org account." },
-            { id: "profile", text: "Open the menu behind your initials (top right) and find Profile & visibility.", href: "/profile" },
+            { id: "roles", text: "Open the menu behind your initials (top right): which roles does it show?" },
+            { id: "profile", text: "In the same menu, find Profile & visibility.", href: "/profile" },
           ],
         },
-        result: "From now on MESA opens on Home. Your roles (for example Events team) are shown in the menu behind your initials; they come from the Google groups you are in.",
+        result: "From now on MESA opens on Home. If a role is missing or wrong, it's a Google group question – tell IT (Quick Reference → Where to find help).",
         tip: "On a phone, add a shortcut to MESA to your home screen from the browser's menu.",
       },
       {
@@ -123,14 +123,15 @@ export const MISSIONS: Mission[] = [
       },
     ],
     troubleshooting: [
-      { q: "Sign-in says I have no access.", a: "Use your @esnmesa.org Google account. If it still fails, tell IT (see Where to find help in the Quick Reference)." },
+      { q: "A teammate can't sign in.", a: "They need their @esnmesa.org Google account, not a private Gmail. If it still fails, they tell IT (Quick Reference → Where to find help)." },
+      { q: "My roles are missing or wrong.", a: "Roles come from the Google groups you are in. Tell IT which team you're in." },
       { q: "I see a page called No access.", a: "That page is for a team (Events, Finance …) you are not in. Your own pages are in the navigation." },
       { q: "My Home is almost empty.", a: "Normal at the start: you have no events yet. Help wanted shows where you can join, and the volunteer form opens once a month." },
     ],
     bonus: { title: "Phone basecamp", text: "Open MESA on your phone, add it to your home screen, and find Expenses through Menu.", href: "/" },
     accomplished: "Basecamp set up. You know where to start and where MESA's news reaches you.",
     card: {
-      actions: ["Sign in with your @esnmesa.org account", "On Home: read the three figures – how many to-dos?", "Find your next deadline in Your priorities", "Name the three places MESA's news reaches you"],
+      actions: ["Behind your initials: which roles do you have?", "On Home: read the three figures – how many to-dos?", "Find your next deadline in Your priorities", "Name the three places MESA's news reaches you"],
       bonus: "On a phone: find Expenses through Menu.",
     },
   },
