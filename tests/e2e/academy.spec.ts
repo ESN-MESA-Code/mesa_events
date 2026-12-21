@@ -241,7 +241,7 @@ test("the receipt studio uses the rules in force; the description studio MESA's 
   await expect(receipt.getByTestId("receipt-result")).toContainText("€7.25");
   await receipt.getByRole("button", { name: "Museum on a weekend trip" }).click();
   await expect(receipt.getByTestId("receipt-result")).toContainText("€0.00");
-  await receipt.getByLabel("The Treasurer pre-approved it").check();
+  await receipt.getByLabel("Finance pre-approved it").check();
   await expect(receipt.getByTestId("receipt-result")).toContainText("€9.00");
 
   await page.goto("/academy/paths/organizer");
@@ -263,7 +263,7 @@ test("the big picture: every team in the month, each step leads to its mission",
   await page.getByTestId("stage-learn").last().click();
   await expect(page).toHaveURL(/\/academy\/teamwork#playbook$/);
   await page.goBack();
-  for (const team of ["Every member", "Events team", "OC & helpers", "Comms", "Finance & Treasurer", "Executive board"]) {
+  for (const team of ["Every member", "Events team", "OC & helpers", "Comms", "Finance", "Executive board"]) {
     await expect(page.getByRole("rowheader", { name: new RegExp(team) }).first()).toBeVisible();
   }
   await page.getByRole("button", { name: /Answer the volunteer form/ }).first().click();

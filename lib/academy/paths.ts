@@ -200,10 +200,10 @@ export const PATHS: LearningPath[] = [
   },
   {
     id: "finance",
-    title: "Finance & Treasurer",
+    title: "Finance",
     emoji: "💶",
-    forWho: "Finance, and the Treasurer who owns the reimbursement rules.",
-    roles: ["finance", "treasurer"],
+    forWho: "The Finance team (the Treasurer included), which also owns the reimbursement rules.",
+    roles: ["finance"],
     start: { href: "/team/finance", label: "Team → Finance" },
     intro: "Finance works from a to-do list: event budgets, claims whose paper receipt is in, cash boxes.",
     shot: "finance-todo",
@@ -213,7 +213,8 @@ export const PATHS: LearningPath[] = [
         steps: [
           "**To do**: budgets to review (approve, decline or discuss), claims to check, cash boxes to check.",
           "Mark paper receipts as received, check claims (confirm or override the suggested amount), and pay them in monthly **payout batches**.",
-          "**Rules**: only the Treasurer publishes a new version of the reimbursement rules, and approves weekend trips' further expenses beforehand.",
+          "**Rules** and **pre-approvals** are Finance's: new versions of the reimbursement rules, and weekend trips' further expenses before anyone buys.",
+          "A big event's budget takes two people: one Finance member checks it, another (or the Board) approves – never the one who checked. **Team → Finance → Event budgets** lists them under **Waiting for approval**.",
         ],
         practice: { mode: "explore", text: "Open Team → Finance → Rules and compare them with the receipt studio.", href: "/team/finance/policies" },
       },
@@ -222,10 +223,10 @@ export const PATHS: LearningPath[] = [
   },
   {
     id: "internal",
-    title: "HR & Vice President",
+    title: "HR & internal events",
     emoji: "🧩",
-    forWho: "HR and the Vice President, who plan the semester's internal events.",
-    roles: ["hr", "vice_president"],
+    forWho: "HR, and the Board, who plan the semester's internal events.",
+    roles: ["hr", "board"],
     start: { href: "/team/internal", label: "Team → HR" },
     intro: "Stammtisch, Tuesday Talks, board meetings, office hours and internal events – planned for the whole semester.",
     topics: [
@@ -276,6 +277,7 @@ export const PATHS: LearningPath[] = [
           "**Feedback on the app** from the header button – with name, position and page.",
           "**Role groups**: which Google group gives which role; **Sync roles now**.",
           "**Background jobs** (Chat, Drive) with retries, and **Backups**.",
+          "You can read the Events, Comms, Finance and HR pages, as the Board can – without the Board's decisions, and without anyone's bank details.",
         ],
       },
     ],
@@ -285,6 +287,6 @@ export const PATHS: LearningPath[] = [
 
 /** Paths for these roles: every member's two, then their teams'. */
 export function recommendedPaths(roles: readonly AppRole[]): LearningPath[] {
-  // MESA's own rule: the Treasurer counts as Finance, every position as executive board.
+  // MESA's own rule: every position counts as executive board.
   return PATHS.filter((p) => !p.roles.length || p.roles.some((r) => hasRole(roles, r)));
 }

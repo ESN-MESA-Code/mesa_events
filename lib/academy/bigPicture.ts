@@ -25,7 +25,7 @@ export const LANES: Lane[] = [
   { id: "events", name: "Events team", who: "Plans the month and the roster", emoji: "🗓️" },
   { id: "staff", name: "OC & helpers", who: "Run one event, start to finish", emoji: "🎯" },
   { id: "comms", name: "Comms", who: "Review, post, advertise", emoji: "📣" },
-  { id: "finance", name: "Finance & Treasurer", who: "Prices, receipts, payouts", emoji: "💶" },
+  { id: "finance", name: "Finance", who: "Prices, rules, receipts, payouts", emoji: "💶" },
   { id: "board", name: "Executive board", who: "ESN Activities, the overview", emoji: "🧭" },
 ];
 
@@ -212,11 +212,11 @@ export const SIDE_TRACKS: Array<{ title: string; emoji: string; who: string; ste
   {
     title: "Trips & big events",
     emoji: "🚌",
-    who: "Events team · Finance · Treasurer",
+    who: "Events team · Finance",
     steps: [
       "The Events team adds them whenever it plans one – often months ahead, outside the monthly form.",
       "Members say “I'd like to help”; the Events team picks the OCs and helpers.",
-      "The budget is approved in two steps: Finance checks it, then the Treasurer (or the Board) approves.",
+      "The budget takes two people: one Finance member checks it, another (or the Board) approves – not the one who checked.",
       "From there: the same description, Chat space, event day and hand-in.",
     ],
     where: "Volunteer → Trips & big events",

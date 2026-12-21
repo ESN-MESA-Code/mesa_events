@@ -568,7 +568,7 @@ export const MISSIONS: Mission[] = [
         steps: [
           "The rules depend on the **event type** (standard, special, day trip, weekend trip), the **kind of expense** and whether you are **OC or helper**.",
           "Example: a ticket at a standard event – OC 100 % up to €16, helper 50 % up to €8.",
-          "Weekend trips: **further expenses** (attractions, museums) need the Treasurer's **pre-approval before you buy**.",
+          "Weekend trips: **further expenses** (attractions, museums) need **Finance's pre-approval before you buy**.",
           "**Keep the paper receipt.** No paper receipt, no money back.",
         ],
         practice: {
@@ -649,7 +649,7 @@ export const MISSIONS: Mission[] = [
         id: "m4-preapproval",
         question: "On a weekend trip you want to pay for museum tickets for the group. What first?",
         choices: [
-          { text: "Ask the Treasurer for pre-approval before buying", correct: true, feedback: "Yes – further expenses on weekend trips need pre-approval first." },
+          { text: "Ask Finance for pre-approval before buying", correct: true, feedback: "Yes – further expenses on weekend trips need pre-approval first." },
           { text: "Buy them and register the receipt afterwards", feedback: "Without pre-approval MESA suggests €0 for further expenses." },
           { text: "Nothing – trips are always paid in full", feedback: "Helpers get 50 % of further expenses, and only with pre-approval." },
         ],
@@ -664,7 +664,7 @@ export const MISSIONS: Mission[] = [
     accomplished: "Money trail mastered. You know how to get every euro you spent for MESA back.",
     card: {
       actions: ["Helper, standard event, €14.50 ticket: how much back?", "Where do you register a receipt for an event? And one not for an event?", "Name the four steps of a claim", "Expenses: what does Your turn count?"],
-      bonus: "What needs the Treasurer's OK before you buy?",
+      bonus: "What needs Finance's OK before you buy?",
     },
   },
   {

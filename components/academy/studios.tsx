@@ -304,7 +304,7 @@ export function ReceiptStudio({ rules, source }: { rules: Rule[]; source: string
           {rule?.requires_preapproval && (
             <label className="flex items-center gap-2 self-end pb-2 text-sm text-gray-800 sm:col-span-2">
               <input type="checkbox" checked={pre} onChange={(e) => setPre(e.target.checked)} className="h-4 w-4 accent-esn" />
-              The Treasurer pre-approved it before I bought it
+              Finance pre-approved it before I bought it
             </label>
           )}
           {rule?.within_trip_budget && (

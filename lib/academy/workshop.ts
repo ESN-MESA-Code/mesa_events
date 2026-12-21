@@ -76,7 +76,7 @@ export const SURPRISE_CHALLENGES: Array<{ title: string; scenario: string; answe
   {
     title: "Trip money",
     scenario: "On the weekend trip, a helper wants to buy museum tickets for the group. What first?",
-    answer: "Ask the Treasurer for pre-approval before buying – further expenses on weekend trips need it; helpers then get 50 %.",
+    answer: "Ask Finance for pre-approval before buying – further expenses on weekend trips need it; helpers then get 50 %.",
   },
 ];
 
