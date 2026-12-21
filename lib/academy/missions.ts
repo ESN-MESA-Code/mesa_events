@@ -182,7 +182,7 @@ export const MISSIONS: Mission[] = [
         purpose: "The event page answers every question before you go or help: when, where, how much, who.",
         steps: [
           "At the top: **date, time, place, capacity and price**, and the status – for example Confirmed or Cancelled.",
-          "**Tabs**: Overview, Description (the text participants see), and for the team Attendance, Cash, Hand-in and Feedback.",
+          "**Tabs**: Overview, Description (the text participants see), Playbook (what earlier runs left for the next team), and for the team Attendance, Cash, Hand-in and Feedback.",
           "**Team**: the OC and the helpers. **Open slots** shows places still free.",
           "**Open the event's Chat space** – where the team talks.",
         ],
@@ -314,7 +314,7 @@ export const MISSIONS: Mission[] = [
     title: "Teamwork Makes MESA Work",
     tagline: "Your event team, the event day, and the hand-in afterwards.",
     objective: "Know who's on your team, what each role does on the day and after it – and what to do when plans change.",
-    minutes: 16,
+    minutes: 19,
     badge: { name: "Teammate", emoji: "🤝" },
     briefing:
       "No event happens alone. For each event MESA puts a team together – OC, helpers and a Google Chat space – and shows everyone what's next. This mission makes you a good teammate.",
@@ -323,6 +323,7 @@ export const MISSIONS: Mission[] = [
       "Know what the OC and the helpers are responsible for",
       "Run the event day: the attendance list and the cash box",
       "Close the event: the hand-in and the participants' feedback",
+      "Learn from the last run, and leave notes for the next one: the Playbook",
       "Drop out the right way when you can't make it",
     ],
     concepts: [
@@ -332,6 +333,7 @@ export const MISSIONS: Mission[] = [
       { term: "Attendance list", text: "Participants sign in on their phones from a QR code; the OC signs the list off with a headcount. It counts for ESN's funding." },
       { term: "Cash box", text: "When the team sells something on the day (ESNcards, drinks), it counts the box before and after; the OC signs it off, Finance checks it." },
       { term: "Hand-in", text: "Everything after the event, on the event's Hand-in tab: attendance list, photos, report, receipts." },
+      { term: "Playbook", text: "The event's tab for the next team: before the event the last run's lessons and a prep list and materials; after it the debrief." },
       { term: "Team pages", text: "Events, Comms, Finance, HR and the Board have their own pages under Team. Ordinary members don't need them." },
     ],
     workflows: [
@@ -428,6 +430,32 @@ export const MISSIONS: Mission[] = [
         tip: "Do it the same evening or the next day – receipts and photos get lost fast.",
       },
       {
+        id: "playbook",
+        title: "Before and after: the Playbook",
+        purpose: "Most events run again. The Playbook tab passes on what one team learned to the next – so nobody books the room too late twice.",
+        steps: [
+          "Event → **Playbook**. Which runs belong together: the event's format, or else the same name.",
+          "**Before the event**: **Lessons from the last run** on top – Do this next time, What went wrong, What went well, the prep work, the materials, team size, contacts and money. Then this run's **Prep work** (each step with how long before the event it starts, turned into a date) and **Materials** – tick them as you go. **Take over the lists** copies the last run's lists, nothing ticked. The Overview shows “This event ran before” with a link.",
+          "**After the event**: **This run in numbers** (from what MESA knows), then the **Debrief for the next team** – **Would you run it again?**, **What went well?**, **What went wrong or could be better?**, **What should the next team do differently?** – started from the hand-in report. Then **Save the playbook**.",
+          "The event's team and the Events team write it; everyone who can open the event reads it. No participant names.",
+          "**Workspace in Drive**: a folder per event, with the description and an info Doc that MESA keeps in it (read-only – change them in MESA). Put your own material next to them, so the next team can copy it over.",
+          "On the Overview, Status lists **Debrief for next time** under After.",
+        ],
+        shot: "playbook",
+        practice: {
+          mode: "explore",
+          scenario: "You're OC of a board game night that ran last semester too. What did that team learn?",
+          tasks: [
+            { id: "playbook-tab", text: "Open an event on the Calendar and its Playbook tab. Did an earlier run leave notes?", href: "/calendar" },
+            { id: "playbook-before", text: "Before the event: find the button that turns the last run's lists into this run's checklist." },
+            { id: "playbook-after", text: "After the event: look at the questions of the Debrief for the next team." },
+          ],
+          safety: "On the live MESA, only write in the Playbook of an event you're on – it's saved for the next team. In the workshop you can try it on the practice site.",
+        },
+        result: "The next team finds your notes on its Playbook tab and its Overview – and starts with your prep list instead of an empty page.",
+        tip: "Write the debrief together with the hand-in, while you still remember what went wrong.",
+      },
+      {
         id: "drop-out",
         title: "When you can't make it",
         purpose: "Plans change – what matters is that the team knows in time and the place can be filled.",
@@ -470,6 +498,15 @@ export const MISSIONS: Mission[] = [
         ],
       },
       {
+        id: "m3-playbook",
+        question: "Where does the next OC of the same event find what your team learned?",
+        choices: [
+          { text: "On the event's Playbook tab", correct: true, feedback: "Right – before their event, the last run's lessons are on top, and the Overview points there." },
+          { text: "In the event report on the Hand-in tab", feedback: "The report is for ESN and the funding. The notes for the next team are the Playbook's debrief – it starts from the report." },
+          { text: "In the old event's Chat space", feedback: "The next team isn't in that space. MESA shows the notes on the Playbook tab of the new run." },
+        ],
+      },
+      {
         id: "m3-dropout",
         question: "You can't make it to an event where you're helping. What's the right move?",
         choices: [
@@ -492,13 +529,14 @@ export const MISSIONS: Mission[] = [
       { q: "My event has no Chat space link.", a: "The space is created when the month's roster is confirmed. Until then My events says so." },
       { q: "I'm not in the Chat space although I'm on the team.", a: "MESA adds you shortly after you join the team. If not, tell the OC or the Events team." },
       { q: "I don't see the Cash or Feedback tab.", a: "Cash is for the event's team, Events, Finance and the board; Feedback for the OC and the board, once the event has started." },
+      { q: "The Playbook says there are no notes from an earlier run.", a: "Either the event is new, or its earlier runs left no playbook. Runs belong together by format, or else by name – the Events team can give an event its format on Description → Basics." },
       { q: "The Hand-in tab says it opens later.", a: "It opens on the event's day – receipts and photos only make sense from then on." },
       { q: "Where are the tasks of my team?", a: "Per event: Status on the Overview and the next step on My events. Teams with a position have their own pages under Team." },
     ],
     bonus: { title: "Team spirit", text: "Find the Sugar team boards: on Sugar, the To field accepts a whole team, not only a person.", href: "/sugar/new" },
     accomplished: "Teammate badge earned. You know your team, where it talks and what to do when plans change.",
     card: {
-      actions: ["My events: what's your next step?", "Open an event: who is OC? Where is the Chat space link?", "Attendance and Cash tabs: what happens on the day?", "Hand-in tab: which steps close an event?", "Find where you'd drop out – don't press it"],
+      actions: ["My events: what's your next step?", "Open an event: who is OC? Where is the Chat space link?", "Attendance and Cash tabs: what happens on the day?", "Hand-in tab: which steps close an event?", "Playbook tab: what did the last run leave for you?", "Find where you'd drop out – don't press it"],
       bonus: "Explain OC vs helper in one sentence each – before, on the day and after.",
     },
   },

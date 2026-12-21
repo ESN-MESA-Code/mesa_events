@@ -86,6 +86,15 @@ export const PATHS: LearningPath[] = [
     shot: "event-oc",
     topics: [
       {
+        title: "Before you start: the Playbook",
+        steps: [
+          "Event → **Playbook**. Ran before? **Lessons from the last run** are on top: Do this next time, what went wrong and well, prep work, materials, contacts and money. The Overview says so too: “This event ran before”.",
+          "**Take over the lists**: the last run's **Prep work** and **Materials** become yours, nothing ticked. Each prep step gets a date from your event's day; tick steps and materials as you go.",
+          "**Workspace in Drive**: the event's folder. The last run's material (routes, maps, rules) can be copied in with one click.",
+        ],
+        practice: { mode: "explore", text: "Open your next event's Playbook tab: what did the last run leave for you?", href: "/me" },
+      },
+      {
         title: "Write the description",
         steps: [
           "Event → **Description**. Start from a previous event or an empty description; it **saves as you type**.",
@@ -118,6 +127,7 @@ export const PATHS: LearningPath[] = [
           "The **Event report**: were the goals reached, **What went well?** (1–2 sentences, shown publicly on ESN Activities), **What could be better?**, and whether people with accessibility needs took part – no names or health details. The participants come from the attendance list.",
           "**Feedback** tab: **Copy message** and post it in the event's WhatsApp group the day after – it carries the feedback link, the same for every event. Ratings show from 3 responses; participants' thank-yous wait for your OK before they go on a board.",
           "For ESN events, the hand-in ends with the upload to **ESN Activities** by Comms and the board.",
+          "Then the **Debrief for the next team** on the Playbook tab: **Would you run it again?**, what went well and wrong, **What should the next team do differently?** – started from your report; participants' comments can be added one by one. Fix the prep list and materials, then **Save the playbook**. Status shows **Debrief for next time** until it's written.",
         ],
         practice: { mode: "explore", text: "Open one of your events' Overview and read Status: what's left before, on the day and after?", href: "/me" },
       },
@@ -148,6 +158,7 @@ export const PATHS: LearningPath[] = [
           "**Volunteer form**: opens and closes by itself on the configured days; you can clear a member's response so they can answer again.",
           "**Roster**: MESA allocates after the deadline (OCs first, everyone one event before anyone gets two). Adjust by drag and drop, then **confirm** – the Chat spaces are created then.",
           "**Descriptions** and **hand-in** for the whole month at a glance; trips and big events are staffed by hand.",
+          "An event that ran before under another name? Give it its **format** (Description → Basics), so its **Playbook** shows the earlier runs' notes. You can write in every event's Playbook.",
         ],
         practice: { mode: "explore", text: "Open Team → Events and follow one month's steps.", href: "/team/events" },
       },

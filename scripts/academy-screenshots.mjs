@@ -101,7 +101,7 @@ const SHOTS = [
     path: async (page) => eventFrom(page, "/me", /Language Café/),
     clip: { from: "main", height: 600 },
     marks: [
-      { label: "The event's tabs: Overview, Description, Attendance, Cash, Hand-in, Feedback", locate: (p) => p.getByRole("link", { name: "Hand-in", exact: true }).first() },
+      { label: "The event's tabs: Overview, Description, Playbook, Attendance, Cash, Hand-in, Feedback", locate: (p) => p.getByRole("link", { name: "Hand-in", exact: true }).first() },
       { label: "Team and the event's Google Chat space", locate: link("Chat space") },
       { label: "Status: before, on the day, after – each step links to where it is done", locate: text("BEFORE") },
     ],
@@ -182,6 +182,20 @@ const SHOTS = [
     marks: [
       { label: "Hand-in tab: opens on the event's day", locate: (p) => p.getByRole("link", { name: /Hand-in/ }).first() },
       { label: "Every step and where it stands: attendance, photos, report, receipts", locate: tid("handin-steps") },
+    ],
+  },
+  {
+    // Kwame is OC of the demo's next Board Game Night; its last run left a playbook (lib/staging/playbooks.ts).
+    key: "playbook",
+    who: "helper",
+    path: async (page) => `${await eventFrom(page, "/me", /Board Game/)}/playbook`,
+    // The sticky save bar would sit mid-picture in a full-page shot.
+    before: async (page) => page.addStyleTag({ content: "[data-testid=playbook-save]{position:static!important}" }),
+    clip: { from: "main", height: 1100 },
+    marks: [
+      { label: "Playbook tab: what earlier runs left for the next team", locate: (p) => p.getByRole("link", { name: /Playbook/ }).first() },
+      { label: "Lessons from the last run: do this next time, what went wrong and well", locate: tid("last-run") },
+      { label: "Take over the lists: the last run's prep work and materials become yours", locate: button("Take over the lists") },
     ],
   },
   {

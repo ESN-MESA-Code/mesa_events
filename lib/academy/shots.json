@@ -181,8 +181,8 @@
     "marks": [
       {
         "n": 1,
-        "label": "The event's tabs: Overview, Description, Attendance, Cash, Hand-in, Feedback",
-        "x": 41.9,
+        "label": "The event's tabs: Overview, Description, Playbook, Attendance, Cash, Hand-in, Feedback",
+        "x": 52.4,
         "y": 22.9,
         "w": 8.4,
         "h": 7
@@ -534,6 +534,39 @@
         "y": 37.3,
         "w": 93.6,
         "h": 8.2
+      }
+    ]
+  },
+  "playbook": {
+    "src": "/academy/playbook.webp",
+    "srcSm": "/academy/playbook-sm.webp",
+    "width": 2000,
+    "height": 1910,
+    "viewport": "desktop",
+    "marks": [
+      {
+        "n": 1,
+        "label": "Playbook tab: what earlier runs left for the next team",
+        "x": 22.7,
+        "y": 12.5,
+        "w": 10.2,
+        "h": 3.8
+      },
+      {
+        "n": 2,
+        "label": "Lessons from the last run: do this next time, what went wrong and well",
+        "x": 1.4,
+        "y": 18.2,
+        "w": 97.2,
+        "h": 44.4
+      },
+      {
+        "n": 3,
+        "label": "Take over the lists: the last run's prep work and materials become yours",
+        "x": 85.9,
+        "y": 66.5,
+        "w": 11.2,
+        "h": 2.9
       }
     ]
   }

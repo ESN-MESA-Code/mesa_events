@@ -190,6 +190,21 @@ export const GUIDE: Record<string, Guide> = {
       ["Signing off the attendance list", "The OC signs the list off."],
     ),
   },
+  "teamwork:playbook:playbook-tab": { tell: "Runs belong together by the event's format – or, without one, by the same name. Before the event the last run's lessons are on top." },
+  "teamwork:playbook:playbook-before": {
+    ask: choice(
+      "Which button is it?",
+      ["Take over the lists", "Right – its prep steps and materials, nothing ticked yet."],
+      ["Save the playbook", "That saves your own notes. The last run's lists come in with Take over the lists."],
+      ["Copy message", "That's the feedback message on the Feedback tab. Here it's Take over the lists."],
+    ),
+  },
+  "teamwork:playbook:playbook-after": {
+    ask: words(
+      "Which of them helps the next team most – and what would you write there?",
+      "What should the next team do differently? – concrete tips: what to book earlier, what to change, what to skip. No participant names.",
+    ),
+  },
   "teamwork:drop-out:dropout-where": {
     ask: choice(
       "Who sees the reason you give when you drop out?",

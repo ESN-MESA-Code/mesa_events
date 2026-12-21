@@ -94,6 +94,16 @@ node scripts/academy-screenshots.mjs # → public/academy/*.webp + lib/academy/s
 ACADEMY_SHOTS_ONLY=home,expenses node scripts/academy-screenshots.mjs
 ```
 
+The `playbook` shot is taken as Kwame, OC of the demo's next Board Game Night (its last run left a
+playbook). Members who have not yet seen the first-start step are sent to `/welcome` first, so
+Kwame needs `onboarding_completed_at` set on the local stack for that shot.
+
+**The event's Playbook (main, 2026-12-21)** is in Mission 03 ("Before and after: the Playbook",
+with a check question and a troubleshooting entry), in the OC path (before you start, and the
+debrief after the hand-in), in the Events team path (give an event its format), in the glossary
+(Playbook, Debrief, Drive workspace), on the big picture's hand-in step and in the workshop's
+event-day stage (one tip from the room for the debrief).
+
 `scripts/academy-crawl.mjs` records the text and links of every page per persona – useful to
 check the content after a redesign. The pictures are served as files behind the sign-in (the
 image optimiser cannot fetch them there), with a half-size copy for phones.

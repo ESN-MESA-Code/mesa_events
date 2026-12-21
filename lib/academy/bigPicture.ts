@@ -175,8 +175,8 @@ export const STEPS: FlowStep[] = [
     lane: "staff",
     phase: "after",
     title: "Hand in",
-    detail: "The same evening or the next day: the attendance list signed off, photos in Drive (or “No photos taken”), the OC's event report, who was missing, everyone's receipts – and the feedback link for the participants. The Hand-in tab's bar shows what's still open.",
-    where: "Event → Hand-in · Feedback",
+    detail: "The same evening or the next day: the attendance list signed off, photos in Drive (or “No photos taken”), the OC's event report, who was missing, everyone's receipts – and the feedback link for the participants. The Hand-in tab's bar shows what's still open. Then the debrief on the Playbook tab, for the next team that runs it.",
+    where: "Event → Hand-in · Feedback · Playbook",
     mission: "teamwork",
   },
   {
