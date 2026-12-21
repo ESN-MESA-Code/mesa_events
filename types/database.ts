@@ -613,6 +613,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"event_playbooks": {
+                  Row: {
+                    "contacts": string,"copied_from": string | null,"created_at": string,"created_by": string | null,"event_id": string,"helpers_recommended": number | null,"materials": NonNullable<Json>,"money_note": string,"prep": NonNullable<Json>,"recommendations": string,"updated_at": string,"updated_by": string | null,"verdict": string | null,"went_well": string,"went_wrong": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "contacts"?: string,"copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id": string,"helpers_recommended"?: number | null,"materials"?: NonNullable<Json>,"money_note"?: string,"prep"?: NonNullable<Json>,"recommendations"?: string,"updated_at"?: string,"updated_by"?: string | null,"verdict"?: string | null,"went_well"?: string,"went_wrong"?: string
+                  }
+                  Update: {
+                    "contacts"?: string,"copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id"?: string,"helpers_recommended"?: number | null,"materials"?: NonNullable<Json>,"money_note"?: string,"prep"?: NonNullable<Json>,"recommendations"?: string,"updated_at"?: string,"updated_by"?: string | null,"verdict"?: string | null,"went_well"?: string,"went_wrong"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_playbooks_copied_from_fkey"
+      columns: ["copied_from"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_playbooks_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_reports": {
                   Row: {
                     "access_needs": boolean,"access_note": string,"could_be_better": string,"created_at": string,"created_by": string | null,"event_id": string,"goals_reached": boolean,"intl_participants": number,"local_participants": number,"organizers": number,"updated_at": string,"updated_by": string | null,"went_well": string
@@ -671,6 +697,32 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "event_attendance_stats"
       referencedColumns: ["event_id"]
+    }
+                  ]
+                },"event_workspaces": {
+                  Row: {
+                    "copied_at": string | null,"copied_from": string | null,"created_at": string,"description_doc_id": string | null,"event_id": string,"files": NonNullable<Json>,"folder_id": string | null,"folder_path": string | null,"folder_url": string | null,"info_doc_id": string | null,"sync_error": string | null,"synced_at": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "copied_at"?: string | null,"copied_from"?: string | null,"created_at"?: string,"description_doc_id"?: string | null,"event_id": string,"files"?: NonNullable<Json>,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"info_doc_id"?: string | null,"sync_error"?: string | null,"synced_at"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "copied_at"?: string | null,"copied_from"?: string | null,"created_at"?: string,"description_doc_id"?: string | null,"event_id"?: string,"files"?: NonNullable<Json>,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"info_doc_id"?: string | null,"sync_error"?: string | null,"synced_at"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_workspaces_copied_from_fkey"
+      columns: ["copied_from"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_workspaces_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
     }
                   ]
                 },"events": {
@@ -781,14 +833,14 @@ isOneToOne: false
                   ]
                 },"fake_drive_files": {
                   Row: {
-                    "created_at": string,"file_name": string,"folder_id": string,"id": string,"mime_type": string,"size": number
+                    "content": string | null,"created_at": string,"file_name": string,"folder_id": string,"id": string,"mime_type": string,"modified_at": string,"size": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"file_name": string,"folder_id": string,"id": string,"mime_type"?: string,"size"?: number
+                    "content"?: string | null,"created_at"?: string,"file_name": string,"folder_id": string,"id": string,"mime_type"?: string,"modified_at"?: string,"size"?: number
                   }
                   Update: {
-                    "created_at"?: string,"file_name"?: string,"folder_id"?: string,"id"?: string,"mime_type"?: string,"size"?: number
+                    "content"?: string | null,"created_at"?: string,"file_name"?: string,"folder_id"?: string,"id"?: string,"mime_type"?: string,"modified_at"?: string,"size"?: number
                   }
                   Relationships: [
                     {
@@ -1720,6 +1772,9 @@ isOneToOne: false
 "confirm_allocation":
 { Args: { "cycle": string }; Returns: undefined
                            },
+"copy_workspace_material":
+{ Args: { "event": string,"from_event": string }; Returns: undefined
+                           },
 "create_calendar_feed":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1833,6 +1888,9 @@ isOneToOne: false
                            },
 "event_on_calendar":
 { Args: { "event": string }; Returns: boolean
+                           },
+"event_playbook_facts":
+{ Args: { "event": string }; Returns: Json
                            },
 "event_report_prefill":
 { Args: { "event": string }; Returns: {
@@ -2021,6 +2079,9 @@ isOneToOne: false
 "pay_early":
 { Args: { "claim": string }; Returns: undefined
                            },
+"playbook_facts_for_job":
+{ Args: { "event": string }; Returns: Json
+                           },
 "policy_for":
 { Args: { "day": string }; Returns: string
                            },
@@ -2077,6 +2138,9 @@ isOneToOne: false
 "request_room":
 { Args: { "ends_at": string,"event": string,"people": number,"request"?: string,"requirements": string,"size": string,"starts_at": string }; Returns: string
                            },
+"request_workspace_sync":
+{ Args: { "event": string }; Returns: undefined
+                           },
 "respond_idea_partner":
 { Args: { "accept": boolean,"idea": string }; Returns: undefined
                            },
@@ -2114,6 +2178,9 @@ isOneToOne: false
                            },
 "save_event_budget":
 { Args: { "costs": Json,"esncard_price_cents"?: number,"event": string,"expected_income_cents": number,"expected_participants": number,"price_cents": number,"reason": string,"submit"?: boolean }; Returns: string
+                           },
+"save_event_playbook":
+{ Args: { "contacts"?: string,"copied_from"?: string,"event": string,"helpers_recommended"?: number,"materials"?: Json,"money_note"?: string,"prep"?: Json,"recommendations"?: string,"verdict"?: string,"went_well"?: string,"went_wrong"?: string }; Returns: undefined
                            },
 "save_event_report":
 { Args: { "access_needs"?: boolean,"access_note"?: string,"could_be_better"?: string,"event": string,"goals_reached": boolean,"went_well": string }; Returns: undefined

@@ -311,7 +311,33 @@ const tokenOf = async (owner: string): Promise<Match> => {
 /** ESN Activities: the executive board (every position, round 2026-12-19). */
 const ESN_READERS: Role[] = EXECUTIVE_BOARD;
 
+// The playbook (2026-12-21): who reads the event reads it (written for the next organisers); written only through save_event_playbook().
+const playbookOf = async (eventId: string): Promise<Match> => {
+  await admin.from("event_playbooks").upsert({ event_id: eventId, went_well: "RLS" });
+  return { event_id: eventId };
+};
+
 SPECS_EXTRA.push(
+  {
+    table: "event_playbooks",
+    select: [
+      { name: "playbook of event A", make: (w) => playbookOf(w.eventA.id), allowed: MEMBERS },
+      { name: "playbook of the draft event", make: (w) => playbookOf(w.eventD.id), allowed: TEAM },
+    ],
+    insert: [{ payload: (w) => ({ event_id: w.eventB.id, went_well: "x" }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string }) }],
+    update: [{ name: "playbook of A", make: (w) => playbookOf(w.eventA.id), patch: () => ({ went_well: "forged" }), allowed: NOBODY }],
+    delete: [{ name: "playbook of A", make: (w) => playbookOf(w.eventA.id), allowed: NOBODY }],
+  },
+  {
+    table: "event_workspaces",
+    select: [
+      { name: "workspace of event A", make: async (w) => { await admin.from("event_workspaces").upsert({ event_id: w.eventA.id, folder_id: "fakefolder-rls" }); return { event_id: w.eventA.id }; }, allowed: MEMBERS },
+      { name: "workspace of the draft event", make: async (w) => { await admin.from("event_workspaces").upsert({ event_id: w.eventD.id, folder_id: "fakefolder-rls-d" }); return { event_id: w.eventD.id }; }, allowed: TEAM },
+    ],
+    insert: [{ payload: (w) => ({ event_id: w.eventB.id, folder_id: "x" }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string }) }],
+    update: [{ name: "workspace of A", make: async (w) => { await admin.from("event_workspaces").upsert({ event_id: w.eventA.id, folder_id: "fakefolder-rls" }); return { event_id: w.eventA.id }; }, patch: () => ({ folder_url: "https://evil.example" }), allowed: NOBODY }],
+    delete: [{ name: "workspace of A", make: async (w) => { await admin.from("event_workspaces").upsert({ event_id: w.eventA.id, folder_id: "fakefolder-rls" }); return { event_id: w.eventA.id }; }, allowed: NOBODY }],
+  },
   {
     table: "event_reports",
     select: [

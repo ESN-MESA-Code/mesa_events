@@ -42,6 +42,7 @@ import { DEMO_PEOPLE, RETIRED_DEMO_PEOPLE, demoEmail, person, type DemoPerson } 
 import { demoPassword } from "@/lib/staging/password";
 import { importArchive } from "@/scripts/bot-archive.mjs";
 import { applySuggestedSorting } from "@/lib/formatsApply";
+import { seedPlaybooks } from "@/lib/staging/playbooks";
 import { EVENTS, FIRST_NAMES, LAST_NAMES, NATIONALITIES, PROGRAMS, UNIVERSITIES, type EventKey, type EventType } from "@/lib/staging/content";
 import { removeInternalStaging, seedInternalStaging, type InternalSummary } from "@/lib/staging/internal";
 import { removeAppreciationStaging, seedAppreciationStaging, type AppreciationSummary } from "@/lib/staging/appreciation";
@@ -60,6 +61,8 @@ export interface SeedOptions {
   groups?: Partial<Record<AppRole, string>>;
   /** The photo drive's root folder (DRIVE_PHOTOS_FOLDER_ID, else the fake's root). */
   driveRoot?: string;
+  /** The event workspaces' drive root folder (DRIVE_WORKSPACES_FOLDER_ID, else the fake's root). */
+  workspacesRoot?: string;
   log?: (line: string) => void;
 }
 
@@ -1118,6 +1121,10 @@ We can’t wait to ${plan.closing}! ✨`;
   // 14b. Categories and formats (round 2026-11-01) for the planned events and
   // the history, as "Save all" on /team/events/formats would; ideas follow.
   await applySuggestedSorting(db, { createdBy: TAG, proposers: DEMO_PEOPLE.map((p) => p.id) });
+
+  // 14c. Playbooks (2026-12-21): the last run of a format that comes again leaves notes for the next team.
+  const playbooks = await seedPlaybooks(db, { now, workspacesRoot: opts.workspacesRoot || undefined, authorOf: (id) => { const b = built.find((x) => x.id === id); return b?.oc ? email(b.oc) : null; } });
+  log(`Playbooks: ${playbooks} from earlier runs.`);
 
   // 15. Internal events, office hours, cash boxes, the ledger, personal settings.
   const internal = await seedInternalStaging(db, {

@@ -10,6 +10,7 @@ import { channelPublished } from "@/lib/jobs/publishing";
 import { participantNotes, sugarDigest, thankNudge, wrappedReady } from "@/lib/jobs/appreciation";
 import { budgetReview, roomRequest } from "@/lib/jobs/orgNotes";
 import { backupExport } from "@/lib/backup/job";
+import { copyMaterial, syncWorkspace } from "@/lib/jobs/workspace";
 
 /** Mirrors the configured Google groups into public.role_members ('group' rows). */
 export const syncRoles: JobHandler = async (_job, { admin, google, env }) => {
@@ -52,4 +53,7 @@ export const HANDLERS: Record<string, JobHandler> = {
   "chat.budget_review": budgetReview,
   "chat.room_request": roomRequest,
   "backup.export": backupExport,
+  // The event's workspace in Drive (2026-12-21).
+  "drive.sync_workspace": syncWorkspace,
+  "drive.copy_material": copyMaterial,
 };

@@ -5,7 +5,7 @@
 //             the jobs can be inspected (tests, /admin).
 // Both behave like the real clients: idempotent creates and posts.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ChatClient, ChatSpace, DirectoryClient, DriveClient } from "@/lib/google/types";
+import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile } from "@/lib/google/types";
 import { chatMessageId } from "@/lib/google/chat";
 import { driveFolderUrl } from "@/lib/photos";
 import type { Database } from "@/types/database";
@@ -84,6 +84,8 @@ const FAKE_PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 7
 
 /** The fake photo drive's root when DRIVE_PHOTOS_FOLDER_ID is not set. */
 export const FAKE_DRIVE_ROOT = "fake-photos-root";
+/** The fake workspace drive's root when DRIVE_WORKSPACES_FOLDER_ID is not set. */
+export const FAKE_WORKSPACES_ROOT = "fake-workspaces-root";
 const newFolderId = () => `fakefolder-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
 
 export class MemoryDriveClient implements DriveClient {
@@ -141,6 +143,53 @@ export class MemoryDriveClient implements DriveClient {
     let n = (this.files.get(folderId) ?? []).length;
     for (const id of sub) n += await this.countFiles(id);
     return n;
+  }
+
+  /** Docs the app wrote: id → folder, name, HTML. */
+  docs = new Map<string, { folder: string; name: string; html: string }>();
+
+  async ensureChild(parentId: string, name: string) {
+    this.maybeFail();
+    const found = [...this.folders].find(([, f]) => f.parent === parentId && f.name === name)?.[0];
+    const id = found ?? newFolderId();
+    if (!found) this.folders.set(id, { parent: parentId, name });
+    return { id, url: driveFolderUrl(id) };
+  }
+
+  async listFiles(folderId: string): Promise<DriveFile[]> {
+    this.maybeFail();
+    const folders = [...this.folders].filter(([, f]) => f.parent === folderId).map(([id, f]) => ({ id, name: f.name, mimeType: DRIVE_FOLDER_MIME, url: driveFolderUrl(id), folder: true, modifiedAt: null }));
+    const files = (this.files.get(folderId) ?? []).map((name) => ({ id: `${folderId}/${name}`, name, mimeType: "application/octet-stream", url: `memory://${folderId}/${name}`, folder: false, modifiedAt: null }));
+    const docs = [...this.docs].filter(([, d]) => d.folder === folderId).map(([id, d]) => ({ id, name: d.name, mimeType: GOOGLE_DOC_MIME, url: `memory://doc/${id}`, folder: false, modifiedAt: null }));
+    const shortcuts = [...this.shortcuts].filter(([, c]) => c.folder === folderId).map(([id, c]) => ({ id, name: c.name, mimeType: DRIVE_SHORTCUT_MIME, url: driveFolderUrl(c.target), folder: false, modifiedAt: null }));
+    return [...folders, ...docs, ...shortcuts, ...files];
+  }
+
+  /** Shortcuts: id → folder, name, target. */
+  shortcuts = new Map<string, { folder: string; name: string; target: string }>();
+
+  async ensureShortcut(folderId: string, name: string, targetId: string) {
+    this.maybeFail();
+    for (const [id, c] of this.shortcuts) if (c.folder === folderId && c.name === name && c.target !== targetId) this.shortcuts.delete(id);
+    const id = [...this.shortcuts].find(([, c]) => c.folder === folderId && c.name === name)?.[0] ?? `shortcut-${crypto.randomUUID().slice(0, 8)}`;
+    this.shortcuts.set(id, { folder: folderId, name, target: targetId });
+    return { id, url: driveFolderUrl(targetId) };
+  }
+
+  async upsertDoc(folderId: string, name: string, html: string) {
+    this.maybeFail();
+    const id = [...this.docs].find(([, d]) => d.folder === folderId && d.name === name)?.[0] ?? `doc-${crypto.randomUUID().slice(0, 8)}`;
+    this.docs.set(id, { folder: folderId, name, html });
+    return { id, url: `memory://doc/${id}` };
+  }
+
+  async copyFile(fileId: string, folderId: string) {
+    this.maybeFail();
+    const doc = this.docs.get(fileId);
+    if (doc) return this.upsertDoc(folderId, doc.name, doc.html);
+    const name = fileId.split("/").at(-1)!;
+    this.addFile(folderId, name);
+    return { id: `${folderId}/${name}`, url: `memory://${folderId}/${name}` };
   }
 }
 
@@ -255,7 +304,55 @@ export class DbDriveClient implements DriveClient {
     if (depth + 1 < 3) for (const s of check(subs) ?? []) n += await this.countFiles(s.id, depth + 1);
     return n;
   }
+
+  async ensureChild(parentId: string, name: string) {
+    const existing = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", parentId).eq("name", name).maybeSingle());
+    if (existing) return { id: existing.id, url: driveFolderUrl(existing.id) };
+    check(await this.db.from("fake_drive_folders").upsert({ id: newFolderId(), parent_id: parentId, name }, { onConflict: "parent_id,name", ignoreDuplicates: true }));
+    const id = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", parentId).eq("name", name).single())!.id;
+    return { id, url: driveFolderUrl(id) };
+  }
+
+  async listFiles(folderId: string): Promise<DriveFile[]> {
+    const [folders, files] = await Promise.all([
+      this.db.from("fake_drive_folders").select("id, name, created_at").eq("parent_id", folderId).order("name"),
+      this.db.from("fake_drive_files").select("id, file_name, mime_type, modified_at, content").eq("folder_id", folderId).order("file_name"),
+    ]);
+    return [
+      ...(check(folders) ?? []).map((f) => ({ id: f.id, name: f.name, mimeType: DRIVE_FOLDER_MIME, url: driveFolderUrl(f.id), folder: true, modifiedAt: f.created_at })),
+      ...(check(files) ?? []).map((f) => ({ id: f.id, name: f.file_name, mimeType: f.mime_type, url: f.mime_type === DRIVE_SHORTCUT_MIME && f.content ? driveFolderUrl(f.content) : fakeFileUrl(f.id), folder: false, modifiedAt: f.modified_at })),
+    ];
+  }
+
+  /** A shortcut is a file row whose content is the target's id. */
+  async ensureShortcut(folderId: string, name: string, targetId: string) {
+    const existing = check(await this.db.from("fake_drive_files").select("id, content").eq("folder_id", folderId).eq("file_name", name).maybeSingle());
+    if (existing?.content === targetId) return { id: existing.id, url: driveFolderUrl(targetId) };
+    const id = existing?.id ?? `fakeshortcut-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    check(await this.db.from("fake_drive_files").upsert({ id, folder_id: folderId, file_name: name, mime_type: DRIVE_SHORTCUT_MIME, size: 0, content: targetId, modified_at: new Date().toISOString() }, { onConflict: "id" }));
+    return { id, url: driveFolderUrl(targetId) };
+  }
+
+  async upsertDoc(folderId: string, name: string, html: string) {
+    const existing = check(await this.db.from("fake_drive_files").select("id").eq("folder_id", folderId).eq("file_name", name).maybeSingle());
+    const id = existing?.id ?? `fakedoc-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    check(await this.db.from("fake_drive_files").upsert({ id, folder_id: folderId, file_name: name, mime_type: GOOGLE_DOC_MIME, size: html.length, content: html, modified_at: new Date().toISOString() }, { onConflict: "id" }));
+    return { id, url: fakeFileUrl(id) };
+  }
+
+  async copyFile(fileId: string, folderId: string) {
+    const f = check(await this.db.from("fake_drive_files").select("file_name, mime_type, size, content").eq("id", fileId).maybeSingle());
+    if (!f) throw new Error("Fake Drive: no such file");
+    const existing = check(await this.db.from("fake_drive_files").select("id").eq("folder_id", folderId).eq("file_name", f.file_name).maybeSingle());
+    if (existing) return { id: existing.id, url: fakeFileUrl(existing.id) };
+    const id = `fakefile-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    check(await this.db.from("fake_drive_files").insert({ id, folder_id: folderId, file_name: f.file_name, mime_type: f.mime_type, size: f.size, content: f.content, modified_at: new Date().toISOString() }));
+    return { id, url: fakeFileUrl(id) };
+  }
 }
+
+/** Where a fake Drive file opens: the app shows Docs the jobs wrote (local and staging). */
+export const fakeFileUrl = (id: string) => `/api/fake-drive/${id}`;
 
 export class DbDirectoryClient implements DirectoryClient {
   constructor(private db: Admin) {}

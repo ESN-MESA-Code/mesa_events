@@ -27,7 +27,7 @@ async function loadEvent(deps: JobDeps, id: string) {
 }
 
 /** The event's folder: the stored one, or found/created in Drive and stored. */
-async function ensurePhotoFolder(deps: JobDeps, event: { id: string; title: string; starts_at: string }) {
+export async function ensurePhotoFolder(deps: JobDeps, event: { id: string; title: string; starts_at: string }) {
   const { data: row, error } = await deps.admin.from("event_photo_folders").select("folder_id, folder_url, folder_path").eq("event_id", event.id).maybeSingle();
   if (error) throw new Error(error.message);
   if (row?.folder_id && row.folder_url && row.folder_path) return { id: row.folder_id, url: row.folder_url, path: row.folder_path };

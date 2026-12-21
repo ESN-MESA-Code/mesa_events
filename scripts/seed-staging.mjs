@@ -49,6 +49,7 @@ const opts = {
   domain,
   groups: roleGroups(env),
   driveRoot: env.DRIVE_PHOTOS_FOLDER_ID || undefined,
+  workspacesRoot: env.DRIVE_WORKSPACES_FOLDER_ID || undefined,
   log: (line) => console.log(line),
 };
 

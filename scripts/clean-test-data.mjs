@@ -59,6 +59,8 @@ export async function removeTestData(db) {
   for (const part of chunks(eventIds)) {
     const folders = check(await db.from("event_photo_folders").select("folder_id").in("event_id", part).not("folder_id", "is", null), "photo folders");
     if (folders.length) check(await db.from("fake_drive_folders").delete().in("id", folders.map((f) => f.folder_id)), "drive folders");
+    const workspaces = check(await db.from("event_workspaces").select("folder_id").in("event_id", part).not("folder_id", "is", null), "workspace folders");
+    if (workspaces.length) check(await db.from("fake_drive_folders").delete().in("id", workspaces.map((f) => f.folder_id)), "workspace drive folders");
   }
 
   // Internal events, meetings and office hours the tests tagged (round 2026-10-30), with their cash boxes.
@@ -131,7 +133,11 @@ async function removeOrphans(db) {
   for (const part of chunks(orphanDms)) check(await db.from("fake_chat_messages").delete().in("name", part), "orphan direct messages");
 
   // Event folders ("2026-11-02 Pub quiz") no event points to, then empty semester folders.
-  const used = new Set(check(await db.from("event_photo_folders").select("folder_id").not("folder_id", "is", null), "used folders").map((f) => f.folder_id));
+  // Photo folders and event workspaces (2026-12-21: "<semester>/<date Title>" in their own drive).
+  const used = new Set([
+    ...check(await db.from("event_photo_folders").select("folder_id").not("folder_id", "is", null), "used folders").map((f) => f.folder_id),
+    ...check(await db.from("event_workspaces").select("folder_id").not("folder_id", "is", null), "workspace folders").map((f) => f.folder_id),
+  ]);
   const folders = check(await db.from("fake_drive_folders").select("id, parent_id, name"), "fake folders");
   const orphanFolders = folders.filter((f) => /^\d{4}-\d{2}-\d{2} /.test(f.name) && !used.has(f.id)).map((f) => f.id);
   for (const part of chunks(orphanFolders)) check(await db.from("fake_drive_folders").delete().in("id", part), "orphan folders");

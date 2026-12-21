@@ -3,7 +3,7 @@ import { loadEventForPage } from "@/lib/events";
 import { formatCents, formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
-import { Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
+import { BookOpenCheck, FolderOpen, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, buttonVariants } from "@/components/ui";
 import { onBigTrack } from "@/lib/bigEvents";
@@ -21,6 +21,7 @@ import { EventCover } from "@/components/EventCover";
 import { budgetPriceText, loadBudget, loadRooms, ROOM_STATUS } from "@/lib/eventPlanning";
 import { checklistInput } from "@/lib/eventStatus";
 import { eventChecklist, type ChecklistItem } from "@/lib/checklist";
+import { coercePlaybook, hasDebrief, loadEarlierRuns } from "@/lib/playbook";
 import { EventStatusList, type StatusGroup, type StatusRow, type StatusState } from "./EventStatusList";
 
 /** The description's state in a few words for the status list. */
@@ -59,6 +60,12 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   // Budget for Finance and university rooms from HR (round 2026-12-19).
   const planning = (isStaff || isTeam) && !["dropped"].includes(event.status);
   const [budget, rooms] = planning ? await Promise.all([loadBudget(supabase, id), loadRooms(supabase, id)]) : [null, []];
+  // The Playbook (2026-12-21): before the event, what its last run left for the next team; after it, whether the debrief is written.
+  const upcomingRun = Date.parse(event.starts_at) > nowMs();
+  const [lastRun] = (isStaff || isTeam) && upcomingRun && event.status !== "dropped" ? await loadEarlierRuns(supabase, event, 1, false) : [];
+  const { data: ownPlaybook } = (isStaff || isTeam) && !upcomingRun ? await supabase.from("event_playbooks").select("*").eq("event_id", id).maybeSingle() : { data: null };
+  const { data: workspace } = isStaff || isTeam ? await supabase.from("event_workspaces").select("folder_url").eq("event_id", id).maybeSingle() : { data: null };
+  const debriefed = hasDebrief(coercePlaybook(ownPlaybook as unknown as Record<string, unknown> | null));
   const reasonOf = new Map((reasons ?? []).map((r) => [r.assignment_id, r.reason]));
   const active = (roster ?? []).filter((a) => a.status === "active");
   const dropped = (roster ?? []).filter((a) => a.status === "dropped_out");
@@ -138,6 +145,8 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
           ...row("photos", "Photos", `${base}/hand-in#photos`, (i) => i.detail ?? "none yet"),
           ...row("report", "Event report", `${base}/hand-in#event-report`, (i) => (i.state === "done" ? "written" : started ? "not written yet" : "after the event")),
           ...row("receipts", "Receipts", `${base}/hand-in#receipts`),
+          // Notes for the next team (2026-12-21): not a must, so "later" until the event has started.
+          { key: "playbook", label: "Debrief for next time", state: (debriefed ? "done" : started ? "todo" : "later") as StatusState, detail: debriefed ? "written" : started ? "not written yet" : "after the event", href: `${base}/playbook` },
           // No ESN Activities row (round 2026-12-20): the Board uploads it, nothing for the OC to do.
         ],
       },
@@ -157,6 +166,30 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
             }
           >
             The Events team picks its OCs and helpers (a call to everyone or to the people it invites). Its budget is checked by Finance and approved by the Treasurer.
+          </Callout>
+        )}
+        {lastRun && (
+          <Callout
+            tone="info"
+            icon={BookOpenCheck}
+            title={`This event ran before – ${lastRun.title} left notes for you (${formatShortDate(lastRun.startsAt)}).`}
+            data-testid="last-run-notes"
+            actions={
+              <Link href={`/events/${id}/playbook`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                Read the playbook
+              </Link>
+            }
+          >
+            {lastRun.playbook.recommendations.trim() ? (
+              <p className="line-clamp-3 whitespace-pre-line">“{lastRun.playbook.recommendations.trim()}”</p>
+            ) : (
+              <p>What went well and wrong, the prep work and the materials it takes.</p>
+            )}
+            {(lastRun.playbook.prep.length > 0 || lastRun.playbook.materials.length > 0) && (
+              <p className="mt-1 text-xs">
+                {plural(lastRun.playbook.prep.length, "prep step")} and {plural(lastRun.playbook.materials.length, "material")} to take over.
+              </p>
+            )}
           </Callout>
         )}
         {event.status === "understaffed" && !onBigTrack(event) && (
@@ -336,6 +369,17 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
                   Create Chat space now
                 </ActionButton>
               )}
+            </div>
+          )}
+          {workspace?.folder_url && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-100 pt-3 text-sm" data-testid="workspace-link">
+              <FolderOpen className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+              <a href={workspace.folder_url} target="_blank" rel="noopener noreferrer" className="font-medium text-esn hover:underline">
+                Open the event&apos;s Drive workspace ↗
+              </a>
+              <Link href={`/events/${id}/playbook`} className="text-xs text-gray-500 hover:underline">
+                what&apos;s in it
+              </Link>
             </div>
           )}
           </Panel>

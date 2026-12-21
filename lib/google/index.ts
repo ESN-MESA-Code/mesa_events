@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { GoogleChatClient } from "@/lib/google/chat";
 import { GoogleDirectoryClient } from "@/lib/google/directory";
 import { GoogleDriveClient } from "@/lib/google/drive";
-import { DbChatClient, DbDirectoryClient, DbDriveClient } from "@/lib/google/fakes";
+import { DbChatClient, DbDirectoryClient, DbDriveClient, FAKE_WORKSPACES_ROOT } from "@/lib/google/fakes";
 import { serviceAccountFromEnv } from "@/lib/google/serviceAccount";
 import type { ChatClient, DirectoryClient, DriveClient } from "@/lib/google/types";
 import type { Database } from "@/types/database";
@@ -15,7 +15,10 @@ import type { Database } from "@/types/database";
 export interface GoogleClients {
   mode: "real" | "fake";
   chat: ChatClient;
+  /** The photo drive (DRIVE_PHOTOS_FOLDER_ID). */
   drive: DriveClient;
+  /** The event workspaces' own shared drive (DRIVE_WORKSPACES_FOLDER_ID), apart from the photos. */
+  workspaces: DriveClient;
   directory: DirectoryClient;
 }
 
@@ -41,11 +44,22 @@ class NotConfigured implements ChatClient, DriveClient {
   countFiles = async () => this.fail();
   fileInfo = async () => this.fail();
   download = async () => this.fail();
+  ensureChild = async () => this.fail();
+  listFiles = async () => this.fail();
+  upsertDoc = async () => this.fail();
+  copyFile = async () => this.fail();
+  ensureShortcut = async () => this.fail();
 }
 
 export function googleClients(admin: SupabaseClient<Database>, env: Record<string, string | undefined> = process.env): GoogleClients {
   if (googleMode(env) === "fake") {
-    return { mode: "fake", chat: new DbChatClient(admin), drive: new DbDriveClient(admin, env.DRIVE_PHOTOS_FOLDER_ID || undefined), directory: new DbDirectoryClient(admin) };
+    return {
+      mode: "fake",
+      chat: new DbChatClient(admin),
+      drive: new DbDriveClient(admin, env.DRIVE_PHOTOS_FOLDER_ID || undefined),
+      workspaces: new DbDriveClient(admin, env.DRIVE_WORKSPACES_FOLDER_ID || FAKE_WORKSPACES_ROOT),
+      directory: new DbDirectoryClient(admin),
+    };
   }
   const sa = serviceAccountFromEnv(env);
   if (!sa) throw new Error("GOOGLE_MODE=real needs GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY");
@@ -56,5 +70,8 @@ export function googleClients(admin: SupabaseClient<Database>, env: Record<strin
     drive: env.DRIVE_PHOTOS_FOLDER_ID
       ? new GoogleDriveClient(sa, env.DRIVE_PHOTOS_FOLDER_ID, env.GOOGLE_DRIVE_SUBJECT || undefined)
       : new NotConfigured("Google Drive (DRIVE_PHOTOS_FOLDER_ID)"),
+    workspaces: env.DRIVE_WORKSPACES_FOLDER_ID
+      ? new GoogleDriveClient(sa, env.DRIVE_WORKSPACES_FOLDER_ID, env.GOOGLE_DRIVE_SUBJECT || undefined)
+      : new NotConfigured("Google Drive for the event workspaces (DRIVE_WORKSPACES_FOLDER_ID)"),
   };
 }

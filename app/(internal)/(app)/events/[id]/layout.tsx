@@ -15,6 +15,7 @@ import { venue } from "@/lib/calendarView";
 import { eventAddress, formatVenue } from "@/lib/address";
 import { appreciationEnabled } from "@/lib/features";
 import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
+import { coercePlaybook, hasDebrief, loadEarlierRuns } from "@/lib/playbook";
 
 /**
  * Every tab of an event under one header (redesign 2026-11-07, like the
@@ -37,6 +38,16 @@ export default async function EventLayout({ params, children }: { params: Promis
   // The OC's (or helper's) one next step, on every tab.
   const step = myAssignment ? nextStep(await checklistInput(supabase, event, descriptionDeadline, viewer.id), myAssignment.role as "oc" | "helper") : null;
   const notes: Partial<Record<string, string>> = step?.kind === "action" ? { [TAB_LABEL[step.tab]]: "Your next step is here" } : {};
+  // The Playbook (2026-12-21) for the event's team: before the event, notes an earlier run left; once it has
+  // ended, a dot until the debrief is written.
+  if ((myAssignment || isEvents) && !["dropped", "cancelled"].includes(event.status)) {
+    if (!started) {
+      if ((await loadEarlierRuns(supabase, event, 1, false)).length) notes.Playbook = "Notes from the last run";
+    } else if (Date.parse(event.ends_at ?? event.starts_at) <= nowMs() && myAssignment) {
+      const { data: pb } = await supabase.from("event_playbooks").select("*").eq("event_id", id).maybeSingle();
+      if (!hasDebrief(coercePlaybook(pb as unknown as Record<string, unknown> | null))) notes.Playbook = "Write the debrief for the next team";
+    }
+  }
   if (waiting) notes.Feedback = waiting === 1 ? "A thank-you waits for your OK" : `${waiting} thank-yous wait for your OK`;
   const off = event.status === "cancelled" || event.status === "dropped";
   const meeting = meetingShort(eventMeeting(event));

@@ -31,7 +31,8 @@ export interface ChatClient {
 
 export interface DriveClient {
   /**
-   * The folder at `path` below the photo drive's root (DRIVE_PHOTOS_FOLDER_ID),
+   * The folder at `path` below the client's root (the photo drive's
+   * DRIVE_PHOTOS_FOLDER_ID, or the workspace drive's DRIVE_WORKSPACES_FOLDER_ID),
    * e.g. ["WiSe_26-27", "2026-11-02 Pub quiz"]; missing folders are created,
    * existing ones of the same name reused (idempotent).
    */
@@ -42,7 +43,34 @@ export interface DriveClient {
   fileInfo(fileId: string): Promise<{ mimeType: string; size: number; name: string }>;
   /** The file's content. */
   download(fileId: string): Promise<Uint8Array>;
+  /** A folder `name` directly in `parentId`, found or created (event workspaces: copied subfolders). */
+  ensureChild(parentId: string, name: string): Promise<{ id: string; url: string }>;
+  /** The folder's top level: files and subfolders, nothing trashed, by name. */
+  listFiles(folderId: string): Promise<DriveFile[]>;
+  /** A Google Doc `name` in the folder, written from HTML: created, or its content replaced (idempotent by name). */
+  upsertDoc(folderId: string, name: string, html: string): Promise<{ id: string; url: string }>;
+  /** A copy of a file in another folder (same name). */
+  copyFile(fileId: string, folderId: string): Promise<{ id: string; url: string }>;
+  /**
+   * A shortcut `name` in the folder pointing at `targetId` (a folder, possibly
+   * in another shared drive): found, or created; one pointing elsewhere is
+   * replaced (idempotent by name).
+   */
+  ensureShortcut(folderId: string, name: string, targetId: string): Promise<{ id: string; url: string }>;
 }
+
+export interface DriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  url: string;
+  folder: boolean;
+  modifiedAt: string | null;
+}
+
+export const DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder";
+export const GOOGLE_DOC_MIME = "application/vnd.google-apps.document";
+export const DRIVE_SHORTCUT_MIME = "application/vnd.google-apps.shortcut";
 
 /** Mentions in Chat message text. */
 export const mention = (email: string) => `<users/${email}>`;

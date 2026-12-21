@@ -30,6 +30,7 @@ export const resetDemoData = defineAction(
       domain: WORKSPACE_DOMAIN,
       groups: roleGroups(),
       driveRoot: process.env.DRIVE_PHOTOS_FOLDER_ID || undefined,
+      workspacesRoot: process.env.DRIVE_WORKSPACES_FOLDER_ID || undefined,
     });
     // After the wipe, so it stays in the log.
     await admin.from("activity_log").insert({
