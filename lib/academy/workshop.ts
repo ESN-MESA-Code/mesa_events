@@ -14,7 +14,7 @@ export const EQUIPMENT: Array<{ what: string; how: string }> = [
     how: "Two windows on it, each in full screen: the slides, and a private window with the demo sign-in. Slides most of the time; when a stage says “You play …”, bring the private window to the front (Alt+Tab, on a Mac Cmd+Tab) and click through MESA there. Then back to the slides.",
   },
   { what: "Everyone in the room", how: "A charged phone or laptop, signed in to the practice site with their ESN Google account. Wi-Fi for all." },
-  { what: "Optional, on paper", how: "The score sheet, and this kit as a backup script. The mission cards are for the read-only version below – on the practice site the room follows the tasks on the slides." },
+  { what: "Optional, on paper", how: "This kit as a backup script. The mission cards are for the read-only version below – on the practice site the room follows the tasks on the slides." },
 ];
 
 export const ONE_SCREEN = "Only one screen (laptop mirrored to the projector)? Skip the presenter view: show the slides and the app on the one screen, and run from the printed script.";
@@ -24,7 +24,7 @@ export const BEFORE_THE_WORKSHOP = [
   "Try the demo sign-in once, in a private window on the practice site: Events team, OC (organiser), Finance team. The access code is for presenters only – never on a slide.",
   "Plan teams of 2–4: mix newcomers with someone who has used MESA.",
   "Know where paper receipts are handed in (Quick Reference → To fill in) – the question comes in Mission 04.",
-  "Optional: print the score sheet and this kit (the mission cards only for the read-only version).",
+  "Optional: print this kit (the mission cards only for the read-only version).",
 ];
 
 export const ON_THE_DAY = [
@@ -80,14 +80,13 @@ export const SURPRISE_CHALLENGES: Array<{ title: string; scenario: string; answe
   },
 ];
 
-export const SCORING: Array<{ what: string; points: string; how: string }> = [
-  { what: "Mission completed", points: "3 per mission", how: "The slide's tasks done (in the read-only version: the card's actions ticked); the facilitator initials it." },
-  { what: "Understanding", points: "2 per answer", how: "The facilitator asks the team one question after a mission (from the Academy's knowledge checks). Anyone in the team may answer – but not the driver." },
-  { what: "Helping hand", points: "2 each, up to 4", how: "The team helped another team (not by giving away a surprise answer)." },
-  { what: "Discovery", points: "2 each, up to 6", how: "A useful feature not on any card – show it to the facilitator (e.g. Get inspired, Calendar subscribe, Mine filter)." },
-  { what: "Teamwork", points: "3", how: "Every team member drove the device at least once." },
-  { what: "Surprise challenge", points: "2 each", how: "Answered with where to click in MESA, not just in words." },
-];
+/**
+ * No points and no score sheet: with 30–40 people in 10+ teams, a facilitator
+ * who also presents and plays three teams can't keep score. The game is in the
+ * Academy (badges, XP, missions complete – counted by itself, never for speed);
+ * the workshop thanks the helpers with a shout-out in the debrief (docs/academy/README.md).
+ */
+export const NO_SCORING = "No points, no score sheet – nobody has to keep count, and nobody races. The game is the work itself: real buttons, a real event day. In the debrief, a shout-out: which team helped you today? (Badges and XP are in the self-guided Academy, for afterwards.)";
 
 export const RUNNING_LATE = [
   "Skip the surprise challenges.",

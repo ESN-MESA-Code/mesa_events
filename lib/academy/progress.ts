@@ -1,68 +1,14 @@
 "use client";
 
-// MESA Academy's progress: in this browser only (localStorage), like the
-// orientation card on Home. No account data, no database: tutorial progress
-// is not worth a schema change, and a member who switches device simply
-// ticks again. Every page reads it through useAcademyProgress().
+// MESA Academy's progress, counted per mission. Stored in this browser only
+// (lib/academy/store.ts). Every Academy page reads it through useAcademyProgress().
 import { useCallback, useSyncExternalStore } from "react";
 import { MISSIONS, XP, missionItems } from "./missions";
 import type { Mission, MissionId } from "./types";
 
-const KEY = "mesa-academy-v1";
+import { EMPTY, read, subscribe, write, type AcademyState, type Doing } from "./store";
 
-export interface AcademyState {
-  /** Ids of ticked tasks ("basecamp:read-home:figures"), checks answered right ("basecamp:m1-inbox"), bonuses ("basecamp:bonus"). */
-  done: string[];
-  /** The last mission opened, for "Continue". */
-  last?: MissionId;
-  /** Paths opened under Choose your path. */
-  paths?: string[];
-}
-
-const EMPTY: AcademyState = { done: [] };
-const listeners = new Set<() => void>();
-let cache: { raw: string | null; state: AcademyState } = { raw: null, state: EMPTY };
-
-function read(): AcademyState {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(KEY);
-  } catch {
-    // Storage blocked: progress lives for this page only.
-    return cache.state;
-  }
-  if (raw === cache.raw) return cache.state;
-  let state = EMPTY;
-  try {
-    const parsed = raw ? JSON.parse(raw) : null;
-    if (parsed && Array.isArray(parsed.done)) state = { done: parsed.done.filter((x: unknown) => typeof x === "string"), last: parsed.last, paths: Array.isArray(parsed.paths) ? parsed.paths : [] };
-  } catch {
-    // Unreadable: start over.
-  }
-  cache = { raw, state };
-  return state;
-}
-
-function write(next: AcademyState) {
-  const raw = JSON.stringify(next);
-  cache = { raw, state: next };
-  try {
-    localStorage.setItem(KEY, raw);
-  } catch {
-    // Not remembered beyond this page.
-  }
-  listeners.forEach((l) => l());
-}
-
-function subscribe(l: () => void) {
-  listeners.add(l);
-  const onStorage = (e: StorageEvent) => e.key === KEY && l();
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(l);
-    window.removeEventListener("storage", onStorage);
-  };
-}
+export type { AcademyState, Doing };
 
 export interface MissionProgress {
   tasksDone: number;
@@ -120,6 +66,8 @@ export function useAcademyProgress() {
     const cur = read();
     if (!cur.paths?.includes(path)) write({ ...cur, paths: [...(cur.paths ?? []), path] });
   }, []);
+  /** Start a part's tasks in MESA: the mission bar (components/academy/MissionBar.tsx) follows. */
+  const start = useCallback((doing: Doing) => write({ ...read(), doing }), []);
   const reset = useCallback(() => write(EMPTY), []);
-  return { state, set, visit, visitPath, reset, has: (id: string) => state.done.includes(id) };
+  return { state, set, visit, visitPath, start, reset, has: (id: string) => state.done.includes(id) };
 }

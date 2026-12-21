@@ -466,7 +466,7 @@ export function PresenterView({ links }: { links: SlideLinks }) {
           </Card>
 
           <p className="text-sm text-gray-600">
-            Before the workshop: the setup checklist, cards and scoring sheet are in the{" "}
+            Before the workshop: equipment, the setup checklist and the script on paper are in the{" "}
             <Link href="/academy/workshop" className="font-semibold text-esn hover:underline">
               Workshop kit
             </Link>

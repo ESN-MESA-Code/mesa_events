@@ -51,7 +51,6 @@ export default function CardsPage() {
                 <span className="flex items-center gap-2">
                   Mission complete
                   <span className="inline-block h-6 w-6 rounded-md border-2 border-esn" aria-hidden="true" />
-                  <span className="text-xs">(facilitator)</span>
                 </span>
               </div>
               <p className="mt-2 text-xs text-gray-500" data-no-print>

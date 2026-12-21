@@ -84,7 +84,7 @@ function WorkflowSection({ m, w, index }: { m: Mission; w: Workflow; index: numb
           {w.practice.scenario}
         </p>
         <div className="mt-3">
-          <TaskList missionId={m.id} workflowId={w.id} tasks={w.practice.tasks} />
+          <TaskList missionId={m.id} number={m.number} workflowId={w.id} part={w.title} tasks={w.practice.tasks} safety={w.practice.safety} />
         </div>
         {w.practice.safety && (
           <p className="mt-3 flex gap-2 rounded-lg bg-white px-3 py-2 text-sm text-gray-700 ring-1 ring-gray-200">

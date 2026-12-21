@@ -22,7 +22,7 @@ export interface Stage {
   part?: string;
   /** The projector: one headline, a few lines. */
   screen: { headline: string; lines: string[] };
-  /** What the room does – on the slide and in the mission's Academy page. */
+  /** What the room does – on the slide; the room stays in MESA. */
   tasks: string[];
   /** The facilitator's notes (presenter view only). */
   say: string[];
@@ -52,12 +52,12 @@ export const STAGES: Stage[] = [
     minutes: 3,
     screen: {
       headline: "Your mission. Your team. Your MESA.",
-      lines: ["Five missions – each one is a page in MESA Academy.", "One drives, everyone reads along. Swap every mission.", "Points for finding, understanding and helping – not for being first."],
+      lines: ["Five missions. The tasks are on this screen – you stay in MESA.", "One drives, everyone reads along. Swap every mission.", "No race: help the team next to you."],
     },
-    tasks: ["Open MESA Academy: the menu behind your initials.", "Say hi to your team – who has used MESA before?"],
+    tasks: ["Open MESA on Home and keep it open – the tasks come on this screen.", "Say hi to your team – who has used MESA before?"],
     say: [
       "Welcome to Operation MESA! In 40 minutes you'll know your way around MESA – the app for every event, volunteer slot and euro.",
-      "Each mission is a page in MESA Academy, with its tasks. Missed today? The same pages work on your own.",
+      "You stay in MESA the whole time – the tasks are on this screen. Each mission is also a page in MESA Academy, with every step and screenshots: for when you're stuck, and for later.",
       "I'll play the Events team, an OC and Finance on the big screen – you'll see what happens on their side.",
     ],
   },
@@ -192,9 +192,9 @@ export const STAGES: Stage[] = [
     title: "Debrief",
     minutes: 3,
     screen: { headline: "Mission accomplished", lines: ["What did you discover?", "What will you use MESA for most often?", "What is still unclear?"] },
-    tasks: ["One answer from your team per question."],
+    tasks: ["One answer from your team per question.", "Shout-out: which team helped you today?"],
     say: [
-      "One answer per team to each question. Then the points – who helped another team?",
+      "One answer per team to each question. Then a shout-out: which team helped you today? Let them hear it.",
       "Missed something? Everything is in MESA Academy, at your own pace – and the Quick Reference is yours to keep.",
       "Anything that confused you today: send it with the Feedback button.",
     ],

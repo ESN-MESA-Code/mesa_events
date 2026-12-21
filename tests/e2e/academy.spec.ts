@@ -47,6 +47,41 @@ test("progress: tasks and checks complete a mission, kept across visits", async 
   await expect(page.getByTestId("academy-start")).toContainText("Mission 02");
 });
 
+test("the mission bar: a part's tasks come along into MESA, Done ticks them, the Academy keeps the ticks", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/academy/basecamp");
+  await page.getByTestId("do-in-mesa-read-home").click();
+  await expect(page).toHaveURL(/localhost:\d+\/$/);
+  const bar = page.getByTestId("mission-bar");
+  await expect(bar).toContainText("Mission 01 · Read your Home in 30 seconds");
+  await expect(bar).toContainText("1 of 3");
+  await expect(page.getByTestId("mission-bar-task")).toContainText("Read your three figures");
+
+  // Done shows the next task – also after moving to another page.
+  await page.getByTestId("mission-bar-done").click();
+  await expect(page.getByTestId("mission-bar-task")).toContainText("Find your next deadline");
+  await page.goto("/calendar");
+  await expect(bar).toContainText("2 of 3");
+  await page.getByTestId("mission-bar-done").click();
+  await page.getByTestId("mission-bar-done").click();
+  await expect(page.getByTestId("mission-bar-task")).toContainText("All tasks of this part done");
+
+  // Back in the Academy: the ticks are there, and the bar isn't.
+  await page.getByTestId("mission-bar-back").click();
+  await expect(page).toHaveURL(/\/academy\/basecamp#read-home$/);
+  await expect(page.getByTestId("mission-bar")).toHaveCount(0);
+  for (const box of await page.getByTestId("workflow-read-home").locator("input[type=checkbox]").all()) await expect(box).toBeChecked();
+  await expect(page.getByTestId("do-in-mesa-read-home")).toHaveCount(0);
+
+  // Closed with ×, it stays closed.
+  await page.getByTestId("do-in-mesa-news").click();
+  await expect(page.getByTestId("mission-bar")).toBeVisible();
+  await page.getByRole("button", { name: "Close the mission bar" }).click();
+  await expect(page.getByTestId("mission-bar")).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByTestId("mission-bar")).toHaveCount(0);
+});
+
 test("the receipt studio uses the rules in force; the description studio MESA's checks", async ({ as }) => {
   const page = await as(USERS.member);
   await page.goto("/academy/money");

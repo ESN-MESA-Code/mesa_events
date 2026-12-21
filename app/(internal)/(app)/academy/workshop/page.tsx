@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, Clock, FileText, Lightbulb, MonitorPlay, Projector, UserCog, Users } from "lucide-react";
 import { STAGES, missionNumber, type Stage } from "@/lib/academy/presentation";
-import { AFTERWARDS, BEFORE_THE_WORKSHOP, EQUIPMENT, FALLBACK, ONE_SCREEN, ON_THE_DAY, RUNNING_LATE, SCORING, SURPRISE_CHALLENGES, WORKSHOP_MINUTES } from "@/lib/academy/workshop";
+import { AFTERWARDS, BEFORE_THE_WORKSHOP, EQUIPMENT, FALLBACK, ONE_SCREEN, ON_THE_DAY, NO_SCORING, RUNNING_LATE, SURPRISE_CHALLENGES, WORKSHOP_MINUTES } from "@/lib/academy/workshop";
 import { PrintButton } from "@/components/academy/client";
 import { PrintStyles } from "@/components/academy/ui";
 import { PageHeader, buttonVariants } from "@/components/ui";
@@ -217,53 +217,8 @@ export default function WorkshopPage() {
         </div>
       </Section>
 
-      <Section id="scoring" title="Scoring – no points for speed" icon={Users} className="print-break">
-        <p className="mt-1 text-sm text-gray-600">Points reward finding, understanding and helping. A team that finishes last but helped two others can win.</p>
-        <table className="mt-3 w-full text-left text-sm">
-          <thead>
-            <tr className="border-b border-gray-200 text-gray-500">
-              <th scope="col" className="py-2 pr-3 font-semibold">For</th>
-              <th scope="col" className="py-2 pr-3 font-semibold">Points</th>
-              <th scope="col" className="py-2 font-semibold">How</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SCORING.map((s) => (
-              <tr key={s.what} className="border-b border-gray-100 align-top">
-                <td className="py-2 pr-3 font-medium text-gray-900">{s.what}</td>
-                <td className="whitespace-nowrap py-2 pr-3">{s.points}</td>
-                <td className="py-2 text-gray-700">{s.how}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h3 className="mt-6 font-semibold text-gray-900">Score sheet</h3>
-        <div tabIndex={0} role="region" aria-label="Score sheet" className="relative mt-2 overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring">
-          <table className="w-full min-w-[36rem] border-collapse text-center text-sm">
-            <thead>
-              <tr>
-                <th scope="col" className="border border-gray-300 px-2 py-1.5 text-left">Team</th>
-                {SCORING.map((s) => (
-                  <th key={s.what} scope="col" className="border border-gray-300 px-2 py-1.5 font-semibold">
-                    {s.what}
-                  </th>
-                ))}
-                <th scope="col" className="border border-gray-300 px-2 py-1.5">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: 6 }, (_, i) => (
-                <tr key={i}>
-                  {Array.from({ length: SCORING.length + 2 }, (_, j) => (
-                    <td key={j} className="h-9 border border-gray-300">
-                      <span className="sr-only">empty</span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <Section id="scoring" title="No scoring – a shout-out instead" icon={Users}>
+        <p className="mt-2 text-[15px] text-gray-700">{NO_SCORING}</p>
       </Section>
 
       <Section id="fallback" title="Without the practice site">

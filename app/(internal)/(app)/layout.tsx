@@ -13,6 +13,7 @@ import { appreciationEnabled } from "@/lib/features";
 import { loadMyVisibility } from "@/lib/appreciation/visibility";
 import { needsOnboarding, welcomeHref } from "@/lib/appreciation/onboarding";
 import { loadSugarUnread } from "@/lib/sugar/load";
+import { MissionBar } from "@/components/academy/MissionBar";
 
 // The member area. proxy.ts already sent signed-out visitors to /login and
 // members who have not accepted the rules to /confidentiality. With the
@@ -68,6 +69,8 @@ export default async function AppLayout({ children, modal }: { children: React.R
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8">{children}</main>
+      {/* MESA Academy: the current task while a member practises in the app (browser-only, renders nothing otherwise). */}
+      <MissionBar />
       {appreciation && modal}
       <BottomTabs nav={nav} />
     </>

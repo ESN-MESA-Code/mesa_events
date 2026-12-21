@@ -17,8 +17,8 @@ dependencies.
 | Choose your path (Helper, OC, Events, Comms, Finance, HR, Board, IT) | `/academy/paths`, `/academy/paths/<id>` | after the missions; the member's roles are recommended first |
 | Glossary | `/academy/glossary` | everyone |
 | Quick Reference Guide (3 × A4, QR code) | `/academy/guide` | print / save as PDF, or read on a phone |
-| Workshop kit: schedule, facilitator script, surprise challenges, scoring, score sheet, debrief | `/academy/workshop` | facilitators |
-| Mission cards (phone and print) | `/academy/cards` | workshop teams |
+| Workshop kit: equipment, checklists, schedule, the script on paper, surprise challenges | `/academy/workshop` | facilitators |
+| Mission cards, read-only (phone and print) | `/academy/cards` | the workshop without the practice site |
 | Presentation mode: presenter view, and the slides window for the projector | `/academy/present`, `/academy/present/screen` | facilitators |
 
 Entry points: **MESA Academy** in the menu behind your initials (every member, phone and laptop),
@@ -44,6 +44,12 @@ have never had an event). Share `/academy` in the welcome message to new members
   device starts empty; *Start over* on the landing page clears it. XP rewards doing and
   understanding (task 10, right answer 20, bonus 30), never speed. Five badges, then **MESA
   Ready**.
+- **The mission bar** (`components/academy/MissionBar.tsx`, in the app layout): *Do these in
+  MESA* (or a task's *Open*) opens MESA in the same tab, and the part's tasks come along in a bar
+  at the bottom of every app page – *Done* ticks the current one and shows the next, *Back to the
+  mission* returns to the explanations, × closes it. It reads only the browser's Academy state
+  (`lib/academy/store.ts`, which holds a copy of the part's tasks, so the bar loads no mission
+  texts); with nothing started it renders nothing, and it is hidden on the Academy's own pages.
 
 ## What the ESN team fills in
 
@@ -129,10 +135,17 @@ challenges and the score sheet. The script is the presenter view's (`lib/academy
 (`/academy/cards`): where a card says “open the dialog”, teams press *Cancel*; instead of
 playing a team, show the mission's screenshots in the Academy. Nobody submits anything real.
 
-Either way: teams of 2–4, newcomers mixed with someone who knows MESA; score with the sheet
-(missions, understanding, helping other teams, discoveries, teamwork, surprise challenges –
-**no points for speed**); debrief with *What did you discover? What will you use MESA for most
-often? What is still unclear?* People who miss it do the same missions at `/academy`.
+Either way: teams of 2–4, newcomers mixed with someone who knows MESA. The room stays in MESA
+the whole time – the tasks are on the projector; the Academy is for when someone is stuck, and
+for afterwards. Debrief with *What did you discover? What will you use MESA for most often? What
+is still unclear?*, then a **shout-out: which team helped you today?** People who miss it do the
+same missions at `/academy`.
+
+**No scoring (a deliberate change from the original brief, which asked for scoring).** With
+30–40 people in 10+ teams, a facilitator who also presents and plays three teams can't keep
+score, and a score sheet nobody keeps is worse than none. The game elements live in the
+self-guided Academy, where they count themselves (badges, XP, missions complete – never speed);
+the workshop rewards helping with the debrief's shout-out.
 
 **To check before the first workshop:** that the room can sign in with Google on the deployed
 staging site (only the demo sign-in is checked so far).

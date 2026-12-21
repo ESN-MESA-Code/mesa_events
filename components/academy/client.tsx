@@ -5,7 +5,7 @@
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Check, CircleCheck, CircleDashed, CircleDot, ExternalLink, Printer, RotateCcw, Sparkles, Trophy, X } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, CircleDashed, CircleDot, Printer, RotateCcw, Sparkles, Trophy, X } from "lucide-react";
 import { MISSIONS, XP, maxXp } from "@/lib/academy/missions";
 import { missionProgress, overall, useAcademyProgress } from "@/lib/academy/progress";
 import type { Check as CheckT, Mission, MissionId, Task } from "@/lib/academy/types";
@@ -290,36 +290,53 @@ export function MissionMeter({ mission }: { mission: Mission }) {
   );
 }
 
-/** A practice task list: tick what you've done. */
-export function TaskList({ missionId, workflowId, tasks }: { missionId: MissionId; workflowId: string; tasks: Task[] }) {
-  const { has, set } = useAcademyProgress();
+/**
+ * A practice task list: tick what you've done – here, or in MESA itself:
+ * "Do these in MESA" (or a task's Open) starts the mission bar
+ * (components/academy/MissionBar.tsx) and opens MESA in this tab.
+ */
+export function TaskList({ missionId, number, workflowId, part, tasks, safety }: { missionId: MissionId; number: string; workflowId: string; part: string; tasks: Task[]; safety?: string }) {
+  const { has, set, start } = useAcademyProgress();
+  const begin = () => start({ mission: missionId, number, workflow: workflowId, part, tasks: tasks.map((t) => ({ id: t.id, text: t.text, href: t.href })), safety });
+  const open = tasks.filter((t) => !has(`${missionId}:${workflowId}:${t.id}`));
   return (
-    <ul className="space-y-2">
-      {tasks.map((t) => {
-        const id = `${missionId}:${workflowId}:${t.id}`;
-        const done = has(id);
-        return (
-          <li key={t.id} className="flex items-start gap-3">
-            <input
-              id={id}
-              type="checkbox"
-              checked={done}
-              onChange={(e) => set(id, e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 accent-esn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            />
-            <label htmlFor={id} className={cn("min-w-0 cursor-pointer text-[15px] leading-snug", done ? "text-gray-500 line-through decoration-gray-400" : "text-gray-800")}>
-              {t.text}
-            </label>
-            {t.href && (
-              <Link href={t.href} target="_blank" className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium text-esn hover:bg-esn/[0.06]" aria-label={`Open in MESA (new tab): ${t.text}`}>
-                Open
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className="space-y-2">
+        {tasks.map((t) => {
+          const id = `${missionId}:${workflowId}:${t.id}`;
+          const done = has(id);
+          return (
+            <li key={t.id} className="flex items-start gap-3">
+              <input
+                id={id}
+                type="checkbox"
+                checked={done}
+                onChange={(e) => set(id, e.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 accent-esn focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              />
+              <label htmlFor={id} className={cn("min-w-0 cursor-pointer text-[15px] leading-snug", done ? "text-gray-500 line-through decoration-gray-400" : "text-gray-800")}>
+                {t.text}
+              </label>
+              {t.href && (
+                <Link href={t.href} onClick={begin} className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-sm font-medium text-esn hover:bg-esn/[0.06]" aria-label={`Open in MESA: ${t.text}`}>
+                  Open
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {open.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link href={open.find((t) => t.href)?.href ?? "/"} onClick={begin} className={buttonVariants({ size: "sm" })} data-testid={`do-in-mesa-${workflowId}`}>
+            Do these in MESA
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <span className="text-sm text-gray-600">The tasks come with you, in a bar at the bottom.</span>
+        </div>
+      )}
+    </>
   );
 }
 
