@@ -32,11 +32,11 @@ afterAll(async () => {
 });
 
 describe("the check-in code", () => {
-  it("only HR and the Vice President get it, and only while checking in is open", async () => {
+  it("only HR and the Board get it, and only while checking in is open", async () => {
     const id = await meeting();
     for (const u of [USERS.member, USERS.executive, USERS.helper]) {
       const { error } = await (await as(u)).rpc("checkin_code", { internal_event: id });
-      expect(error?.message, u.email).toMatch(/Only HR and the Vice President/);
+      expect(error?.message, u.email).toMatch(/Only HR and the Board/);
     }
     const hr = await codeFor(id);
     expect(hr.code).toMatch(/^\d{4}$/);
@@ -121,7 +121,7 @@ describe("HR's control and who reads what", () => {
 
 describe("member_activity", () => {
   const semester = semesterFor(berlinDate(new Date().toISOString())).key;
-  it("counts Tuesday Talks and other meetings attended; HR, VP and the board only", async () => {
+  it("counts Tuesday Talks and other meetings attended; HR and the executive board only", async () => {
     const before = (await (await as(USERS.hr)).rpc("member_activity", { semester })).data ?? [];
     const was = before.find((r) => r.profile_id === USERS.volunteer2.id) ?? { talk_count: 0, meeting_count: 0 };
     const talk = await meeting();
@@ -134,6 +134,6 @@ describe("member_activity", () => {
     // Everyone with a profile is listed, also without activity.
     expect(((await hr.rpc("member_activity", { semester })).data ?? []).some((r) => r.profile_id === USERS.member.id)).toBe(true);
     expect((await (await as(USERS.executive)).rpc("member_activity", { semester })).error).toBeNull();
-    expect((await (await as(USERS.member)).rpc("member_activity", { semester })).error?.message).toMatch(/HR, the Vice President/);
+    expect((await (await as(USERS.member)).rpc("member_activity", { semester })).error?.message).toMatch(/HR and the executive board only/);
   });
 });

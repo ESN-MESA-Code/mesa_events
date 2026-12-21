@@ -4,9 +4,14 @@
 // public.role_members, and admins can add members by hand.
 import type { Database } from "@/types/database";
 
-export type AppRole = Database["public"]["Enums"]["app_role"];
+/**
+ * 'treasurer' and 'vice_president' are retired (round 2026-12-21: the
+ * Treasurer is Finance, the Vice President is on the Board); Postgres keeps
+ * them in the enum, a check keeps them out of role_members.
+ */
+export type AppRole = Exclude<Database["public"]["Enums"]["app_role"], "treasurer" | "vice_president">;
 
-export const APP_ROLES: AppRole[] = ["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vice_president", "newbie", "admin"];
+export const APP_ROLES: AppRole[] = ["events", "comms", "finance", "executive", "board", "hr", "newbie", "admin"];
 
 /**
  * Positions (round 2026-12-19): everyone who holds one of these is on the
@@ -14,23 +19,21 @@ export const APP_ROLES: AppRole[] = ["events", "comms", "finance", "treasurer", 
  * public.has_role('executive'). The executives group (GROUP_EXECUTIVES)
  * stays for positions without a team of their own in the app.
  */
-export const POSITION_ROLES: AppRole[] = ["events", "comms", "finance", "treasurer", "hr", "vice_president", "board"];
+export const POSITION_ROLES: AppRole[] = ["events", "comms", "finance", "hr", "board"];
 
 /**
  * Roles whose members are invited to every event's Chat space, next to its
  * OC and helpers (public.chat_space_roster(), migration 20261107000300).
  */
-export const CHAT_SPACE_ROLES: AppRole[] = ["events", "comms", "finance", "treasurer", "executive", "vice_president"];
+export const CHAT_SPACE_ROLES: AppRole[] = ["events", "comms", "finance", "executive", "board"];
 
 export const ROLE_GROUP_ENV: Record<AppRole, string> = {
   events: "GROUP_EVENTS",
   comms: "GROUP_COMMS",
   finance: "GROUP_FINANCE",
-  treasurer: "GROUP_TREASURER",
   executive: "GROUP_EXECUTIVES",
   board: "GROUP_BOARD",
   hr: "GROUP_HR",
-  vice_president: "GROUP_VICE_PRESIDENT",
   newbie: "GROUP_NEWBIES",
   admin: "GROUP_ADMINS",
 };
@@ -39,11 +42,9 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   events: "Events team",
   comms: "Comms team",
   finance: "Finance team",
-  treasurer: "Treasurer",
   executive: "Executive board",
   board: "Board",
   hr: "HR",
-  vice_president: "Vice President",
   newbie: "Newbie",
   admin: "Admin (IT)",
 };
@@ -58,13 +59,10 @@ export function roleGroups(env: Record<string, string | undefined> = process.env
   return out;
 }
 
-/**
- * Whether `roles` include `wanted`; the Treasurer counts as Finance and
- * every position as executive board (as public.has_role()).
- */
+/** Whether `roles` include `wanted`; every position counts as executive board (as public.has_role()). */
 export function hasRole(roles: readonly AppRole[], wanted: AppRole): boolean {
   if (wanted === "executive") return isExecutive(roles);
-  return roles.includes(wanted) || (wanted === "finance" && roles.includes("treasurer"));
+  return roles.includes(wanted);
 }
 
 /** On the executive board: any position, or the executives group (public.has_role('executive')). */
@@ -77,17 +75,25 @@ export function isBoard(roles: readonly AppRole[]): boolean {
   return roles.includes("board");
 }
 
-/** Roles that do not see every event: IT and newbies. */
-const NOT_TEAM: AppRole[] = ["admin", "newbie"];
+/**
+ * Admins (IT) read every team page, as the Board does, without the Board's
+ * decisions (round 2026-12-21; public.reads_every_team()).
+ */
+export function readsEveryTeam(roles: readonly AppRole[]): boolean {
+  return isBoard(roles) || roles.includes("admin");
+}
 
-/** Every position sees every event (public.is_team()). */
+/** Roles that do not see every event: newbies. */
+const NOT_TEAM: AppRole[] = ["newbie"];
+
+/** Every position, and IT, sees every event (public.is_team()). */
 export function isTeam(roles: readonly AppRole[]): boolean {
   return roles.some((r) => !NOT_TEAM.includes(r));
 }
 
-/** HR and the Vice President plan internal events, meetings and office hours (public.is_internal_planner()). */
+/** HR and the Board plan internal events, meetings and office hours (public.is_internal_planner()). */
 export function isInternalPlanner(roles: readonly AppRole[]): boolean {
-  return roles.includes("hr") || roles.includes("vice_president");
+  return roles.includes("hr") || roles.includes("board");
 }
 
 /** Executive board meetings: the executives and the planners (public.sees_board_meetings()). */

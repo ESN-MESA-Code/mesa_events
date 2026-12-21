@@ -134,7 +134,7 @@ export default async function InternalEventPage({ params }: { params: Promise<{ 
                 </span>{" "}
                 {helpers.map((h) => h.name).join(", ") || "–"}
               </p>
-              <p className="pt-2 text-xs text-gray-500">HR and the Vice President assign the team.</p>
+              <p className="pt-2 text-xs text-gray-500">HR and the Board assign the team.</p>
             </CardContent>
           </Card>
         )}

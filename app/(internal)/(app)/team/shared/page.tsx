@@ -35,7 +35,7 @@ type Search = { tab?: string; semester?: string; months?: string; person?: strin
 
 // The Team dashboard (round 2026-12-19): what several positions need to see
 // alike, in one place for the whole executive board (Events, Comms, Finance,
-// HR, the Vice President) and the Board – instead of a copy on each team's
+// HR) and the Board – instead of a copy on each team's
 // page. Members: what everyone did in a semester and whether each newbie is
 // on track for membership. Reliability: who shows up (HR and Events also
 // keep the blacklist here). Attendance: who came to which event, counted,

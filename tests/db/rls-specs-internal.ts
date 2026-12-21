@@ -7,14 +7,14 @@
 // rls-matrix.test.ts.
 import crypto from "node:crypto";
 import { TEST_TAG, USERS, admin } from "../helpers/local";
-import { EXECUTIVE_BOARD, MEMBERS, NOBODY, PLANNERS, ROLE_USER, type Role, type World } from "./world";
+import { BOARD_READ, EXECUTIVE_BOARD, MEMBERS, NOBODY, PLANNERS, ROLE_USER, type Role, type World } from "./world";
 import { insertRow } from "./rls-specs";
 import type { Match, Spec } from "./rls-matrix.test";
 
 const uid = () => crypto.randomUUID();
 const userOf = (role: Role) => (role === "anon" ? USERS.member : ROLE_USER[role]);
 // Finance and the Board (round 2026-12-19: no longer every executive).
-const FINANCE_READ: Role[] = ["finance", "treasurer", "board"];
+const FINANCE_READ: Role[] = ["finance", "treasurer", ...BOARD_READ];
 
 const internalOf = (kind: string) => insertRow("internal_events", { kind, title: "RLS internal", starts_at: "2999-01-05T18:00:00Z", created_by: TEST_TAG });
 async function attendeeOf(): Promise<Match> {

@@ -33,15 +33,17 @@ describe("confidentiality gate and roles", () => {
   it("my_context reports roles from the database", async () => {
     const ctx = async (u: (typeof USERS)[keyof typeof USERS]) => (await (await as(u)).rpc("my_context")).data as { roles: string[]; accepted: boolean };
     expect(await ctx(USERS.events)).toMatchObject({ accepted: true, roles: ["events"] });
-    expect(await ctx(USERS.treasurer)).toMatchObject({ roles: ["treasurer"] });
+    expect(await ctx(USERS.treasurer)).toMatchObject({ roles: ["finance"] });
     expect(await ctx(USERS.member)).toMatchObject({ roles: [] });
     // Not accepted yet: no roles, nothing visible.
     expect(await ctx(USERS.newcomer)).toMatchObject({ accepted: false, roles: [] });
   });
 
-  it("the Treasurer counts as Finance, nobody else gets roles they lack", async () => {
-    expect((await (await as(USERS.treasurer)).rpc("has_role", { wanted: "finance" })).data).toBe(true);
+  it("nobody gets roles they lack; the retired roles cannot be given", async () => {
     expect((await (await as(USERS.finance)).rpc("has_role", { wanted: "treasurer" })).data).toBe(false);
+    for (const role of ["treasurer", "vice_president"] as const) {
+      expect((await admin.from("role_members").insert({ email: "member@esnmesa.org", role, source: "manual" })).error?.code, role).toBe("23514");
+    }
     expect((await (await as(USERS.admin)).rpc("has_role", { wanted: "events" })).data).toBe(false);
     expect((await anonClient().rpc("has_role", { wanted: "events" })).data).toBe(false);
   });

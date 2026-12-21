@@ -241,7 +241,7 @@ describe("seed:staging", () => {
 
   it("has a member per role, a newcomer who has not accepted the rules", async () => {
     const roles = await rows(admin.from("role_members").select("role").like("email", "%.demo@esnmesa.org"));
-    expect(new Set(roles.map((r) => r.role))).toEqual(new Set(["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vice_president", "newbie", "admin"]));
+    expect(new Set(roles.map((r) => r.role))).toEqual(new Set(["events", "comms", "finance", "executive", "board", "hr", "newbie", "admin"]));
     const noor = demoEmail(person("noor"), "esnmesa.org");
     expect((await rows(admin.from("organiser_acknowledgements").select("email").eq("email", noor))).length).toBe(0);
   });

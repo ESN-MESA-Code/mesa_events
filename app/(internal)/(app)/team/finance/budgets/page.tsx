@@ -32,9 +32,9 @@ export default async function FinanceBudgets() {
   const rows: Row[] = (data ?? []).map((r) => ({ ...toBudget(r), event: r.events as unknown as Row["event"] }));
   const open = rows.filter((r) => r.status === "submitted").sort((a, b) => a.event.starts_at.localeCompare(b.event.starts_at));
   const discussing = rows.filter((r) => r.status === "discussing");
-  // Big events' second step (round 2026-12-20): checked by Finance, for the Treasurer (or the Board).
+  // Big events' second step (round 2026-12-20): checked by one person in Finance, approved by another (or the Board).
   const checked = rows.filter((r) => r.status === "checked").sort((a, b) => a.event.starts_at.localeCompare(b.event.starts_at));
-  const finalSay = viewer.roles.includes("treasurer") || viewer.roles.includes("board");
+  const finalSay = hasRole(viewer.roles, "finance") || viewer.roles.includes("board");
   const me = viewer.email.toLowerCase();
   const done = rows.filter((r) => r.status === "approved" || r.status === "declined");
 
@@ -50,9 +50,9 @@ export default async function FinanceBudgets() {
           {open.length ? open.map((r) => <BudgetCard key={r.eventId} r={r} canAct={canAct} finalSay={finalSay} me={me} />) : <EmptyState>No budget waits for you.</EmptyState>}
         </section>
         {checked.length > 0 && (
-          <section id="for-treasurer" aria-label="Waiting for the Treasurer" className="space-y-3" data-testid="budgets-for-treasurer">
-            <h2 className="text-lg font-semibold">Waiting for the Treasurer</h2>
-            <p className="-mt-2 text-sm text-gray-500">Weekend trips and special events: Finance checked them; the Treasurer (or the Board) approves – not the person who checked.</p>
+          <section id="for-approval" aria-label="Waiting for approval" className="space-y-3" data-testid="budgets-for-approval">
+            <h2 className="text-lg font-semibold">Waiting for approval</h2>
+            <p className="-mt-2 text-sm text-gray-500">Weekend trips and special events: Finance checked them; someone else in Finance (or the Board) approves – not the person who checked.</p>
             {checked.map((r) => (
               <BudgetCard key={r.eventId} r={r} canAct={canAct} finalSay={finalSay} me={me} />
             ))}

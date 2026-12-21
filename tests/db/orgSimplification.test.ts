@@ -147,9 +147,9 @@ describe("room bookings", () => {
       venue: "LMU Main Building, A 014 (Geschwister-Scholl-Platz 1, 80539 München)",
     });
     expect((await hr.rpc("handle_room_request", { request: small!.id, decision: "declined", note: "Nothing free that evening" })).error).toBeNull();
-    // HR, the executive board and the event's staff (they need to know where) see the requests; other members don't.
-    for (const u of [USERS.oc, USERS.helper, USERS.hr, USERS.vp, USERS.finance, USERS.board]) expect((await (await as(u)).from("room_requests").select("id").eq("event_id", e.id)).data, u.email).toHaveLength(2);
-    for (const u of [USERS.member, USERS.volunteer1, USERS.admin]) expect((await (await as(u)).from("room_requests").select("id").eq("event_id", e.id)).data, u.email).toEqual([]);
+    // HR, the executive board, IT and the event's staff (they need to know where) see the requests; other members don't.
+    for (const u of [USERS.oc, USERS.helper, USERS.hr, USERS.vp, USERS.finance, USERS.board, USERS.admin]) expect((await (await as(u)).from("room_requests").select("id").eq("event_id", e.id)).data, u.email).toHaveLength(2);
+    for (const u of [USERS.member, USERS.volunteer1]) expect((await (await as(u)).from("room_requests").select("id").eq("event_id", e.id)).data, u.email).toEqual([]);
 
     // A cancelled request cannot be booked any more; a booked one cannot be changed by the OC.
     expect((await oc.rpc("cancel_room_request", { request: big!.id })).error).toBeNull();

@@ -24,7 +24,7 @@ const CAST: Array<Omit<DemoPerson, "id"> & { n: number }> = [
   { n: 3, key: "sofia", name: "Sofia Marino", handle: "sofia.marino", roles: ["comms"], active: true },
   { n: 4, key: "kenji", name: "Kenji Watanabe", handle: "kenji.watanabe", roles: ["comms"] },
   { n: 5, key: "priya", name: "Priya Raman", handle: "priya.raman", roles: ["finance"] },
-  { n: 6, key: "mateo", name: "Mateo Álvarez", handle: "mateo.alvarez", roles: ["treasurer"] },
+  { n: 6, key: "mateo", name: "Mateo Álvarez", handle: "mateo.alvarez", roles: ["finance"] },
   // The Board (round 2026-12-19): sees every team page.
   { n: 7, key: "elif", name: "Elif Yıldız", handle: "elif.yildiz", roles: ["board"] },
   { n: 8, key: "jonas", name: "Jonas Lindqvist", handle: "jonas.lindqvist", roles: ["executive", "events"] },
@@ -44,7 +44,7 @@ const CAST: Array<Omit<DemoPerson, "id"> & { n: number }> = [
   { n: 40, key: "noor", name: "Noor Al-Sayed", handle: "noor.alsayed", roles: [], newcomer: true },
   // Added later: new ids at the end, the earlier ones stay.
   { n: 41, key: "ines", name: "Ines Kraft", handle: "ines.kraft", roles: ["hr"], active: true },
-  { n: 42, key: "marco", name: "Marco Bianchi", handle: "marco.bianchi", roles: ["vice_president", "executive"] },
+  { n: 42, key: "marco", name: "Marco Bianchi", handle: "marco.bianchi", roles: ["board"] },
 ];
 
 /**
@@ -146,24 +146,10 @@ export const PERSONAS: Persona[] = [
     start: "/team/finance",
   },
   {
-    key: "treasurer",
-    person: "mateo",
-    label: "Treasurer",
-    sees: "Finance, plus the reimbursement rules and the pre-approvals for weekend trips.",
-    start: "/team/finance",
-  },
-  {
     key: "hr",
     person: "ines",
     label: "HR",
     sees: "Plans internal events, office hours, Stammtisch, Tuesday Talks and board meetings; books university rooms the OCs ask for; members sign up for duties themselves.",
-    start: "/team/internal",
-  },
-  {
-    key: "vice_president",
-    person: "marco",
-    label: "Vice President",
-    sees: "Plans internal events with HR, and reads everything as a member of the executive board.",
     start: "/team/internal",
   },
   {

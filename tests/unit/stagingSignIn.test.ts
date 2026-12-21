@@ -90,7 +90,7 @@ describe("the demo cast", () => {
 
   it("covers every team role and a newcomer", () => {
     const roles = new Set(DEMO_PEOPLE.flatMap((p) => p.roles));
-    for (const r of ["events", "comms", "finance", "treasurer", "executive", "admin"]) expect(roles.has(r as never), r).toBe(true);
+    for (const r of ["events", "comms", "finance", "executive", "board", "admin"]) expect(roles.has(r as never), r).toBe(true);
     expect(DEMO_PEOPLE.some((p) => p.newcomer)).toBe(true);
     expect(DEMO_PEOPLE.filter((p) => p.active).length).toBeGreaterThanOrEqual(3);
   });
@@ -105,7 +105,7 @@ describe("the demo cast", () => {
   });
 
   it("offers a persona per role, each a cast member with a description", () => {
-    expect(PERSONAS.map((p) => p.key).sort()).toEqual(["admin", "comms", "events", "executive", "finance", "helper", "hr", "member", "newcomer", "oc", "treasurer", "vice_president"]);
+    expect(PERSONAS.map((p) => p.key).sort()).toEqual(["admin", "comms", "events", "executive", "finance", "helper", "hr", "member", "newcomer", "oc"]);
     for (const p of PERSONAS) {
       expect(person(p.person)).toBeTruthy();
       expect(p.sees.length).toBeGreaterThan(30);
@@ -113,7 +113,6 @@ describe("the demo cast", () => {
     }
     expect(person(persona("newcomer")!.person).newcomer).toBe(true);
     expect(person(persona("events")!.person).roles).toContain("events");
-    expect(person(persona("treasurer")!.person).roles).toContain("treasurer");
     expect(persona("../../admin")).toBeUndefined();
   });
 });

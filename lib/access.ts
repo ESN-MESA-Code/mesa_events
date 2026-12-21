@@ -1,9 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { getViewer, type Viewer } from "@/lib/supabase/session";
-import { hasRole, isBoard, type AppRole } from "@/lib/roles";
+import { hasRole, readsEveryTeam, type AppRole } from "@/lib/roles";
 
 /**
- * The signed-in member if they have one of `roles` (the Board may be
+ * The signed-in member if they have one of `roles` (the Board and IT may be
  * allowed to look too – it sees every team page, round 2026-12-19). Otherwise a team page sends them to "No access"
  * (`page` names it there); pages of one record (`hide`: a cycle, a batch)
  * answer 404 instead – the same as "does not exist", no hint that the id is
@@ -15,7 +15,7 @@ export async function requirePageRole(
 ): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) notFound();
-  const ok = roles.some((r) => hasRole(viewer.roles, r)) || (opts.boardMayRead && isBoard(viewer.roles));
+  const ok = roles.some((r) => hasRole(viewer.roles, r)) || (opts.boardMayRead && readsEveryTeam(viewer.roles));
   if (!ok) {
     if (opts.hide || !opts.page) notFound();
     redirect(`/no-access?page=${encodeURIComponent(opts.page)}`);

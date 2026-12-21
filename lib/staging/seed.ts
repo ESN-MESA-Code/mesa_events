@@ -439,7 +439,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   const roleRows = DEMO_PEOPLE.flatMap((p) => p.roles.map((role) => ({ email: demoEmail(p, domain), role, source: "group" })));
   check(await db.from("role_members").upsert(roleRows, { onConflict: "email,role,source", ignoreDuplicates: true }), "roles");
   const directory = Object.entries(opts.groups ?? {}).flatMap(([role, group]) =>
-    DEMO_PEOPLE.filter((p) => p.roles.includes(role as AppRole) || (role === "finance" && p.roles.includes("treasurer"))).map((p) => ({ group_email: group!, member_email: demoEmail(p, domain) }))
+    DEMO_PEOPLE.filter((p) => p.roles.includes(role as AppRole)).map((p) => ({ group_email: group!, member_email: demoEmail(p, domain) }))
   );
   if (directory.length) check(await db.from("fake_directory_members").upsert(directory, { onConflict: "group_email,member_email", ignoreDuplicates: true }), "fake directory");
 

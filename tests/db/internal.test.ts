@@ -49,7 +49,7 @@ afterAll(async () => {
 });
 
 describe("planning internal events", () => {
-  it("HR and the Vice President plan; members, Events and executives cannot", async () => {
+  it("HR and the Board plan; members, Events and executives cannot", async () => {
     const start = isoToBerlinInput(daysFromNow(7));
     for (const user of [USERS.hr, USERS.vp]) {
       const r = ok(await I.createInternalEvent(await actionContext(user), { kind: "stammtisch", starts_at: start }));

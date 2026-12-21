@@ -15,11 +15,11 @@ export const metadata: Metadata = { title: "Reimbursements · Finance" };
 // Finance screens): 1. Check – the paper receipt and the amount, per member,
 // in one click when the receipt comes in at the same time; 2. Pay – one
 // transfer per person with where it goes, marked paid when it went out;
-// 3. Done. Pre-approvals for the Treasurer above, while there are any.
+// 3. Done. Pre-approvals for Finance to decide above, while there are any.
 export default async function ReimbursementsPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
   // The Board oversees Finance read-only (no bank details, no actions).
   const viewer = await requirePageRole(["finance"], { boardMayRead: true, page: "Finance" });
-  const isTreasurer = viewer.roles.includes("treasurer");
+  const decides = hasRole(viewer.roles, "finance");
   const canAct = hasRole(viewer.roles, "finance");
   const { step } = await searchParams;
   const supabase = await createSessionClient();
@@ -91,13 +91,13 @@ export default async function ReimbursementsPage({ searchParams }: { searchParam
       </PageHeader>
       <FinanceTabs current="claims" />
       <div className="space-y-6">
-        {/* Asked before buying: the Treasurer decides. Above the steps while there are any. */}
+        {/* Asked before buying: Finance decides. Above the steps while there are any. */}
         {!!preapprovals?.length && (
           <Card id="preapprovals" className="scroll-mt-4 overflow-hidden">
             <div className="flex flex-wrap items-baseline gap-2 px-5 pb-3 pt-4">
               <h2 className="text-base font-semibold text-gray-900">Pre-approvals</h2>
               <span className="text-sm tabular-nums text-gray-500">{preapprovals.length}</span>
-              <span className="text-xs text-gray-500">Asked before buying. {isTreasurer ? "You decide." : "The Treasurer decides."}</span>
+              <span className="text-xs text-gray-500">Asked before buying. {decides ? "You decide." : "Finance decides."}</span>
             </div>
             <ul className="divide-y divide-gray-100 border-t border-gray-100 text-sm" data-testid="preapprovals">
               {preapprovals.map((p) => (
@@ -111,7 +111,7 @@ export default async function ReimbursementsPage({ searchParams }: { searchParam
                     </div>
                     <p className="font-semibold tabular-nums">{formatCents(p.estimated_cents)}</p>
                   </div>
-                  {isTreasurer && <PreapprovalDecision id={p.id} />}
+                  {decides && <PreapprovalDecision id={p.id} />}
                 </li>
               ))}
             </ul>

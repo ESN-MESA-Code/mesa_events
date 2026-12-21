@@ -15,13 +15,13 @@ describe("navigation", () => {
   it("round 2026-12-19: every position is executive board (Team dashboard, ESN Activities); the Board sees every team page", () => {
     expect(labels(navItems(["events"]).team)).toEqual(["Team dashboard", "Events", "ESN Activities"]);
     expect(labels(navItems(["comms"]).team)).toEqual(["Team dashboard", "Comms", "ESN Activities"]);
-    expect(labels(navItems(["treasurer"]).team)).toEqual(["Team dashboard", "Finance", "ESN Activities"]);
+    expect(labels(navItems(["finance"]).team)).toEqual(["Team dashboard", "Finance", "ESN Activities"]);
     expect(labels(navItems(["hr"]).team)).toEqual(["Team dashboard", "HR", "ESN Activities"]);
-    expect(labels(navItems(["vice_president"]).team)).toEqual(["Team dashboard", "HR", "ESN Activities"]);
     // A board position without a team in the app.
     expect(labels(navItems(["executive"]).team)).toEqual(["Team dashboard", "ESN Activities"]);
     expect(labels(navItems(["board"]).team)).toEqual(["Team dashboard", "Events", "Comms", "Finance", "HR", "ESN Activities"]);
-    expect(labels(navItems(["admin"]).team)).toEqual(["Admin"]);
+    // Round 2026-12-21: IT reads every team page too.
+    expect(labels(navItems(["admin"]).team)).toEqual(["Events", "Comms", "Finance", "HR", "Admin"]);
     expect(labels(navItems(["newbie"]).team)).toEqual([]);
     expect(labels(navItems(["board"]).personal)).not.toContain("Finance");
   });

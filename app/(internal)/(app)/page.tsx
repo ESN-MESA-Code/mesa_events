@@ -661,7 +661,7 @@ async function loadCommsQueue(): Promise<TeamQueue> {
 }
 
 /**
- * HR and the Vice President (and the Board, who look): the next four
+ * HR and the Board (and IT, who look): the next four
  * weeks' Stammtisch and office hours without an OC or short of helpers, next
  * month with nothing planned yet, and university rooms to book.
  */
@@ -774,7 +774,7 @@ async function loadFinanceQueue(): Promise<TeamQueue> {
     testId: "queue-finance",
     figures: [
       { label: "Budgets to review", value: budgets ?? 0, href: "/team/finance/budgets" },
-      { label: "Trip budgets for the Treasurer", value: toApprove ?? 0, href: "/team/finance/budgets#for-treasurer" },
+      { label: "Trip budgets to approve", value: toApprove ?? 0, href: "/team/finance/budgets#for-approval" },
       { label: "Claims to check", value: (claims ?? []).filter((c) => c.status === "beleg_received").length, href: "/team/finance/claims?step=check" },
       { label: "Transfers to make", value: toPay.size, href: "/team/finance/claims?step=pay" },
       { label: "Paper receipts to receive", value: (claims ?? []).filter((c) => c.status === "not_submitted").length, tone: "amber", href: "/team/finance/claims?step=check" },

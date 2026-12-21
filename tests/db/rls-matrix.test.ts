@@ -164,7 +164,7 @@ const FOUNDATION: Spec[] = [
     table: "role_members",
     select: [
       { name: "Events' own role", make: async () => ({ email: USERS.events.email, role: "events" }), allowed: ["events", "admin"] },
-      { name: "Treasurer role", make: async () => ({ email: USERS.treasurer.email, role: "treasurer" }), allowed: ["treasurer", "admin"] },
+      { name: "the second Finance member's role", make: async () => ({ email: USERS.treasurer.email, role: "finance" }), allowed: ["treasurer", "admin"] },
     ],
     insert: [
       { name: "manual", payload: () => ({ email: `rlstest-m${uid().slice(0, 6)}@esnmesa.org`, role: "events", source: "manual" }), allowed: ["admin"], match: (p) => ({ email: p.email as string }) },
@@ -189,12 +189,12 @@ const FOUNDATION: Spec[] = [
       {
         name: "entry of event A",
         make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "events", action: "test" }),
-        allowed: ["events", "board", "admin", "oc", "helper"],
+        allowed: ["events", "board", "vp", "admin", "oc", "helper"],
       },
-      { name: "entry of event B", make: async (w) => ins("activity_log", { event_id: w.eventB.id, entity: "events", action: "test" }), allowed: ["events", "board", "admin"] },
+      { name: "entry of event B", make: async (w) => ins("activity_log", { event_id: w.eventB.id, entity: "events", action: "test" }), allowed: ["events", "board", "vp", "admin"] },
       // Claims: Finance (and executives, read-only), never the claim's event staff (review B1, C4).
-      { name: "claim entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "reimbursements", action: "test" }), allowed: ["finance", "treasurer", "board"] },
-      { name: "idea entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "event_ideas", action: "test" }), allowed: ["events", "board", "admin"] },
+      { name: "claim entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "reimbursements", action: "test" }), allowed: ["finance", "treasurer", "board", "vp", "admin"] },
+      { name: "idea entry of event A", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "event_ideas", action: "test" }), allowed: ["events", "board", "vp", "admin"] },
     ],
     insert: [{ payload: (w) => ({ event_id: w.eventA.id, entity: "x", action: "forged" }), allowed: NOBODY, match: () => ({ action: "forged" }) }],
     update: [{ name: "entry", make: async (w) => ins("activity_log", { event_id: w.eventA.id, entity: "e", action: "t" }), patch: () => ({ action: "changed" }), allowed: NOBODY }],

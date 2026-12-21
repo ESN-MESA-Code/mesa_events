@@ -125,7 +125,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
           chatUrl: event.chat_space_url,
           capacity: event.capacity,
           big: bigEvent,
-          finalSay: viewer.roles.includes("treasurer") || viewer.roles.includes("board"),
+          finalSay: hasRole(viewer.roles, "finance") || viewer.roles.includes("board"),
           checkedByMe: !!budget?.checkedBy && budget.checkedBy.toLowerCase() === viewer.email.toLowerCase(),
         }}
         rooms={{

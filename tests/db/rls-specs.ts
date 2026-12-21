@@ -2,7 +2,7 @@
 // chat, descriptions, attendance, reimbursements). See rls-matrix.test.ts.
 import crypto from "node:crypto";
 import { USERS, admin } from "../helpers/local";
-import { EXECUTIVE_BOARD, MEMBERS, NOBODY, ROLE_USER, TEAM, type Role, type World } from "./world";
+import { BOARD_READ, EXECUTIVE_BOARD, MEMBERS, NOBODY, ROLE_USER, TEAM, type Role, type World } from "./world";
 import type { Match, Spec } from "./rls-matrix.test";
 
 const uid = () => crypto.randomUUID();
@@ -54,14 +54,14 @@ export const SPECS_EXTRA: Spec[] = [
   },
   {
     table: "volunteer_responses",
-    select: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), allowed: ["member", "events", "board"] }],
+    select: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), allowed: ["member", "events", ...BOARD_READ] }],
     insert: [{ payload: (w, role) => ({ id: uid(), cycle_id: w.draftCycle.id, profile_id: userOf(role).id }), allowed: NOBODY, match: (p) => ({ id: p.id as string }) }],
     update: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), patch: () => ({ note: "x" }), allowed: NOBODY }],
     delete: [{ name: "member's response", make: async (w) => ({ id: await response(w) }), allowed: NOBODY }],
   },
   {
     table: "volunteer_choices",
-    select: [{ name: "member's choice", make: (w) => choice(w), allowed: ["member", "events", "board"] }],
+    select: [{ name: "member's choice", make: (w) => choice(w), allowed: ["member", "events", ...BOARD_READ] }],
     insert: [{ payload: async (w) => ({ response_id: await response(w), event_id: w.eventB.id, oc_rank: 1 }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string, response_id: p.response_id as string }) }],
     update: [{ name: "member's choice", make: (w) => choice(w), patch: () => ({ oc_rank: 3 }), allowed: NOBODY }],
     delete: [{ name: "member's choice", make: (w) => choice(w), allowed: NOBODY }],
@@ -144,8 +144,8 @@ SPECS_EXTRA.push(
   {
     table: "participants",
     select: [
-      { name: "sign-in at event A (open list)", make: (w) => participantOf(w.eventA.id), allowed: ["oc", "helper", "events", "board"] },
-      { name: "sign-in at event B (open list)", make: (w) => participantOf(w.eventB.id), allowed: ["events", "board"] },
+      { name: "sign-in at event A (open list)", make: (w) => participantOf(w.eventA.id), allowed: ["oc", "helper", "events", ...BOARD_READ] },
+      { name: "sign-in at event B (open list)", make: (w) => participantOf(w.eventB.id), allowed: ["events", ...BOARD_READ] },
     ],
     insert: [
       {
@@ -170,7 +170,7 @@ const FINANCE: Role[] = ["finance", "treasurer"];
 const CLAIMANT_A: Role[] = [...FINANCE, "helper"];
 /** Finance's records: executives read them too (review C4) – not the bank details. */
 // Claims: Finance, the claimant and the Board (round 2026-12-19: no longer every executive).
-const OVERSIGHT_A: Role[] = [...CLAIMANT_A, "board"];
+const OVERSIGHT_A: Role[] = [...CLAIMANT_A, ...BOARD_READ];
 
 async function policyV1() {
   const { data: pol } = await admin.from("reimbursement_policies").select("id, version").eq("version", 1).single();
@@ -270,14 +270,14 @@ SPECS_EXTRA.push(
   readOnly(
     "trip_budgets",
     [
-      { name: "budget of event A", make: (w) => budgetOf(w.eventA.id), allowed: [...FINANCE, "board", "oc", "helper"] },
-      { name: "budget of event B", make: (w) => budgetOf(w.eventB.id), allowed: [...FINANCE, "board"] },
+      { name: "budget of event A", make: (w) => budgetOf(w.eventA.id), allowed: [...FINANCE, ...BOARD_READ, "oc", "helper"] },
+      { name: "budget of event B", make: (w) => budgetOf(w.eventB.id), allowed: [...FINANCE, ...BOARD_READ] },
     ],
     (w) => budgetOf(w.eventA.id),
     (w) => ({ event_id: w.eventD.id, amount_cents: 1 }),
     { amount_cents: 999999 }
   ),
-  readOnly("payout_batches", [{ name: "a batch", make: () => batch(), allowed: [...FINANCE, "board"] }], () => batch(), () => ({ month: "2999-01-01" }), { status: "paid" }),
+  readOnly("payout_batches", [{ name: "a batch", make: () => batch(), allowed: [...FINANCE, ...BOARD_READ] }], () => batch(), () => ({ month: "2999-01-01" }), { status: "paid" }),
   // The event's Drive folder and photo count (brief 2026-10-29, A): written by jobs and definer functions only.
   {
     table: "event_photo_folders",
@@ -394,8 +394,8 @@ const todoOf = async (eventId: string, assignee: string | null = null): Promise<
 SPECS_EXTRA.push({
   table: "comms_todos",
   select: [
-    { name: "a to-do of A", make: (w) => todoOf(w.eventA.id), allowed: ["comms", "events", "board"] },
-    { name: "a to-do for the member", make: (w) => todoOf(w.eventA.id, USERS.member.email), allowed: ["comms", "events", "board", "member"] },
+    { name: "a to-do of A", make: (w) => todoOf(w.eventA.id), allowed: ["comms", "events", ...BOARD_READ] },
+    { name: "a to-do for the member", make: (w) => todoOf(w.eventA.id, USERS.member.email), allowed: ["comms", "events", ...BOARD_READ, "member"] },
   ],
   insert: [{ payload: (w) => ({ id: uid(), event_id: w.eventA.id, what: "RLS", due_at: "2999-01-01T10:00:00Z" }), allowed: NOBODY, match: (p) => ({ id: p.id as string }) }],
   update: [{ name: "a to-do of A", make: (w) => todoOf(w.eventA.id), patch: () => ({ what: "changed" }), allowed: NOBODY }],

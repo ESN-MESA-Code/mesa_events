@@ -20,20 +20,20 @@ export default async function FinanceOverview() {
   const viewer = await requirePageRole(["finance"], { boardMayRead: true, page: "Finance" });
   const canAct = hasRole(viewer.roles, "finance");
   const supabase = await createSessionClient();
-  // Pre-approvals are the Treasurer's to decide (review 2026-12-12).
-  const isTreasurer = viewer.roles.includes("treasurer");
+  // Pre-approvals are Finance's to decide (review 2026-12-12; the Treasurer is Finance since 2026-12-21).
+  const decides = hasRole(viewer.roles, "finance");
   const claimsWith = (status: string) => supabase.from("reimbursements").select("id", { count: "exact", head: true }).eq("status", status);
 
   const [budgetsQ, discussingQ, preapprovalsQ, toCheckQ, noBelegQ, approvedQ, boxesQ, checkedQ] = await Promise.all([
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "discussing"),
-    isTreasurer ? supabase.from("preapprovals").select("id", { count: "exact", head: true }).eq("status", "requested") : Promise.resolve({ count: 0 }),
+    decides ? supabase.from("preapprovals").select("id", { count: "exact", head: true }).eq("status", "requested") : Promise.resolve({ count: 0 }),
     claimsWith("beleg_received"),
     claimsWith("not_submitted"),
     // Approved claims: one transfer per person (round 2026-12-20; no monthly batch).
     supabase.from("reimbursements").select("claimant_id, approved_cents, payout_details(reimbursement_id)").eq("status", "checked"),
     supabase.from("cash_reports").select("id", { count: "exact", head: true }).not("closed_at", "is", null).is("checked_at", null),
-    // Big events' budgets Finance checked, for the Treasurer (round 2026-12-20).
+    // Big events' budgets Finance checked, for a second look (round 2026-12-20).
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "checked"),
   ]);
   const approved = approvedQ.data ?? [];
@@ -44,7 +44,7 @@ export default async function FinanceOverview() {
   const todos = [
     { show: !!budgetsQ.count, now: true, icon: Calculator, action: "Review", href: "/team/finance/budgets", text: `${plural(budgetsQ.count ?? 0, "event budget")} to review`, sub: "approve, decline or discuss with the OC" },
     { show: !!preapprovalsQ.count, now: true, icon: ShieldCheck, action: "Decide", href: "/team/finance/claims#preapprovals", text: `${plural(preapprovalsQ.count ?? 0, "pre-approval")} to decide`, sub: "before the purchase" },
-    { show: !!checkedQ.count, icon: Plane, action: "Open", now: viewer.roles.includes("treasurer") || viewer.roles.includes("board"), href: "/team/finance/budgets#for-treasurer", text: `${plural(checkedQ.count ?? 0, "trip budget")} for the Treasurer`, sub: "checked by Finance – the Treasurer approves" },
+    { show: !!checkedQ.count, icon: Plane, action: "Open", now: hasRole(viewer.roles, "finance") || viewer.roles.includes("board"), href: "/team/finance/budgets#for-approval", text: `${plural(checkedQ.count ?? 0, "trip budget")} to approve`, sub: "checked by Finance – someone else approves" },
     { show: !!toCheckQ.count, now: true, icon: ClipboardCheck, action: "Check", href: "/team/finance/claims?step=check", text: `${plural(toCheckQ.count ?? 0, "claim")} to check`, sub: "the paper receipt is in" },
     { show: transfers.size > 0, now: true, icon: Banknote, action: "Pay", href: "/team/finance/claims?step=pay", text: `${plural(transfers.size, "transfer")} to make`, sub: `${formatCents(toTransfer)} to send` },
     { show: noDetails.size > 0, now: false, icon: Landmark, action: "", href: "/team/finance/claims?step=pay", text: `${plural(noDetails.size, "person", "people")} without bank details`, sub: "approved, waiting for where to send it" },

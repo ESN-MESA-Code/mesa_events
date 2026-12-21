@@ -36,12 +36,11 @@ Locally, seed users per role.
 | Helper (per event) | See event and details; help with check-in; drop out |
 | Events team | Ideas → schedule, set event type, open/close volunteer form, run/adjust allocation, set month's description deadline, create spaces, see all |
 | Comms team | Review/approve descriptions, publish |
-| Finance team | Track receipts and reimbursements, payout batches |
-| Treasurer (Finance) | Only person who may edit reimbursement rules; approves weekend-trip "further expenses" beforehand |
+| Finance team (incl. the Treasurer; one role since 2026-12-21) | Track receipts and reimbursements, payouts; edit reimbursement rules; approve weekend-trip "further expenses" beforehand; a big event's budget is checked by one Finance member and approved by another (or the Board) |
 | Executive | See everything incl. names on closed attendance lists (as MESAttendance) |
-| HR, Vice President | Plan internal events, Stammtisch, Tuesday Talks, executive board meetings and office hours for the semester; assign their OC and helpers (round 2026-10-30) |
+| HR, Board | Plan internal events, Stammtisch, Tuesday Talks, executive board meetings and office hours for the semester; assign their OC and helpers (round 2026-10-30) |
 | Newbie (newbies group) | A member with their own leaderboard |
-| Admin (IT) | Settings, role mapping |
+| Admin (IT) | Settings, role mapping; reads every team page as the Board does (round 2026-12-21) |
 
 ## Monthly workflow (P1)
 
@@ -50,7 +49,7 @@ Locally, seed users per role.
 3. **Volunteer form**: lists all events of the cycle; each volunteer picks events they can do and ranks OC and helper preference per event on five levels (top choice … if needed), and says how many events they can do this month and how many of them as OC; closes at a deadline. People already on an event through its idea (the proposer who OCs it, partners who said yes) answer nothing for it, and nobody is asked for the OC slots they fill. Store submission time. **Each volunteer submits once; after that their answers are locked** (Events can clear a response so the person can resubmit). How the allocation works is explained under the form.
 4. **Auto-allocation** after the deadline (round 2026-11-03): proposers and partners who said yes first; then `ocs_needed` OCs per event (default 1), scarcest event first, nobody a second OC role while someone without one can take it; then `helpers_needed` helpers in rounds (everyone one event before anyone a second), scarcest event first. Hard limits: the volunteer's own maximum of events and OC roles, never two overlapping events. Within that, the best score wins: the rank, half of it relative to the person's own answers, a boost for who got nothing last month, a small minus for recent events, a bonus for experience as OC and next to a first-time OC; ties by a lottery seeded with the cycle. Events nobody signed up for are **dropped**. If an event has an OC but too few co-OCs or helpers, flag it; the OC decides whether it runs or is cancelled. Must be a pure, deterministic, unit-tested function.
 5. **Adjust roster**: Events edits assignments (drag and drop), then confirms.
-6. **Chat space** per event: create space, invite OC, helpers, Events, Comms, Finance (incl. Treasurer), the executive board and the Vice President; set space description with the date and @-mention OC and helpers. Update membership when the roster changes.
+6. **Chat space** per event: create space, invite OC, helpers, Events, Comms, Finance, the executive board and the Board; set space description with the date and @-mention OC and helpers. Update membership when the roster changes.
 7. **Roster changes**: helper/OC can drop out from the event page → open slot visible to **all members**; Events or the dropout looks for a replacement in Chat; whoever takes it claims the slot on the event page; space membership updated automatically; OC notified.
 8. **Description editor**: structured fields in the house template, live preview of the rendered Chat post, 4,096-char counter, TBA time/price, templates from past events, autosave, editor presence. **One description deadline per cycle**, set by Events, for all events.
 9. **Comms hand-off**: submit → Comms approves or requests changes (comments) → publish to the event's Chat space (+ @all), idempotent; editing after publish edits the message.
@@ -110,7 +109,7 @@ Added in the round of 2026-10-30 (decisions in docs/DECISIONS.md, "Internal even
 
 ## Reimbursement rules (store as versioned data in `reimbursement_policies`, not code)
 
-Only the Treasurer edits them. Each claim stores the policy version used. Money in integer cents.
+Only Finance edits them. Each claim stores the policy version used. Money in integer cents.
 
 | Event type | Expense kind | OC | Helper | Condition |
 |---|---|---|---|---|
@@ -120,7 +119,7 @@ Only the Treasurer edits them. Each claim stores the policy version used. Money 
 | Any | Ancillary costs (food, drinks, decorations, bookings essential for the event) | 100% | 100% | |
 | Weekend trip | Travel and accommodation | 100% | 50% | |
 | Weekend trip | Food allowance | €16 per day | €8 per day | |
-| Weekend trip | Further expenses (attractions, museums) | 100% | 50% | Treasurer pre-approval before purchase |
+| Weekend trip | Further expenses (attractions, museums) | 100% | 50% | Finance pre-approval before purchase |
 | Weekend trip | Ancillary costs for social activities | 100% | 100% | within a trip budget set before the trip |
 
 General: only valid receipts; payouts monthly; > €100 may be paid earlier. Suggested amount =

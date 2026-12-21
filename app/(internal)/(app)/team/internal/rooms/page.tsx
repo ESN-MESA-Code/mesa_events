@@ -14,10 +14,10 @@ export const metadata: Metadata = { title: "Room bookings" };
 // University rooms (round 2026-12-19): OCs ask for them on their event (or
 // in the description's venue); HR sees every request here, books the room
 // at the university and fills in room and address – which go into the
-// event's location and the description by themselves. HR and the Vice
-// President act; the Board reads.
+// event's location and the description by themselves. HR and the
+// Board act; IT reads.
 export default async function RoomBookingsPage() {
-  const viewer = await requirePageRole(["hr", "vice_president"], { boardMayRead: true, page: "Room bookings" });
+  const viewer = await requirePageRole(["hr", "board"], { boardMayRead: true, page: "Room bookings" });
   const canEdit = isInternalPlanner(viewer.roles);
   const supabase = await createSessionClient();
   const since = new Date(nowMs() - 60 * 86_400_000).toISOString();

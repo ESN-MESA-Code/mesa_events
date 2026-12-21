@@ -8,6 +8,7 @@
 // removeAppreciationStaging() takes it out again (feedback goes with its events).
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+import type { AppRole } from "@/lib/roles";
 import { semesterIdOf } from "@/lib/appreciation/semester";
 import { sanitizeSugarSvg } from "@/lib/sugar/svg";
 import { DEMO_PEOPLE, person } from "@/lib/staging/people";
@@ -90,7 +91,7 @@ const MEMBER_NOTES = [
   "Thanks for handling the tickets, I would have been lost.",
   "The quiz questions were brilliant. People are still arguing about question 7.",
 ];
-const TEAM_NOTES: Array<[Database["public"]["Enums"]["app_role"], string]> = [
+const TEAM_NOTES: Array<[AppRole, string]> = [
   ["events", "Thanks for planning such a full semester – there was something for everyone."],
   ["comms", "The event posts look so good this semester. People keep asking who designs them!"],
   ["executive", "Thank you for always having an open ear in the office hours."],

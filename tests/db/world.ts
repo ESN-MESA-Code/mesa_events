@@ -9,10 +9,16 @@ export type Role = (typeof ROLES)[number];
 
 /** Members who accepted the rules (everyone but anon and the newcomer). */
 export const MEMBERS: Role[] = ["member", "oc", "helper", "events", "comms", "finance", "treasurer", "executive", "board", "admin", "hr", "vp"];
-/** HR and the Vice President plan internal events (public.is_internal_planner()). */
-export const PLANNERS: Role[] = ["hr", "vp"];
-/** public.is_team(): every position – Events, Comms, Finance (incl. Treasurer), HR, the Vice President – the executives group and the Board (round 2026-12-19). */
-export const TEAM: Role[] = ["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vp"];
+/**
+ * Round 2026-12-21: no Treasurer or Vice President role. treasurer@ is a
+ * second Finance member (the budget's second look), vp@ a second Board member.
+ */
+/** HR and the Board plan internal events (public.is_internal_planner()). */
+export const PLANNERS: Role[] = ["hr", "board", "vp"];
+/** What the Board reads, IT (admin) reads too (public.reads_every_team()). */
+export const BOARD_READ: Role[] = ["board", "vp", "admin"];
+/** public.is_team(): every position – Events, Comms, Finance, HR – the executives group, the Board (round 2026-12-19) and IT (round 2026-12-21). */
+export const TEAM: Role[] = ["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vp", "admin"];
 /** The executive board (public.has_role('executive')): every position, the executives group and the Board (round 2026-12-19). */
 export const EXECUTIVE_BOARD: Role[] = ["events", "comms", "finance", "treasurer", "executive", "board", "hr", "vp"];
 export const NOBODY: Role[] = [];

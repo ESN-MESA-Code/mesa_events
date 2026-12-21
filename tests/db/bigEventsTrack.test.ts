@@ -114,22 +114,22 @@ describe("big events track", () => {
     expect(Date.parse(row!.deadline!)).toBe(Date.parse(data!.description_deadline!));
   });
 
-  it("the budget: costs required; Finance checks, the Treasurer approves – not the same person", async () => {
+  it("the budget: costs required; one person in Finance checks, another approves", async () => {
     const id = await bigEvent();
     const events = await as(USERS.events);
     const budget = { event: id, price_cents: 9000, expected_participants: 40, expected_income_cents: 360000, reason: "Bus and hostel" };
     expect((await events.rpc("save_event_budget", { ...budget, costs: [], submit: true })).error?.message).toMatch(/costs/);
     expect((await events.rpc("save_event_budget", { ...budget, costs: [{ label: "Hostel", amount_cents: 200000, due_on: "2027-01-10" }], submit: true })).error).toBeNull();
     expect((await events.rpc("save_event_budget", { ...budget, costs: [{ label: "Bus", amount_cents: 1, due_on: "soon" }], submit: false })).error?.code).toBe("22023");
-    // The Treasurer's first look is the check too.
+    // The first look is always the check (treasurer@ is a second Finance member since 2026-12-21).
     const treasurer = await as(USERS.treasurer);
     expect((await treasurer.rpc("review_event_budget", { event: id, decision: "approved" })).error).toBeNull();
     let b = (await admin.from("event_budgets").select("status, checked_by").eq("event_id", id).single()).data;
     expect(b).toEqual({ status: "checked", checked_by: USERS.treasurer.email });
-    // …so the Treasurer cannot approve it as well; Finance (not the Treasurer) cannot give the final approval.
+    // …so they cannot approve it as well, and nobody outside Finance and the Board can.
     expect((await treasurer.rpc("review_event_budget", { event: id, decision: "approved" })).error?.message).toMatch(/someone else/);
-    expect((await (await as(USERS.finance)).rpc("review_event_budget", { event: id, decision: "approved" })).error?.message).toMatch(/Treasurer/);
-    // Checked again by Finance; then the Treasurer approves.
+    expect((await events.rpc("review_event_budget", { event: id, decision: "approved" })).error?.message).toMatch(/Only Finance/);
+    // Checked again by one Finance member; then the other approves.
     await admin.from("event_budgets").update({ status: "submitted", checked_by: null, checked_at: null }).eq("event_id", id);
     expect((await (await as(USERS.finance)).rpc("review_event_budget", { event: id, decision: "approved" })).error).toBeNull();
     expect((await treasurer.rpc("review_event_budget", { event: id, decision: "approved" })).error).toBeNull();

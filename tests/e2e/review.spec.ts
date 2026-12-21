@@ -15,7 +15,6 @@ test.describe("Home per role", () => {
     ["Events", USERS.events, ["queue-events"]],
     ["Comms", USERS.comms, ["queue-comms"]],
     ["Finance", USERS.finance, ["queue-finance"]],
-    ["Treasurer", USERS.treasurer, ["queue-finance"]],
     // The executive board's own queue is ESN Activities; the Board sees every team's (round 2026-12-19).
     ["executive", USERS.executive, []],
     ["Board", USERS.board, ["queue-events", "queue-comms", "queue-finance"]],
@@ -225,10 +224,12 @@ test.describe("phone width (375 px)", () => {
     [USERS.events, ["/", "/team/events"]],
     [USERS.comms, ["/", "/team/comms"]],
     [USERS.finance, ["/", "/team/finance"]],
+    // Finance publishes the reimbursement rules (the Treasurer is Finance since 2026-12-21).
     [USERS.treasurer, ["/", "/team/finance/policies"]],
     [USERS.executive, ["/", "/team/shared"]],
     [USERS.board, ["/", "/team/events", "/team/comms", "/team/finance"]],
-    [USERS.admin, ["/", "/admin"]],
+    // IT reads every team page (round 2026-12-21).
+    [USERS.admin, ["/", "/admin", "/team/events", "/team/comms", "/team/finance", "/team/internal"]],
   ];
   for (const [user, paths] of pages) {
     test(`${user.email}: main pages fit, the menu opens`, async ({ page, context, baseURL }) => {

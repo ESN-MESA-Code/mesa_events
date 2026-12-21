@@ -1,5 +1,5 @@
 // Internal events, meetings and office hours (round 2026-10-30): HR and the
-// Vice President schedule them and assign OC and helpers; members sign up
+// Board schedule them and assign OC and helpers; members sign up
 // to internal events. RLS (public.is_internal_planner()) checks again.
 import crypto from "node:crypto";
 import { z } from "zod";
@@ -29,7 +29,7 @@ const details = {
 const PLANNING = [PAGES.internal, PAGES.home, PAGES.me, PAGES.calendar, PAGES.officeHours, PAGES.internalEvent] as const;
 
 function requirePlanner(ctx: ActionContext) {
-  if (!isInternalPlanner(ctx.viewer!.roles)) throw forbidden("Only HR and the Vice President plan internal events.");
+  if (!isInternalPlanner(ctx.viewer!.roles)) throw forbidden("Only HR and the Board plan internal events.");
 }
 
 /** One date, e.g. dragged from the palette onto a day (title, times and helpers default to the kind's settings). */

@@ -217,10 +217,10 @@ export const setTripBudget = defineAction(z.object({ event_id: uuid, amount_cent
   dbError((await ctx.supabase.rpc("set_trip_budget", { event: i.event_id, amount: i.amount_cents, note: i.note })).error);
 }, { revalidate: [PAGES.finance, PAGES.event] });
 
-// ── Treasurer ───────────────────────────────────────────────────────────────
+// ── Finance decides ───────────────────────────────────────────────────────────
 
 export const decidePreapproval = defineAction(z.object({ id: uuid, approve: z.boolean(), note: z.string().trim().max(1000).default("") }), async (ctx, i) => {
-  requireRole(ctx, "treasurer");
+  requireRole(ctx, "finance");
   dbError((await ctx.supabase.rpc("decide_preapproval", { preapproval: i.id, approve: i.approve, decision_note: i.note })).error);
 }, { revalidate: [PAGES.finance, PAGES.event] });
 
@@ -238,7 +238,7 @@ const ruleSchema = z.object({
   condition_note: z.string().trim().max(500),
 });
 
-/** The Treasurer publishes a new version of the rules (the old one stays for its claims). */
+/** Finance publishes a new version of the rules (the old one stays for its claims). */
 export const publishPolicy = defineAction(
   z.object({
     effective_from: date,
@@ -250,7 +250,7 @@ export const publishPolicy = defineAction(
       .refine((rs) => new Set(rs.map((r) => `${r.event_type}/${r.expense_kind}`)).size === rs.length, "Each event type and expense kind once"),
   }),
   async (ctx, i) => {
-    requireRole(ctx, "treasurer");
+    requireRole(ctx, "finance");
     const { data, error } = await ctx.supabase.rpc("publish_policy", { rules: i.rules, effective_from: i.effective_from, notes: i.notes });
     dbError(error);
     return { version: data as number };

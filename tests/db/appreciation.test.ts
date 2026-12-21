@@ -312,7 +312,7 @@ describe("sugar notes", () => {
       expect(((await anonClient().from("site_notes").select("id")).data ?? []).some((n) => n.id === note)).toBe(false);
       for (const role of ROLES) {
         const res = await call<Json[]>(await clientFor(role), "sugar_admin_queue");
-        if (role === "board" || role === "hr") {
+        if (role === "board" || role === "vp" || role === "hr") {
           const item = res.data.find((n) => n.id === note)!;
           expect(item).toMatchObject({ queue: "report", revealed_author_id: author.id, revealed_author_name: author.name, status_before_report: "visible" });
           expect((item.reports as Json[])[0]).toMatchObject({ reason: "Just checking the queue", reporter_name: USERS.helper.name });
@@ -678,10 +678,10 @@ describe("participant feedback", () => {
     expect((await submit({ event: event.id, attendee: key, thanks: "Hi", thanks_to: [USERS.helper.id] })).error?.code).toBe("22023");
   });
 
-  it("ratings reach only the event's OC and the Board, averages from 3 responses", async () => {
+  it("ratings reach only the event's OC, the Board and IT, averages from 3 responses", async () => {
     for (const role of ROLES) {
       const res = await call<Json>(await clientFor(role), "event_feedback_summary", { event: event.id });
-      expect(res.error === null, role).toBe(role === "oc" || role === "board");
+      expect(res.error === null, role).toBe(role === "oc" || role === "board" || role === "vp" || role === "admin");
     }
     const summary = await ok<Json>(await as(USERS.oc), "event_feedback_summary", { event: event.id });
     // Verified: Zebulon 5, Marisol 2, Ottoline 5 → 3 responses; unverified: 1.

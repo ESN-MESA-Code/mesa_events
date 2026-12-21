@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createSessionClient } from "@/lib/supabase/session";
 import { requirePageRole } from "@/lib/access";
-import { APP_ROLES, ROLE_GROUP_ENV, ROLE_LABELS, roleGroups } from "@/lib/roles";
+import { APP_ROLES, ROLE_GROUP_ENV, ROLE_LABELS, roleGroups, type AppRole } from "@/lib/roles";
 import { googleMode } from "@/lib/google";
 import { formatDateTime, nowMs } from "@/lib/dates";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui";
@@ -131,11 +131,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <ul className="divide-y divide-gray-100 text-sm">
               {(members ?? []).map((m) => (
                 <li key={`${m.email}-${m.role}-${m.source}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                  <span className="w-40 shrink-0">{ROLE_LABELS[m.role]}</span>
+                  <span className="w-40 shrink-0">{ROLE_LABELS[m.role as AppRole] ?? m.role}</span>
                   <span className="mr-auto min-w-0 break-all">{m.email}</span>
                   <Badge tone={m.source === "group" ? "blue" : "gray"}>{m.source === "group" ? "from group" : "manual"}</Badge>
                   {m.source === "manual" && (
-                    <ActionButton action={removeManualRole} input={{ email: m.email, role: m.role }} variant="ghost" confirm={`Remove ${m.email} from ${ROLE_LABELS[m.role]}?`}>
+                    <ActionButton action={removeManualRole} input={{ email: m.email, role: m.role }} variant="ghost" confirm={`Remove ${m.email} from ${ROLE_LABELS[m.role as AppRole] ?? m.role}?`}>
                       Remove
                     </ActionButton>
                   )}

@@ -5,7 +5,7 @@ import { loadPlanner, type PlannerParams } from "./planner";
 
 export const metadata: Metadata = { title: "Internal planning" };
 
-// HR and the Vice President plan internal events, meetings and office hours
+// HR and the Board plan internal events, meetings and office hours
 // (round 2026-10-30) for a whole semester at a time (or one month): drag a
 // kind onto a day, move dates by drag and drop, repeat them over the
 // semester (every Thursday, the 2nd and 4th Tuesday …). Executives look.

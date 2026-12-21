@@ -1,5 +1,5 @@
 // Internal events, meetings and office hours (round 2026-10-30): not ESN
-// activities, planned by HR and the Vice President. The kinds and what each
+// activities, planned by HR and the Board. The kinds and what each
 // has, and the dates "Repeat" creates. Pure (tests/unit/internal.test.ts).
 import type { Database } from "@/types/database";
 import { addDays, calendarWeeks } from "@/lib/month";

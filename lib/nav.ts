@@ -1,4 +1,4 @@
-import { hasRole, isBoard, isExecutive, isInternalPlanner, type AppRole } from "@/lib/roles";
+import { hasRole, isBoard, isExecutive, isInternalPlanner, readsEveryTeam, type AppRole } from "@/lib/roles";
 
 export interface NavItem {
   href: string;
@@ -32,8 +32,8 @@ function sugarBadgeLabel({ unread, pending }: AppreciationNav): string {
  * The main navigation for a member with `roles` (pages check access again).
  * Volunteer is always there (round 2026-12-19: office hours and Stammtisch
  * to sign up for), marked while a form is open and not answered.
- * The Board sees every team page (read-only where they cannot act); the
- * executive board – every position – gets the shared Team dashboard.
+ * The Board and IT (admins) see every team page (read-only where they
+ * cannot act); the executive board – every position – gets the shared Team dashboard.
  * Order (round 2026-11-03 (2)): the member's own things first – their events,
  * reimbursements, the open form – then the pages to browse.
  * The ranking ("Ranking", /leaderboard) is gone (appreciation M1, 2026-12-13);
@@ -56,16 +56,18 @@ export function navItems(roles: readonly AppRole[], volunteer: VolunteerNav = { 
     personal.push({ href: "/sugar", label: "Sugar", ...(n > 0 ? { badge: n > 9 ? "9+" : String(n), badgeLabel: sugarBadgeLabel(appreciation) } : {}) });
   }
   // Round 2026-12-19: the Board sees every team page; the executive board
-  // (every position) shares one Team dashboard across positions.
+  // (every position) shares one Team dashboard across positions. Round
+  // 2026-12-21: IT (admins) sees every team page too.
   const board = isBoard(roles);
+  const everyTeam = readsEveryTeam(roles);
   const exec = isExecutive(roles);
   const team: NavItem[] = [];
   if (exec) team.push({ href: "/team/shared", label: "Team dashboard" });
-  if (hasRole(roles, "events") || board) team.push({ href: "/team/events", label: "Events" });
-  if (hasRole(roles, "comms") || board) team.push({ href: "/team/comms", label: "Comms" });
-  if (hasRole(roles, "finance") || board) team.push({ href: "/team/finance", label: "Finance" });
-  // Internal events, meetings, office hours and room bookings: HR and the Vice President (round 2026-10-30, 2026-12-19).
-  if (isInternalPlanner(roles) || board) team.push({ href: "/team/internal", label: "HR" });
+  if (hasRole(roles, "events") || everyTeam) team.push({ href: "/team/events", label: "Events" });
+  if (hasRole(roles, "comms") || everyTeam) team.push({ href: "/team/comms", label: "Comms" });
+  if (hasRole(roles, "finance") || everyTeam) team.push({ href: "/team/finance", label: "Finance" });
+  // Internal events, meetings, office hours and room bookings: HR and the Board (round 2026-10-30, 2026-12-19, 2026-12-21).
+  if (isInternalPlanner(roles) || everyTeam) team.push({ href: "/team/internal", label: "HR" });
   // Uploading to ESN Activities is the executive board's (round 2026-10-30).
   if (exec) team.push({ href: "/team/esn-activities", label: "ESN Activities" });
   // Reported sugar notes and participant notes awaiting approval: Board and HR (appreciation M1).

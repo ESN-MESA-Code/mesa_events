@@ -58,11 +58,11 @@ insert into public.role_members (email, role, source) values
   ('events@esnmesa.org', 'events', 'group'),
   ('comms@esnmesa.org', 'comms', 'group'),
   ('finance@esnmesa.org', 'finance', 'group'),
-  ('treasurer@esnmesa.org', 'treasurer', 'group'),
+  ('treasurer@esnmesa.org', 'finance', 'group'),
   ('executive@esnmesa.org', 'executive', 'group'),
   ('admin@esnmesa.org', 'admin', 'group'),
   ('hr@esnmesa.org', 'hr', 'group'),
-  ('vp@esnmesa.org', 'vice_president', 'group'),
+  ('vp@esnmesa.org', 'board', 'group'),
   ('board@esnmesa.org', 'board', 'group');
 
 -- The local job runner: pg_cron calls `npm run dev:local` on the host.

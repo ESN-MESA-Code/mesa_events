@@ -116,8 +116,10 @@ describe("registering receipts", () => {
     expect(await sees(USERS.helper)).toEqual({ claim: 1, iban: 1 });
     expect(await sees(USERS.finance)).toEqual({ claim: 1, iban: 1 });
     expect(await sees(USERS.treasurer)).toEqual({ claim: 1, iban: 1 });
+    // The Board and IT read the claim, not the bank details.
     expect(await sees(USERS.board)).toEqual({ claim: 1, iban: 0 });
-    for (const u of [USERS.oc, USERS.events, USERS.executive, USERS.admin, USERS.member, USERS.comms]) expect(await sees(u), u.email).toEqual({ claim: 0, iban: 0 });
+    expect(await sees(USERS.admin)).toEqual({ claim: 1, iban: 0 });
+    for (const u of [USERS.oc, USERS.events, USERS.executive, USERS.member, USERS.comms]) expect(await sees(u), u.email).toEqual({ claim: 0, iban: 0 });
     expect((await anonClient().from("payout_details").select("iban")).data ?? []).toEqual([]);
     // The event's people see counts only.
     const { data: summary } = await (await as(USERS.oc)).rpc("event_claims_summary", { event: standard });
@@ -195,10 +197,10 @@ describe("Finance: Beleg, check, batch, payout", () => {
 });
 
 describe("policy versions", () => {
-  it("only the Treasurer publishes; claims keep their version, later events use the new one", async () => {
+  it("only Finance publishes; claims keep their version, later events use the new one", async () => {
     const rules = SPEC_RULES.map((r) => (r.event_type === "standard" && r.expense_kind === "ticket" ? { ...r, oc_cap_cents: 2000 } : r));
     const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-    for (const u of [USERS.finance, USERS.events, USERS.admin, USERS.executive]) {
+    for (const u of [USERS.events, USERS.admin, USERS.executive]) {
       expect(await H.publishPolicy(await actionContext(u), { effective_from: tomorrow, rules }), u.email).toMatchObject({ ok: false, error: "forbidden" });
       expect((await (await as(u)).rpc("publish_policy", { rules: rules as unknown as Json, effective_from: tomorrow })).error?.code, u.email).toBe("42501");
     }
@@ -223,15 +225,15 @@ describe("policy versions", () => {
 });
 
 describe("weekend trips: pre-approval and trip budget", () => {
-  it("further expenses need the Treasurer's pre-approval", async () => {
+  it("further expenses need Finance's pre-approval", async () => {
     const without = claimId(await register(USERS.helper, weekend, { kind: "further_expenses", amount_cents: 3000, vendor: "Museum" }));
     expect((await admin.from("reimbursements").select("suggested_cents, flags").eq("id", without).single()).data).toEqual({ suggested_cents: 0, flags: ["needs_preapproval"] });
 
     expect(await H.requestPreapproval(await actionContext(USERS.volunteer1), { event_id: weekend, description: "Castle", estimated_cents: 3000 })).toMatchObject({ ok: false });
     const req = await H.requestPreapproval(await actionContext(USERS.helper), { event_id: weekend, description: "Castle tickets", estimated_cents: 3000 });
     const preId = (req as { data: { id: string } }).data.id;
-    expect(await H.decidePreapproval(await actionContext(USERS.finance), { id: preId, approve: true })).toMatchObject({ ok: false, error: "forbidden" });
-    expect((await (await as(USERS.finance)).rpc("decide_preapproval", { preapproval: preId, approve: true })).error?.code).toBe("42501");
+    expect(await H.decidePreapproval(await actionContext(USERS.events), { id: preId, approve: true })).toMatchObject({ ok: false, error: "forbidden" });
+    expect((await (await as(USERS.board)).rpc("decide_preapproval", { preapproval: preId, approve: true })).error?.code).toBe("42501");
     expect(await H.decidePreapproval(await actionContext(USERS.treasurer), { id: preId, approve: true, note: "ok" })).toMatchObject({ ok: true });
 
     const withIt = claimId(await register(USERS.helper, weekend, { kind: "further_expenses", amount_cents: 3000, vendor: "Castle", preapproval_id: preId }));
@@ -275,10 +277,11 @@ describe("the activity log does not leak claims (review B1)", () => {
     const seen = async (u: SeedUser) => (await (await as(u)).from("activity_log").select("id, details").eq("entity_id", id)).data ?? [];
     // The helper of the same event: staff of it, yet none of the claim's entries.
     expect(await seen(USERS.helper)).toEqual([]);
-    for (const u of [USERS.oc, USERS.events, USERS.admin, USERS.comms, USERS.member]) expect(await seen(u), u.email).toEqual([]);
+    for (const u of [USERS.oc, USERS.events, USERS.comms, USERS.member]) expect(await seen(u), u.email).toEqual([]);
     expect(await seen(USERS.finance)).toHaveLength(all!.length);
     // The Board oversees Finance read-only (review C4; round 2026-12-19: no longer every executive).
     expect(await seen(USERS.board)).toHaveLength(all!.length);
+    expect(await seen(USERS.admin)).toHaveLength(all!.length);
     expect(await seen(USERS.executive)).toEqual([]);
     expect(await seen(USERS.treasurer)).toHaveLength(all!.length);
     // Nothing of a claim reaches the event's staff through the event filter either.

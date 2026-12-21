@@ -57,7 +57,7 @@ export function plannerHref(path: string, view: PlannerView, semesterKey: string
 export type PlannerData = Awaited<ReturnType<typeof loadPlanner>>;
 
 export async function loadPlanner(sp: PlannerParams, page: string) {
-  const viewer = await requirePageRole(["hr", "vice_president"], { boardMayRead: true, page });
+  const viewer = await requirePageRole(["hr", "board"], { boardMayRead: true, page });
   const canEdit = isInternalPlanner(viewer.roles);
   const supabase = await createSessionClient();
   const now = nowMs();

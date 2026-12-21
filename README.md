@@ -39,8 +39,8 @@ Open http://localhost:3000 and pick someone under **Local test sign-in**. Everyo
 **Home** ("what's next for me": the open volunteer form, their events with the next step and
 deadline, open slots, claims that need something, and a card per team queue for team members).
 The list has two groups: the **demo data's people** – the same personas as the staging site's
-demo sign-in (Events team, Member, OC, Helper, Comms, Finance, Treasurer, HR, Vice President,
-Executive, Admin, Newcomer) – and the **test accounts** of `supabase/seed.sql` the automated tests
+demo sign-in (Events team, Member, OC, Helper, Comms, Finance, HR,
+Board, Admin, Newcomer) – and the **test accounts** of `supabase/seed.sql` the automated tests
 use. The local sign-in exists only in development against a Supabase on your machine; production
 builds compile it out (tested).
 
@@ -100,8 +100,8 @@ Every variable is documented in [`.env.example`](.env.example):
   server-only),
 - `APP_BASE_URL` (your own domain), `NEXT_PUBLIC_GOOGLE_WORKSPACE_DOMAIN`,
 - `JOBS_SECRET` for the job runner route,
-- the Google groups per role (`GROUP_EVENTS`, `GROUP_COMMS`, `GROUP_FINANCE`, `GROUP_TREASURER`,
-  `GROUP_HR`, `GROUP_VICE_PRESIDENT`, `GROUP_EXECUTIVES`, `GROUP_BOARD`, `GROUP_NEWBIES`,
+- the Google groups per role (`GROUP_EVENTS`, `GROUP_COMMS`, `GROUP_FINANCE`,
+  `GROUP_HR`, `GROUP_EXECUTIVES`, `GROUP_BOARD`, `GROUP_NEWBIES`,
   `GROUP_ADMINS`; every position group counts as executive board, `GROUP_BOARD` sees every
   team page),
 - the Google service account (Directory, Chat as `GOOGLE_CHAT_SUBJECT`, Drive folder).
@@ -181,7 +181,7 @@ Supabase + Vercel or a VPS (`docker-compose.staging.yml`), presenting and resett
 app/(app)/            member area: Home (/), calendar, ideas, volunteer, my events, event pages, no-access
   events/[id]/        overview (roster, claims, checklist), description, attendance, hand-in
   team/events|comms|finance/   team dashboards, cycles and roster, payouts, rules, budgets, cash boxes
-  team/internal/      HR and Vice President: plan internal events, meetings, office hours (semester)
+  team/internal/      HR and the Board: plan internal events, meetings, office hours (semester)
   internal/[id]  office-hours/[id]   internal event / office hour (cash box, ESNcards)
   admin/              roles, settings, jobs
 app/event/[token]     public attendance form    app/kiosk/[id]   form on an organiser's device

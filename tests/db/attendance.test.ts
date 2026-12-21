@@ -156,8 +156,8 @@ describe("who sees the names", () => {
   it("the event's staff and Events while open; not other events' staff, Comms or Finance", async () => {
     const { id } = await eventAt(0);
     await signIn(anon, id, { first_name: "Open" });
-    for (const u of [USERS.oc, USERS.helper, USERS.events, USERS.board]) expect(await names(await as(u), id), u.email).toEqual([{ first_name: "Open" }]);
-    for (const u of [USERS.volunteer1, USERS.member, USERS.comms, USERS.finance, USERS.executive, USERS.admin]) expect(await names(await as(u), id), u.email).toEqual([]);
+    for (const u of [USERS.oc, USERS.helper, USERS.events, USERS.board, USERS.admin]) expect(await names(await as(u), id), u.email).toEqual([{ first_name: "Open" }]);
+    for (const u of [USERS.volunteer1, USERS.member, USERS.comms, USERS.finance, USERS.executive]) expect(await names(await as(u), id), u.email).toEqual([]);
     expect(await names(anon, id)).toEqual([]);
   });
 

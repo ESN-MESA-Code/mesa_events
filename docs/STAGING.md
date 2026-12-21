@@ -143,11 +143,9 @@ own page, not the link's – use the banner's links after signing in.
 | Helper | Kwame Mensah | Home | Events he helps at, a drop-out, a slot he claimed, his claims, an office hour shift |
 | Comms team | Sofia Marino | Comms | Each event by stage (To write → In review → Approved · in the Chat space → pretix page → Event happened → Report) with its advertising to-dos; pretix pages (some set up, some to do); the advertising to-do list (done, open, one overdue, one without an event) |
 | Finance team | Priya Raman | Finance | Budgets to review (one waiting, one under discussion, one declined), claims in every status, the open payout batch, paid batches, an early payout; cash boxes with history (money in and out, a recount, a removed box), cash reports counting, to sign off, to check |
-| Treasurer | Mateo Álvarez | Finance | Finance plus rules and the pre-approval waiting for him |
 | HR | Ines Kraft | Internal | Office hours every Wednesday, Stammtisch every Thursday, Tuesday Talks, board meetings and internal events: staffed, a helper or the OC missing, cancelled, a full sign-up list; room requests (one booked, one waiting, one declined) |
-| Vice President | Marco Bianchi | Internal | Plans with HR; reads everything as a board member |
 | Executive (board) | Elif Yıldız | Home | Everything read-only, Finance and board meetings included |
-| Admin (IT) | Nadia Haddad | Admin | Roles, settings, jobs, **Reset demo data** |
+| Admin (IT) | Nadia Haddad | Admin | Roles, settings, jobs, **Reset demo data**; reads every team page |
 | Newcomer | Noor Al-Sayed | Confidentiality rules | What a new member sees first |
 
 ### A 15-minute walkthrough: one month, end to end
@@ -182,7 +180,7 @@ today, hand-ins and claims. Keep the **Demo outbox** open in a second tab for st
 8. **(1 min) Hand-in.** **OC**: the Tegernsee trip from two days ago → Hand-in: the to-do list
    (photos, attendance list, report, Belege) → "Sign off & close".
 9. **(2 min) Money.** **Finance team**: claims from "not submitted" to "paid", the open batch of this
-   month, an early payout above €100, cash boxes, Budgets → approve the Thanksgiving budget; **Treasurer**: the
+   month, an early payout above €100, cash boxes, Budgets → approve the Thanksgiving budget, the
    pre-approval for the Prague trip.
 10. **(1.5 min) Oversight.** **Executive**: the same pages read-only, closed attendance lists with
     names.

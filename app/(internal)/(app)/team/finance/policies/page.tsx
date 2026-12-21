@@ -16,13 +16,13 @@ const pct = (bp: number) => `${bp / 100} %`;
 const cap = (c: number | null, perDay: boolean) => (c === null ? "no cap" : `max ${formatCents(c)}${perDay ? " per day" : ""}`);
 
 // The reimbursement rules as versioned data: every member can read them;
-// only the Treasurer publishes a new version (claims keep theirs).
+// only Finance publishes a new version (claims keep theirs).
 export default async function PoliciesPage() {
   const viewer = (await getViewer())!;
   const supabase = await createSessionClient();
   const { data: policies } = await supabase.from("reimbursement_policies").select("*, reimbursement_rules(*)").order("version", { ascending: false });
   const latest = policies?.[0];
-  const isTreasurer = viewer.roles.includes("treasurer");
+  const canPublish = hasRole(viewer.roles, "finance");
   // Every member reads the rules; the Finance pages are for those who may open them.
   const isFinance = hasRole(viewer.roles, "finance") || isBoard(viewer.roles);
 
@@ -75,8 +75,8 @@ export default async function PoliciesPage() {
             </CardContent>
           </Card>
         ))}
-        {/* Folded until the Treasurer changes the rules (round 2026-11-03 (2)). */}
-        {isTreasurer && latest && (
+        {/* Folded until Finance changes the rules (round 2026-11-03 (2)). */}
+        {canPublish && latest && (
           <FoldCard title="Change the rules – publish a new version" testId="policy-editor">
             <PolicyEditor rules={latest.reimbursement_rules as Rule[]} />
           </FoldCard>

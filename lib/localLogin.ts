@@ -31,11 +31,11 @@ export const LOCAL_USERS: LocalUser[] = [
   { email: "events@esnmesa.org", label: "Events team" },
   { email: "comms@esnmesa.org", label: "Comms team" },
   { email: "finance@esnmesa.org", label: "Finance team" },
-  { email: "treasurer@esnmesa.org", label: "Treasurer" },
+  { email: "treasurer@esnmesa.org", label: "Finance team (second person, approves what the first checked)" },
   { email: "executive@esnmesa.org", label: "Executive board" },
   { email: "board@esnmesa.org", label: "Board" },
   { email: "hr@esnmesa.org", label: "HR (internal events)" },
-  { email: "vp@esnmesa.org", label: "Vice President (internal events)" },
+  { email: "vp@esnmesa.org", label: "Board (second person)" },
   { email: "admin@esnmesa.org", label: "Admin (IT)" },
   { email: "newcomer@esnmesa.org", label: "Newcomer (rules not accepted)" },
 ];

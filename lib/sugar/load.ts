@@ -6,7 +6,7 @@ import type { Db } from "@/lib/supabase/session";
 import type { Database } from "@/types/database";
 
 /** Teams with a board: roles as teams (executive = Board, admin = IT). */
-export const SUGAR_TEAMS = ["executive", "events", "comms", "finance", "hr", "admin", "vice_president"] as const;
+export const SUGAR_TEAMS = ["executive", "events", "comms", "finance", "hr", "admin"] as const;
 export type SugarTeam = (typeof SUGAR_TEAMS)[number];
 export const SUGAR_REACTIONS = ["heart", "clap", "laugh", "sparkle"] as const satisfies readonly Database["public"]["Enums"]["sugar_reaction_kind"][];
 export type SugarReactionKind = (typeof SUGAR_REACTIONS)[number];
