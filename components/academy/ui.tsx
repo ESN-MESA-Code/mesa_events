@@ -2,6 +2,7 @@
 // annotated screenshots, the practice-mode labels, placeholders.
 import { FlaskConical, Hand, Search, PencilLine } from "lucide-react";
 import shots from "@/lib/academy/shots.json";
+import { ShotZoom } from "./ShotZoom";
 import type { PracticeMode, ShotKey } from "@/lib/academy/types";
 import { cn } from "@/lib/utils";
 
@@ -73,6 +74,7 @@ export function AnnotatedShot({ shot, caption, className, priority }: { shot: Sh
             </span>
           </span>
         ))}
+        <ShotZoom shot={s} caption={caption ?? shot} mobile={mobile} />
       </div>
       <figcaption className="mt-3 space-y-1.5 text-sm text-gray-700">
         {caption && <span className="block font-medium text-gray-900">{caption}</span>}

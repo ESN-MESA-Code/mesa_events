@@ -12,11 +12,17 @@
 // copy of the part's tasks and questions) – never the mission texts or the
 // server. With nothing started it renders nothing; it is hidden on the
 // Academy's own pages, which show the tasks themselves.
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+//
+// Round 2026-12-21: it can be folded to a small pill (and stays folded across
+// pages), shows every task as a step with how many are left, says when tasks
+// were already ticked in the Academy, links a wrong answer back to the
+// mission's explanation, and on a phone says where a thing is when "Show me"
+// can't point at it (the header's navigation is behind Menu there).
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Check, Crosshair, ShieldCheck, Sparkles, X } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronDown, ChevronUp, Crosshair, ShieldCheck, Smartphone, Sparkles, X } from "lucide-react";
 import { EMPTY, read, subscribe, write, type Doing } from "@/lib/academy/store";
 
 type Task = Doing["tasks"][number];
@@ -82,8 +88,22 @@ function Spotlight({ el, onDone }: { el: HTMLElement; onDone: () => void }) {
 const primary = "inline-flex items-center gap-1.5 rounded-lg bg-esn px-3 py-1.5 text-sm font-semibold text-white hover:bg-esn/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50";
 const quiet = "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-esn hover:bg-esn/[0.06] focus-visible:outline-2 focus-visible:outline-ring";
 
+/** Narrower than the app's header navigation (lg): the header links are behind Menu. */
+function useNarrow() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(max-width: 1023.98px)");
+    const on = () => setNarrow(q.matches);
+    on();
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
 /** One task: its question (or a plain Done), then its tip, then Next. Keyed by the task, so its answers reset with it. */
-function Step({ task, onDone, pathname }: { task: Task; onDone: () => void; pathname: string }) {
+function Step({ task, onDone, pathname, back }: { task: Task; onDone: () => void; pathname: string; back: string }) {
+  const narrow = useNarrow();
   const [picked, setPicked] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
   const [checked, setChecked] = useState(false);
@@ -116,6 +136,8 @@ function Step({ task, onDone, pathname }: { task: Task; onDone: () => void; path
   }
   const tell = solved ? task.tell : undefined;
   const offPage = task.href && task.href.split("#")[0] !== pathname;
+  // On a phone, words instead of a highlight where the spot isn't on screen.
+  const phoneHint = !canSpot && narrow && task.phone;
 
   return (
     <div className="space-y-2">
@@ -135,6 +157,14 @@ function Step({ task, onDone, pathname }: { task: Task; onDone: () => void; path
             </Link>
           )}
         </div>
+      )}
+      {phoneHint && (
+        <p className="flex gap-1.5 rounded-lg bg-gray-50 px-3 py-2 text-sm leading-snug text-gray-700" data-testid="mission-bar-phone">
+          <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+          <span>
+            <Bold text={task.phone!} />
+          </span>
+        </p>
       )}
       {spot && <Spotlight el={spot} onDone={clearSpot} />}
 
@@ -190,6 +220,11 @@ function Step({ task, onDone, pathname }: { task: Task; onDone: () => void; path
           <p className={`rounded-lg px-3 py-2 text-sm leading-snug ${feedback.ok ? "bg-emerald-50 text-emerald-900" : "bg-warning-soft text-gray-900"}`} data-testid="mission-bar-feedback">
             {ask?.kind === "text" && <span className="font-semibold">Compare: </span>}
             {feedback.text}
+            {!feedback.ok && (
+              <Link href={back} className="mt-1 flex items-center gap-1 font-semibold text-esn hover:underline" data-testid="mission-bar-learn">
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Read it in the mission
+              </Link>
+            )}
           </p>
         )}
         {tell && (
@@ -216,22 +251,81 @@ function Step({ task, onDone, pathname }: { task: Task; onDone: () => void; path
   );
 }
 
+/**
+ * How far to lift the bar: the height of a page's own bottom bar (marked
+ * data-page-bottom-bar – the volunteer form's submit, the Playbook's save, …)
+ * while one is visible near the bottom of the window, so neither covers the other.
+ */
+function usePageBarLift(pathname: string) {
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      let h = 0;
+      // Where the bar sits without a lift: above the phone tab bar (4.5rem), or 1rem from the bottom on a laptop.
+      const base = window.matchMedia("(min-width: 1024px)").matches ? 16 : 72;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-page-bottom-bar]")) {
+        const r = el.getBoundingClientRect();
+        if (!r.height || getComputedStyle(el).visibility === "hidden") continue;
+        if (r.bottom > window.innerHeight - 160 && r.top < window.innerHeight) h = Math.max(h, window.innerHeight - r.top - base + 8);
+      }
+      setLift(Math.max(0, Math.round(h)));
+    };
+    const later = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    const t = setTimeout(measure, 300);
+    window.addEventListener("scroll", later, { passive: true });
+    window.addEventListener("resize", later);
+    return () => {
+      clearTimeout(t);
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", later);
+      window.removeEventListener("resize", later);
+    };
+  }, [pathname]);
+  return lift;
+}
+
+/** The tasks as steps: done, current, still to do – in words for screen readers. */
+function Steps({ total, index }: { total: number; index: number }) {
+  const at = index < 0 ? total : index;
+  return (
+    <span className="flex items-center gap-1" role="img" aria-label={index < 0 ? "All tasks done" : `Task ${at + 1} of ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${i < at ? "w-3 bg-emerald-500" : i === at ? "w-5 bg-esn" : "w-3 bg-gray-200"}`} />
+      ))}
+    </span>
+  );
+}
+
 export function MissionBar() {
   const pathname = usePathname();
   const state = useSyncExternalStore(subscribe, read, () => EMPTY);
   const doing = state.doing;
+  const [cheer, setCheer] = useState<string | null>(null);
+  const cheerTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(cheerTimer.current), []);
+  const lift = usePageBarLift(pathname);
   if (!doing || pathname.startsWith("/academy")) return null;
 
   const done = new Set(state.done);
   const idOf = (t: { id: string }) => `${doing.mission}:${doing.workflow}:${t.id}`;
   const index = doing.tasks.findIndex((t) => !done.has(idOf(t)));
   const task = index >= 0 ? doing.tasks[index] : null;
+  const left = doing.tasks.filter((t) => !done.has(idOf(t))).length;
   const back = `/academy/${doing.mission}#${doing.workflow}`;
-  const showIntro = !!doing.intro && !doing.introSeen && index === 0;
+  const showIntro = !!doing.intro && !doing.introSeen && !!task;
+  const before = doing.doneBefore ?? 0;
 
   const tick = (t: Task) => {
     const cur = read();
     write({ ...cur, done: cur.done.includes(idOf(t)) ? cur.done : [...cur.done, idOf(t)] });
+    const rest = left - 1;
+    setCheer(rest > 0 ? `Nice – ${rest} to go.` : null);
+    clearTimeout(cheerTimer.current);
+    cheerTimer.current = setTimeout(() => setCheer(null), 2600);
   };
   const patch = (p: Partial<Doing>) => {
     const cur = read();
@@ -239,13 +333,36 @@ export function MissionBar() {
   };
   const close = () => write({ ...read(), doing: undefined });
 
+  if (doing.minimised)
+    return (
+      <>
+        <div aria-hidden="true" className="h-16" />
+        <button
+          type="button"
+          onClick={() => patch({ minimised: false })}
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-20 inline-flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-full border border-esn/20 bg-white/95 py-2 pl-3 pr-3.5 text-sm font-semibold text-esn shadow-xl backdrop-blur focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:bottom-4"
+          style={lift ? { transform: `translateY(-${lift}px)` } : undefined}
+          data-mission-bar
+          data-testid="mission-bar-pill"
+          aria-label={`Open the MESA Academy guide: Mission ${doing.number}, ${task ? `${left} ${left === 1 ? "task" : "tasks"} left` : "part done"}`}
+        >
+          <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            Mission {doing.number} · {task ? `${left} left` : "done ✓"}
+          </span>
+          <ChevronUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+        </button>
+      </>
+    );
+
   return (
     <>
       {/* Room for the card, so it never covers the end of a page. */}
       <div aria-hidden="true" className="h-56" />
       <section
         aria-label={`MESA Academy: Mission ${doing.number}`}
-        className="fixed inset-x-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-h-[60vh] max-w-xl overflow-y-auto rounded-2xl border border-esn/20 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur lg:bottom-4"
+        className="fixed inset-x-2 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 mx-auto max-h-[50vh] max-w-xl overflow-y-auto rounded-2xl border border-esn/20 bg-white/95 px-4 py-3 shadow-2xl backdrop-blur sm:max-h-[60vh] lg:bottom-4"
+        style={lift ? { transform: `translateY(-${lift}px)`, maxHeight: `calc(50vh - ${lift}px)` } : undefined}
         data-mission-bar
         data-testid="mission-bar"
       >
@@ -257,10 +374,21 @@ export function MissionBar() {
           <span className="ml-auto shrink-0 tabular-nums text-gray-500" data-testid="mission-bar-count">
             {showIntro ? "Start" : task ? `${index + 1} of ${doing.tasks.length}` : "Done"}
           </span>
+          <button type="button" onClick={() => patch({ minimised: true })} className="shrink-0 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-ring" aria-label="Minimise the mission bar" data-testid="mission-bar-minimise">
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </button>
           <button type="button" onClick={close} className="-mr-1 shrink-0 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-ring" aria-label="Close the mission bar">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+        {!showIntro && (
+          <div className="mb-2 flex items-center gap-2">
+            <Steps total={doing.tasks.length} index={index} />
+            <span className="text-xs text-gray-500" data-testid="mission-bar-left" aria-live="polite">
+              {cheer ? <span className="academy-rise inline-block font-semibold text-emerald-700">{cheer}</span> : task ? `${left} ${left === 1 ? "task" : "tasks"} left` : "All done"}
+            </span>
+          </div>
+        )}
 
         {showIntro ? (
           <div className="space-y-2" data-testid="mission-bar-intro">
@@ -268,7 +396,9 @@ export function MissionBar() {
               <Bold text={doing.intro!} />
             </p>
             <p className="text-sm text-gray-600">
-              {`${doing.tasks.length} ${doing.tasks.length === 1 ? "task" : "tasks"} – I'll ask as we go, and show you where things are.`}
+              {before > 0
+                ? `You already did ${before} of the ${doing.tasks.length} tasks – we'll pick up at task ${index + 1}. I'll ask as we go, and show you where things are.`
+                : `${doing.tasks.length} ${doing.tasks.length === 1 ? "task" : "tasks"} – I'll ask as we go, and show you where things are.`}
             </p>
             <div className="flex justify-end">
               <button type="button" className={primary} onClick={() => patch({ introSeen: true })} data-testid="mission-bar-start">
@@ -278,7 +408,7 @@ export function MissionBar() {
           </div>
         ) : task ? (
           <>
-            <Step key={task.id} task={task} pathname={pathname} onDone={() => tick(task)} />
+            <Step key={task.id} task={task} pathname={pathname} back={back} onDone={() => tick(task)} />
             {doing.safety && (
               <p className="mt-2 flex gap-1.5 text-xs text-gray-600">
                 <ShieldCheck className="mt-px h-3.5 w-3.5 shrink-0 text-esn" aria-hidden="true" />
@@ -295,7 +425,9 @@ export function MissionBar() {
           </>
         ) : (
           <div className="space-y-2" data-testid="mission-bar-end">
-            <p className="text-[15px] font-semibold text-gray-900">Part done ✓</p>
+            <p className="academy-rise text-[15px] font-semibold text-gray-900">
+              Part done ✓ <span className="font-normal text-gray-600">– your ticks are in the Academy.</span>
+            </p>
             {doing.outro && (
               <p className="text-sm leading-snug text-gray-700">
                 <span className="font-semibold text-esn">What happens next: </span>

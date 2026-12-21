@@ -42,6 +42,8 @@ export interface Task {
   tell?: string;
   /** CSS selector of what "Show me" highlights on the page. */
   spot?: string;
+  /** Where it is on a phone, when "Show me" can't point there (the header's navigation is behind Menu). */
+  phone?: string;
 }
 
 /** A question in the mission bar: answered by choosing, by a number it checks, or in words it then compares. */
@@ -77,6 +79,8 @@ export interface Workflow {
   check?: Check;
   /** Good to know, shown as a tip. */
   tip?: string;
+  /** Where a phone differs from a laptop (the tab bar, Menu), when it matters for this part. */
+  phone?: string;
 }
 
 export interface Mission {
@@ -87,7 +91,8 @@ export interface Mission {
   objective: string;
   /** Self-guided, minutes. */
   minutes: number;
-  badge: { name: string; emoji: string };
+  /** `meaning`: what earning it says about you, in one sentence. */
+  badge: { name: string; emoji: string; meaning: string };
   briefing: string;
   /** "By the end you can …" */
   goals: string[];
@@ -108,3 +113,33 @@ export interface GlossaryEntry {
   /** Where it lives in MESA. */
   where?: string;
 }
+
+/**
+ * A short real-life situation (lib/academy/scenarios.ts): a member decides
+ * what to do, and hears at once why – practice in the Academy only, nothing
+ * in MESA is touched.
+ */
+interface ScenarioBase {
+  id: string;
+  mission: MissionId;
+  /** "Joining an event" */
+  title: string;
+  /** The situation, in the second person. */
+  situation: string;
+  question: string;
+  /** Why it matters in real life – shown once solved. */
+  why: string;
+  /** The mission part that explains it (a workflow id): linked from every wrong answer. */
+  learn: string;
+}
+
+export type Scenario = ScenarioBase &
+  (
+    | { kind: "choice"; choices: Choice[] }
+    /** Put in order: `items` is the right order; shown shuffled. */
+    | { kind: "order"; items: string[]; hint: string }
+    /** Match each left to a right (rights may repeat). */
+    | { kind: "match"; pairs: Array<{ left: string; right: string }>; hint: string }
+    /** Tap the right numbered area of a real screenshot: `answer` is its marker; `feedback` per wrong marker. */
+    | { kind: "hotspot"; shot: ShotKey; answer: number; right: string; feedback: Record<number, string> }
+  );

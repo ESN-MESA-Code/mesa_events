@@ -237,3 +237,103 @@ export const SIDE_TRACKS: Array<{ title: string; emoji: string; who: string; ste
 
 export const lane = (id: LaneId) => LANES.find((l) => l.id === id)!;
 export const stepsIn = (laneId: LaneId, phaseId: string) => STEPS.filter((s) => s.lane === laneId && s.phase === phaseId);
+
+/**
+ * The life of one event, in nine stages – the simple view above the month's
+ * swimlanes (round 2026-12-21). Each stage says what happens, which teams
+ * take part (LANES), where it lives in MESA and which part of which mission
+ * practises it. Same facts as STEPS above and the missions; nothing new.
+ */
+export interface Stage {
+  id: string;
+  name: string;
+  emoji: string;
+  what: string;
+  teams: LaneId[];
+  where: string;
+  /** The mission part that practises it: "teamwork#playbook". */
+  learn?: { mission: MissionId; part?: string; label: string };
+}
+
+export const LIFECYCLE: Stage[] = [
+  {
+    id: "idea",
+    name: "Idea",
+    emoji: "💡",
+    what: "A member proposes an event for next month – what it is, why internationals would love it, rough costs – and becomes its OC by default. The Events team accepts, merges or says “Not this time”.",
+    teams: ["members", "events"],
+    where: "Ideas → Propose an idea",
+    learn: { mission: "community", part: "idea", label: "Propose an event idea" },
+  },
+  {
+    id: "planning",
+    name: "Planning",
+    emoji: "🗓️",
+    what: "The Events team builds the month's schedule from the ideas and sets each event's type. Trips and big events are planned on their own, often months ahead.",
+    teams: ["events"],
+    where: "Team → Events → the month",
+  },
+  {
+    id: "volunteers",
+    name: "Volunteer sign-up",
+    emoji: "🙋",
+    what: "The volunteer form opens on the 10th: members say how keen they are to be OC or helper. After the 15th the allocation places people and the Events team confirms the roster. Open slots stay claimable for everyone.",
+    teams: ["members", "events"],
+    where: "Volunteer · Home → Help wanted",
+    learn: { mission: "events", part: "form", label: "Fill in the monthly volunteer form" },
+  },
+  {
+    id: "preparation",
+    name: "Preparation",
+    emoji: "📝",
+    what: "The team forms and its Chat space opens. The OC reads the Playbook of earlier runs, writes the description and sets the price; Comms reviews it, Finance approves the price. Then it's posted to the Chat space and Comms advertises it.",
+    teams: ["staff", "comms", "finance"],
+    where: "Event → Playbook · Description · Chat space",
+    learn: { mission: "teamwork", part: "my-team", label: "Find your events and your team" },
+  },
+  {
+    id: "day",
+    name: "Event day",
+    emoji: "🎯",
+    what: "Participants sign in on the attendance list from the QR code – it counts for ESN's funding. If the team sells something, it runs the cash box. At the end the OC signs both off.",
+    teams: ["staff"],
+    where: "Event → Attendance · Cash",
+    learn: { mission: "teamwork", part: "event-day", label: "On the day: attendance list and cash box" },
+  },
+  {
+    id: "handin",
+    name: "Hand-in",
+    emoji: "📦",
+    what: "The same evening or the next day: the signed-off list, photos in Drive, the OC's event report, who was missing, everyone's receipts. Comms and the board then upload it to ESN Activities.",
+    teams: ["staff", "comms", "board"],
+    where: "Event → Hand-in",
+    learn: { mission: "teamwork", part: "hand-in", label: "After the event: the hand-in and the feedback" },
+  },
+  {
+    id: "feedback",
+    name: "Feedback",
+    emoji: "⭐",
+    what: "The day after, the OC posts the participants' feedback link (Copy message) in the event's WhatsApp group. The ratings show from 3 responses.",
+    teams: ["staff"],
+    where: "Event → Feedback",
+    learn: { mission: "teamwork", part: "hand-in", label: "After the event: the hand-in and the feedback" },
+  },
+  {
+    id: "playbook",
+    name: "Playbook",
+    emoji: "📘",
+    what: "The team writes the debrief for the next team that runs the event – would you run it again, what went well, what should change. The next run starts from its lists.",
+    teams: ["staff", "events"],
+    where: "Event → Playbook",
+    learn: { mission: "teamwork", part: "playbook", label: "Before and after: the Playbook" },
+  },
+  {
+    id: "money",
+    name: "Reimbursement & thanks",
+    emoji: "💶",
+    what: "Everyone registers their own receipts and hands in the paper receipt; Finance checks each claim and pays it with the monthly payout, and checks the cash box. And someone says thank you – with Sugar.",
+    teams: ["members", "finance"],
+    where: "Expenses · Team → Finance · Sugar",
+    learn: { mission: "money", part: "follow", label: "Hand it in and follow it" },
+  },
+];

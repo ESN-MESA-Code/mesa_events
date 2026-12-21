@@ -9,7 +9,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, MapPin, X } from "lucide-react";
-import { LANES, PHASES, SIDE_TRACKS, STEPS, lane, stepsIn, type FlowStep, type LaneId } from "@/lib/academy/bigPicture";
+import { LANES, LIFECYCLE, PHASES, SIDE_TRACKS, STEPS, lane, stepsIn, type FlowStep, type LaneId, type Stage } from "@/lib/academy/bigPicture";
 import { MISSIONS } from "@/lib/academy/missions";
 import { cn } from "@/lib/utils";
 
@@ -192,6 +192,83 @@ export function BigPicture({ variant = "page", reveal = null }: { variant?: "pag
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The life of one event (LIFECYCLE): nine stages in a row on a laptop, a list
+ * on a phone. Picking a stage shows what happens, the teams in it, where it
+ * lives in MESA and the mission part that practises it.
+ */
+export function Lifecycle() {
+  const [sel, setSel] = useState(0);
+  const stage = LIFECYCLE[sel];
+  const detail = (s: Stage) => {
+    const m = s.learn && missionOf(s.learn.mission);
+    return (
+      <div className="rounded-xl border border-esn/15 bg-white p-4 shadow-card sm:p-5" data-testid="stage-details">
+        <p className="text-xs font-bold uppercase tracking-[0.08em] text-esn-secondary">
+          Stage {LIFECYCLE.indexOf(s) + 1} of {LIFECYCLE.length}
+        </p>
+        <h3 className="mt-0.5 text-lg font-bold text-gray-900">
+          <span aria-hidden="true">{s.emoji}</span> {s.name}
+        </h3>
+        <p className="mt-2 text-[15px] leading-relaxed text-gray-800">{s.what}</p>
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Who takes part">
+          {s.teams.map((t) => (
+            <li key={t} className={cn("rounded-md border border-gray-200 border-l-4 bg-gray-50 px-2 py-0.5 text-xs font-semibold text-gray-800", ACCENT[t])}>
+              <span aria-hidden="true">{lane(t).emoji}</span> {lane(t).name}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 flex items-start gap-1.5 text-sm text-gray-800">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+          <span>
+            <span className="font-semibold">In MESA:</span> {s.where}
+          </span>
+        </p>
+        {m && s.learn && (
+          <Link href={`/academy/${m.id}${s.learn.part ? `#${s.learn.part}` : ""}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-esn hover:underline" data-testid="stage-learn">
+            Practise it: Mission {m.number} – {s.learn.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+    );
+  };
+  return (
+    <div data-testid="lifecycle">
+      <ol className="grid gap-2 lg:grid-cols-9 lg:gap-1.5">
+        {LIFECYCLE.map((s, i) => {
+          const on = i === sel;
+          return (
+            <li key={s.id} className="relative">
+              <button
+                type="button"
+                onClick={() => setSel(i)}
+                aria-pressed={on}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:h-full lg:flex-col lg:gap-1.5 lg:px-1.5 lg:py-3 lg:text-center",
+                  on ? "border-esn bg-esn text-white shadow-card" : "border-gray-200 bg-white text-gray-800 hover:border-esn/40"
+                )}
+                data-testid={`stage-${s.id}`}
+              >
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg", on ? "bg-white/15" : "bg-esn/[0.06]")} aria-hidden="true">
+                  {s.emoji}
+                </span>
+                <span className="min-w-0">
+                  <span className={cn("block text-[11px] font-bold", on ? "text-white/75" : "text-gray-500")}>{i + 1}</span>
+                  <span className="block text-sm font-semibold leading-tight">{s.name}</span>
+                </span>
+              </button>
+              {on && <div className="mt-2 lg:hidden">{detail(LIFECYCLE[i])}</div>}
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-3 hidden lg:block" aria-live="polite">
+        {detail(stage)}
+      </div>
     </div>
   );
 }

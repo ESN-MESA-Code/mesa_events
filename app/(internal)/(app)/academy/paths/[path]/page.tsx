@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MISSIONS } from "@/lib/academy/missions";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, MessageCircleQuestion } from "lucide-react";
 import { PATHS } from "@/lib/academy/paths";
@@ -66,6 +67,20 @@ export default async function PathPage({ params }: { params: Promise<{ path: str
               </li>
             ))}
           </ol>
+          {t.recap && (
+            <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl bg-esn/[0.04] px-3.5 py-2.5 text-sm text-gray-700" data-testid="path-recap">
+              <span className="font-semibold text-gray-900">The basics are in the missions:</span>
+              {t.recap.map((r) => {
+                const m = MISSIONS.find((x) => x.id === r.mission)!;
+                const i = m.workflows.findIndex((w) => w.id === r.part);
+                return (
+                  <Link key={`${r.mission}-${r.part}`} href={`/academy/${m.id}#${r.part}`} className="font-medium text-esn hover:underline">
+                    Mission {m.number}, Part {i + 1} – {m.workflows[i].title}
+                  </Link>
+                );
+              })}
+            </p>
+          )}
           {t.practice && (
             <div className="mt-5 rounded-2xl border border-gray-200 bg-gray-50/70 p-4">
               <div className="flex flex-wrap items-center gap-2">

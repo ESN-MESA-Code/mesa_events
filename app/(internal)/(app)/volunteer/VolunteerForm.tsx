@@ -179,7 +179,7 @@ export function VolunteerForm({
         </Step>
 
         {/* Phones and tablets: the count stays in view above the tab bar, until the summary below scrolls in. */}
-        <div className={cn("sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 lg:hidden", summaryInView && "invisible")} aria-hidden={summaryInView || undefined}>
+        <div data-page-bottom-bar className={cn("sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 lg:hidden", summaryInView && "invisible")} aria-hidden={summaryInView || undefined}>
           <a
             href={`#${cycleId}-answers`}
             className="flex items-center gap-3 rounded-xl bg-esn px-4 py-3 text-sm text-white shadow-lg"

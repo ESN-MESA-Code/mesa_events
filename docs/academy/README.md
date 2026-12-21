@@ -11,8 +11,10 @@ dependencies.
 
 | Page | Route | For |
 |---|---|---|
-| Landing: progress, missions, bonus challenges, “Couldn't make it to the workshop?” | `/academy` | everyone |
-| The big picture: one month of events, every team in it (start here) | `/academy/big-picture` | everyone |
+| Landing: the welcome with the one next step, the five missions as a route, badges, what comes after; facilitators' material set apart | `/academy` | everyone |
+| MESA Ready: after the fifth mission – badges, what you can do now, the next step in MESA, your paths | `/academy/complete` | everyone (shows what's left until then) |
+| Your first 30 days: optional steps from the first event to the first idea | `/academy/first-30-days` | everyone, optional |
+| The big picture: the life of one event in nine stages, then one month of events, every team in it | `/academy/big-picture` | everyone |
 | Missions 01–05 | `/academy/basecamp`, `/events`, `/teamwork`, `/money`, `/community` | everyone |
 | Choose your path (Helper, OC, Events, Comms, Finance, HR, Board, IT) | `/academy/paths`, `/academy/paths/<id>` | after the missions; the member's roles are recommended first |
 | Glossary | `/academy/glossary` | everyone |
@@ -31,6 +33,18 @@ have never had an event). Share `/academy` in the welcome message to new members
   **workflows**, each as *A · Why it matters → B · How it works (steps + annotated screenshot) →
   C · Try it yourself → D · What happens next → E · Quick check*; then a knowledge check with
   instant feedback, troubleshooting, a bonus challenge, *Mission accomplished* and *What's next*.
+- **Navigation inside a mission**: on a laptop a sticky sidebar lists the mission's sections
+  (briefing, each part, scenarios, knowledge check, the end) with what's done and where you are;
+  on a phone a one-line bar under the header does the same and opens the list. Each part shows
+  its own “2 of 3 done”; the end of the mission lists what's left, with links.
+- **Scenarios** (`lib/academy/scenarios.ts`, 2026-12-21): short real situations per mission –
+  joining an event, dropping out, your own money, talking with your team, finishing an event,
+  an event that ran before … – as *What would you do?* choices, *Put in order*, *Match* and *Find
+  it on the screen* (the real screenshots' markers become buttons). A wrong answer says why and
+  links to the part that explains it; a right one says why it matters. Practice only: nothing in
+  MESA is touched. They count for the badge (+20 XP each).
+- **Screenshots** can be enlarged (*Enlarge*: a dialog with the picture full size, its markers and
+  legend). Parts whose phone layout differs have an *On a phone* note.
 - **Practice is labelled honestly**: *Explore* (read-only in MESA), *Real action* (a real step
   members take anyway, with how to undo it), *Practice studio* (in the Academy; nothing is saved
   or sent).
@@ -41,9 +55,11 @@ have never had an event). Share `/academy` in the welcome message to new members
   sugar studios add Academy tips, marked as such.
 - **Progress** (ticks, right answers, bonuses, badges, XP) is kept in the browser's
   localStorage (`lib/academy/progress.ts`) – no account data, nothing on the server. Another
-  device starts empty; *Start over* on the landing page clears it. XP rewards doing and
-  understanding (task 10, right answer 20, bonus 30), never speed. Five badges, then **MESA
-  Ready**.
+  device starts empty; *Start over* (landing page → How the Academy works) clears it. XP rewards
+  doing and understanding (task 10, right answer or scenario 20, bonus 30), never speed. Five
+  badges, then **MESA Ready** and its page. Badges are stored once earned (`earned`), so adding
+  content to a mission never takes one away: progress saved before badges were stored gets them
+  from what earned a badge back then (tasks and checks; `earnedBadges` in `progress.ts`).
 - **The mission guide** (`components/academy/MissionBar.tsx`, in the app layout): *Do these in
   MESA* (or a task's *Open*) opens MESA in the same tab, and a small card at the bottom of every
   app page walks through the part: what it is for, then each task – a question with feedback on
@@ -53,7 +69,12 @@ have never had an event). Share `/academy` in the welcome message to new members
   The questions are in `lib/academy/guide.ts` and only restate what the missions say. It reads
   only the browser's Academy state (`lib/academy/store.ts`, a copy of the part's tasks and
   questions, so the card loads no mission texts); with nothing started it renders nothing, and it
-  is hidden on the Academy's own pages.
+  is hidden on the Academy's own pages. It skips tasks already ticked (and says so), shows the
+  tasks as steps with how many are left, links a wrong answer to the mission's explanation, can
+  be **minimised** to a small pill (kept across pages), and on a phone says in words where a thing
+  is when *Show me* can't point at it (`phone` in `guide.ts`). Pages with their own bottom bar mark
+  it `data-page-bottom-bar` (volunteer form, Playbook save, idea form, Sugar board); the guide
+  lifts itself above it, so neither covers the other.
 
 ## What the ESN team fills in
 
@@ -63,6 +84,8 @@ Everything only you can know is in **`lib/academy/config.ts`** and shows as an o
 - `receiptDropOff` – where members hand in paper receipts (e.g. “the Finance box in the office”).
 - `contacts` – who to ask and how (Chat space, e-mail), per topic: app, roster, money, internal events.
 - `generalHelp` – optional general help address.
+- `getInvolved` – how a member joins a team (Events, Comms, Finance, HR): who to talk to. Shown on
+  *Your first 30 days*.
 
 The QR code and the address on the guide come from `APP_BASE_URL`; when it is a local address the
 guide says so in red – print it from the live MESA.
@@ -72,8 +95,10 @@ guide says so in red – print it from the live MESA.
 | What | File |
 |---|---|
 | Missions (text, steps, tasks, checks, cards) | `lib/academy/missions.ts` (`**bold**` is the only markup) |
-| Role paths | `lib/academy/paths.ts` |
+| Role paths (never repeat a mission: link the part with `recap`, keep only what the role adds) | `lib/academy/paths.ts` |
 | Glossary | `lib/academy/glossary.ts` |
+| Scenarios | `lib/academy/scenarios.ts` |
+| Your first 30 days | `lib/academy/first30.ts` |
 | The big picture (teams, phases, steps) | `lib/academy/bigPicture.ts` |
 | Workshop (schedule, script, practice-site setup, challenges, scoring, debrief) | `lib/academy/workshop.ts` |
 | Presentation (slides, notes, what the facilitator plays) | `lib/academy/presentation.ts` |
@@ -184,3 +209,4 @@ the missions, the slides window and the presenter view follow each other, and ev
 nothing to the database.
 
 See `QA.md` for the full QA report and `DISCOVERY.md` for the verified feature map.
+- The workshop slides carry the ESN MESA brand mark (the pretzel and the Figtree wordmark of `components/BrandMark.tsx`, scaled to the slide), a footer with the slide number, and the pretzel's four colours along the bottom edge.

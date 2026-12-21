@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BellRing, CalendarClock, Workflow } from "lucide-react";
-import { BigPicture } from "@/components/academy/BigPicture";
+import { BigPicture, Lifecycle } from "@/components/academy/BigPicture";
 import { Kicker } from "@/components/academy/ui";
 import { MISSIONS } from "@/lib/academy/missions";
 import { buttonVariants } from "@/components/ui";
@@ -21,13 +21,27 @@ export default function BigPicturePage() {
     <div className="mx-auto max-w-7xl space-y-8">
       <header className="max-w-3xl">
         <Kicker>Start here · 5 minutes</Kicker>
-        <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl">The big picture: one month of events</h1>
+        <h1 className="mt-1 text-2xl font-bold text-gray-900 sm:text-3xl">The big picture: how an event happens</h1>
         <p className="mt-2 text-gray-700">
-          Every ESN event at our section goes the same way: an idea, a schedule, a team, a description, the event – and what comes after. Six teams take part. Here is who does what, and when; then the missions show you how MESA does it.
+          Every ESN event at our section goes the same way: an idea, a schedule, a team, the preparation, the day – and what comes after. Six teams take part. First the life of one event; then who does what across a month. Each stage links to the mission that shows you how MESA does it.
         </p>
       </header>
 
-      <BigPicture />
+      <section aria-labelledby="life-title">
+        <h2 id="life-title" className="text-lg font-bold text-gray-900">
+          The life of one event
+        </h2>
+        <p className="mb-3 mt-0.5 text-sm text-gray-600">Pick a stage.</p>
+        <Lifecycle />
+      </section>
+
+      <section aria-labelledby="month-title">
+        <h2 id="month-title" className="text-lg font-bold text-gray-900">
+          Who does what, across a month
+        </h2>
+        <p className="mb-3 mt-0.5 text-sm text-gray-600">Teams as rows, the month’s phases as columns – with the default dates.</p>
+        <BigPicture />
+      </section>
 
       <section aria-labelledby="mesa-helps" className="rounded-2xl border border-gray-200 bg-white p-5 sm:p-6">
         <h2 id="mesa-helps" className="text-lg font-bold text-gray-900">

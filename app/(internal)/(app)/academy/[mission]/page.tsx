@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock, Lightbulb, ShieldCheck, Target, Wrench } from "lucide-react";
-import { MISSIONS, XP, mission as findMission, nextMission, previousMission } from "@/lib/academy/missions";
+import { ArrowLeft, ArrowRight, Clock, Lightbulb, ShieldCheck, Smartphone, Target, Wrench } from "lucide-react";
+import { MISSIONS, XP, mission as findMission, missionSections, nextMission, previousMission } from "@/lib/academy/missions";
+import { scenariosOf } from "@/lib/academy/scenarios";
 import { rulesInForce } from "@/lib/academy/rules";
 import type { Mission, StudioId, Workflow } from "@/lib/academy/types";
 import { guided } from "@/lib/academy/guide";
-import { BonusToggle, KnowledgeCheck, MissionAccomplished, MissionMeter, MissionNav, TaskList } from "@/components/academy/client";
+import { BonusToggle, KnowledgeCheck, MissionAccomplished, MissionMeter, MissionNav, MissionSectionBar, PartStatus, TaskList } from "@/components/academy/client";
+import { ScenarioCard } from "@/components/academy/Scenario";
 import { DescriptionStudio, IdeaStudio, ReceiptStudio, SugarStudio } from "@/components/academy/studios";
 import { AnnotatedShot, Kicker, ModeBadge, Rich } from "@/components/academy/ui";
 import shots from "@/lib/academy/shots.json";
@@ -26,24 +28,32 @@ async function Studio({ id }: { id: StudioId }) {
   return <SugarStudio />;
 }
 
-function WorkflowSection({ m, w, index }: { m: Mission; w: Workflow; index: number }) {
+/** A label inside a part: what this block is for. */
+function Label({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <h3 className={`text-xs font-bold uppercase tracking-[0.08em] text-esn ${className ?? ""}`}>{children}</h3>;
+}
+
+function WorkflowSection({ m, w, index, items }: { m: Mission; w: Workflow; index: number; items: string[] }) {
   return (
     <section id={w.id} aria-labelledby={`${w.id}-title`} className="scroll-mt-20 rounded-3xl border border-gray-200 bg-white p-5 shadow-card sm:p-7" data-testid={`workflow-${w.id}`}>
-      <Kicker>
-        Workflow {index + 1} of {m.workflows.length}
-      </Kicker>
+      <div className="flex flex-wrap items-center gap-2">
+        <Kicker className="mr-auto">
+          Part {index + 1} of {m.workflows.length}
+        </Kicker>
+        <PartStatus items={items} />
+      </div>
       <h2 id={`${w.id}-title`} className="mt-1 text-xl font-bold text-gray-900 sm:text-2xl">
         {w.title}
       </h2>
 
       <div className="mt-4 rounded-xl bg-esn/[0.04] px-4 py-3">
-        <p className="text-xs font-bold uppercase tracking-[0.08em] text-esn">A · Why it matters</p>
+        <Label>Why it matters</Label>
         <p className="mt-1 text-[15px] text-gray-800">{w.purpose}</p>
       </div>
 
       <div className={w.shot ? "mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "mt-6"}>
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-esn">B · How it works – step by step</p>
+          <Label>How it works</Label>
           <ol className="mt-3 space-y-3">
             {w.steps.map((s, i) => (
               <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-gray-700">
@@ -54,6 +64,15 @@ function WorkflowSection({ m, w, index }: { m: Mission; w: Workflow; index: numb
               </li>
             ))}
           </ol>
+          {w.phone && (
+            <p className="mt-4 flex gap-2 rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-700" data-testid="phone-note">
+              <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold text-gray-900">On a phone: </strong>
+                <Rich text={w.phone} />
+              </span>
+            </p>
+          )}
           {w.tip && (
             <p className="mt-4 flex gap-2 rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm text-gray-700">
               <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#D97A16]" aria-hidden="true" />
@@ -68,16 +87,13 @@ function WorkflowSection({ m, w, index }: { m: Mission; w: Workflow; index: numb
           <div className="space-y-6">
             <AnnotatedShot shot={w.shot} caption={w.title} />
             {w.shotAlt && <AnnotatedShot shot={w.shotAlt} caption={w.shotAltCaption ?? "The same on a phone"} />}
-            <a href={shots[w.shot].src} target="_blank" rel="noreferrer" className="inline-block text-sm font-medium text-esn hover:underline">
-              View the screenshot full size ↗
-            </a>
           </div>
         )}
       </div>
 
       <div className="mt-7 rounded-2xl border border-gray-200 bg-gray-50/70 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="mr-auto text-xs font-bold uppercase tracking-[0.08em] text-esn">C · Try it yourself</p>
+          <Label className="mr-auto">Try it yourself</Label>
           <ModeBadge mode={w.practice.mode} />
         </div>
         <p className="mt-2 font-medium text-gray-900">
@@ -105,14 +121,14 @@ function WorkflowSection({ m, w, index }: { m: Mission; w: Workflow; index: numb
 
       <div className={w.check ? "mt-5 grid gap-4 lg:grid-cols-2" : "mt-5"}>
         <div className="rounded-xl border border-emerald-200 bg-success-soft/60 px-4 py-3">
-          <p className="text-xs font-bold uppercase tracking-[0.08em] text-emerald-800">D · What happens next</p>
+          <Label className="text-emerald-800">What happens next</Label>
           <p className="mt-1 text-[15px] text-gray-800">
             <Rich text={w.result} />
           </p>
         </div>
         {w.check && (
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.08em] text-esn">E · Quick check</p>
+            <Label className="mb-2">Quick check</Label>
             <KnowledgeCheck missionId={m.id} check={w.check} />
           </div>
         )}
@@ -126,6 +142,12 @@ export default async function MissionPage({ params }: { params: Promise<{ missio
   if (!m) notFound();
   const next = nextMission(m.id);
   const prev = previousMission(m.id);
+  const sections = missionSections(m);
+  const scenarios = scenariosOf(m.id);
+  const partTitle = (id: string) => {
+    const i = m.workflows.findIndex((w) => w.id === id);
+    return `Part ${i + 1} – ${m.workflows[i].title}`;
+  };
   return (
     <div className="grid gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-10">
       <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
@@ -133,6 +155,7 @@ export default async function MissionPage({ params }: { params: Promise<{ missio
       </aside>
 
       <article className="min-w-0 space-y-8" aria-labelledby="mission-title">
+        <MissionSectionBar current={m.id} />
         <header>
           <Kicker>
             Mission {m.number} of {MISSIONS.length}
@@ -146,12 +169,14 @@ export default async function MissionPage({ params }: { params: Promise<{ missio
             <span className="inline-flex items-center gap-1">
               <Clock className="h-4 w-4" aria-hidden="true" />≈ {m.minutes} minutes
             </span>
-            <span>Badge: {m.badge.name}</span>
+            <span>
+              Badge: <span aria-hidden="true">{m.badge.emoji}</span> {m.badge.name}
+            </span>
           </p>
           <MissionMeter mission={m} />
         </header>
 
-        <section aria-labelledby="briefing-title" className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section id="briefing" aria-labelledby="briefing-title" className="scroll-mt-20 grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <div className="rounded-2xl bg-gradient-to-br from-esn to-esn-secondary p-5 text-white shadow-card sm:p-6">
             <h2 id="briefing-title" className="text-xs font-bold uppercase tracking-[0.12em] text-[#F7B567]">
               Mission briefing
@@ -193,24 +218,28 @@ export default async function MissionPage({ params }: { params: Promise<{ missio
           </dl>
         </section>
 
-        <nav aria-label="In this mission" className="rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm">
-          <span className="font-semibold text-gray-900">In this mission: </span>
-          {m.workflows.map((w, i) => (
-            <span key={w.id}>
-              <a href={`#${w.id}`} className="text-esn hover:underline">
-                {i + 1}. {w.title}
-              </a>
-              <span className="text-gray-300"> · </span>
-            </span>
-          ))}
-          <a href="#checks" className="text-esn hover:underline">
-            Knowledge check
-          </a>
-        </nav>
-
         {m.workflows.map((w, i) => (
-          <WorkflowSection key={w.id} m={m} w={w} index={i} />
+          <WorkflowSection key={w.id} m={m} w={w} index={i} items={sections.find((x) => x.id === w.id)!.items} />
         ))}
+
+        {scenarios.length > 0 && (
+          <section id="scenarios" aria-labelledby="scenarios-title" className="scroll-mt-20">
+            <h2 id="scenarios-title" className="text-xl font-bold text-gray-900">
+              Scenarios: what would you do?
+            </h2>
+            <p className="mt-1 text-sm text-gray-600">Situations you’ll meet as a member. Practice only – nothing in MESA changes. Each one solved: +{XP.scenario} XP.</p>
+            <div className="mt-4 grid gap-4 xl:grid-cols-2">
+              {scenarios.map((sc) => (
+                <ScenarioCard
+                  key={sc.id}
+                  scenario={sc}
+                  shot={sc.kind === "hotspot" ? shots[sc.shot] : undefined}
+                  learn={{ href: `#${sc.learn}`, title: partTitle(sc.learn) }}
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         <section id="checks" aria-labelledby="checks-title" className="scroll-mt-20">
           <h2 id="checks-title" className="text-xl font-bold text-gray-900">
@@ -224,7 +253,7 @@ export default async function MissionPage({ params }: { params: Promise<{ missio
           </div>
         </section>
 
-        <section aria-labelledby="trouble-title">
+        <section id="trouble" aria-labelledby="trouble-title" className="scroll-mt-20">
           <h2 id="trouble-title" className="flex items-center gap-2 text-lg font-bold text-gray-900">
             <Wrench className="h-5 w-5 text-gray-500" aria-hidden="true" />
             Stuck? Troubleshooting

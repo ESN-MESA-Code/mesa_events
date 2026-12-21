@@ -1,84 +1,99 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Clock, FileText, Presentation, Route, Smartphone } from "lucide-react";
+import { BookOpen, CalendarCheck, ChevronRight, FileText, Map, Presentation, Route } from "lucide-react";
 import { getViewer } from "@/lib/supabase/session";
-import { MISSIONS } from "@/lib/academy/missions";
 import { recommendedPaths } from "@/lib/academy/paths";
-import { AcademyOverview } from "@/components/academy/client";
+import { AcademyHero, BadgeShelf, MissionJourney, StartOver } from "@/components/academy/home";
 import { MODE, ModeBadge } from "@/components/academy/ui";
 import type { PracticeMode } from "@/lib/academy/types";
 
 export const metadata: Metadata = { title: "MESA Academy" };
 
-const TOTAL = MISSIONS.reduce((n, m) => n + m.minutes, 0);
-
-// The Academy's landing page: what it is, the self-guided welcome, progress
-// and the five missions, bonus challenges, and what comes after.
+// The Academy's landing page (redesign 2026-12-21): one welcome with the one
+// next step, the five missions in the middle, the badges beside them; then
+// what comes after the missions, the reference pages, and – apart – the
+// facilitators' material.
 export default async function AcademyPage() {
   const viewer = (await getViewer())!;
   const first = viewer.name.split(/\s+/)[0] || viewer.name;
   const paths = recommendedPaths(viewer.roles);
+  const resources = [
+    { href: "/academy/big-picture", icon: Map, title: "The big picture", text: "How one event goes from idea to payout, and which team does what." },
+    { href: "/academy/glossary", icon: BookOpen, title: "Glossary", text: "OC, roster, hand-in, Beleg – MESA’s words explained." },
+    { href: "/academy/guide", icon: FileText, title: "Quick reference", text: "The cheat sheet: keep it on your phone or print it." },
+  ];
   return (
     <div className="space-y-10">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-esn via-esn to-esn-secondary px-5 py-8 text-white shadow-card sm:px-10 sm:py-12" aria-labelledby="academy-title">
-        {/* The mission route: five stops, decoration only. */}
-        <svg aria-hidden="true" className="pointer-events-none absolute -right-10 top-1/2 hidden h-[130%] -translate-y-1/2 opacity-90 md:block" viewBox="0 0 360 300" fill="none">
-          <path d="M20 250 C 90 250, 80 170, 150 170 S 220 90, 290 90 S 340 30, 350 20" stroke="white" strokeOpacity="0.35" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
-          {[
-            [20, 250],
-            [92, 205],
-            [150, 170],
-            [222, 120],
-            [290, 90],
-          ].map(([x, y], i) => (
-            <g key={i}>
-              <circle cx={x} cy={y} r="16" fill="white" fillOpacity="0.12" />
-              <circle cx={x} cy={y} r="7" fill={i === 4 ? "#F39A3C" : "white"} />
-            </g>
-          ))}
-          <path d="M343 26 l7 -6 l2 9" stroke="#F39A3C" strokeWidth="3" strokeLinecap="round" />
-        </svg>
-        <div className="relative max-w-2xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#F7B567]">Operation MESA</p>
-          <h1 id="academy-title" className="mt-2 text-4xl font-extrabold tracking-tight sm:text-5xl">
-            MESA Academy
-          </h1>
-          <p className="mt-2 text-xl font-medium text-white/90 sm:text-2xl">Your mission. Your team. Your MESA.</p>
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/85">
-            Hi {first}! MESA is where ESN MESA runs its events, volunteers and money. In five short missions you’ll learn it by doing – in the real app – until you know where to go and how you can contribute.
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/85">
-            <li className="flex items-center gap-1.5">
-              <Clock className="h-4 w-4" aria-hidden="true" />
-              About {TOTAL} minutes, in as many sittings as you like
-            </li>
-            <li className="flex items-center gap-1.5">
-              <Smartphone className="h-4 w-4" aria-hidden="true" />
-              Phone or laptop
-            </li>
-          </ul>
+      <AcademyHero first={first} />
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-10">
+        <MissionJourney />
+        <div className="space-y-6">
+          <BadgeShelf />
+          <section aria-labelledby="after-title" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card">
+            <h2 id="after-title" className="font-bold text-gray-900">
+              After the missions
+            </h2>
+            <ul className="mt-3 divide-y divide-gray-100">
+              <li>
+                <Link href="/academy/first-30-days" className="group flex items-start gap-3 py-3 first:pt-0" data-testid="first-30-link">
+                  <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-gray-900 group-hover:underline">Your first 30 days</span>
+                    <span className="block text-sm text-gray-600">Optional: small steps from your first event to your first idea.</span>
+                  </span>
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                </Link>
+              </li>
+              <li>
+                <Link href="/academy/paths" className="group flex items-start gap-3 pt-3">
+                  <Route className="mt-0.5 h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-gray-900 group-hover:underline">Choose your path</span>
+                    <span className="block text-sm text-gray-600">For you: {paths.map((p) => p.title).join(", ")}.</span>
+                  </span>
+                  <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+                </Link>
+              </li>
+            </ul>
+          </section>
         </div>
+      </div>
+
+      <section aria-labelledby="resources-title">
+        <h2 id="resources-title" className="text-sm font-bold uppercase tracking-[0.08em] text-gray-500">
+          Good to have at hand
+        </h2>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+          {resources.map((r) => (
+            <li key={r.href}>
+              <Link href={r.href} data-testid={r.href === "/academy/big-picture" ? "big-picture-card" : undefined} className="group flex h-full items-start gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 transition-colors hover:border-esn/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <r.icon className="mt-0.5 h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
+                <span>
+                  <span className="block font-semibold text-gray-900 group-hover:underline">{r.title}</span>
+                  <span className="block text-sm text-gray-600">{r.text}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section aria-labelledby="self-title" className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="rounded-2xl border border-[#F39A3C]/40 bg-warning-soft/60 p-5 sm:p-6">
-          <h2 id="self-title" className="text-lg font-bold text-gray-900">
-            Couldn’t make it to the workshop? No problem.
-          </h2>
-          <p className="mt-1 text-[15px] text-gray-700">You can complete Operation MESA here at your own pace. Everything from the workshop is in these missions – explanations, screenshots, practice and checks with instant feedback. Your ticks are kept in this browser, so you can stop any time and continue later.</p>
-          <h3 className="mt-4 font-semibold text-gray-900">You’ll learn to …</h3>
-          <ul className="mt-1.5 grid gap-1.5 text-[15px] text-gray-700 sm:grid-cols-2">
-            <li>✔ start from Home and never miss a deadline</li>
-            <li>✔ find events and join their teams</li>
-            <li>✔ work with your event team in Chat</li>
-            <li>✔ get back every euro you spend for MESA</li>
-            <li>✔ thank people and propose events</li>
-            <li>✔ tell IT what would make MESA better</li>
-          </ul>
-        </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6">
-          <h2 className="text-lg font-bold text-gray-900">Three ways to practise</h2>
-          <ul className="mt-3 space-y-3">
+      <details className="group rounded-2xl border border-gray-200 bg-white px-5 py-4">
+        <summary className="cursor-pointer list-none font-semibold text-gray-900 marker:hidden">
+          <span className="mr-2 inline-block text-esn transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">
+            ›
+          </span>
+          How the Academy works
+        </summary>
+        <div className="mt-3 grid gap-5 pl-5 md:grid-cols-2">
+          <div className="space-y-2 text-sm text-gray-700">
+            <p>Each mission explains one area of MESA with real screenshots, then you try it: in MESA itself, with a guide at the bottom of the page that asks and checks, or in short scenarios right here. Knowledge checks give instant feedback.</p>
+            <p>Couldn’t make it to the workshop? No problem: everything from Operation MESA is in these missions.</p>
+            <p>Your ticks and badges are kept in this browser only – nothing is sent to MESA. Another device starts empty.</p>
+            <StartOver />
+          </div>
+          <ul className="space-y-3">
             {(Object.keys(MODE) as PracticeMode[]).map((m) => (
               <li key={m} className="flex flex-col items-start gap-1">
                 <ModeBadge mode={m} />
@@ -87,73 +102,28 @@ export default async function AcademyPage() {
             ))}
           </ul>
         </div>
-      </section>
+      </details>
 
-      <Link
-        href="/academy/big-picture"
-        data-testid="big-picture-card"
-        className="group flex flex-col gap-3 rounded-2xl border border-[#F39A3C]/50 bg-[#FEF3E6] p-5 transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between"
-      >
-        <span>
-          <span className="block text-xs font-semibold uppercase tracking-wide text-[#9A4F06]">Start here · 5 minutes</span>
-          <span className="mt-1 block text-lg font-bold text-gray-900">The big picture: one month of events</span>
-          <span className="block text-sm text-gray-700">From an idea to the payout – which team does what, and when. Then the missions take you into the app.</span>
-        </span>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-esn group-hover:underline">
-          See how it works <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </Link>
-
-      <div>
-        <AcademyOverview />
-      </div>
-
-      <section aria-labelledby="bonus-title">
-        <h2 id="bonus-title" className="text-xl font-bold text-gray-900">
-          Bonus challenges
-        </h2>
-        <p className="mt-1 text-sm text-gray-600">Optional, for extra XP – each lives at the end of its mission.</p>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {MISSIONS.map((m) => (
-            <li key={m.id} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-card">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-[#B4610E]">
-                Mission {m.number} bonus
-              </p>
-              <p className="mt-1 font-semibold text-gray-900">{m.bonus.title}</p>
-              <p className="mt-1 text-sm text-gray-600">{m.bonus.text}</p>
-              <Link href={`/academy/${m.id}#bonus`} className="mt-2 inline-block text-sm font-medium text-esn hover:underline">
-                Go to the bonus →
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="after-title" className="grid gap-4 md:grid-cols-3">
-        <h2 id="after-title" className="sr-only">
-          More
-        </h2>
-        <Link href="/academy/paths" className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-card transition-shadow hover:shadow-card-hover">
-          <Route className="h-6 w-6 text-esn" aria-hidden="true" />
-          <p className="mt-2 font-bold text-gray-900">Choose your path</p>
-          <p className="mt-1 text-sm text-gray-600">After the missions: {paths.map((p) => p.title).join(", ")}.</p>
-        </Link>
-        <Link href="/academy/guide" className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-card transition-shadow hover:shadow-card-hover">
-          <FileText className="h-6 w-6 text-esn" aria-hidden="true" />
-          <p className="mt-2 font-bold text-gray-900">Quick reference</p>
-          <p className="mt-1 text-sm text-gray-600">The cheat sheet: three pages to keep, print or save as PDF.</p>
-        </Link>
-        <Link href="/academy/workshop" className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-card transition-shadow hover:shadow-card-hover">
-          <Presentation className="h-6 w-6 text-esn" aria-hidden="true" />
-          <p className="mt-2 font-bold text-gray-900">Running the workshop?</p>
-          <p className="mt-1 text-sm text-gray-600">Facilitator script, mission cards, surprise challenges and scoring for the 40-minute Operation MESA.</p>
-        </Link>
-      </section>
-
-      <p className="flex items-center gap-2 text-sm text-gray-500">
-        <BookOpen className="h-4 w-4" aria-hidden="true" />
-        Unfamiliar word? <Link href="/academy/glossary" className="font-medium text-esn hover:underline">The glossary</Link> explains MESA’s terms.
-      </p>
+      <aside aria-labelledby="facilitators-title" className="flex flex-col gap-3 rounded-2xl border border-dashed border-gray-300 px-5 py-4 sm:flex-row sm:items-center" data-testid="facilitator-resources">
+        <Presentation className="h-5 w-5 shrink-0 text-gray-500" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h2 id="facilitators-title" className="font-semibold text-gray-900">
+            For facilitators: running Operation MESA
+          </h2>
+          <p className="text-sm text-gray-600">The 40-minute workshop: preparation and print-outs, the presenter view, the mission cards.</p>
+        </div>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
+          <Link href="/academy/workshop" className="text-esn hover:underline">
+            Workshop kit
+          </Link>
+          <Link href="/academy/present" className="text-esn hover:underline">
+            Presenter view
+          </Link>
+          <Link href="/academy/cards" className="text-esn hover:underline">
+            Mission cards
+          </Link>
+        </div>
+      </aside>
     </div>
   );
 }

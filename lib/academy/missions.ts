@@ -2,6 +2,7 @@
 // checked against the app (docs/academy/DISCOVERY.md); when the app changes,
 // change this file and retake the screenshots (scripts/academy-screenshots.mjs).
 // **bold** is the only markup.
+import { scenarioKey, scenariosOf } from "./scenarios";
 import type { Mission, MissionId } from "./types";
 
 export const MISSIONS: Mission[] = [
@@ -11,8 +12,8 @@ export const MISSIONS: Mission[] = [
     title: "Your Basecamp",
     tagline: "Read your Home, know who you are in MESA, know how MESA tells you things.",
     objective: "Understand Home and find what matters to you: your to-dos, your events and the news.",
-    minutes: 8,
-    badge: { name: "Basecamp", emoji: "🏕️" },
+    minutes: 9,
+    badge: { name: "Basecamp", emoji: "🏕️", meaning: "You know where to start in MESA and how its news reaches you." },
     briefing:
       "Every mission starts at basecamp. In MESA that is **Home**: one page that answers “what's next for me?”. Learn to read it and you will never wonder where to start.",
     goals: ["Know what your first start set up – and your roles", "Read the three figures and Your priorities on Home", "Know where MESA's news reaches you – in MESA and in Google Chat"],
@@ -141,8 +142,8 @@ export const MISSIONS: Mission[] = [
     title: "Event Explorer",
     tagline: "Find events, read an event page, and get involved.",
     objective: "Discover events, understand an event page, and know the three ways to volunteer.",
-    minutes: 12,
-    badge: { name: "Explorer", emoji: "🧭" },
+    minutes: 14,
+    badge: { name: "Explorer", emoji: "🧭", meaning: "You can find any event and know three ways to join its team." },
     briefing:
       "ESN MESA lives from its events – and every event is run by members like you. This mission shows you where events are, what an event page tells you, and how to join a team.",
     goals: ["Find events on the Calendar and on Home", "Read an event page: when, where, price, team, status", "Volunteer three ways: the monthly form, a duty, an open slot"],
@@ -231,6 +232,7 @@ export const MISSIONS: Mission[] = [
         },
         result: "After the deadline you get your events (at most as many as you said). Each one appears on **My events** with your next step, and you're added to its Chat space when the roster is confirmed.",
         tip: "Keep “Top choice” for real favourites: answers count relative to each other – if everything is top, nothing stands out.",
+        phone: "Volunteer is behind **Menu** in the tab bar. Menu shows a dot while something waits for your answer.",
       },
       {
         id: "duties",
@@ -252,6 +254,7 @@ export const MISSIONS: Mission[] = [
           safety: "Taking a duty is real. You can drop out yourself up to 48 hours before; after that, talk to the OC.",
         },
         result: "The duty appears on **My events** and in your calendar feed.",
+        phone: "**Menu** → Volunteer → Office hours & Stammtisch.",
       },
       {
         id: "claim",
@@ -314,8 +317,8 @@ export const MISSIONS: Mission[] = [
     title: "Teamwork Makes MESA Work",
     tagline: "Your event team, the event day, and the hand-in afterwards.",
     objective: "Know who's on your team, what each role does on the day and after it – and what to do when plans change.",
-    minutes: 19,
-    badge: { name: "Teammate", emoji: "🤝" },
+    minutes: 22,
+    badge: { name: "Teammate", emoji: "🤝", meaning: "You know your team, the event day, the hand-in, the Playbook – and how to drop out the right way." },
     briefing:
       "No event happens alone. For each event MESA puts a team together – OC, helpers and a Google Chat space – and shows everyone what's next. This mission makes you a good teammate.",
     goals: [
@@ -546,8 +549,8 @@ export const MISSIONS: Mission[] = [
     title: "Follow the Money",
     tagline: "Spend, register, hand in, get paid back.",
     objective: "Know what MESA pays back, how to register a receipt, and how to follow it until it's paid.",
-    minutes: 10,
-    badge: { name: "Treasurer's friend", emoji: "🧾" },
+    minutes: 12,
+    badge: { name: "Treasurer's friend", emoji: "🧾", meaning: "You know how to get back every euro you spend for MESA." },
     briefing:
       "Volunteers sometimes pay for tickets, snacks or decorations. MESA pays you back – if the paper trail is right. This mission takes one receipt all the way from the shop to your bank account.",
     goals: ["Know the rules before you spend", "Register a receipt – for an event, or outside one", "Hand in the paper receipt and follow the claim until it's paid"],
@@ -598,6 +601,7 @@ export const MISSIONS: Mission[] = [
           safety: "Only register real receipts. Registered one by mistake? **Withdraw** it yourself (event receipts on the Hand-in tab, others on Expenses) – as long as Finance doesn't have the paper receipt yet; after that, ask Finance.",
         },
         result: "The claim appears on **Expenses** under **Open claims** with its next step: **Hand the paper receipt to Finance**.",
+        phone: "Expenses is behind **Menu** in the tab bar; an event's Hand-in tab is the same as on a laptop.",
       },
       {
         id: "follow",
@@ -669,8 +673,8 @@ export const MISSIONS: Mission[] = [
     title: "Make MESA Better",
     tagline: "Thank people, propose events, improve the app.",
     objective: "Use Sugar to appreciate others, propose an event idea, and send feedback about the app.",
-    minutes: 10,
-    badge: { name: "Community builder", emoji: "💜" },
+    minutes: 11,
+    badge: { name: "Community builder", emoji: "💜", meaning: "You know how to thank people, propose events and make the app better." },
     briefing:
       "MESA isn't only forms and deadlines. It's also where you thank the people who make things happen, and where next month's events start – with your idea.",
     goals: ["Write a sugar note that means something", "Propose an event idea the Events team can say yes to", "Tell IT what would make the app better"],
@@ -745,6 +749,7 @@ export const MISSIONS: Mission[] = [
           tasks: [{ id: "fb", text: "Send one piece of feedback with the Feedback button – or note one for later." }],
         },
         result: "IT sees it on their Admin page with your name and the page. Event ideas go to **Ideas**, not here.",
+        phone: "On a phone too, **Feedback** is the icon in the top bar, next to your initials.",
       },
     ],
     checks: [
@@ -795,17 +800,39 @@ export function previousMission(id: MissionId): Mission | undefined {
   return i > 0 ? MISSIONS[i - 1] : undefined;
 }
 
-/** XP: a practice task 10, a check answered right 20, the bonus 30 – never time. */
-export const XP = { task: 10, check: 20, bonus: 30 } as const;
+/** XP: a practice task 10, a check or a scenario answered right 20, the bonus 30 – never time. */
+export const XP = { task: 10, check: 20, scenario: 20, bonus: 30 } as const;
 
 /** Everything that counts for a mission's completion: its tasks and checks (workflow checks included). */
-export function missionItems(m: Mission): { tasks: string[]; checks: string[] } {
+/** Everything that counts for a mission's completion: its tasks, checks (workflow checks included) and scenarios. */
+export function missionItems(m: Mission): { tasks: string[]; checks: string[]; scenarios: string[] } {
   const tasks = m.workflows.flatMap((w) => w.practice.tasks.map((t) => `${m.id}:${w.id}:${t.id}`));
   const checks = [...m.workflows.flatMap((w) => (w.check ? [`${m.id}:${w.check.id}`] : [])), ...m.checks.map((c) => `${m.id}:${c.id}`)];
-  return { tasks, checks };
+  return { tasks, checks, scenarios: scenariosOf(m.id).map(scenarioKey) };
 }
 
 export function maxXp(m: Mission): number {
-  const { tasks, checks } = missionItems(m);
-  return tasks.length * XP.task + checks.length * XP.check + XP.bonus;
+  const { tasks, checks, scenarios } = missionItems(m);
+  return tasks.length * XP.task + checks.length * XP.check + scenarios.length * XP.scenario + XP.bonus;
+}
+
+/**
+ * A mission's sections, in page order, for the mission navigation: the
+ * briefing, each part (workflow) with what counts in it, the scenarios, the
+ * knowledge check and the end. `items` are progress ids; none = nothing to tick.
+ */
+export function missionSections(m: Mission): Array<{ id: string; title: string; short: string; items: string[] }> {
+  const { scenarios } = missionItems(m);
+  return [
+    { id: "briefing", title: "Briefing", short: "Briefing", items: [] },
+    ...m.workflows.map((w, i) => ({
+      id: w.id,
+      title: w.title,
+      short: `Part ${i + 1}`,
+      items: [...w.practice.tasks.map((t) => `${m.id}:${w.id}:${t.id}`), ...(w.check ? [`${m.id}:${w.check.id}`] : [])],
+    })),
+    ...(scenarios.length ? [{ id: "scenarios", title: "Scenarios", short: "Scenarios", items: scenarios }] : []),
+    { id: "checks", title: "Knowledge check", short: "Check", items: m.checks.map((c) => `${m.id}:${c.id}`) },
+    { id: "accomplished", title: "Mission complete", short: "Complete", items: [] },
+  ];
 }

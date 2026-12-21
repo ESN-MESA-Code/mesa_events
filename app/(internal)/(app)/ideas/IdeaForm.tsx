@@ -226,7 +226,7 @@ export function IdeaForm({
         </Field>
       </Group>
       {/* Stays in view at the bottom of the side panel. */}
-      <div className="sticky bottom-0 -mx-5 space-y-2 border-t border-gray-200 bg-white px-5 py-3">
+      <div data-page-bottom-bar className="sticky bottom-0 -mx-5 space-y-2 border-t border-gray-200 bg-white px-5 py-3">
         {error && <Alert tone="error">{error}</Alert>}
         <Button size="lg" className="w-full" disabled={pending}>
           {pending ? "Sending…" : "Propose idea"}

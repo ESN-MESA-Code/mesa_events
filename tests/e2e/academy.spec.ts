@@ -5,7 +5,7 @@
 import { expect, test, USERS } from "./fixtures";
 
 const MISSIONS = ["basecamp", "events", "teamwork", "money", "community"];
-const PAGES = ["/academy", "/academy/big-picture", ...MISSIONS.map((m) => `/academy/${m}`), "/academy/paths", "/academy/paths/organizer", "/academy/glossary", "/academy/guide", "/academy/workshop", "/academy/cards", "/academy/present"];
+const PAGES = ["/academy", "/academy/big-picture", "/academy/first-30-days", "/academy/complete", ...MISSIONS.map((m) => `/academy/${m}`), "/academy/paths", "/academy/paths/organizer", "/academy/glossary", "/academy/guide", "/academy/workshop", "/academy/cards", "/academy/present"];
 
 test("the Academy is reachable from the profile menu and every page opens", async ({ as }) => {
   const page = await as(USERS.member);
@@ -13,9 +13,11 @@ test("the Academy is reachable from the profile menu and every page opens", asyn
   await page.getByTestId("profile-button").click();
   await page.getByTestId("academy-link").click();
   await expect(page).toHaveURL(/\/academy$/);
-  await expect(page.getByRole("heading", { name: "MESA Academy", level: 1 })).toBeVisible();
-  await expect(page.getByText("Your mission. Your team. Your MESA.")).toBeVisible();
-  await expect(page.getByText(/Couldn.t make it to the workshop\? No problem\./)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Welcome to MESA, / , level: 1 })).toBeVisible();
+  await expect(page.getByText(/Missed the Operation MESA workshop\? No problem/)).toBeVisible();
+  await expect(page.getByTestId("academy-start")).toContainText("Start Mission 01: Your Basecamp");
+  // Learners first; the facilitators' material set apart.
+  await expect(page.getByTestId("facilitator-resources")).toContainText("Workshop kit");
   for (const path of PAGES) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);
@@ -39,12 +41,104 @@ test("progress: tasks and checks complete a mission, kept across visits", async 
   await page.getByTestId("check-home-where").getByText("In Your priorities").click();
   await page.getByTestId("check-m1-start").getByText("Home → Your priorities").click();
   for (const box of await page.locator('[data-testid^="workflow-"] input[type=checkbox]').all()) await box.check();
+  // Not yet: the scenario is still open, and the end of the mission says where.
+  await expect(page.getByTestId("mission-accomplished")).toContainText("1 step to the Basecamp badge");
+  await expect(page.getByTestId("mission-accomplished").getByRole("link", { name: "Scenarios" })).toBeVisible();
+  await page.getByTestId("scenario-sc-monday").getByTestId("hotspot-3").click();
   await expect(page.getByTestId("mission-accomplished")).toContainText("Mission accomplished!");
 
   // Back on the landing page (a new visit): the badge and Continue remember it.
   await page.goto("/academy");
   await expect(page.getByTestId("mission-card-basecamp").getByLabel("Completed")).toBeVisible();
   await expect(page.getByTestId("academy-start")).toContainText("Mission 02");
+  await expect(page.getByTestId("academy-welcome")).toContainText("Welcome back");
+  await expect(page.getByTestId("badge-basecamp")).toContainText("You know where to start");
+});
+
+test("scenarios: a wrong answer explains and links to the part; a right one says why it matters", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/academy/teamwork");
+  const sc = page.getByTestId("scenario-sc-cant-make-it");
+  await sc.getByTestId("scenario-choice").filter({ hasText: "one helper less" }).click();
+  await expect(sc.getByTestId("scenario-feedback")).toContainText("Not quite");
+  await sc.getByRole("link", { name: /Read it again: Part 6 – When you can.t make it/ }).click();
+  await expect(page).toHaveURL(/#drop-out$/);
+  await sc.getByTestId("scenario-choice").filter({ hasText: "Drop out on the event page" }).click();
+  await expect(sc.getByTestId("scenario-feedback")).toContainText("Why it matters");
+
+  // Matching: each row is checked; a wrong one shows the hint.
+  const match = page.getByTestId("scenario-sc-team-talk");
+  const selects = match.getByTestId("scenario-match-select");
+  for (const [i, v] of ["The event's Chat space", "My events", "Status, on the event's Overview", "Team, on the event page"].entries()) await selects.nth(i).selectOption(v);
+  await match.getByTestId("scenario-check").click();
+  await expect(match.getByTestId("scenario-feedback")).toContainText("2 of 4 match");
+  await selects.nth(2).selectOption("Team, on the event page");
+  await selects.nth(3).selectOption("Status, on the event's Overview");
+  await match.getByTestId("scenario-check").click();
+  await expect(match.getByTestId("scenario-feedback")).toContainText("Right!");
+
+  // Ordering, with the keyboard-reachable move buttons.
+  await page.goto("/academy/money");
+  const order = page.getByTestId("scenario-sc-claim-order");
+  const want = ["Registered", "Paper receipt received", "Checked", "Paid"];
+  for (const [i, item] of want.entries()) {
+    const now = (await order.getByTestId("scenario-order-item").allTextContents()).findIndex((t) => t.replace(/^\d+/, "").startsWith(item) && !(item === "Paid" && t.includes("receipt")));
+    for (let k = now; k > i; k--) await order.getByRole("button", { name: `Move “${item}” up`, exact: true }).click();
+  }
+  await order.getByTestId("scenario-check").click();
+  await expect(order.getByTestId("scenario-feedback")).toContainText("Right!");
+});
+
+test("the mission's sections show where you are and what's done", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/academy/events");
+  const nav = page.getByTestId("mission-sections");
+  await expect(nav.getByTestId("section-link-browse")).toContainText("0/2");
+  await page.getByTestId("workflow-browse").locator("input[type=checkbox]").first().check();
+  await expect(nav.getByTestId("section-link-browse")).toContainText("1/2");
+  await expect(page.getByTestId("workflow-browse").getByTestId("part-status")).toHaveText("1 of 2 done");
+  await nav.getByTestId("section-link-checks").click();
+  await expect(page).toHaveURL(/#checks$/);
+  await expect(nav.getByTestId("section-link-checks")).toHaveAttribute("aria-current", "location");
+});
+
+test("badges earned before the scenarios stay earned", async ({ as }) => {
+  const { MISSIONS, missionItems } = await import("../../lib/academy/missions");
+  const { tasks, checks } = missionItems(MISSIONS[0]);
+  const page = await as(USERS.member);
+  await page.goto("/academy/glossary");
+  await page.evaluate((done) => localStorage.setItem("mesa-academy-v1", JSON.stringify({ done })), [...tasks, ...checks]);
+  await page.goto("/academy");
+  await expect(page.getByTestId("mission-card-basecamp").getByLabel("Completed")).toBeVisible();
+  await expect(page.getByTestId("mission-card-basecamp")).toContainText("New: scenarios to try");
+  // Stored from now on.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("mesa-academy-v1")!).earned)).toEqual(["basecamp"]);
+});
+
+test("after the fifth mission: the MESA Ready page", async ({ as }) => {
+  const { MISSIONS, missionItems } = await import("../../lib/academy/missions");
+  const all = MISSIONS.flatMap((m) => Object.values(missionItems(m)).flat());
+  const page = await as(USERS.member);
+  await page.goto("/academy/complete");
+  await expect(page.getByTestId("complete-not-yet")).toContainText("Almost there");
+  await page.evaluate((done) => localStorage.setItem("mesa-academy-v1", JSON.stringify({ done })), all);
+  await page.goto("/academy/community#accomplished");
+  await expect(page.getByTestId("mission-ready")).toContainText("you’re part of MESA now");
+  await page.getByTestId("to-complete").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You’re not just finished with onboarding. You’re now part of MESA.");
+  await expect(page.getByTestId("complete-next")).toHaveAttribute("href", "/");
+  await page.goto("/academy");
+  await expect(page.getByTestId("academy-welcome")).toContainText("you’re part of MESA");
+});
+
+test("your first 30 days: optional ticks, mission steps tick themselves", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/academy/first-30-days");
+  await page.getByTestId("f30-calendar").check();
+  await page.reload();
+  await expect(page.getByTestId("f30-calendar")).toBeChecked();
+  await expect(page.getByTestId("journey-day-1")).toContainText("Ticks itself when you earn the badge.");
+  await expect(page.getByTestId("to-fill-in")).toContainText("joining a team");
 });
 
 test("the mission guide: it explains, asks and checks, shows where things are, and the Academy keeps the ticks", async ({ as }) => {
@@ -104,6 +198,14 @@ test("the mission guide: it explains, asks and checks, shows where things are, a
   await page.getByTestId("mission-bar-done").click();
   await expect(page.getByTestId("mission-bar-tell")).toContainText("Google Chat");
 
+  // Minimised, it stays a small pill across pages – and opens where it was.
+  await page.getByTestId("mission-bar-minimise").click();
+  await expect(page.getByTestId("mission-bar")).toHaveCount(0);
+  await page.goto("/calendar");
+  await page.getByTestId("mission-bar-pill").click();
+  await expect(page.getByTestId("mission-bar-tell")).toHaveCount(0);
+  await expect(page.getByTestId("mission-bar-count")).toHaveText("2 of 3");
+
   // Closed with ×, it stays closed.
   await page.getByRole("button", { name: "Close the mission bar" }).click();
   await expect(page.getByTestId("mission-bar")).toHaveCount(0);
@@ -155,6 +257,12 @@ test("the big picture: every team in the month, each step leads to its mission",
   await page.goto("/academy");
   await page.getByTestId("big-picture-card").click();
   await expect(page).toHaveURL(/\/academy\/big-picture$/);
+  // The life of one event: a stage leads to the part that practises it.
+  await page.getByTestId("stage-playbook").click();
+  await expect(page.getByTestId("stage-details").last()).toContainText("debrief");
+  await page.getByTestId("stage-learn").last().click();
+  await expect(page).toHaveURL(/\/academy\/teamwork#playbook$/);
+  await page.goBack();
   for (const team of ["Every member", "Events team", "OC & helpers", "Comms", "Finance & Treasurer", "Executive board"]) {
     await expect(page.getByRole("rowheader", { name: new RegExp(team) }).first()).toBeVisible();
   }

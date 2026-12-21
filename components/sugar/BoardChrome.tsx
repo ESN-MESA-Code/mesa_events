@@ -64,7 +64,7 @@ export function StickyThank({ href, label }: { href: string; label: string }) {
   return (
     <>
       <div className="h-20 lg:hidden" aria-hidden="true" />
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 px-4 pb-3 lg:hidden">
+      <div data-page-bottom-bar className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 px-4 pb-3 lg:hidden">
         <Link href={href} className="flex items-center justify-center gap-2 rounded-2xl bg-gray-900 px-4 py-4 text-[15px] font-semibold text-white shadow-lg" data-testid="sticky-thank">
           <Plus className="h-[18px] w-[18px]" aria-hidden="true" />
           {label}

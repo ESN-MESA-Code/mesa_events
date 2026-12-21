@@ -1,13 +1,19 @@
 // "Choose your path": what comes after the five missions, per role. Each path
 // supplements a role briefing by the team – it does not replace it.
+//
+// A path never repeats a mission (round 2026-12-21): what a mission already
+// explains is a `recap` link to that part, and the path keeps only what the
+// role adds on top – so there is one place to change each fact.
 import { hasRole, type AppRole } from "@/lib/roles";
-import type { ShotKey, StudioId } from "./types";
+import type { MissionId, ShotKey, StudioId } from "./types";
 
 export interface PathTopic {
   title: string;
   steps: string[];
   /** A hands-on exercise; mode as in the missions. */
   practice?: { mode: "explore" | "real" | "studio"; text: string; studio?: StudioId; href?: string };
+  /** The mission parts that explain the basics of this topic: linked, not repeated. */
+  recap?: Array<{ mission: MissionId; part: string }>;
 }
 
 export interface LearningPath {
@@ -50,27 +56,29 @@ export const PATHS: LearningPath[] = [
         title: "On the day",
         steps: [
           "While the event runs, Home shows it as **Happening now**, with **Open attendance (QR code)** one tap away.",
-          "Participants check in by scanning the QR code; you help them and the OC keep the list complete. No phone? **Sign in on this device** opens the form on yours and clears it after each person.",
-          "Selling ESNcards or drinks? On the **Cash** tab you can count the box at the start and at the end; the OC signs it off.",
-          "Paid for something? Keep the **paper receipt**.",
+          "Your job at check-in: help people sign in as they arrive, so the OC's list – and the headcount for ESN's funding – is complete.",
+          "Paid for something? Keep the **paper receipt** – without it, nothing is paid back.",
         ],
+        recap: [{ mission: "teamwork", part: "event-day" }],
       },
       {
         title: "After the event",
         steps: [
-          "Register your own receipts on the event's **Hand-in** tab and hand the paper receipts to Finance (Mission 04).",
-          "Photos go into the event's Drive folder – MESA posts the link in the Chat space. No photos? Anyone on the team can say **No photos taken…** on the Hand-in tab.",
-          "Thank someone with **Sugar** – MESA may remind you in Chat the next day.",
+          "Your part of the hand-in: your own receipts, and the photos you took – into the event's Drive folder, whose link MESA posts in the Chat space.",
+          "MESA may remind you in Chat the next day to thank the team – a specific **Sugar** note goes a long way.",
         ],
         practice: { mode: "studio", studio: "receipt", text: "You helped at a day trip and spent €11 on lunch. What does MESA pay back? Try it in the receipt studio." },
+        recap: [
+          { mission: "teamwork", part: "hand-in" },
+          { mission: "money", part: "register" },
+        ],
       },
       {
         title: "Keeping your word",
         steps: [
-          "Can't make it? **Drop out** on the event page as early as possible – the slot opens for everyone.",
-          "Duties (office hours, Stammtisch): drop out yourself up to 48 hours before; later, talk to the OC.",
           "Newbies: Home shows how far you are on your way to membership this semester.",
         ],
+        recap: [{ mission: "teamwork", part: "drop-out" }],
       },
     ],
     briefing: "Ask your first event's OC what helpers usually do at that kind of event.",
@@ -88,11 +96,11 @@ export const PATHS: LearningPath[] = [
       {
         title: "Before you start: the Playbook",
         steps: [
-          "Event → **Playbook**. Ran before? **Lessons from the last run** are on top: Do this next time, what went wrong and well, prep work, materials, contacts and money. The Overview says so too: “This event ran before”.",
-          "**Take over the lists**: the last run's **Prep work** and **Materials** become yours, nothing ticked. Each prep step gets a date from your event's day; tick steps and materials as you go.",
-          "**Workspace in Drive**: the event's folder. The last run's material (routes, maps, rules) can be copied in with one click.",
+          "As OC you start the run from it: **Take over the lists**, then tick prep work and materials as you go – each prep step gets a date from your event's day.",
+          "**Workspace in Drive**: the last run's material (routes, maps, rules) can be copied into your event's folder with one click.",
         ],
         practice: { mode: "explore", text: "Open your next event's Playbook tab: what did the last run leave for you?", href: "/me" },
+        recap: [{ mission: "teamwork", part: "playbook" }],
       },
       {
         title: "Write the description",
@@ -109,27 +117,29 @@ export const PATHS: LearningPath[] = [
         title: "Pricing and budget",
         steps: [
           "**Set the pricing** (Description → Pricing): the prices, and the event's costs and return. Finance approves every event's pricing before the description is published – or declines or discusses it in the event's Chat space.",
-          "Selling ESNcards or drinks on the day? Event → **Cash**: **Start the cash box**, count it at the start, note what was sold while it runs, count it at the end – then **you sign it off** and Finance checks it.",
+          "Selling ESNcards or drinks on the day? The cash box is yours to start and to sign off at the end; Finance checks it.",
         ],
       },
       {
-        title: "On the day: attendance",
+        title: "On the day",
         steps: [
-          "**Attendance** tab: show the **Attendance QR code** (**Show QR full screen**); participants sign in on their phones – name, nationality, university, programme, ESNcard, for ESN's funding. A risky event (a hike)? Add a **Risk notice** – participants see it when they sign in.",
-          "No phone? **Sign in on this device**. Finance sees only the counts, never the names.",
-          "Event over: **Finish & sign off**, enter the headcount, **Sign off & close** – otherwise the list closes 24 hours after the start.",
+          "A risky event (a hike)? Add a **Risk notice** on the Attendance tab – participants see it when they sign in.",
+          "Signing off is yours: the attendance list with the headcount (**Finish & sign off**), and the cash box.",
         ],
+        recap: [{ mission: "teamwork", part: "event-day" }],
       },
       {
-        title: "After the event: hand-in",
+        title: "After the event: hand-in, report, debrief",
         steps: [
-          "**Hand-in** tab, step by step: **Attendance**, **Photos** (into the Drive folder; or **No photos taken…**), **Report**, **Who was missing** (optional – only if someone of the team wasn't there), **Receipts**. It opens on the event's day; do it the same evening or the next day.",
-          "The **Event report**: were the goals reached, **What went well?** (1–2 sentences, shown publicly on ESN Activities), **What could be better?**, and whether people with accessibility needs took part – no names or health details. The participants come from the attendance list.",
-          "**Feedback** tab: **Copy message** and post it in the event's WhatsApp group the day after – it carries the feedback link, the same for every event. Ratings show from 3 responses; participants' thank-yous wait for your OK before they go on a board.",
-          "For ESN events, the hand-in ends with the upload to **ESN Activities** by Comms and the board.",
-          "Then the **Debrief for the next team** on the Playbook tab: **Would you run it again?**, what went well and wrong, **What should the next team do differently?** – started from your report; participants' comments can be added one by one. Fix the prep list and materials, then **Save the playbook**. Status shows **Debrief for next time** until it's written.",
+          "The **Event report** is yours: **What went well?** in 1–2 sentences – it is shown publicly on ESN Activities. The participants come from the attendance list.",
+          "**Feedback** tab: post the message the day after. Participants' thank-yous wait for your OK before they go on a board.",
+          "The **Debrief for the next team** starts from your report; participants' comments can be added one by one. Fix the prep list and materials, then **Save the playbook** – Status shows **Debrief for next time** until it's written.",
         ],
         practice: { mode: "explore", text: "Open one of your events' Overview and read Status: what's left before, on the day and after?", href: "/me" },
+        recap: [
+          { mission: "teamwork", part: "hand-in" },
+          { mission: "teamwork", part: "playbook" },
+        ],
       },
       {
         title: "When things go wrong",
@@ -138,6 +148,7 @@ export const PATHS: LearningPath[] = [
           "Venue cancelled on you? **Ask to cancel** – the Events team is told in Chat and decides.",
           "A helper dropped out? Look for a replacement in the Chat space; anyone can claim the open slot.",
         ],
+        recap: [{ mission: "teamwork", part: "drop-out" }],
       },
     ],
     briefing: "Your first time as OC: ask the Events team for a co-OC who has done it before.",

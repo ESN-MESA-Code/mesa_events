@@ -6,7 +6,8 @@
 // here is new about MESA. `spot` selectors are checked by tests/e2e/academy.spec.ts.
 import type { Ask, Task } from "./types";
 
-type Guide = { ask?: Ask; tell?: string; spot?: string };
+/** `phone`: where it is on a phone, for spots a phone doesn't show (the header's navigation sits behind Menu there). */
+type Guide = { ask?: Ask; tell?: string; spot?: string; phone?: string };
 
 const choice = (question: string, right: [string, string], ...wrong: Array<[string, string]>): Ask => ({
   kind: "choice",
@@ -52,6 +53,7 @@ export const GUIDE: Record<string, Guide> = {
   },
   "basecamp:news:badges": {
     spot: 'header a[href="/volunteer"]',
+    phone: "On a phone: tap **Menu** at the bottom right – Volunteer is listed there, and Menu shows a dot while the form waits.",
     ask: choice(
       "A badge next to Volunteer means …",
       ["The volunteer form waits for your answer", "Right – it goes away once you submit. A badge on Sugar means new thank-you notes."],
@@ -93,6 +95,7 @@ export const GUIDE: Record<string, Guide> = {
   },
   "events:form:open-form": {
     spot: 'header a[href="/volunteer"]',
+    phone: "On a phone: tap **Menu** at the bottom right – Volunteer is listed there, and Menu shows a dot while the form waits.",
     ask: words("The form's deadline:", "It's on Volunteer and in Your priorities on Home. After it, MESA makes the roster and the Events team confirms it."),
   },
   "events:form:how-made": {

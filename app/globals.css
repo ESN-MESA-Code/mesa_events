@@ -284,3 +284,37 @@ body {
 body:has([data-fullbleed]) {
   overflow-x: clip;
 }
+
+/* ── MESA Academy: a badge settling in when earned (components/academy) ── */
+.academy-earn {
+  animation: academy-earn 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.academy-rise {
+  animation: academy-rise 420ms ease-out both;
+}
+@keyframes academy-earn {
+  0% {
+    transform: scale(0.6) rotate(-8deg);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes academy-rise {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .academy-earn,
+  .academy-rise {
+    animation: none;
+  }
+}

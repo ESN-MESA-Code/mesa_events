@@ -399,7 +399,7 @@ export function PlaybookEditor(props: Props) {
         </>
       )}
       {canEdit && (
-        <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white/95 px-4 py-3 shadow-card backdrop-blur" data-testid="playbook-save">
+        <div data-page-bottom-bar className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white/95 px-4 py-3 shadow-card backdrop-blur" data-testid="playbook-save">
           <p className="min-w-0 flex-1 text-sm text-gray-600">
             {error ? (
               <span className="text-red-700">{error}</span>

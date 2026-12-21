@@ -26,7 +26,11 @@ export interface Doing {
   outro?: string;
   /** The intro has been read. */
   introSeen?: boolean;
-  tasks: Array<{ id: string; text: string; href?: string; ask?: Ask; tell?: string; spot?: string }>;
+  /** Folded to a small pill; the member opens it again when ready. */
+  minimised?: boolean;
+  /** How many tasks were already ticked when the part was started (the bar says so once). */
+  doneBefore?: number;
+  tasks: Array<{ id: string; text: string; href?: string; ask?: Ask; tell?: string; spot?: string; phone?: string }>;
   safety?: string;
 }
 
@@ -39,6 +43,12 @@ export interface AcademyState {
   paths?: string[];
   /** Shown in the mission bar while set. */
   doing?: Doing;
+  /**
+   * Badges once earned stay earned, even when a mission later grows (the
+   * scenarios, 2026-12-21). Missing in progress saved before then: derived
+   * from it on first read (lib/academy/progress.ts, earnedBadges).
+   */
+  earned?: MissionId[];
 }
 
 export const EMPTY: AcademyState = { done: [] };
@@ -74,7 +84,7 @@ function parseDoing(x: unknown): Doing | undefined {
     const ask = parseAsk(t.ask);
     if (ask === null) return undefined;
     // Only links inside MESA.
-    tasks.push({ id: t.id, text: t.text, href: str(t.href) && t.href.startsWith("/") && !t.href.startsWith("//") ? t.href : undefined, ask, tell: optStr(t.tell), spot: optStr(t.spot) });
+    tasks.push({ id: t.id, text: t.text, href: str(t.href) && t.href.startsWith("/") && !t.href.startsWith("//") ? t.href : undefined, ask, tell: optStr(t.tell), spot: optStr(t.spot), phone: optStr(t.phone) });
   }
   return {
     mission: d.mission as MissionId,
@@ -84,6 +94,8 @@ function parseDoing(x: unknown): Doing | undefined {
     intro: optStr(d.intro),
     outro: optStr(d.outro),
     introSeen: d.introSeen === true,
+    minimised: d.minimised === true || undefined,
+    doneBefore: typeof d.doneBefore === "number" && d.doneBefore >= 0 ? d.doneBefore : undefined,
     tasks,
     safety: optStr(d.safety),
   };
@@ -102,7 +114,13 @@ export function read(): AcademyState {
   try {
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && Array.isArray(parsed.done))
-      state = { done: parsed.done.filter(str), last: parsed.last, paths: Array.isArray(parsed.paths) ? parsed.paths.filter(str) : [], doing: parseDoing(parsed.doing) };
+      state = {
+        done: parsed.done.filter(str),
+        last: parsed.last,
+        paths: Array.isArray(parsed.paths) ? parsed.paths.filter(str) : [],
+        doing: parseDoing(parsed.doing),
+        earned: Array.isArray(parsed.earned) ? parsed.earned.filter(str) : undefined,
+      };
   } catch {
     // Unreadable: start over.
   }

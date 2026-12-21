@@ -5,8 +5,10 @@
 // windows on the facilitator's laptop share the position through the
 // browser's storage – no server, nothing to break between workshops.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Expand, Gift, MonitorPlay, RotateCcw, Sparkles, Timer, UserCog, X } from "lucide-react";
+import { figtree } from "@/components/fonts";
 import { BigPicture } from "@/components/academy/BigPicture";
 import { PHASES } from "@/lib/academy/bigPicture";
 import { STAGES, TOTAL_MINUTES, missionNumber, move, stageAt, type Position } from "@/lib/academy/presentation";
@@ -171,26 +173,49 @@ function Qr({ svg, url, size }: { svg: string; url: string; size: string }) {
   );
 }
 
+/** The ESN colours of the pretzel (design/README.md), for the slides' edge. */
+const ESN_COLOURS = ["#00AEEF", "#7AC143", "#EC008C", "#F47B20"];
+
+/**
+ * The ESN MESA mark for the slides: the app's brand mark (components/BrandMark.tsx –
+ * the pretzel and "ESN MESA" in Figtree), sized in container units so it scales
+ * with the slide. `size` is the pretzel's height in cqw.
+ */
+function SlideBrand({ size, product }: { size: number; product?: string }) {
+  return (
+    <span className="inline-flex items-center" style={{ gap: `${size * 0.35}cqw` }}>
+      <Image src="/pretzel.svg" alt="" width={2200} height={1823} className="w-auto shrink-0" style={{ height: `${size}cqw` }} />
+      <span className={cn(figtree.className, "whitespace-nowrap leading-none tracking-[0.03em] [text-box:trim-both_cap_alphabetic]")} style={{ fontSize: `${size * 0.68}cqw` }}>
+        <span className="font-extrabold">ESN</span> <span className="font-normal text-white/90">MESA</span>
+      </span>
+      {product && (
+        <span className="self-center whitespace-nowrap border-l border-white/30 font-medium leading-none text-white/80" style={{ fontSize: `${size * 0.42}cqw`, paddingLeft: `${size * 0.3}cqw`, marginLeft: `${size * 0.05}cqw` }}>
+          {product}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** One slide, sized in container units: the same slide full screen and as the presenter's preview. */
 export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
   const stage = stageAt(show.stage);
   const n = missionNumber(stage.mission);
   const host = links.siteUrl.replace(/^https?:\/\//, "");
   return (
-    <div className="@container h-full w-full overflow-hidden bg-gradient-to-br from-esn via-esn to-esn-secondary text-white" data-testid="slide" data-stage={stage.key}>
+    <div className="@container relative h-full w-full overflow-hidden bg-gradient-to-br from-esn via-esn to-esn-secondary text-white" data-testid="slide" data-stage={stage.key}>
       <div className="relative flex h-full flex-col p-[3cqw]">
         <header className="flex items-center justify-between text-[1.3cqw] font-semibold">
-          <span className="inline-flex items-center gap-[0.6cqw]">
-            <Sparkles className="h-[1.6cqw] w-[1.6cqw] text-[#F39A3C]" aria-hidden="true" />
-            Operation MESA
-          </span>
+          {/* The welcome and the end carry the big mark; the other slides a small one. */}
+          {stage.key === "welcome" || stage.key === "end" ? <span /> : <SlideBrand size={2.6} product="Operation MESA" />}
           {stage.minutes > 0 && <StageClock show={show} />}
         </header>
 
         {stage.key === "welcome" && (
           <div className="grid flex-1 grid-cols-[1.4fr_1fr] items-center gap-[4cqw]">
             <div>
-              <p className="text-[1.6cqw] font-semibold uppercase tracking-wider text-[#F7B567]">MESA Academy</p>
+              <SlideBrand size={6} />
+              <p className="mt-[3cqw] text-[1.6cqw] font-semibold uppercase tracking-wider text-[#F7B567]">MESA Academy</p>
               <h1 className="mt-[0.5cqw] text-[6cqw] font-extrabold leading-none">Operation MESA</h1>
               <p className="mt-[1cqw] text-[2.2cqw] opacity-90">Your mission. Your team. Your MESA.</p>
               <ol className="mt-[3cqw] space-y-[1cqw] text-[1.9cqw]">
@@ -271,7 +296,8 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
         {stage.key === "end" && (
           <div className="grid flex-1 grid-cols-[1.4fr_1fr] items-center gap-[4cqw]">
             <div>
-              <h1 className="text-[5.5cqw] font-extrabold leading-tight">{stage.screen.headline}</h1>
+              <SlideBrand size={4.5} product="MESA Academy" />
+              <h1 className="mt-[3cqw] text-[5.5cqw] font-extrabold leading-tight">{stage.screen.headline}</h1>
               <p className="mt-[1.5cqw] text-[2.2cqw] opacity-90">{stage.screen.lines[0]}</p>
               <p className="mt-[1.5cqw] text-[2cqw] font-semibold">{links.academyUrl.replace(/^https?:\/\//, "")}</p>
             </div>
@@ -280,6 +306,13 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
             </div>
           </div>
         )}
+
+        <footer className="mt-[1.5cqw] flex items-center justify-between text-[1.1cqw] text-white/60">
+          <span>ESN MESA · MESA Academy</span>
+          <span className="tabular-nums">
+            {show.stage + 1} / {STAGES.length}
+          </span>
+        </footer>
 
         {show.challenge && SURPRISE_CHALLENGES[show.challenge.index] && (
           <div className="absolute inset-[3cqw] flex flex-col justify-center rounded-[2cqw] bg-white p-[4cqw] text-gray-900 shadow-2xl" data-testid="challenge" role="dialog" aria-label="Surprise challenge">
@@ -291,6 +324,12 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
             {show.challenge.answer && <p className="mt-[2cqw] rounded-[1cqw] bg-emerald-50 p-[1.5cqw] text-[2cqw] leading-snug text-emerald-900">{SURPRISE_CHALLENGES[show.challenge.index].answer}</p>}
           </div>
         )}
+      </div>
+      {/* The pretzel's four colours along the bottom edge. */}
+      <div className="absolute inset-x-0 bottom-0 flex h-[0.55cqw]" aria-hidden="true">
+        {ESN_COLOURS.map((c) => (
+          <span key={c} className="flex-1" style={{ background: c }} />
+        ))}
       </div>
     </div>
   );

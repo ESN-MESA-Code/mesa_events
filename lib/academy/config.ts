@@ -25,6 +25,12 @@ export const ACADEMY_CONFIG = {
   ] as HelpContact[],
   /** A general help space or e-mail for MESA questions, if the team wants one. */
   generalHelp: null as string | null,
+  /**
+   * How a member gets more involved beyond helping – joining the Events,
+   * Comms, Finance or HR team, or a board role: who to talk to, when. Shown
+   * in "Your first 30 days" (lib/academy/first30.ts). null until the board says.
+   */
+  getInvolved: null as string | null,
 };
 
 /** Help that exists in the app itself (verified). */
