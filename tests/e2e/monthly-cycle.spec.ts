@@ -35,12 +35,18 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
   await test.step("Events builds the month's schedule", async () => {
     await as(USERS.events);
     await page.goto("/team/events");
-    // A new month opens on its Ideas tab, the first step (round 2026-11-03).
+    // A new month opens on its Dates tab, the first step (2026-12-22): the usual days, confirmed.
     await page.getByRole("link", { name: "+ Plan a new month" }).click();
     await page.locator("#cycle-month").fill(month);
     await page.getByRole("button", { name: "Start planning" }).click();
-    await page.waitForURL(/\/team\/events\/cycles\/[0-9a-f-]{36}\/ideas$/);
-    cycleUrl = page.url().replace(/\/ideas$/, "");
+    await page.waitForURL(/\/team\/events\/cycles\/[0-9a-f-]{36}\/dates$/);
+    cycleUrl = page.url().replace(/\/dates$/, "");
+    await expect(page.getByTestId("dates-state")).toHaveText("To confirm");
+    await expect(page.getByTestId("off-standard")).toHaveCount(0);
+    await page.getByRole("button", { name: "Confirm dates" }).click();
+    await expect(page.getByTestId("dates-state")).toHaveText("Confirmed");
+    await page.getByRole("navigation", { name: "Cycle pages" }).getByRole("link", { name: "Ideas" }).click();
+    await page.waitForURL(/\/ideas$/);
 
     const card = page.getByTestId(`idea-${quiz}`);
     await card.getByRole("button", { name: "Accept" }).click();

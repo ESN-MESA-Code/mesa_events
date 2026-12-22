@@ -2426,3 +2426,38 @@ Asked for: a security review before production, and the public website not publi
 - **The live attendance list keeps fetching every 15 s while live:** Realtime can drop a sign-in made right after it confirmed the subscription; the OC's list no longer stays short until a reload.
 - Tests: the website lock (unit, DB, E2E), the client address, the meeting fields; flaky ones fixed (Realtime in the DB test, the meeting spec leaving before the post saved, `runJobs` failing on other events' jobs in the shared queue, a parallel checkout's server reused – `E2E_PORT`); stale ones updated (IT reads Finance's batch page but no IBAN; the bundle check's staging needle vs. the Academy's workshop text).
 - Migrations `20261221100000_site_access.sql`, `20261221100100_description_meeting_fields.sql`.
+
+## 2026-12-22 – Error alerts to IT, members' area in the privacy notice
+
+- **Error alerts** (`lib/alerts.ts`): a Google Chat incoming webhook (`ALERT_CHAT_WEBHOOK_URL`)
+  instead of an error-tracking service – Google is already a processor, IT already lives in Chat,
+  nothing new to sign a DPA for. Sent when a job gives up after its last attempt (the runner, on
+  the same condition as `fail_job`) and when a page, server action or route throws (Next's
+  `onRequestError` in `instrumentation.ts`). The same alert once per 10 minutes per server
+  instance. Off without the variable and on staging. Admin → Background jobs: "Send test alert".
+  Not covered: pg_cron functions failing inside the database, or the job runner not being called
+  at all (pg_net) – the admin page's jobs list shows both.
+- **Privacy notice:** section 4 is now the whole members' area (volunteering, rosters,
+  reliability notes and block list, Chat and Drive, claims and bank details, Sugar Board and
+  visibility, app feedback, calendar links), 4a payments to MESA (PayPal, pretix and bank
+  imports), section 5 the address lookup (Photon) and the error alerts. Open points for the
+  board in `legal/DATA_PROTECTION.md` §10, 17–20 (retention the app does not enforce yet, the
+  "Public" preset of the visibility step).
+
+## 2026-12-22 – Each month's own dates, the first step of planning it
+
+- Some months deviate from the usual days (ideas 7th, form 10th–15th, descriptions 20th), so a
+  month now starts with a **Dates** step (`/team/events/cycles/<id>/dates`): the four dates,
+  prefilled with the usual days (Admin → Settings, now "Usual cycle dates"), a note on any date
+  off the usual one, "Use the usual dates", and **Confirm dates**. "Start planning" opens it.
+- Stored on the month (`planning_cycles.ideas_due_at`, `form_opens_at`, `form_due_at`,
+  `descriptions_due_at`, `dates_set_at/by`, migration `20261222000300`). `public.cycle_timeline()`
+  prefers them, so the idea deadline, the form opening by itself, its closing, the default
+  description deadline and the reminder follow without further changes; `lib/timelineLoad.ts`
+  carries them to every page in `TimelineDays.months`, so `cycleTimeline()` agrees.
+- Changeable only while the month is planning (`set_cycle_dates`, Events only, in order, the form
+  closed and descriptions due before the month starts). After that the form's closing and the
+  description deadline stay on their own tabs, as before.
+- Months past planning when this shipped count as confirmed; months still planning show the step.
+  Without a confirmation the usual days apply – nothing waits on it, the step only shows as open
+  (late after the ideas deadline).

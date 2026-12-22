@@ -8,6 +8,8 @@ import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } fr
 import { ActionButton } from "@/components/ActionButton";
 import { AddRoleForm, SettingsForm, SitePasswordForm } from "./forms";
 import { backupNow, removeManualRole, retryJob, setSiteProtection, syncRolesNow } from "@/app/actions/admin";
+import { TestAlertButton } from "./TestAlertButton";
+import { alertWebhook } from "@/lib/alerts";
 import { SITE_PASSWORD_MIN } from "@/lib/siteAccess";
 import { ACCESS_TTL_MS } from "@/lib/siteAccessState";
 import { publicSiteHosts, publicSiteUrl, sitePreviewEnabled } from "@/lib/site/config";
@@ -232,9 +234,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Card>
           <CardHeader>
             <CardTitle>Background jobs</CardTitle>
-            <span className="text-xs text-gray-500">Latest 50</span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-gray-500">Latest 50</span>
+              <TestAlertButton disabled={!alertWebhook(process.env)} />
+            </div>
           </CardHeader>
           <CardContent className="overflow-x-auto">
+            {!alertWebhook(process.env) && (
+              <Alert tone="warning" className="mb-3">
+                No error alerts: set <code>ALERT_CHAT_WEBHOOK_URL</code> (an incoming webhook of IT&apos;s Google Chat space). Until then a job that gives up and a failing page only show here and in Vercel&apos;s logs.
+              </Alert>
+            )}
             <table className="w-full text-sm" data-testid="jobs-table">
               <thead>
                 <tr className="text-left text-xs uppercase text-gray-500">

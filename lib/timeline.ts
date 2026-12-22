@@ -1,9 +1,11 @@
-// The fixed timeline of a planning cycle (round 2026-11-02): in the month
-// before the events' month, ideas are in by the 7th, the volunteer form
-// opens on the 10th and closes on the 15th, the descriptions are in by the
-// 20th. The days are an admin setting (app_settings.cycle_timeline); the
-// database computes the same instants (public.cycle_timeline) for its
-// guards and jobs. Pure (tests/unit/timeline.test.ts).
+// The timeline of a planning cycle (round 2026-11-02): in the month before
+// the events' month, ideas are in by the 7th, the volunteer form opens on
+// the 10th and closes on the 15th, the descriptions are in by the 20th.
+// Those are the usual days (an admin setting, app_settings.cycle_timeline);
+// a month can have its own dates, set in its "Dates" step (2026-12-22,
+// planning_cycles.*_at, carried in TimelineDays.months). The database
+// computes the same instants (public.cycle_timeline) for its guards and
+// jobs. Pure (tests/unit/timeline.test.ts).
 import { addMonths, berlinDate, berlinInputToIso, monthOf } from "@/lib/dates";
 import { plural } from "@/lib/plural";
 
@@ -16,6 +18,16 @@ export interface TimelineDays {
   formCloses: number;
   /** Last day to submit descriptions (23:59). */
   descriptionsDue: number;
+  /** Months with their own dates ("2027-02-01" → the cycle's dates), from planning_cycles. */
+  months?: Record<string, PlannedDates>;
+}
+
+/** A month's own dates (ISO; null = the usual day). */
+export interface PlannedDates {
+  ideasDue: string | null;
+  formOpens: string | null;
+  formCloses: string | null;
+  descriptionsDue: string | null;
 }
 
 export const DEFAULT_TIMELINE: TimelineDays = { ideasDue: 7, formOpens: 10, formCloses: 15, descriptionsDue: 20 };
@@ -70,15 +82,36 @@ const at = (month: string, day: number, time: string) => berlinInputToIso(`${mon
 /** The instants (ISO) of the cycle for `month` ("2026-12-01"). */
 export function cycleTimeline(month: string, days: TimelineDays = DEFAULT_TIMELINE): CycleTimeline {
   const plannedIn = addMonths(month, -1);
+  const own = days.months?.[month];
+  const formCloses = own?.formCloses ?? at(plannedIn, days.formCloses, "23:59");
+  const descriptionsDue = own?.descriptionsDue ?? at(plannedIn, days.descriptionsDue, "23:59");
+  // ROSTER_DAYS after the form closes (end of that Berlin day), never after the descriptions are due.
+  const rosterDay = new Date(`${berlinDate(formCloses)}T12:00:00Z`);
+  rosterDay.setUTCDate(rosterDay.getUTCDate() + ROSTER_DAYS);
+  const rosterDue = berlinInputToIso(`${rosterDay.toISOString().slice(0, 10)}T23:59`);
   return {
     month,
     plannedIn,
-    ideasDue: at(plannedIn, days.ideasDue, "23:59"),
-    formOpens: at(plannedIn, days.formOpens, FORM_OPENS_AT),
-    formCloses: at(plannedIn, days.formCloses, "23:59"),
-    rosterDue: at(plannedIn, Math.min(days.formCloses + ROSTER_DAYS, days.descriptionsDue), "23:59"),
-    descriptionsDue: at(plannedIn, days.descriptionsDue, "23:59"),
+    ideasDue: own?.ideasDue ?? at(plannedIn, days.ideasDue, "23:59"),
+    formOpens: own?.formOpens ?? at(plannedIn, days.formOpens, FORM_OPENS_AT),
+    formCloses,
+    rosterDue: Date.parse(rosterDue) < Date.parse(descriptionsDue) ? rosterDue : descriptionsDue,
+    descriptionsDue,
   };
+}
+
+/** The usual dates of `month`, ignoring any of its own – the Dates step prefills them. */
+export function usualTimeline(month: string, days: TimelineDays = DEFAULT_TIMELINE): CycleTimeline {
+  return cycleTimeline(month, { ...days, months: undefined });
+}
+
+/** Why these dates cannot be the month's (null when they can); mirrors public.set_cycle_dates. */
+export function plannedDatesError(month: string, d: { ideasDue: string; formOpens: string; formCloses: string; descriptionsDue: string }): string | null {
+  const [i, o, c, s] = [d.ideasDue, d.formOpens, d.formCloses, d.descriptionsDue].map((x) => Date.parse(x));
+  if ([i, o, c, s].some((x) => !Number.isFinite(x))) return "Set all four dates.";
+  if (!(i <= o && o < c && c < s)) return "The dates must follow each other: ideas, form opens, form closes, descriptions.";
+  if (s > Date.parse(berlinInputToIso(`${month.slice(0, 10)}T00:00`))) return "The form must close and the descriptions be due before the month its events take place in.";
+  return null;
 }
 
 /**

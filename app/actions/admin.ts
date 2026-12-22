@@ -12,6 +12,10 @@ export async function removeManualRole(input: unknown) {
   return run(A.removeManualRole, input);
 }
 
+export async function sendTestAlert(input: unknown) {
+  return run(A.sendTestAlert, input);
+}
+
 export async function retryJob(input: unknown) {
   return run(A.retryJob, input);
 }

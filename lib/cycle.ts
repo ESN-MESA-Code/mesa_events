@@ -1,4 +1,4 @@
-// A planning cycle as steps (review C9): Ideas → Schedule → Volunteer form →
+// A planning cycle as steps (review C9): Dates (2026-12-22) → Ideas → Schedule → Volunteer form →
 // Allocation → Roster → Descriptions → Hand-in → Done (review 2026-10-29
 // A4). Pure, so the rules are tested (tests/unit/cycle.test.ts); the cycle
 // pages show it as a stepper with the open steps' actions, the Events page
@@ -8,10 +8,12 @@ import { isAre, plural } from "@/lib/plural";
 import { berlinTime, formatShortDate } from "@/lib/dates";
 import { dayRange, milestoneDay, type CycleTimeline } from "@/lib/timeline";
 
-export type StepId = "ideas" | "schedule" | "form" | "allocation" | "roster" | "descriptions" | "handin" | "done";
+export type StepId = "dates" | "ideas" | "schedule" | "form" | "allocation" | "roster" | "descriptions" | "handin" | "done";
 
 export interface CycleFacts {
   status: CycleStatus;
+  /** The month's dates still wait for the Events team's OK (the first step, 2026-12-22). */
+  datesOpen?: boolean;
   /** Events on the schedule (not dropped). */
   events: number;
   /** Open ideas dated in the cycle's month. */
@@ -73,6 +75,7 @@ export interface CycleProgress {
 }
 
 const LABELS: Record<StepId, string> = {
+  dates: "Dates",
   ideas: "Ideas",
   schedule: "Schedule",
   form: "Volunteer form",
@@ -83,12 +86,14 @@ const LABELS: Record<StepId, string> = {
   handin: "Hand-in",
   done: "Done",
 };
-export const STEP_ORDER: StepId[] = ["ideas", "schedule", "form", "allocation", "roster", "descriptions", "handin", "done"];
+export const STEP_ORDER: StepId[] = ["dates", "ideas", "schedule", "form", "allocation", "roster", "descriptions", "handin", "done"];
 
 /** The page of a cycle where a step is done – the stepper links there. */
 export function stepHref(cycleId: string, step: StepId): string {
   const base = `/team/events/cycles/${cycleId}`;
   switch (step) {
+    case "dates":
+      return `${base}/dates`;
     case "ideas":
       return `${base}/ideas`;
     case "schedule":
@@ -118,7 +123,11 @@ export function cycleProgress(f: CycleFacts): CycleProgress {
   const todos: CycleTodo[] = [];
   switch (f.status) {
     case "planning":
-      if (f.events === 0) {
+      if (f.datesOpen) {
+        current = "dates";
+        action = "Check this month's dates – ideas, volunteer form, descriptions – and confirm them";
+        summary = "dates to confirm";
+      } else if (f.events === 0) {
         current = "ideas";
         action = f.openIdeas ? `Accept or reject the ${plural(f.openIdeas, "idea")}, or add events` : "Add events (no ideas for this month yet)";
         summary = `${plural(f.openIdeas, "open idea")}, no events yet`;
@@ -188,6 +197,7 @@ export function cycleProgress(f: CycleFacts): CycleProgress {
   const early = !!t && Date.parse(f.formClosesAt ?? t.formCloses) <= Date.parse(t.formOpens);
   const notes: Partial<Record<StepId, string>> = t
     ? {
+        dates: early ? undefined : `by ${milestoneDay(t.ideasDue)}`,
         ideas: early ? undefined : `ideas by ${milestoneDay(t.ideasDue)}`,
         schedule: early ? undefined : `by ${milestoneDay(t.formOpens)}`,
         form: early ? `opened early · until ${milestoneDay(f.formClosesAt!)}` : dayRange(t.formOpens, f.formClosesAt ?? t.formCloses),
@@ -195,7 +205,7 @@ export function cycleProgress(f: CycleFacts): CycleProgress {
         descriptions: `by ${milestoneDay(f.descriptionDeadline ?? t.descriptionsDue)}`,
       }
     : {};
-  const dueOf: Partial<Record<StepId, string>> = t ? { ideas: t.formOpens, schedule: t.formOpens, allocation: t.rosterDue, roster: t.rosterDue } : {};
+  const dueOf: Partial<Record<StepId, string>> = t ? { dates: t.ideasDue, ideas: t.formOpens, schedule: t.formOpens, allocation: t.rosterDue, roster: t.rosterDue } : {};
   const due = finished ? null : (dueOf[current] ?? null);
   const late = !!due && Date.parse(due) < now;
   if (late) {

@@ -7,7 +7,7 @@ import { USERS, admin, as, createCycle, createEvent } from "../helpers/local";
 import { actionContext } from "./actionContext";
 import * as P from "@/lib/actions/planning";
 import * as A from "@/lib/actions/admin";
-import { addMonths, monthOf } from "@/lib/dates";
+import { addMonths, berlinInputToIso, isoToBerlinInput, monthOf } from "@/lib/dates";
 import { cycleTimeline, firstOpenIdeaMonth } from "@/lib/timeline";
 
 const cycles: string[] = [];
@@ -90,6 +90,43 @@ describe("the form opens by itself", () => {
     expect((await admin.from("planning_cycles").select("status").eq("id", empty.id).single()).data!.status).toBe("planning");
     // Members cannot run it.
     expect((await (await as(USERS.events)).rpc("open_due_forms", {})).error).not.toBeNull();
+  });
+});
+
+describe("a month's own dates (2026-12-22)", () => {
+  it("the Events team sets them while planning; the timeline, the idea deadline and the form follow", async () => {
+    const { cycle, timeline: usual } = await cycleWithEvent("planning");
+    const shift = (iso: string, days: number) => isoToBerlinInput(new Date(Date.parse(iso) + days * 86_400_000).toISOString());
+    // Everything twelve days later than usual (the 19th, 22nd, 27th; descriptions on the 1st of the month is too late).
+    const input = { cycle_id: cycle.id, ideas_due: shift(usual.ideasDue, 12), form_opens: shift(usual.formOpens, 10), form_closes: shift(usual.formCloses, 9), descriptions_due: shift(usual.descriptionsDue, 8) };
+    const events = await actionContext(USERS.events);
+
+    expect((await P.setCycleDates(await actionContext(USERS.member), input)).ok).toBe(false);
+    const wrong = await P.setCycleDates(events, { ...input, form_opens: input.form_closes });
+    expect(wrong.ok).toBe(false);
+    expect(wrong.ok ? "" : wrong.message).toMatch(/follow each other/);
+    const late = await P.setCycleDates(events, { ...input, descriptions_due: `${cycle.month.slice(0, 8)}02T10:00` });
+    expect(late.ok ? "" : late.message).toMatch(/before/);
+
+    expect((await P.setCycleDates(events, input)).ok).toBe(true);
+    const { data: row } = await admin.from("planning_cycles").select("dates_set_at, dates_set_by").eq("id", cycle.id).single();
+    expect(row!.dates_set_at).not.toBeNull();
+    expect(row!.dates_set_by).toBe(USERS.events.email);
+    const { data } = await admin.rpc("cycle_timeline", { month: cycle.month });
+    const sql = [data![0].ideas_due, data![0].form_opens, data![0].form_closes, data![0].descriptions_due].map((x) => isoToBerlinInput(new Date(x).toISOString()));
+    expect(sql).toEqual([input.ideas_due, input.form_opens, input.form_closes, input.descriptions_due]);
+
+    // The usual opening day passes without the form opening; its own day opens it, closing on its own day.
+    await admin.rpc("open_due_forms", { at: new Date(Date.parse(usual.formOpens) + 60_000).toISOString() });
+    expect((await admin.from("planning_cycles").select("status").eq("id", cycle.id).single()).data!.status).toBe("planning");
+    await admin.rpc("open_due_forms", { at: new Date(Date.parse(berlinInputToIso(input.form_opens)) + 60_000).toISOString() });
+    const { data: open } = await admin.from("planning_cycles").select("status, form_closes_at").eq("id", cycle.id).single();
+    expect(open!.status).toBe("form_open");
+    expect(isoToBerlinInput(new Date(open!.form_closes_at!).toISOString())).toBe(input.form_closes);
+
+    // Fixed once the form is open.
+    const fixed = await P.setCycleDates(events, input);
+    expect(fixed.ok ? "" : fixed.message).toMatch(/has opened/);
   });
 });
 

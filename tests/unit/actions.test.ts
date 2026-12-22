@@ -33,7 +33,8 @@ describe("revalidation", () => {
     // +1 later that day: payClaims (one transfer per person, no monthly batch).
     // −1 on 2026-12-21: setTripBudget (the approved budget's lines replace trip budgets).
     // +2 on 2026-12-21: setSitePassword, setSiteProtection (the website's password).
-    expect(actions.length).toBe(70);
+    // +2 on 2026-12-22: sendTestAlert (error alerts to IT), setCycleDates (each month's own dates).
+    expect(actions.length).toBe(72);
   });
 
   it("autosave revalidates nothing", () => {
@@ -52,6 +53,8 @@ describe("revalidation", () => {
       "handin.setMyPayoutDetails",
       "planning.closeForm",
       "planning.openForm",
+      // A month's own dates show where its timeline does (2026-12-22).
+      "planning.setCycleDates",
       "planning.submitVolunteerForm",
     ]);
   });

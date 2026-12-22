@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TIMELINE,
   cycleTimeline,
+  plannedDatesError,
+  usualTimeline,
   dayRange,
   firstOpenIdeaMonth,
   ideaDateOpen,
@@ -40,6 +42,38 @@ describe("cycleTimeline", () => {
     const c = cycleTimeline("2026-12-01", { ideasDue: 3, formOpens: 5, formCloses: 19, descriptionsDue: 20 });
     expect(c.ideasDue).toBe("2026-11-03T22:59:00.000Z");
     expect(c.rosterDue).toBe(c.descriptionsDue);
+  });
+});
+
+describe("a month's own dates (2026-12-22)", () => {
+  const own = {
+    ideasDue: "2027-01-19T22:59:00.000Z",
+    formOpens: "2027-01-20T08:00:00.000Z",
+    formCloses: "2027-01-24T22:59:00.000Z",
+    descriptionsDue: "2027-01-29T22:59:00.000Z",
+  };
+  const days = { ...DEFAULT_TIMELINE, months: { "2027-02-01": own } };
+
+  it("win over the usual days for that month only", () => {
+    const t = cycleTimeline("2027-02-01", days);
+    expect(t).toMatchObject(own);
+    // Two days after the form closes, end of the Berlin day.
+    expect(t.rosterDue).toBe("2027-01-26T22:59:00.000Z");
+    expect(usualTimeline("2027-02-01", days).ideasDue).toBe(cycleTimeline("2027-02-01").ideasDue);
+    expect(cycleTimeline("2027-03-01", days)).toEqual(cycleTimeline("2027-03-01"));
+  });
+
+  it("move the month's idea deadline", () => {
+    // 10 Jan: the usual 7 Jan has passed, February's own 19 Jan has not.
+    expect(firstOpenIdeaMonth(Date.parse("2027-01-10T12:00:00Z"), days)).toBe("2027-02-01");
+    expect(firstOpenIdeaMonth(Date.parse("2027-01-10T12:00:00Z"))).toBe("2027-03-01");
+  });
+
+  it("must follow each other and end before the month", () => {
+    expect(plannedDatesError("2027-02-01", own)).toBeNull();
+    expect(plannedDatesError("2027-02-01", { ...own, formOpens: own.formCloses })).toMatch(/follow each other/);
+    expect(plannedDatesError("2027-02-01", { ...own, descriptionsDue: "2027-02-02T10:00:00.000Z" })).toMatch(/before the month/);
+    expect(plannedDatesError("2027-02-01", { ...own, ideasDue: "" })).toBe("Set all four dates.");
   });
 });
 

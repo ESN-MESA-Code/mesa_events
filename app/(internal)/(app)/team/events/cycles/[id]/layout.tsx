@@ -16,7 +16,7 @@ export default async function CycleLayout({ children, params }: { children: Reac
   if (!z.uuid().safeParse(id).success) notFound();
   await requirePageRole(["events"], { boardMayRead: true, hide: true });
   const supabase = await createSessionClient();
-  const { data: rows } = await supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline").order("month");
+  const { data: rows } = await supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline, dates_set_at").order("month");
   const cycles = await cyclesWithProgress(supabase, rows ?? []);
   const cycle = cycles.find((c) => c.id === id);
   if (!cycle) notFound();

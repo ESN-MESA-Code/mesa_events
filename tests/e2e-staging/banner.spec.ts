@@ -8,6 +8,13 @@ test("banner at phone width", async ({ page }) => {
   await page.getByLabel("Access code").fill(STAGING_LOCAL_ENV.STAGING_ACCESS_CODE);
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("list", { name: "Roles" }).getByRole("button", { name: /^Helper/ }).click();
+  // The demo's Helper has not seen the first-start visibility step (lib/staging/appreciation.ts)
+  // – unless the other project's run already went through it.
+  await expect(page).toHaveURL(/\/(welcome.*)?$/);
+  if (page.url().includes("/welcome")) {
+    await expect(page.getByTestId("staging-banner")).toBeVisible();
+    await page.getByTestId("onboarding-continue").click();
+  }
   await expect(page).toHaveURL(/\/$/);
   const banner = page.getByTestId("staging-banner");
   await expect(banner).toBeVisible();

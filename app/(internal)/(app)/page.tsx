@@ -586,7 +586,7 @@ export default async function HomePage() {
 async function loadEventsQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
   const [{ data: cycles }, { data: slots }, days] = await Promise.all([
-    supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline").order("month"),
+    supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline, dates_set_at").order("month"),
     supabase.rpc("open_slots"),
     loadTimelineDays(supabase),
   ]);

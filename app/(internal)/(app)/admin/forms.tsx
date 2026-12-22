@@ -126,7 +126,8 @@ function TimelineForm({ value, pending, save }: { value: unknown; pending: boole
       }}
       data-testid="timeline-setting"
     >
-      <p className="text-sm font-medium text-gray-900">Cycle timeline – days of the month before the events&apos; month</p>
+      <p className="text-sm font-medium text-gray-900">Usual cycle dates – days of the month before the events&apos; month</p>
+      <p className="text-xs text-gray-500">A new month starts with these; the Events team can change them for one month in its Dates step.</p>
       <div className="flex flex-wrap items-end gap-3">
         {fields.map(([k, label]) => (
           <div key={k}>

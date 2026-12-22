@@ -267,6 +267,18 @@ export const setEventBig = defineAction(z.object({ event_id: uuid, big: z.boolea
   if (!count) throw notFound();
 }, { revalidate: [PAGES.eventsTeam, PAGES.event, PAGES.comms, PAGES.pretix] });
 
+// The month's own dates – the first step of planning it (2026-12-22).
+export const setCycleDates = defineAction(
+  z.object({ cycle_id: uuid, ideas_due: localDateTime, form_opens: localDateTime, form_closes: localDateTime, descriptions_due: localDateTime }),
+  async (ctx, i) => {
+    requireRole(ctx, "events");
+    dbError(
+      (await ctx.supabase.rpc("set_cycle_dates", { cycle: i.cycle_id, ideas_due: i.ideas_due, form_opens: i.form_opens, form_closes: i.form_closes, descriptions_due: i.descriptions_due })).error
+    );
+  },
+  { revalidate: [PAGES.all] }
+);
+
 export const openForm = defineAction(z.object({ cycle_id: uuid, closes_at: localDateTime }), async (ctx, i) => {
   requireRole(ctx, "events");
   dbError((await ctx.supabase.rpc("open_volunteer_form", { cycle: i.cycle_id, closes_at: i.closes_at })).error);

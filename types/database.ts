@@ -1081,14 +1081,14 @@ isOneToOne: true
                   ]
                 },"planning_cycles": {
                   Row: {
-                    "allocated_at": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"created_by": string | null,"description_deadline": string | null,"form_closes_at": string | null,"id": string,"month": string,"status": Database["public"]['Enums']["cycle_status"],"updated_at": string
+                    "allocated_at": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"created_at": string,"created_by": string | null,"dates_set_at": string | null,"dates_set_by": string | null,"description_deadline": string | null,"descriptions_due_at": string | null,"form_closes_at": string | null,"form_due_at": string | null,"form_opens_at": string | null,"id": string,"ideas_due_at": string | null,"month": string,"status": Database["public"]['Enums']["cycle_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allocated_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"description_deadline"?: string | null,"form_closes_at"?: string | null,"id"?: string,"month": string,"status"?: Database["public"]['Enums']["cycle_status"],"updated_at"?: string
+                    "allocated_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"dates_set_at"?: string | null,"dates_set_by"?: string | null,"description_deadline"?: string | null,"descriptions_due_at"?: string | null,"form_closes_at"?: string | null,"form_due_at"?: string | null,"form_opens_at"?: string | null,"id"?: string,"ideas_due_at"?: string | null,"month": string,"status"?: Database["public"]['Enums']["cycle_status"],"updated_at"?: string
                   }
                   Update: {
-                    "allocated_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"description_deadline"?: string | null,"form_closes_at"?: string | null,"id"?: string,"month"?: string,"status"?: Database["public"]['Enums']["cycle_status"],"updated_at"?: string
+                    "allocated_at"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"created_at"?: string,"created_by"?: string | null,"dates_set_at"?: string | null,"dates_set_by"?: string | null,"description_deadline"?: string | null,"descriptions_due_at"?: string | null,"form_closes_at"?: string | null,"form_due_at"?: string | null,"form_opens_at"?: string | null,"id"?: string,"ideas_due_at"?: string | null,"month"?: string,"status"?: Database["public"]['Enums']["cycle_status"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -2239,6 +2239,9 @@ isOneToOne: false
                            },
 "set_cash_note":
 { Args: { "note": string,"report": string }; Returns: undefined
+                           },
+"set_cycle_dates":
+{ Args: { "cycle": string,"descriptions_due": string,"form_closes": string,"form_opens": string,"ideas_due": string }; Returns: undefined
                            },
 "set_duty_guide":
 { Args: { "url": string }; Returns: undefined

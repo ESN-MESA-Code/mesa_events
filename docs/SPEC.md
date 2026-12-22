@@ -89,6 +89,9 @@ Added in the round of 2026-10-30 (decisions in docs/DECISIONS.md, "Internal even
     are due on the 20th (23:59 each; the days are an admin setting). Ideas for later months are
     always welcome. The form opens by itself, the description deadline defaults to the 20th, OCs
     are reminded the day before; Home, Ideas, the calendar and the Events pages show the dates.
+    **Each month's own dates** (2026-12-22): those are the usual days; planning a month starts with
+    its **Dates** step, prefilled with them, where Events changes what that month needs and
+    confirms. Everything above then follows the month's own dates.
 22. **Meeting point** (round 2026-11-02): an event may have a meeting point separate from its
     location (a hike meets at the station, happens at the lake): name, optional address and the
     time to be there. The OC or Events sets it (a format has a usual one); the Chat post has its

@@ -1,11 +1,13 @@
 // Runs due jobs from public.jobs: claims a batch (claim_jobs, which skips
 // rows another runner holds), runs each kind's handler and records the
 // outcome. Failures are retried with exponential backoff by fail_job();
-// after max_attempts a job is "dead" and an admin can retry it (/admin).
+// after max_attempts a job is "dead" and an admin can retry it (/admin);
+// IT then gets an alert (lib/alerts.ts).
 // Server only; called by POST /api/jobs/run (pg_cron) and `npm run jobs:run`.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GoogleClients } from "@/lib/google";
 import type { Database, Json } from "@/types/database";
+import { sendAlert } from "@/lib/alerts";
 
 export type Job = Database["public"]["Tables"]["jobs"]["Row"];
 
@@ -49,6 +51,14 @@ export async function runDueJobs(
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         await deps.admin.rpc("fail_job", { job_id: job.id, error: message });
+        // claim_jobs counted this attempt; fail_job makes the job dead on the same condition.
+        if (job.attempts >= job.max_attempts) {
+          await sendAlert(
+            `job:${job.kind}`,
+            `the job *${job.kind}* (#${job.id}) gave up after ${job.attempts} attempts: ${message}\nRetry it under Admin → Jobs: ${deps.baseUrl.replace(/\/+$/, "")}/admin`,
+            { env: deps.env }
+          );
+        }
         summary.failed++;
         summary.results.push({ id: job.id, kind: job.kind, ok: false, error: message });
       }

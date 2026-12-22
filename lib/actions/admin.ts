@@ -7,6 +7,7 @@ import { WORKSPACE_DOMAIN } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { timelineDaysError } from "@/lib/timeline";
 import { reminderDaysError } from "@/lib/reminders";
+import { sendAlert } from "@/lib/alerts";
 
 const workspaceEmail = z
   .email()
@@ -39,6 +40,13 @@ export const removeManualRole = defineAction(
   },
   { revalidate: [PAGES.admin, PAGES.all] }
 );
+
+// Admin → Jobs: check that error alerts reach IT's Chat space (lib/alerts.ts).
+export const sendTestAlert = defineAction(z.object({}), async (ctx) => {
+  requireRole(ctx, "admin");
+  const sent = await sendAlert(`test:${Date.now()}`, `test alert from the admin page – alerts reach this space.`);
+  return { sent };
+}, { revalidate: [] });
 
 export const retryJob = defineAction(z.object({ id: z.number().int().positive() }), async (ctx, { id }) => {
   requireRole(ctx, "admin");

@@ -411,3 +411,20 @@ info@esnmesa.org, named in the privacy notice and Impressum.
     review the wording.
 16. **Event cover photos** on the public website: only photos everyone shown agreed to (the
     upload says so); the files are in a public storage bucket.
+17. **The members' area in the privacy notice** (22 December 2026): sections 4 and 4a of the
+    notices now describe what the app does for members – volunteering, rosters, reliability
+    notes and the block list, Google Chat and Drive, claims with bank details, the finance
+    ledger (payers' names and emails from PayPal, pretix and the bank), the Sugar Board and
+    visibility, app feedback, calendar links – and section 5 the address lookup (Photon,
+    komoot GmbH) and the error reports to IT's Chat space. The board should review them
+    before the trial month; sections 2–2.5 of this document do not cover them yet.
+18. **Retention the app does not enforce yet:** the notice promises accounting records
+    (claims, receipts, payments) for up to ten years and deletion of a leaving member's
+    account on request. Nothing deletes these automatically; decide the periods (and the
+    process when someone leaves), then add a deletion job like `delete_expired_activity()`.
+19. **Reliability notes and the block list** (`attendance_reports`, `volunteer_blacklist`):
+    no retention period yet. Suggested: notes deleted after one year, block list entries one
+    year after removal.
+20. **Visibility preset:** the first-start step starts on "Public", and "Public" puts the
+    member's name on the public website. A consent (Art. 6(1)(a)) needs an active choice, so
+    the step should start on "Members only" – or the board picks another legal basis.

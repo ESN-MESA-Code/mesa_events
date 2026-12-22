@@ -14,6 +14,8 @@ export interface CycleRow {
   status: CycleStatus;
   form_closes_at: string | null;
   description_deadline: string | null;
+  /** When the month's dates were confirmed (the Dates step); undefined = not loaded, taken as done. */
+  dates_set_at?: string | null;
 }
 
 export interface HandInRow {
@@ -72,6 +74,7 @@ export async function cyclesWithProgress(supabase: Db, cycles: CycleRow[]): Prom
       const timeline = cycleTimeline(c.month, days);
       const facts: CycleFacts = {
         status: c.status,
+        datesOpen: c.status === "planning" && c.dates_set_at === null,
         timeline,
         now,
         events: (events ?? []).filter((e) => e.cycle_id === c.id).length,

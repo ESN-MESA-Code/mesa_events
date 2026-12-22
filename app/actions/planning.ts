@@ -56,6 +56,10 @@ export async function setEventBig(input: unknown) {
   return run(A.setEventBig, input);
 }
 
+export async function setCycleDates(input: unknown) {
+  return run(A.setCycleDates, input);
+}
+
 export async function openForm(input: unknown) {
   return run(A.openForm, input);
 }

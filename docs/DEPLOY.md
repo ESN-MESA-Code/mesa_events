@@ -125,6 +125,7 @@ values are baked in at build time – change one, then deploy again.
 | `DRIVE_PHOTOS_FOLDER_ID` | root folder of the photo shared drive | required (photos) |
 | `DRIVE_WORKSPACES_FOLDER_ID` | root folder of the event-workspaces shared drive | required (Playbook workspaces) |
 | `BACKUP_DRIVE_FOLDER_ID` | backup folder (shared with IT and the Board only) | required (nightly backup) |
+| `ALERT_CHAT_WEBHOOK_URL` | incoming webhook of IT's Google Chat space (Space → Apps & integrations → Webhooks) | recommended (error alerts) |
 | `GOOGLE_DRIVE_SUBJECT` | a Workspace user for Drive, if not the service account itself | optional |
 | `SHOW_LINK_SECRET` | `openssl rand -base64 48` | recommended (else derived from the service-role key) |
 | `FEEDBACK_IP_SECRET` | `openssl rand -base64 48` | optional |
@@ -177,7 +178,7 @@ gh secret   set VERCEL_TOKEN          -R $R --env production
    in `docs/STAGING.md`.
 2. Production: tag `main` as above and approve. Then the `private.config` rows (step 1.5), and in
    the app: Admin → Background jobs after the first minute, sign in with Google, check that the role
-   sync gave the teams their roles.
+   sync gave the teams their roles. Press "Send test alert" (same card) and check IT's Chat space.
 
 ### 5. Recommended: protect `main`
 

@@ -19,7 +19,17 @@ describe("cycle steps", () => {
     const p = cycleProgress({ ...base, openIdeas: 2 });
     expect(p.current).toBe("ideas");
     expect(p.action).toBe("Accept or reject the 2 ideas, or add events");
-    expect(states({ ...base })).toBe("ideas:current schedule:todo form:todo allocation:todo roster:todo descriptions:todo handin:todo done:todo");
+    expect(states({ ...base })).toBe("dates:done ideas:current schedule:todo form:todo allocation:todo roster:todo descriptions:todo handin:todo done:todo");
+  });
+
+  it("a new month starts with its dates (2026-12-22)", () => {
+    const p = cycleProgress({ ...base, datesOpen: true, events: 3 });
+    expect(p.current).toBe("dates");
+    expect(p.summary).toBe("dates to confirm");
+    expect(states({ ...base, datesOpen: true })).toBe("dates:current ideas:todo schedule:todo form:todo allocation:todo roster:todo descriptions:todo handin:todo done:todo");
+    // Due by the ideas deadline, late after it.
+    const t = cycleTimeline("2026-12-01");
+    expect(cycleProgress({ ...base, datesOpen: true, timeline: t, now: Date.parse(t.ideasDue) + 1 }).late).toBe(true);
   });
 
   it("planning with events: the schedule, then the form", () => {
@@ -29,7 +39,7 @@ describe("cycle steps", () => {
 
   it("closed form → allocation; allocated → confirm the roster", () => {
     expect(cycleProgress({ ...base, status: "form_closed" })).toMatchObject({ current: "allocation", action: "Run the allocation" });
-    expect(states({ ...base, status: "allocated" })).toBe("ideas:done schedule:done form:done allocation:done roster:current descriptions:todo handin:todo done:todo");
+    expect(states({ ...base, status: "allocated" })).toBe("dates:done ideas:done schedule:done form:done allocation:done roster:current descriptions:todo handin:todo done:todo");
   });
 
   const confirmed: CycleFacts = { ...base, status: "confirmed", handIn: { total: 8, happened: 0, done: 0 } };
@@ -52,7 +62,7 @@ describe("cycle steps", () => {
     expect(p.action).toBe("2 events are not handed in yet – the OCs are reminded automatically");
     expect(p.summary).toBe("hand-in · 3 of 5 events handed in");
     expect(cycleProgress({ ...confirmed, handIn: { total: 5, happened: 2, done: 1 } }).action).toBe("1 event is not handed in yet – the OCs are reminded automatically");
-    expect(p.steps.map((s) => `${s.id}:${s.state}`).join(" ")).toBe("ideas:done schedule:done form:done allocation:done roster:done descriptions:done handin:current done:todo");
+    expect(p.steps.map((s) => `${s.id}:${s.state}`).join(" ")).toBe("dates:done ideas:done schedule:done form:done allocation:done roster:done descriptions:done handin:current done:todo");
   });
 
   it("a running month: descriptions and hand-ins open at once (review 2026-11-03 #8)", () => {
@@ -69,7 +79,7 @@ describe("cycle steps", () => {
       { step: "handin", action: "5 events are not handed in yet – the OCs are reminded automatically" },
     ]);
     expect(p.summary).toBe("running · 10 of 12 descriptions in · 1 of 12 events handed in");
-    expect(p.steps.map((s) => `${s.id}:${s.state}`).join(" ")).toBe("ideas:done schedule:done form:done allocation:done roster:done descriptions:current handin:current done:todo");
+    expect(p.steps.map((s) => `${s.id}:${s.state}`).join(" ")).toBe("dates:done ideas:done schedule:done form:done allocation:done roster:done descriptions:current handin:current done:todo");
     expect(monthNote(p)).toBe("to do: descriptions, hand-in");
   });
 
@@ -99,13 +109,13 @@ describe("cycle steps", () => {
     const timeline = cycleTimeline("2026-12-01");
     it("dates each step; the form opens by itself", () => {
       const p = cycleProgress({ ...base, events: 3, timeline, now: Date.parse("2026-11-08T10:00:00Z") });
-      expect(p.steps.map((s) => s.note)).toEqual(["ideas by 7 Nov", "by 10 Nov", "10–15 Nov", undefined, "by 17 Nov", "by 20 Nov", undefined, undefined]);
+      expect(p.steps.map((s) => s.note)).toEqual(["by 7 Nov", "ideas by 7 Nov", "by 10 Nov", "10–15 Nov", undefined, "by 17 Nov", "by 20 Nov", undefined, undefined]);
       expect(p).toMatchObject({ late: false, action: "Set the event types – the form opens by itself on Tue 10 Nov, 09:00 (or open it earlier)" });
     });
 
     it("a form opened early: no standard dates running backwards (review 2026-11-03 #17)", () => {
       const p = cycleProgress({ ...base, status: "form_open", events: 3, formClosesAt: "2026-11-07T22:59:00Z", timeline, now: Date.parse("2026-11-03T10:00:00Z") });
-      expect(p.steps.map((s) => s.note).slice(0, 3)).toEqual([undefined, undefined, "opened early · until 7 Nov"]);
+      expect(p.steps.map((s) => s.note).slice(0, 4)).toEqual([undefined, undefined, undefined, "opened early · until 7 Nov"]);
     });
 
     it("is late when the form did not open, or the roster is not confirmed in time", () => {

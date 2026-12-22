@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { Sparkles, AlertTriangle, CalendarDays, CalendarPlus, Check, ChevronRight, ClipboardList, FileText, Lightbulb, PackageCheck, Shuffle, Tags, Users } from "lucide-react";
+import { Sparkles, AlertTriangle, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, ClipboardList, FileText, Lightbulb, PackageCheck, Shuffle, Tags, Users } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { cycleLabel, formatShortDate, monthLabel, monthOf, nowMs } from "@/lib/dates";
@@ -24,6 +24,8 @@ export const metadata: Metadata = { title: "Events team" };
 function shortTodo(c: CycleWithProgress, step: StepId): string {
   const f = c.facts;
   switch (step) {
+    case "dates":
+      return "Confirm the dates";
     case "ideas":
       return f.openIdeas ? `${plural(f.openIdeas, "idea")} to decide` : "Add events";
     case "schedule":
@@ -44,6 +46,7 @@ function shortTodo(c: CycleWithProgress, step: StepId): string {
 }
 
 const STEP_ICON: Record<StepId, LucideIcon> = {
+  dates: CalendarClock,
   ideas: Lightbulb,
   schedule: CalendarDays,
   form: ClipboardList,
@@ -112,7 +115,7 @@ export default async function EventsTeamPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const supabase = await createSessionClient();
   const now = nowMs();
-  const { data: cycleRows } = await supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline").order("month");
+  const { data: cycleRows } = await supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline, dates_set_at").order("month");
   const asked = parseMonthParam(sp.month);
   if (asked) {
     const target = (cycleRows ?? []).find((c) => c.month === asked);

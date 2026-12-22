@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 /** The cycle's pages and the steps done on each (Allocation and Roster on one). */
 const PAGES: Array<{ path: string; label: string; steps: StepId[] }> = [
+  // The month's own dates, the first step (2026-12-22).
+  { path: "/dates", label: "Dates", steps: ["dates"] },
   // Always a tab, also once the schedule is fixed (round 2026-11-03).
   { path: "/ideas", label: "Ideas", steps: ["ideas"] },
   { path: "/schedule", label: "Schedule", steps: ["schedule"] },
