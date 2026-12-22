@@ -3,6 +3,7 @@
 // the practice studios run MESA's own rules and save nothing, and every page
 // fits a phone. Read-only: nothing here writes to the database.
 import { expect, test, USERS } from "./fixtures";
+import { createEvent, deleteEvent } from "../helpers/local";
 
 const MISSIONS = ["basecamp", "events", "teamwork", "money", "community"];
 const PAGES = ["/academy", "/academy/big-picture", "/academy/first-30-days", "/academy/complete", ...MISSIONS.map((m) => `/academy/${m}`), "/academy/paths", "/academy/paths/organizer", "/academy/glossary", "/academy/guide", "/academy/workshop", "/academy/cards", "/academy/present"];
@@ -228,9 +229,15 @@ test("the mission guide checks numbers: the receipt question", async ({ as }) =>
 
 test("every spot the mission guide shows exists on Home", async ({ as }) => {
   const { GUIDE } = await import("../../lib/academy/guide");
-  const page = await as(USERS.member);
-  await page.goto("/");
-  for (const spot of new Set(Object.values(GUIDE).flatMap((g) => (g.spot ? [g.spot] : [])))) await expect(page.locator(spot).first(), spot).toBeVisible();
+  // "Help wanted" shows only with an open slot – the seeded database has none (CI starts from it).
+  const event = await createEvent({ title: `Academy open slot ${Math.random().toString(36).slice(2, 7)}`, oc: USERS.oc, helpers_needed: 2 });
+  try {
+    const page = await as(USERS.member);
+    await page.goto("/");
+    for (const spot of new Set(Object.values(GUIDE).flatMap((g) => (g.spot ? [g.spot] : [])))) await expect(page.locator(spot).first(), spot).toBeVisible();
+  } finally {
+    await deleteEvent(event.id);
+  }
 });
 
 test("the receipt studio uses the rules in force; the description studio MESA's checks", async ({ as }) => {

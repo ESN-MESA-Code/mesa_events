@@ -192,13 +192,21 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
     else change("esnType", next);
   }
 
-  // Save before leaving the page.
+  // Save before leaving the page: closing or reloading it, hiding the tab (a phone switching apps), and
+  // leaving through a link in the app – that last one used to drop what was typed in the last 800 ms
+  // (fix 2026-12-22, found by meeting.spec.ts on the slower CI machine).
   useEffect(() => {
     const save = () => flush();
+    const hidden = () => document.visibilityState === "hidden" && flush();
     window.addEventListener("beforeunload", save);
+    window.addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("beforeunload", save);
+      window.removeEventListener("pagehide", save);
+      document.removeEventListener("visibilitychange", hidden);
       if (timer.current) clearTimeout(timer.current);
+      flush();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- flush reads refs only
   }, []);

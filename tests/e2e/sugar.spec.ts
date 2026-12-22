@@ -56,7 +56,8 @@ for (const [label, viewport] of [
 
     // The recipient's public tab, the note with its drawing.
     await as(USERS.oc);
-    await page.goto(`/sugar#note-${data!.id}`);
+    // ?tab=public: a real page load – after sending, the sender may already be on /sugar, and /sugar#… would only move the hash.
+    await page.goto(`/sugar?tab=public#note-${data!.id}`);
     const card = page.locator(`#note-${data!.id}`);
     await expect(card).toContainText(body);
     await expect(card.getByTestId("note-drawing")).toBeVisible();

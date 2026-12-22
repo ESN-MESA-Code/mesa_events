@@ -13,4 +13,8 @@ export default async function setup() {
     .in("id", Object.values(USERS).map((u) => u.id))
     .is("onboarding_completed_at", null);
   if (error) throw new Error(`onboarding for test members: ${error.message}`);
+  // Sugar, feedback and show mode need the appreciation switch, off after the migrations
+  // (20261213000100). A local demo has it on; CI starts from the seed, where it is off.
+  const flag = await admin.from("app_settings").upsert({ key: "appreciation", value: true });
+  if (flag.error) throw new Error(`appreciation switch: ${flag.error.message}`);
 }

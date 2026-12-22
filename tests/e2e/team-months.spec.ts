@@ -98,7 +98,8 @@ test("Comms: a month by stage, filters, inline actions, switching months", async
   await page.getByLabel("Month", { exact: true }).selectOption(month);
   await expect(page).toHaveURL(new RegExp(`month=${month}`));
   await page.goto("/team/comms");
-  await expect(page).toHaveURL(new RegExp(`month=${month}`));
+  // The remembered month is the one shown; the address only gets ?month= when it is not the month the page opens on anyway.
+  await expect(page.getByLabel("Month", { exact: true })).toHaveValue(month);
 
   // Phones: the track is the current stage and "n of 5"; nothing scrolls sideways.
   await as(USERS.comms);
