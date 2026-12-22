@@ -230,3 +230,29 @@ Every way refuses unless all staging gates hold, and the database refuses unless
   http://localhost:3200 against the local stack, with the local access code
   `local-staging-access-code` (a test value, `scripts/staging/local-env.mjs`).
 - `npm run test:e2e:staging` checks it end to end and leaves the local database as it was.
+
+## Load test of the attendance form
+
+Before a big month (April's welcome events: hundreds of sign-ins within minutes, often from the
+same university Wi-Fi), run `scripts/load-attendance.mjs` against staging once. It opens the list
+and signs in the way the form does – both calls go from the browser to Supabase with the anon key,
+and every sign-in bumps the event's answer counts. Sign-ins have no per-IP limit, so the shared
+Wi-Fi is no problem by itself; what matters is the Supabase plan's capacity.
+
+1. On staging, open an event's attendance list (an event that starts within the next hours, or
+   now) and copy the public token from its QR link (`/event/<token>`).
+2. Run it from a machine where `supabase link` points at staging:
+
+   ```bash
+   SUPABASE_URL=https://<staging-ref>.supabase.co SUPABASE_ANON_KEY=<staging anon key> \
+     npm run load:attendance -- --token <token> --count 300 --minutes 5 --app https://<staging app>
+   ```
+
+   Then a burst: `--count 600 --minutes 1 --concurrency 100`.
+3. Good enough: no errors, sign-in p95 under about a second. Then delete the test names (the
+   event's list) or reset the demo data.
+
+The script refuses every Supabase project but the local stack and the linked one, and never
+`PRODUCTION_SUPABASE_PROJECT_REF`. Without `SUPABASE_URL` it runs against the local stack and
+makes (and deletes) its own open list – there, 2,000 sign-ins in 20 seconds stayed under 20 ms
+(22 December 2026).

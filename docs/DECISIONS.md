@@ -2439,10 +2439,16 @@ Asked for: a security review before production, and the public website not publi
   at all (pg_net) – the admin page's jobs list shows both.
 - **Privacy notice:** section 4 is now the whole members' area (volunteering, rosters,
   reliability notes and block list, Chat and Drive, claims and bank details, Sugar Board and
-  visibility, app feedback, calendar links), 4a payments to MESA (PayPal, pretix and bank
-  imports), section 5 the address lookup (Photon) and the error alerts. Open points for the
-  board in `legal/DATA_PROTECTION.md` §10, 17–20 (retention the app does not enforce yet, the
-  "Public" preset of the visibility step).
+  visibility, app feedback, calendar links), section 5 the address lookup (Photon) and the error alerts. Open points for the
+  board in `legal/DATA_PROTECTION.md` §10, 17–20.
+- **Visibility preset "Members only"** (migration `20261222000400`): "Public" puts a name on the
+  public website, which needs consent, and consent needs an active choice. New members and those
+  who have not been through the step start on "Members only"; Skip keeps it.
+- **Retention job** `public.delete_expired_member_records()` (nightly, `20261222000500`): settled
+  claims and their receipts at the end of the tenth calendar year, reliability notes and drop-out
+  reasons after a year, block list entries a year after removal. Proposed periods – the board
+  confirms. The PayPal / pretix / bank imports that an earlier draft of the notice described were
+  removed on 2026-12-19 (finance slim-down), so there is nothing of theirs to expire.
 
 ## 2026-12-22 – Each month's own dates, the first step of planning it
 
@@ -2461,3 +2467,8 @@ Asked for: a security review before production, and the public website not publi
 - Months past planning when this shipped count as confirmed; months still planning show the step.
   Without a confirmation the usual days apply – nothing waits on it, the step only shows as open
   (late after the ideas deadline).
+- **Load test** `npm run load:attendance` (`scripts/load-attendance.mjs`): get_public_event +
+  sign_in as the form calls them, arrivals spread over minutes, latency and errors per call.
+  Sign-ins have no per-IP limit (only the feedback page has one), so the university Wi-Fi is not
+  a risk by itself. Local: 2,000 sign-ins in 20 s, p95 12 ms, no errors – the shared answer
+  counters do not queue. The staging run (the hosted plan's capacity) is in `docs/STAGING.md`.

@@ -1830,6 +1830,9 @@ isOneToOne: false
 "delete_expired_lists":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"delete_expired_member_records":
+{ Args: { "at"?: string }; Returns: Json
+                           },
 "delete_my_payout_details":
 { Args: Record<PropertyKey, never>; Returns: number
                            },

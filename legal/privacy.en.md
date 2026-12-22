@@ -1,8 +1,7 @@
 # Privacy notice
 
 How MESA's events app processes your personal data: the attendance lists and feedback for
-participants (sections 2–3a), the members' area (section 4) and payments to MESA (section 4a).
-Our main website has its own privacy notice.
+participants (sections 2–3a) and the members' area (section 4). Our main website has its own privacy notice.
 
 ## 1. Who is responsible
 
@@ -142,8 +141,8 @@ profile for the next claim; they stay until the member deletes them.
 organisers of an event, publicly (all members) or privately (only the recipient), and react to
 notes. A note can be anonymous; its author is then shown only to the board and HR, who
 moderate reported notes. When they first open the app, members choose how visible they want to
-be in the thank-you views ("Public", "Members only" or "Hidden"); members change this at any
-time under "Visibility". Their name appears on MESA's public website only with "Public".
+be in the thank-you views ("Public", "Members only" or "Hidden"; it starts on "Members only");
+members change this at any time under "Visibility". Their name appears on MESA's public website only with "Public".
 
 **Other things members send:** feedback on the app itself (read by IT, with the page the
 member was on and their positions at the time), a personal calendar link (a secret address
@@ -156,9 +155,11 @@ event's team sees that event's roster and Chat space. The board and IT can read 
 run the association and the app, but not bank details.
 
 **How long:** the activity log is deleted at the end of the third calendar year after the
-entry. Bank details are deleted as described above. Claims, receipts and the hand-in are part
-of MESA's accounts and are kept as long as tax law requires us to keep accounting records (up
-to ten years). Everything else is kept while the member is active at MESA and needed for the
+entry. Bank details are deleted as described above. Claims and receipts are part of MESA's
+accounts: they are deleted at the end of the tenth calendar year after the claim was paid or
+rejected, the period tax law requires for accounting records. Reliability notes and the
+reasons for drop-outs are deleted one year after they were written, block list entries one
+year after the member was taken off the list. Everything else is kept while the member is active at MESA and needed for the
 association's records; when a member leaves, their account and their entries that are not
 part of the accounts are deleted on request.
 
@@ -168,16 +169,6 @@ paying expenses back and keeping proper accounts (Art. 6(1)(f) GDPR); keeping ac
 records: our legal obligation (Art. 6(1)(c) GDPR). Showing a member's name on the public
 website: their choice of "Public" (Art. 6(1)(a) GDPR), which they can withdraw at any time by
 choosing "Members only" or "Hidden".
-
-## 4a. Payments to MESA
-
-When the Finance team imports MESA's PayPal, pretix (ticket shop) or bank statements, the app
-stores each payment with the date, amount, the payer's name, email address (PayPal and pretix)
-and the payment reference, to match it to an event and keep MESA's accounts. The bank details
-of the other side are not stored. Only the Finance team sees them. They are kept as long as tax
-law requires us to keep accounting records (up to ten years). Legal basis: our legal
-obligation to keep accounts (Art. 6(1)(c) GDPR) and our legitimate interest in matching
-payments to events (Art. 6(1)(f) GDPR).
 
 ## 5. Hosting and service providers
 
@@ -215,7 +206,7 @@ of accepting the participation terms in a machine-readable format (Art. 20), and
 consent at any time with effect for the future (Art. 7(3)).
 
 **Right to object (Art. 21 GDPR): you can object at any time, on grounds relating to your
-particular situation, to processing based on our legitimate interest (sections 2, 3a, 4, 4a and 5).
+particular situation, to processing based on our legitimate interest (sections 2, 3a, 4 and 5).
 We then stop unless we have compelling legitimate grounds or need the data for legal claims –
 for example after an incident at the event you attended; we then tell you so.**
 
