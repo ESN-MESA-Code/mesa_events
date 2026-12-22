@@ -54,7 +54,8 @@ describe("event budgets", () => {
     expect((await oc.rpc("save_event_budget", budgetArgs(e.id, true))).error).toBeNull();
     expect(await budgetOf(e.id)).toMatchObject({ status: "submitted", submitted_by: USERS.oc.email });
 
-    for (const u of [USERS.oc, USERS.events, USERS.comms, USERS.hr]) {
+    // Finance alone decides (round 2026-12-21): not the Board, not IT either.
+    for (const u of [USERS.oc, USERS.events, USERS.comms, USERS.hr, USERS.board, USERS.admin]) {
       expect((await (await as(u)).rpc("review_event_budget", { event: e.id, decision: "approved" })).error?.code, u.email).toBe("42501");
     }
     const finance = await as(USERS.finance);

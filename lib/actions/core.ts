@@ -9,7 +9,7 @@
 // revalidates only those after a success (description autosave: none).
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hasRole, isTeam, type AppRole } from "@/lib/roles";
+import { hasRole, isInternalPlanner, isTeam, type AppRole } from "@/lib/roles";
 import type { Database } from "@/types/database";
 
 export interface ActionContext {
@@ -50,6 +50,13 @@ export async function requireEventOc(ctx: ActionContext, eventId: string, orRole
   if (error || data !== true) throw forbidden("Only the event's OC can do this.");
 }
 
+/** Whether the member plans the event as HR or the Board: an internal event (members only, round 2026-12-21). */
+export async function plansMembersOnly(ctx: ActionContext, eventId: string): Promise<boolean> {
+  if (!ctx.viewer || !isInternalPlanner(ctx.viewer.roles)) return false;
+  const { data } = await ctx.supabase.from("events").select("audience").eq("id", eventId).maybeSingle();
+  return data?.audience === "members";
+}
+
 /** Throws unless the member is OC or helper of the event (or has `orRole`). */
 export async function requireEventStaff(ctx: ActionContext, eventId: string, orRole: AppRole | null = "events") {
   if (orRole && hasRole(ctx.viewer!.roles, orRole)) return;
@@ -87,6 +94,8 @@ export const PAGES = {
   commsTodos: "/team/comms/todo",
   finance: ["/team/finance", "layout"],
   internal: "/team/internal",
+  /** HR's and the Board's internal events – events for members only (round 2026-12-21). */
+  internalEvents: ["/team/internal/events", "layout"],
   internalEvent: ["/internal/[id]", "page"],
   /** The Team dashboard every position shares: members, reliability, attendance (round 2026-12-19). */
   shared: "/team/shared",

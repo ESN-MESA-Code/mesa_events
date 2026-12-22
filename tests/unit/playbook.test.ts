@@ -2,7 +2,7 @@
 // Berlin, the lists carry over unticked, receipts become material
 // suggestions, stored rows are read tolerantly.
 import { describe, expect, it } from "vitest";
-import { announcedDaysBefore, carryOver, coercePlaybook, hasContent, hasDebrief, leadLabel, materialSuggestions, prepDueDate, prepState } from "@/lib/playbook";
+import { announcedDaysBefore, carryOver, coerceDebrief, coercePlaybook, hasContent, hasLessons, leadLabel, materialSuggestions, prepDueDate, prepState } from "@/lib/playbook";
 
 // 19:00 in Berlin on Fri 15 Jan 2027 (CET).
 const START = "2027-01-15T18:00:00Z";
@@ -36,22 +36,27 @@ describe("prep dates", () => {
 describe("stored playbooks", () => {
   it("reads odd JSON without failing and drops empty rows", () => {
     const p = coercePlaybook({
-      verdict: "maybe",
-      went_well: "Good",
       materials: [{ name: "Tags", qty: "40", ready: true }, { name: "  " }, "x", null],
       prep: [{ task: "Book", lead_days: 999 }, { task: "" }],
     });
-    expect(p.verdict).toBeNull();
     expect(p.materials).toEqual([{ name: "Tags", qty: "40", note: "", ready: true }]);
     expect(p.prep).toEqual([{ task: "Book", lead_days: 180, done: false }]);
-    expect(hasDebrief(p)).toBe(true);
   });
 
-  it("tells lists apart from a written debrief", () => {
+  it("reads the debrief from a report row: could_be_better is what went wrong, odd verdicts dropped", () => {
+    expect(coerceDebrief(null)).toBeNull();
+    const d = coerceDebrief({ verdict: "maybe", went_well: "Good", could_be_better: "Too loud", goals_reached: false, helpers_recommended: 2 })!;
+    expect(d).toMatchObject({ verdict: null, went_well: "Good", went_wrong: "Too loud", goals_reached: false, helpers_recommended: 2, recommendations: "" });
+    expect(coerceDebrief({ verdict: "again" })!.verdict).toBe("again");
+  });
+
+  it("knows when a run left something: lists or a debrief", () => {
     const lists = coercePlaybook({ materials: [{ name: "Tags" }] });
-    expect(hasDebrief(lists)).toBe(false);
     expect(hasContent(lists)).toBe(true);
     expect(hasContent(coercePlaybook(null))).toBe(false);
+    expect(hasLessons({ playbook: coercePlaybook(null), debrief: null })).toBe(false);
+    expect(hasLessons({ playbook: coercePlaybook(null), debrief: coerceDebrief({ went_well: "x" }) })).toBe(true);
+    expect(hasLessons({ playbook: lists, debrief: null })).toBe(true);
   });
 
   it("carries the lists over with nothing ticked", () => {

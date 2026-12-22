@@ -12,7 +12,7 @@ import { coerceFields } from "@/lib/description/template";
 import { renderDescription } from "@/lib/description/template";
 import { eventAddress, formatVenue } from "@/lib/address";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
-import { coercePlaybook, type PlaybookFacts } from "@/lib/playbook";
+import { coerceDebrief, coercePlaybook, type PlaybookFacts } from "@/lib/playbook";
 import { APP_DOCS, DESCRIPTION_DOC, INFO_DOC, PHOTOS_LINK, copyable, descriptionDoc, infoDoc, sortFiles, workspacePath, type WorkspaceFile } from "@/lib/workspace";
 import { ensurePhotoFolder } from "@/lib/jobs/photos";
 import { DRIVE_SHORTCUT_MIME } from "@/lib/google/types";
@@ -81,10 +81,12 @@ export const syncWorkspace: JobHandler = async (job, deps) => {
   try {
     const folder = await ensureWorkspace(deps, event);
     const photosUrl = await linkPhotos(deps, event, folder.id);
-    const [desc, team, pb, facts] = await Promise.all([
+    const [desc, team, pb, report, facts] = await Promise.all([
       deps.admin.from("descriptions").select("status, fields, approved_fields").eq("event_id", event_id).maybeSingle(),
       deps.admin.from("assignments").select("role, profiles(full_name)").eq("event_id", event_id).eq("status", "active").order("created_at"),
       deps.admin.from("event_playbooks").select("*").eq("event_id", event_id).maybeSingle(),
+      // The debrief is the report's (2026-12-21, later).
+      deps.admin.from("event_reports").select("*").eq("event_id", event_id).maybeSingle(),
       deps.admin.rpc("playbook_facts_for_job", { event: event_id }),
     ]);
     const appUrl = `${deps.baseUrl.replace(/\/+$/, "")}/events/${event_id}`;
@@ -108,6 +110,7 @@ export const syncWorkspace: JobHandler = async (job, deps) => {
         team: (check(team, "team") ?? []).map((a) => ({ name: (a.profiles as { full_name: string } | null)?.full_name ?? "?", role: a.role as "oc" | "helper" })),
         helpersNeeded: event.helpers_needed,
         playbook: check(pb, "playbook") ? coercePlaybook(pb.data as unknown as Record<string, unknown>) : null,
+        debrief: coerceDebrief(check(report, "report") as unknown as Record<string, unknown> | null),
         facts: (check(facts, "facts") as unknown as PlaybookFacts | null) ?? null,
         appUrl,
         photosUrl,

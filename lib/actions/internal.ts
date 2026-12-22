@@ -37,6 +37,8 @@ export const createInternalEvent = defineAction(
   z.object({ kind, title: title.optional(), starts_at: localDateTime, ends_at: localDateTime.nullable().optional(), ...details }),
   async (ctx, i) => {
     requirePlanner(ctx);
+    // Internal events are events for members only since 2026-12-21 (Internal planning → Internal events).
+    if (i.kind === "internal") throw new ActionError("failed", "Internal events are planned on the Internal events tab now – with description, pricing, pretix and attendance.");
     const { data: settings } = await ctx.supabase.from("internal_kind_settings").select("default_title, helpers_needed").eq("kind", i.kind).single();
     const { data, error } = await ctx.supabase
       .from("internal_events")
@@ -48,7 +50,7 @@ export const createInternalEvent = defineAction(
         location: i.location ?? "",
         note: i.note ?? "",
         presentation_url: i.presentation_url ?? null,
-        capacity: i.kind === "internal" ? (i.capacity ?? null) : null,
+        capacity: null,
         helpers_needed: isStaffed(i.kind) ? (i.helpers_needed ?? settings?.helpers_needed ?? 0) : 0,
       })
       .select("id")
@@ -64,6 +66,8 @@ export const createInternalSeries = defineAction(
   z.object({ kind, title, days: z.array(isoDate).min(1).max(200), start: clock, minutes: z.number().int().min(15).max(1440), ...details }),
   async (ctx, i) => {
     requirePlanner(ctx);
+    // Internal events are events for members only since 2026-12-21 (Internal planning → Internal events).
+    if (i.kind === "internal") throw new ActionError("failed", "Internal events are planned on the Internal events tab now – with description, pricing, pretix and attendance.");
     const series = crypto.randomUUID();
     const rows = [...new Set(i.days)].sort().map((day) => {
       const starts = berlinInputToIso(`${day}T${i.start}`);
@@ -75,7 +79,7 @@ export const createInternalSeries = defineAction(
         location: i.location ?? "",
         note: i.note ?? "",
         presentation_url: i.presentation_url ?? null,
-        capacity: i.kind === "internal" ? (i.capacity ?? null) : null,
+        capacity: null,
         helpers_needed: isStaffed(i.kind) ? (i.helpers_needed ?? 0) : 0,
         series_id: series,
       };

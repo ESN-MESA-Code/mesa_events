@@ -6,7 +6,7 @@
 // Verified against the code (round 2026-12-20): the fixed dates are
 // lib/timeline.ts (DEFAULT_TIMELINE, an admin setting), the steps are the
 // cycle (lib/cycle.ts), the description editor and its pricing stage, the
-// budget approval (Finance or the Board), the publishing that waits for
+// budget approval (Finance), the publishing that waits for
 // Finance, ESN Activities by the executive board, hand-in and claims.
 import type { MissionId } from "./types";
 
@@ -133,7 +133,7 @@ export const STEPS: FlowStep[] = [
     lane: "finance",
     phase: "description",
     title: "Approve the price",
-    detail: "Finance (or the Board, so nothing waits on one person) approves the event's budget and price – or asks for changes.",
+    detail: "Finance approves the event's budget and price – or asks for changes. Finance has the final say.",
     where: "Team → Finance → Event budgets",
   },
   {
@@ -175,8 +175,8 @@ export const STEPS: FlowStep[] = [
     lane: "staff",
     phase: "after",
     title: "Hand in",
-    detail: "The same evening or the next day: the attendance list signed off, photos in Drive (or “No photos taken”), the OC's event report, who was missing, everyone's receipts – and the feedback link for the participants. The Hand-in tab's bar shows what's still open. Then the debrief on the Playbook tab, for the next team that runs it.",
-    where: "Event → Hand-in · Feedback · Playbook",
+    detail: "The same evening or the next day: the attendance list signed off, photos in Drive (or “No photos taken”), who was missing, everyone's receipts, and last the OC's report and debrief – for ESN Activities and for the next team that runs it – plus the feedback link for the participants. The Hand-in tab's bar shows what's still open.",
+    where: "Event → Hand-in · Feedback",
     mission: "teamwork",
   },
   {
@@ -216,7 +216,7 @@ export const SIDE_TRACKS: Array<{ title: string; emoji: string; who: string; ste
     steps: [
       "The Events team adds them whenever it plans one – often months ahead, outside the monthly form.",
       "Members say “I'd like to help”; the Events team picks the OCs and helpers.",
-      "The budget takes two people: one Finance member checks it, another (or the Board) approves – not the one who checked.",
+      "The budget lists every cost (deposits with their date); Finance approves it in one step.",
       "From there: the same description, Chat space, event day and hand-in.",
     ],
     where: "Volunteer → Trips & big events",
@@ -322,7 +322,7 @@ export const LIFECYCLE: Stage[] = [
     id: "playbook",
     name: "Playbook",
     emoji: "📘",
-    what: "The team writes the debrief for the next team that runs the event – would you run it again, what went well, what should change. The next run starts from its lists.",
+    what: "The OC's debrief, the hand-in's last step with the report, is for the next team that runs the event – would you run it again, what went well, what should change. The next run reads it on the Playbook and starts from its lists.",
     teams: ["staff", "events"],
     where: "Event → Playbook",
     learn: { mission: "teamwork", part: "playbook", label: "Before and after: the Playbook" },

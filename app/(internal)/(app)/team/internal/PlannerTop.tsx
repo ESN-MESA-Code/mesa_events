@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, UserCheck } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, PartyPopper, UserCheck } from "lucide-react";
 import { Badge, PageHeader, buttonVariants } from "@/components/ui";
 import { MonthSelector } from "@/components/MonthSelector";
 import { monthLabel } from "@/lib/dates";
@@ -8,11 +8,11 @@ import { cn } from "@/lib/utils";
 import { dayLabel } from "./plannerFormat";
 import type { PlannerData } from "./planner";
 
-export type PlannerTab = "calendar" | "roster" | "rooms";
+export type PlannerTab = "calendar" | "roster" | "events" | "rooms";
 
 /**
  * The title and the tabs of the internal planning (split 2026-11-11):
- * Calendar, Duty roster and Room bookings (round 2026-12-19; what members
+ * Calendar, Duty roster, Internal events (round 2026-12-21) and Room bookings (round 2026-12-19; what members
  * did moved to the Team dashboard) – each its own page, the period carried
  * from tab to tab.
  */
@@ -25,7 +25,8 @@ export function PlannerTabs({
   rooms,
 }: {
   tab: PlannerTab;
-  links: Record<PlannerTab, string>;
+  /** Internal events always open on their own page (no period). */
+  links: Record<Exclude<PlannerTab, "events">, string>;
   /** Dates not fully staffed, on the Duty roster tab. */
   open?: number;
   /** Room requests waiting for HR, on the Room bookings tab. */
@@ -36,6 +37,8 @@ export function PlannerTabs({
   const tabs: Array<{ key: PlannerTab; label: string; icon: React.ReactNode; testId: string }> = [
     { key: "calendar", label: "Calendar", icon: <CalendarDays className="size-4" aria-hidden="true" />, testId: "tab-calendar" },
     { key: "roster", label: "Duty roster", icon: <UserCheck className="size-4" aria-hidden="true" />, testId: "tab-roster" },
+    // Members-only events with the whole event workflow (round 2026-12-21).
+    { key: "events", label: "Internal events", icon: <PartyPopper className="size-4" aria-hidden="true" />, testId: "tab-internal-events" },
     { key: "rooms", label: "Room bookings", icon: <DoorOpen className="size-4" aria-hidden="true" />, testId: "tab-rooms" },
   ];
   return (
@@ -47,7 +50,7 @@ export function PlannerTabs({
         {tabs.map((t) => (
           <Link
             key={t.key}
-            href={links[t.key]}
+            href={t.key === "events" ? "/team/internal/events" : links[t.key]}
             aria-current={tab === t.key ? "page" : undefined}
             data-testid={t.testId}
             className={cn(

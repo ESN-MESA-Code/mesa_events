@@ -21,14 +21,18 @@ export function PendingStrip({ notes: initial, viewerId, now }: { notes: SugarNo
   }
   if (!notes.length) return null;
   return (
-    <section aria-labelledby="pending-title" className="rounded-2xl border border-gray-200 bg-white p-3 sm:p-4" data-testid="pending-strip">
-      <h2 id="pending-title" className="text-sm font-bold text-gray-900">
-        Waiting for your OK <span className="ml-1 rounded-full bg-esn-magenta px-2 py-0.5 text-xs text-white">{notes.length}</span>
-      </h2>
-      <p className="mt-0.5 text-xs text-gray-500">Anonymous public notes and notes from event participants show on the board once you say yes.</p>
-      <ul className="-mx-3 mt-3 flex snap-x gap-3 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:px-4">
+    // A section like the other pages' (2026-12-22): heading with its count, a line under it, the notes in the board's columns – no box half empty around two notes.
+    <section aria-labelledby="pending-title" className="space-y-3" data-testid="pending-strip">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 id="pending-title" className="flex items-center gap-2 text-lg font-bold tracking-tight text-gray-900">
+          Waiting for your OK
+          <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-esn-magenta px-1.5 text-xs font-bold tabular-nums text-white">{notes.length}</span>
+        </h2>
+        <span className="text-sm text-gray-500">Anonymous notes and notes from participants go up once you say yes.</span>
+      </div>
+      <ul className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {notes.map((note, i) => (
-          <li key={note.id} className="w-64 shrink-0 snap-start sm:w-72">
+          <li key={note.id} className="min-w-0">
             <NoteCard
               note={note}
               viewerId={viewerId}
@@ -58,7 +62,7 @@ function Decide({ noteId, onDone }: { noteId: string; onDone: (id: string) => vo
     });
   return (
     <div className="flex gap-2">
-      <Button type="button" size="sm" className="bg-gray-900 hover:bg-black" disabled={pending} onClick={() => run(approveSugar, "Approved – it is on the board now")} data-testid="approve-note">
+      <Button type="button" size="sm" disabled={pending} onClick={() => run(approveSugar, "Approved – it is on the board now")} data-testid="approve-note">
         Approve
       </Button>
       <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => run(declineSugar, "Declined – nobody else sees it")} data-testid="decline-note">

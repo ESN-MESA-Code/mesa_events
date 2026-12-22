@@ -1,10 +1,13 @@
 // The event's playbook (2026-12-21): its OC, helpers and the Events team
-// write it, members read it; the lists are cleaned and sorted; the facts
-// come without names; the next run of the format finds it.
+// write its lists, members read them; the lists are cleaned and sorted; the
+// facts come without names; the next run of the format finds it. The
+// debrief is the hand-in report's (2026-12-21, later): written by the OC,
+// read by the next run through event_debriefs().
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SERVICE_ROLE_KEY, SUPABASE_URL, USERS, admin, as, createEvent, hoursFromNow } from "../helpers/local";
 import { actionContext } from "./actionContext";
 import * as P from "@/lib/actions/playbook";
+import * as E from "@/lib/actions/esn";
 import { coercePlaybook, loadEarlierRuns, type PlaybookFacts } from "@/lib/playbook";
 
 let past: string;
@@ -29,16 +32,11 @@ afterAll(async () => {
 });
 
 const body = {
-  verdict: "changes" as const,
-  went_well: " Great mood ",
-  went_wrong: "Room too small.",
-  recommendations: "Book the big room 3 weeks ahead.",
   materials: [{ name: "Name tags", qty: "40", note: "", ready: true }, { name: " ", qty: "", note: "", ready: false }],
   prep: [
     { task: "Buy snacks", lead_days: 1, done: true },
     { task: "Book the room", lead_days: 21, done: false },
   ],
-  helpers_recommended: 3,
 };
 
 describe("writing the playbook", () => {
@@ -47,7 +45,6 @@ describe("writing the playbook", () => {
     expect(await P.savePlaybook(await actionContext(USERS.helper), { event_id: past, ...body })).toMatchObject({ ok: true });
     const { data } = await admin.from("event_playbooks").select("*").eq("event_id", past).single();
     const p = coercePlaybook(data as unknown as Record<string, unknown>);
-    expect(p.went_well).toBe("Great mood");
     expect(p.materials).toEqual([{ name: "Name tags", qty: "40", note: "", ready: true }]);
     // Earliest step first.
     expect(p.prep.map((s) => s.task)).toEqual(["Book the room", "Buy snacks"]);
@@ -60,13 +57,50 @@ describe("writing the playbook", () => {
   });
 
   it("is read by members, with facts but no names", async () => {
-    const { data } = await (await as(USERS.member)).from("event_playbooks").select("recommendations").eq("event_id", past).single();
-    expect(data?.recommendations).toBe(body.recommendations);
+    const { data } = await (await as(USERS.member)).from("event_playbooks").select("materials").eq("event_id", past).single();
+    expect(data?.materials).toEqual([{ name: "Name tags", qty: "40", note: "", ready: true }]);
     const { data: facts, error } = await (await as(USERS.member)).rpc("event_playbook_facts", { event: past });
     expect(error).toBeNull();
     const f = facts as unknown as PlaybookFacts;
     expect(f).toMatchObject({ ocs: 1, helpers: 1, spent_cents: 0, rating: null });
     expect(JSON.stringify(f)).not.toContain(USERS.oc.email);
+  });
+});
+
+describe("the debrief, in the event report", () => {
+  const report = {
+    goals_reached: true,
+    went_well: "Great mood",
+    could_be_better: "Room too small.",
+    verdict: "changes" as const,
+    recommendations: " Book the big room 3 weeks ahead. ",
+    helpers_recommended: 3,
+    contacts: "Ask Tobi at the café.",
+  };
+
+  it("is written by the OC with the report, after the list is signed off", async () => {
+    expect(await E.saveEventReport(await actionContext(USERS.helper), { event_id: past, ...report })).toMatchObject({ ok: false, error: "forbidden" });
+    await admin.from("attendance_lists").upsert({ event_id: past, signed_off_at: new Date().toISOString(), signed_off_by: USERS.oc.email, headcount: 12 }, { onConflict: "event_id" });
+    expect(await E.saveEventReport(await actionContext(USERS.oc), { event_id: past, ...report })).toMatchObject({ ok: true });
+    const { data } = await admin.from("event_reports").select("verdict, recommendations, helpers_recommended, contacts, could_be_better").eq("event_id", past).single();
+    expect(data).toEqual({ verdict: "changes", recommendations: "Book the big room 3 weeks ahead.", helpers_recommended: 3, contacts: "Ask Tobi at the café.", could_be_better: "Room too small." });
+  });
+
+  it("refuses an unknown verdict in the database", async () => {
+    const { error } = await (await as(USERS.oc)).rpc("save_event_report", { event: past, goals_reached: true, went_well: "x", verdict: "maybe" });
+    expect(error?.message).toMatch(/run it again/);
+  });
+
+  it("is read by members through event_debriefs(), without the counts or the accessibility note", async () => {
+    const member = await as(USERS.member);
+    const { data: direct } = await member.from("event_reports").select("event_id").eq("event_id", past);
+    expect(direct).toEqual([]);
+    const { data, error } = await member.rpc("event_debriefs", { events: [past] });
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+    expect(data![0]).toMatchObject({ verdict: "changes", went_well: "Great mood", recommendations: "Book the big room 3 weeks ahead." });
+    expect(Object.keys(data![0]!)).not.toContain("access_note");
+    expect(Object.keys(data![0]!)).not.toContain("intl_participants");
   });
 });
 
@@ -76,6 +110,7 @@ describe("the next run", () => {
     const { data: ev } = await supabase.from("events").select("id, title, starts_at, format_id").eq("id", next).single();
     const runs = await loadEarlierRuns(supabase, ev!);
     expect(runs.map((r) => r.eventId)).toContain(past);
+    expect(runs[0]!.debrief).toMatchObject({ verdict: "changes", went_wrong: "Room too small.", helpers_recommended: 3 });
     const r = await P.savePlaybook(await actionContext(USERS.volunteer1), { event_id: next, materials: runs[0]!.playbook.materials.map((m) => ({ ...m, ready: false })), copied_from: past });
     expect(r).toMatchObject({ ok: true });
     const { data } = await admin.from("event_playbooks").select("copied_from, materials").eq("event_id", next).single();

@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Trips & big events · Volunteer" };
 // Weekend trips and special events (round 2026-12-20): the Events team
 // looks for their OCs and helpers with a call – open to every member or to
 // the people it invites. Members say they would like to help; the Events
-// team picks.
+// team picks. Internal events (members only, round 2026-12-21) use the
+// same calls; HR and the Board pick their teams.
 export default async function BigCallsPage() {
   const viewer = (await getViewer())!;
   const supabase = await createSessionClient();
@@ -19,7 +20,7 @@ export default async function BigCallsPage() {
   const calls = await loadCallsForMe(supabase, viewer.id, now);
   return (
     <div className="space-y-4" data-testid="big-calls">
-      <p className="text-sm text-gray-600">Weekend trips and parties need their team early. Say you&apos;d like to help – the Events team picks the OCs and helpers and lets you know.</p>
+      <p className="text-sm text-gray-600">Weekend trips, parties and internal events need their team early. Say you&apos;d like to help – the Events team (for internal events: HR and the Board) picks the OCs and helpers and lets you know.</p>
       {calls.length ? (
         calls.map((c) => (
           <BigCallCard
@@ -32,7 +33,7 @@ export default async function BigCallsPage() {
         ))
       ) : (
         <EmptyState icon={Sparkles} title="No call right now">
-          When the Events team looks for people for a weekend trip or a big party, it shows here and on Home.
+          When a weekend trip, a big party or an internal event looks for people, it shows here and on Home.
         </EmptyState>
       )}
     </div>

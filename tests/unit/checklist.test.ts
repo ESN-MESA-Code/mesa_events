@@ -97,6 +97,7 @@ describe("next step", () => {
     const done = { now: after, listSignedOff: true, photos: 3, photosIn: true, reportIn: true, receipts: 2 };
     expect(step({ ...done, belegeMissing: 1, myBelegeMissing: 0 })).toEqual({
       label: "The rest of the team still has to hand in 1 paper receipt – remind them in the Chat space",
+      short: "Team still owes 1 receipt",
       tab: "hand-in",
       anchor: "hand-in-status",
       kind: "waiting",

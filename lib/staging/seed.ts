@@ -918,18 +918,16 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   if (reports.length) check(await db.from("event_reports").insert(reports), "event reports");
   if (uploads.length) check(await db.from("esn_uploads").insert(uploads), "ESN uploads");
 
-  // 11. Finance: trip budgets, pre-approvals, receipts and claims, payout batches.
+  // 11. Finance: pre-approvals, receipts and claims, payout batches.
   const policy = check(await db.from("reimbursement_policies").select("id, version").eq("version", 1).single(), "rules version 1");
   const rules = check(await db.from("reimbursement_rules").select("*").eq("policy_id", policy.id), "rules");
-  const budgets: Database["public"]["Tables"]["trip_budgets"]["Insert"][] = [];
   const preapprovals: Database["public"]["Tables"]["preapprovals"]["Insert"][] = [];
-  const budget = (key: string, cents: number, note: string) => {
-    const b = byKey.get(key)!;
-    budgets.push({ event_id: b.id, amount_cents: cents, note, set_by: finance, set_at: iso(Date.parse(b.startsAt) - 12 * DAY) });
+  // The trips' money for the team's social activities is a line of their budget (round 2026-12-21; was a separate trip budget).
+  const socialLines: Record<string, { label: string; amount_cents: number; covers: "social_ancillary" }> = {
+    constance: { label: "Welcome dinner and games – about €5 per participant.", amount_cents: 15000, covers: "social_ancillary" },
+    vienna: { label: "Prater evening and a group game.", amount_cents: 20000, covers: "social_ancillary" },
+    prague: { label: "Pub quiz night at the hostel and snacks.", amount_cents: 18000, covers: "social_ancillary" },
   };
-  budget("constance", 15000, "Welcome dinner and games – about €5 per participant.");
-  budget("vienna", 20000, "Prater evening and a group game.");
-  budget("prague", 18000, "Pub quiz night at the hostel and snacks.");
   const preapproval = (key: string, who: string, description: string, cents: number, status: "requested" | "approved" | "rejected", note = "") => {
     const b = byKey.get(key)!;
     const id = rng.uuid();
@@ -942,7 +940,6 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   const zeppelin = preapproval("constance", "chloe", "Zeppelin Museum group ticket for the team (3 people)", 9600, "approved", "Fine – the team guides the group through the museum.");
   preapproval("vienna", "tomasz", "Schönbrunn palace tour tickets for the team", 7500, "rejected", "The palace visit is already part of the trip price for everyone.");
   preapproval("prague", "tomasz", "Prague Castle circuit tickets for the team (2 people)", 5000, "requested");
-  check(await db.from("trip_budgets").insert(budgets), "trip budgets");
   check(await db.from("preapprovals").insert(preapprovals), "pre-approvals");
 
   // 11b. Event budgets for Finance (round 2026-12-19): the OC proposes price,
@@ -961,7 +958,10 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
     const plan = EVENTS[b.spec.plan];
     const price = plan.priceCents ?? 0;
     const people = b.spec.attendance?.count ?? 30;
-    const costs = price ? [{ label: "Tickets / entry", amount_cents: Math.round(price * people * 0.8) }, { label: "Snacks and small things", amount_cents: 2500 }] : [{ label: "Snacks and small things", amount_cents: 2500 }];
+    const costs: Array<{ label: string; amount_cents: number; covers?: string }> = price
+      ? [{ label: "Tickets / entry", amount_cents: Math.round(price * people * 0.8) }, { label: "Snacks and small things", amount_cents: 2500 }]
+      : [{ label: "Snacks and small things", amount_cents: 2500 }];
+    if (socialLines[b.spec.key]) costs.push(socialLines[b.spec.key]);
     const sp = special[b.spec.key];
     const status = sp?.status ?? "approved";
     const submitted = iso(Math.min(now - 3 * DAY, Date.parse(b.startsAt) - 20 * DAY));
@@ -1026,7 +1026,8 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
       const rule = rules.find((r) => r.event_type === ruleType && r.expense_kind === c.kind);
       if (!rule) throw new Error(`Staging seed: no rule for ${c.kind} on ${b.type}`);
       const usedBudget = claims.filter((x) => x.event_id === b.id && x.rule_id === rule.id).reduce((n, x) => n + (x.suggested_cents ?? 0), 0);
-      const budgetCents = budgets.find((x) => x.event_id === b.id)?.amount_cents ?? null;
+      // Only an approved budget's line counts (as private.budget_left()).
+      const budgetCents = socialLines[b.spec.key] && !special[b.spec.key] ? socialLines[b.spec.key].amount_cents : null;
       const s = suggestAmount({
         rule: rule as unknown as Rule, role, amountCents: c.amount, days: c.days ?? null, preapproved: rule.requires_preapproval ? b.spec.key === "constance" : false,
         budgetRemainingCents: budgetCents === null ? null : budgetCents - usedBudget,
@@ -1135,6 +1136,40 @@ We can’t wait to ${plan.closing}! ✨`;
     },
   });
 
+  // 15a. Internal events as events (round 2026-12-21): members only, planned by HR and the Board.
+  // One coming up with an open call and its pricing with Finance, a draft, and last year's
+  // team weekend to run again.
+  const internalEventCount = 3;
+  {
+    const hrMail = email("ines");
+    const mk = (title: string, type: "standard" | "special" | "weekend_trip", startsAt: number, hours: number, status: "draft" | "scheduled" | "completed", extra: Record<string, unknown> = {}) => ({
+      id: rng.uuid(), title, type, audience: "members", starts_at: iso(startsAt), ends_at: iso(startsAt + hours * HOUR), status, cycle_id: null, source: "platform",
+      public_hidden: true, ocs_needed: 1, helpers_needed: 2, created_by: TAG, ...extra,
+    });
+    const party = mk("Members' Winter Party", "special", now + 23 * DAY + 19 * HOUR, 5, "scheduled", { location: "Import Export, Dachauer Straße 114, 80636 München", capacity: 60, description_deadline: iso(now + 9 * DAY) });
+    const welcome = mk("Newbie Welcome Evening", "standard", now + 40 * DAY + 18 * HOUR, 3, "draft", { location: "MESA office, Schellingstraße 7, 80799 München", capacity: 30 });
+    const weekend = mk("MESA Team Weekend", "weekend_trip", now - 300 * DAY, 50, "completed", { location: "Jugendherberge Kochel am See", capacity: 25, helpers_needed: 1 });
+    check(await db.from("events").insert([party, welcome, weekend]), "internal events");
+    check(await db.from("assignments").insert([
+      { event_id: party.id, profile_id: pid("chloe"), role: "oc", source: "manual" },
+      { event_id: weekend.id, profile_id: pid("diego"), role: "oc", source: "manual" },
+      { event_id: weekend.id, profile_id: pid("giulia"), role: "helper", source: "manual" },
+    ]), "internal events' teams");
+    check(await db.from("big_event_calls").insert({ event_id: party.id, audience: "everyone", message: "Who helps with decorations and the photo corner?", opened_by: hrMail }), "internal event call");
+    check(await db.from("event_budgets").insert([
+      {
+        event_id: party.id, price_cents: 1200, esncard_price_cents: null, expected_participants: 60, expected_income_cents: 72000,
+        costs: json([{ label: "Food and the first drinks", amount_cents: 90000 }, { label: "DJ", amount_cents: 25000 }]),
+        reason: "Members pay a part; MESA pays the rest as a thank-you for the semester.", status: "submitted", submitted_at: iso(now - DAY), submitted_by: email("chloe"), updated_by: email("chloe"),
+      },
+      {
+        event_id: weekend.id, price_cents: 4500, expected_participants: 25, expected_income_cents: 112500,
+        costs: json([{ label: "Hostel, two nights", amount_cents: 150000 }, { label: "Games evening", amount_cents: 8000, covers: "social_ancillary" }]),
+        reason: "Team weekend: half paid by MESA.", status: "approved", submitted_at: iso(now - 320 * DAY), submitted_by: email("diego"), reviewed_at: iso(now - 318 * DAY), reviewed_by: finance, updated_by: email("diego"),
+      },
+    ]), "internal events' pricing");
+  }
+
   // 15b. Appreciation (2026-12-13): the feature on, visibility choices, Sugar notes, reactions, feedback.
   const appreciation = await seedAppreciationStaging(db, {
     rng: new Rng(SEED + 2), now,
@@ -1149,7 +1184,7 @@ We can’t wait to ${plan.closing}! ✨`;
   const summary: SeedSummary = {
     people: DEMO_PEOPLE.length,
     cycles: Object.fromEntries(cycleRows.map((c) => [c.month, c.status])),
-    events: built.length,
+    events: built.length + internalEventCount,
     history: imported.imported + imported.updated,
     eventStatuses: count(built, (b) => b.status),
     descriptionStages: count(descRows, (d) => d.status!),

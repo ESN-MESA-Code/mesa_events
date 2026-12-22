@@ -37,6 +37,8 @@ export default async function EsnActivitiesPage({ searchParams }: { searchParams
       .select("id, title, starts_at")
       .in("status", ["confirmed", "understaffed", "completed"])
       .eq("source", "platform")
+      // Internal events (members only, round 2026-12-21) are not ESN activities.
+      .eq("audience", "everyone")
       .gte("starts_at", monthStartIso(from))
       .lte("starts_at", new Date(now).toISOString())
       .order("starts_at"),

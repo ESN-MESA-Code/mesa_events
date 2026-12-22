@@ -37,7 +37,7 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
   const [{ data: rows }, { data: team }] = await Promise.all([
     supabase
       .from("events")
-      .select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, price_cents, descriptions(status, approved_text)")
+      .select("id, title, starts_at, type, big, audience, status, pretix_url, pretix_set_at, pretix_set_by, price_cents, descriptions(status, approved_text)")
       .in("status", ["draft", ...PUBLISHABLE_STATUSES])
       .eq("source", "platform")
       .gte("starts_at", new Date(now).toISOString())
@@ -47,7 +47,7 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
   ]);
   // The event a link named (?event=…, from the stages or the board) is shown however far ahead it is.
   const asked = /^[0-9a-f-]{36}$/.test(sp.event ?? "") && !(rows ?? []).some((e) => e.id === sp.event)
-    ? (await supabase.from("events").select("id, title, starts_at, type, big, status, pretix_url, pretix_set_at, pretix_set_by, price_cents, descriptions(status, approved_text)").eq("id", sp.event!).in("status", ["draft", ...PUBLISHABLE_STATUSES]).maybeSingle()).data
+    ? (await supabase.from("events").select("id, title, starts_at, type, big, audience, status, pretix_url, pretix_set_at, pretix_set_by, price_cents, descriptions(status, approved_text)").eq("id", sp.event!).in("status", ["draft", ...PUBLISHABLE_STATUSES]).maybeSingle()).data
     : null;
   const events = [...(rows ?? []).filter((e) => advertisable({ status: e.status, startsAt: e.starts_at }, now)), ...(asked ? [asked] : [])];
   const done = new Map(events.filter((e) => e.pretix_url).map((e) => [e.id, { link: e.pretix_url, at: e.pretix_set_at, by: e.pretix_set_by }]));
@@ -132,7 +132,14 @@ export default async function PretixPage({ searchParams }: { searchParams: Promi
                           </Link>
                           {isBigEvent({ big: e.big, type: e.type }) && <Badge tone="amber">big</Badge>}
                           {e.status === "draft" && <Badge tone="gray">draft</Badge>}
+                          {e.audience === "members" && <Badge tone="purple">members only</Badge>}
                         </div>
+                        {/* Internal events (round 2026-12-21): a hidden pretix event, reachable only by its link. */}
+                        {e.audience === "members" && (
+                          <p className="text-xs font-medium text-purple-800" data-testid="pretix-private">
+                            Internal event: make the pretix page hidden (not listed in the shop) and share its link with members only.
+                          </p>
+                        )}
                         <p className="text-xs text-gray-500">
                           {berlinTime(e.starts_at)} · {inDays === 0 ? "today" : inDays === 1 ? "tomorrow" : `in ${plural(inDays, "day")}`} ·{" "}
                           <span className={cn(desc?.tone === "green" || desc?.tone === "purple" ? "text-emerald-700" : "text-gray-500")}>description: {desc?.label.toLowerCase() ?? "–"}</span>

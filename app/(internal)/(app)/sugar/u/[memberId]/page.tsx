@@ -27,7 +27,7 @@ export default async function MemberSugarPage({ params }: { params: Promise<{ me
   const page = await loadSugarBoard(supabase, { kind: "member", id: profile.id });
   const thank = { href: composeHref({ kind: "member", id: profile.id }), label: `Thank ${first}` };
   return (
-    <div className={`${SUGAR_PAGE} space-y-4`}>
+    <div className={`${SUGAR_PAGE} space-y-6`}>
       <BoardHeader title={`${possessive(first)} Sugar Board`} subtitle={name !== first ? name : undefined} back={{ href: "/sugar", label: "Back to your board" }} action={thank} />
       <div className="xl:grid xl:grid-cols-[14rem_minmax(0,1fr)] xl:items-start xl:gap-6">
         <aside className="hidden rounded-2xl bg-white p-5 text-center shadow-sm xl:block" aria-label="Profile">

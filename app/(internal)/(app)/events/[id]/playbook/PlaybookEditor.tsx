@@ -1,33 +1,29 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDownToLine, Check, ClipboardCheck, Lightbulb, MessageSquareText, Package, Plus, Sparkles, ThumbsDown, ThumbsUp, Timer, Trash2 } from "lucide-react";
-import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
+import { ArrowDownToLine, Check, Package, Plus, Sparkles, Timer, Trash2 } from "lucide-react";
+import { Button, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { savePlaybook } from "@/app/actions/playbook";
-import { LEAD_TIMES, VERDICTS, leadLabel, prepDueDate, prepState, type Material, type Playbook, type PrepStep, type PrepState } from "@/lib/playbook";
+import { LEAD_TIMES, leadLabel, prepDueDate, prepState, type Material, type Playbook, type PrepStep, type PrepState } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/plural";
 
 type Props = {
   eventId: string;
   startsAt: string;
   /** Today in Berlin ("2026-12-21"). */
   today: string;
-  /** Before the start: the prep list first. After: the debrief first. */
+  /** Before the start: a checklist with dates. After: lists to fix for the next team. */
   phase: "before" | "after";
   canEdit: boolean;
   initial: Playbook;
   exists: boolean;
   lastEditedBy: string | null;
-  /** The hand-in report, to start the debrief from. */
-  report: { went_well: string; could_be_better: string } | null;
-  /** "What could be better?" from participants (the OC and the Board only). */
-  comments: string[];
   /** Purchases from the receipts not on the materials list yet. */
   suggestions: { name: string; note: string }[];
   /** An earlier run whose lists can be taken over (only while this run has none). */
   source: { eventId: string; label: string; materials: Material[]; prep: PrepStep[] } | null;
-  helpersNeeded: number;
 };
 
 const STATE_STYLE: Record<PrepState, { chip: string; label: (due: string) => string }> = {
@@ -44,14 +40,10 @@ function shortDay(day: string): string {
 }
 
 export function PlaybookEditor(props: Props) {
-  const { eventId, startsAt, today, phase, canEdit, initial, exists, report, comments, suggestions, source, helpersNeeded } = props;
-  // A new debrief starts from the hand-in report (the OC wrote it days ago; no need to type it twice).
-  const prefilled = phase === "after" && !initial.went_well && !initial.went_wrong && !!report && (!!report.went_well || !!report.could_be_better);
-  const start: Playbook = prefilled ? { ...initial, went_well: report!.went_well, went_wrong: report!.could_be_better } : initial;
-  const [v, setV] = useState<Playbook>(start);
+  const { eventId, startsAt, today, phase, canEdit, initial, exists, suggestions, source } = props;
+  const [v, setV] = useState<Playbook>(initial);
   const [saved, setSaved] = useState<Playbook>(initial);
   const [usedSuggestions, setUsedSuggestions] = useState<string[]>([]);
-  const [usedComments, setUsedComments] = useState<number[]>([]);
   const { run, pending, error } = useAction();
   const dirty = useMemo(() => JSON.stringify(v) !== JSON.stringify(saved), [v, saved]);
 
@@ -60,15 +52,8 @@ export function PlaybookEditor(props: Props) {
       savePlaybook,
       {
         event_id: eventId,
-        verdict: next.verdict,
-        went_well: next.went_well,
-        went_wrong: next.went_wrong,
-        recommendations: next.recommendations,
         materials: next.materials.filter((m) => m.name.trim()),
         prep: next.prep.filter((p) => p.task.trim()),
-        helpers_recommended: next.helpers_recommended,
-        contacts: next.contacts,
-        money_note: next.money_note,
         copied_from: next.copied_from,
       },
       () => setSaved(next),
@@ -87,10 +72,10 @@ export function PlaybookEditor(props: Props) {
   const ready = v.materials.filter((m) => m.ready).length;
 
   const takeOver = source && canEdit && (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-esn/25 bg-esn/[0.04] px-4 py-3.5" data-testid="take-over">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-esn/20 bg-esn/[0.04] px-4 py-3" data-testid="take-over">
       <ArrowDownToLine className="h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
       <p className="min-w-[14rem] flex-1 text-sm text-gray-800">
-        <span className="font-semibold text-gray-900">Start from the last run&apos;s lists?</span> {source.label} left {source.prep.length} prep steps and {source.materials.length} materials. They become this event&apos;s checklist – nothing ticked yet.
+        <span className="font-semibold text-gray-900">Start from the last run&apos;s lists?</span> {plural(source.prep.length, "prep step")} and {plural(source.materials.length, "material")} from {source.label}, nothing ticked yet.
       </p>
       <Button
         size="sm"
@@ -107,13 +92,13 @@ export function PlaybookEditor(props: Props) {
   );
 
   const prepPanel = (
-    <section aria-label="Prep work" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="prep">
-      <header className="mb-3 flex flex-wrap items-baseline gap-x-2">
-        <h2 className="flex items-center gap-2 font-semibold text-gray-900">
+    <section aria-label="Prep work" data-testid="prep">
+      <header className="mb-2 flex flex-wrap items-baseline gap-x-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
           <Timer className="h-4 w-4 text-esn" aria-hidden="true" />
           Prep work
-        </h2>
-        {v.prep.length > 0 && (
+        </h3>
+        {v.prep.length > 0 && phase === "before" && (
           <span className="text-sm tabular-nums text-gray-500">
             {prepDone}/{v.prep.length} done
           </span>
@@ -122,7 +107,7 @@ export function PlaybookEditor(props: Props) {
           {phase === "before" ? "Each step with how long before the event it starts – the dates follow this event's day." : "Fix what started too late, add what was missing – the next team gets this list."}
         </span>
       </header>
-      {v.prep.length === 0 && <p className="py-3 text-sm text-gray-500">No steps yet. Booking a room, buying supplies, asking for a cash box – what has to happen before the day?</p>}
+      {v.prep.length === 0 && <p className="py-1 text-sm text-gray-500">No steps yet. Booking a room, buying supplies, asking for a cash box – what has to happen before the day?</p>}
       <ul className="divide-y divide-gray-100">
         {prepSorted.map(({ p, i }) => {
           const due = prepDueDate(startsAt, p.lead_days);
@@ -176,7 +161,7 @@ export function PlaybookEditor(props: Props) {
         })}
       </ul>
       {canEdit && (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => set("prep", [...v.prep, { task: "", lead_days: 7, done: false }])}>
+        <Button variant="ghost" size="sm" className="-ml-2 mt-1" onClick={() => set("prep", [...v.prep, { task: "", lead_days: 7, done: false }])}>
           <Plus className="h-4 w-4" aria-hidden="true" /> Add a step
         </Button>
       )}
@@ -184,12 +169,12 @@ export function PlaybookEditor(props: Props) {
   );
 
   const materialsPanel = (
-    <section aria-label="Materials" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="materials">
-      <header className="mb-3 flex flex-wrap items-baseline gap-x-2">
-        <h2 className="flex items-center gap-2 font-semibold text-gray-900">
+    <section aria-label="Materials" className="border-t border-gray-100 pt-5" data-testid="materials">
+      <header className="mb-2 flex flex-wrap items-baseline gap-x-2">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
           <Package className="h-4 w-4 text-esn" aria-hidden="true" />
           Materials
-        </h2>
+        </h3>
         {v.materials.length > 0 && phase === "before" && (
           <span className="text-sm tabular-nums text-gray-500">
             {ready}/{v.materials.length} ready
@@ -197,7 +182,7 @@ export function PlaybookEditor(props: Props) {
         )}
         <span className="basis-full text-xs text-gray-500">{phase === "before" ? "What to bring or buy. Tick it when it is packed." : "What you needed – and what you wish you had brought."}</span>
       </header>
-      {v.materials.length === 0 && <p className="py-3 text-sm text-gray-500">Nothing listed yet.</p>}
+      {v.materials.length === 0 && <p className="py-1 text-sm text-gray-500">Nothing listed yet – what to bring or buy?</p>}
       <ul className="divide-y divide-gray-100">
         {v.materials.map((m, i) => (
           <li key={i} className="flex flex-wrap items-center gap-2 py-2" data-testid="material">
@@ -219,9 +204,9 @@ export function PlaybookEditor(props: Props) {
               maxLength={200}
               placeholder="e.g. Name tags"
               onChange={(e) => set("materials", v.materials.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-              className={cn("min-w-[9rem] flex-1", m.ready && phase === "before" && "text-gray-500 line-through")}
+              className={cn("min-w-[10rem] flex-[2]", m.ready && phase === "before" && "text-gray-500 line-through")}
             />
-            <Input aria-label="Where from, note" value={m.note} disabled={!canEdit} maxLength={300} placeholder="Where from / note" onChange={(e) => set("materials", v.materials.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} className="min-w-[9rem] flex-1" />
+            <Input aria-label="Where from, note" value={m.note} disabled={!canEdit} maxLength={300} placeholder="Where from / note" onChange={(e) => set("materials", v.materials.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} className="min-w-[8rem] flex-1" />
             {canEdit && (
               <button type="button" className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600" aria-label={`Remove ${m.name || "item"}`} onClick={() => set("materials", v.materials.filter((_, j) => j !== i))}>
                 <Trash2 className="h-4 w-4" />
@@ -231,7 +216,7 @@ export function PlaybookEditor(props: Props) {
         ))}
       </ul>
       {canEdit && (
-        <Button variant="ghost" size="sm" className="mt-2" onClick={() => set("materials", [...v.materials, { name: "", qty: "", note: "", ready: false }])}>
+        <Button variant="ghost" size="sm" className="-ml-2 mt-1" onClick={() => set("materials", [...v.materials, { name: "", qty: "", note: "", ready: false }])}>
           <Plus className="h-4 w-4" aria-hidden="true" /> Add a material
         </Button>
       )}
@@ -264,157 +249,31 @@ export function PlaybookEditor(props: Props) {
     </section>
   );
 
-  const unusedComments = comments.map((c, i) => ({ c, i })).filter(({ i }) => !usedComments.includes(i));
-  const debrief = (
-    <section aria-label="Debrief" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="debrief">
-      <header className="mb-4">
-        <h2 className="flex items-center gap-2 font-semibold text-gray-900">
-          <ClipboardCheck className="h-4 w-4 text-esn" aria-hidden="true" />
-          Debrief for the next team
-        </h2>
-        <p className="mt-0.5 text-xs text-gray-500">Organisers who run this event again read this first. Be honest and concrete – no participant names.</p>
-      </header>
-      {prefilled && (
-        <Alert tone="info" className="mb-4" data-testid="prefilled">
-          Started from your hand-in report – add what only the team needs to know.
-        </Alert>
-      )}
-      <div className="space-y-4">
-        <fieldset>
-          <legend className="mb-1.5 text-sm font-semibold text-gray-800">Would you run it again?</legend>
-          <div className="flex flex-wrap gap-2" role="radiogroup">
-            {VERDICTS.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                role="radio"
-                aria-checked={v.verdict === o.value}
-                disabled={!canEdit}
-                onClick={() => set("verdict", v.verdict === o.value ? null : o.value)}
-                className={cn(
-                  "rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors",
-                  v.verdict === o.value ? "border-esn bg-esn text-white" : "border-gray-200 bg-white text-gray-700 hover:border-esn/40"
-                )}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Field label="What went well?" htmlFor="pb-well" hint="Keep doing this.">
-            <div className="relative">
-              <ThumbsUp className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-emerald-600" aria-hidden="true" />
-              <Textarea id="pb-well" rows={5} className="pl-9" value={v.went_well} disabled={!canEdit} maxLength={2000} onChange={(e) => set("went_well", e.target.value)} />
-            </div>
-          </Field>
-          <Field label="What went wrong or could be better?" htmlFor="pb-wrong" hint="Late bookings, too few helpers, the wrong place, no-shows …">
-            <div className="relative">
-              <ThumbsDown className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-red-600" aria-hidden="true" />
-              <Textarea id="pb-wrong" rows={5} className="pl-9" value={v.went_wrong} disabled={!canEdit} maxLength={2000} onChange={(e) => set("went_wrong", e.target.value)} />
-            </div>
-          </Field>
-        </div>
-        {canEdit && unusedComments.length > 0 && (
-          <div className="rounded-xl bg-gray-50 p-3" data-testid="participant-comments">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
-              <MessageSquareText className="h-3.5 w-3.5 text-esn" aria-hidden="true" />
-              Participants said (only you and the Board see these) – add a point to the notes:
-            </p>
-            <ul className="mt-2 space-y-1.5">
-              {unusedComments.slice(0, 8).map(({ c, i }) => (
-                <li key={i} className="flex items-start gap-2 text-sm">
-                  <span className="min-w-0 flex-1 whitespace-pre-line break-words text-gray-800">“{c}”</span>
-                  <button
-                    type="button"
-                    className="shrink-0 rounded-md px-2 py-0.5 text-xs font-medium text-esn hover:bg-esn/10"
-                    onClick={() => {
-                      setUsedComments((u) => [...u, i]);
-                      set("went_wrong", [v.went_wrong.trim(), `Participants: ${c.trim()}`].filter(Boolean).join("\n"));
-                    }}
-                  >
-                    Add
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <Field label="What should the next team do differently?" htmlFor="pb-rec" hint="The most useful part: concrete tips – what to book earlier, what to change, what to skip.">
-          <div className="relative">
-            <Lightbulb className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-esn" aria-hidden="true" />
-            <Textarea id="pb-rec" rows={4} className="pl-9" value={v.recommendations} disabled={!canEdit} maxLength={2000} onChange={(e) => set("recommendations", e.target.value)} />
-          </div>
-        </Field>
-      </div>
-    </section>
-  );
-
-  const more = (
-    <section aria-label="Good to know" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="more-notes">
-      <h2 className="mb-3 font-semibold text-gray-900">Good to know</h2>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Field label="Helpers it takes" htmlFor="pb-helpers" hint={`Planned this time: ${helpersNeeded}.`}>
-          <Input
-            id="pb-helpers"
-            type="number"
-            min={0}
-            max={50}
-            value={v.helpers_recommended ?? ""}
-            disabled={!canEdit}
-            placeholder="–"
-            onChange={(e) => set("helpers_recommended", e.target.value === "" ? null : Math.max(0, Math.min(50, Math.round(Number(e.target.value)))))}
-          />
-        </Field>
-        <Field label="Contacts & bookings" htmlFor="pb-contacts" hint="Who to ask at the venue, how to book, how early.">
-          <Textarea id="pb-contacts" rows={3} value={v.contacts} disabled={!canEdit} maxLength={1000} onChange={(e) => set("contacts", e.target.value)} />
-        </Field>
-        <Field label="Money" htmlFor="pb-money" hint="Deposits, group prices, what was too expensive.">
-          <Textarea id="pb-money" rows={3} value={v.money_note} disabled={!canEdit} maxLength={1000} onChange={(e) => set("money_note", e.target.value)} />
-        </Field>
-      </div>
-    </section>
-  );
-
+  // The save bar only while there is something to save (ticks save at once); otherwise a quiet line.
+  const showBar = canEdit && (dirty || pending || !!error);
   return (
-    <div className="space-y-6">
-      {phase === "before" ? (
-        <>
-          {takeOver}
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            {prepPanel}
-            {materialsPanel}
-          </div>
-          {more}
-        </>
-      ) : (
-        <>
-          {debrief}
-          {takeOver}
-          <div className="grid items-start gap-6 lg:grid-cols-2">
-            {prepPanel}
-            {materialsPanel}
-          </div>
-          {more}
-        </>
-      )}
-      {canEdit && (
+    <div className="space-y-3">
+      <section aria-label="Checklist" className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="checklist">
+        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="font-semibold text-gray-900">{phase === "before" ? "Checklist for this run" : "Lists for the next run"}</h2>
+          {canEdit && !showBar && (exists || saved !== initial) && (
+            <span className="ml-auto inline-flex items-center gap-1 text-xs text-gray-500" data-testid="playbook-saved">
+              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Saved{props.lastEditedBy && saved === initial ? ` · last by ${props.lastEditedBy}` : ""}
+            </span>
+          )}
+        </header>
+        {takeOver}
+        {prepPanel}
+        {materialsPanel}
+      </section>
+      {showBar && (
         <div data-page-bottom-bar className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white/95 px-4 py-3 shadow-card backdrop-blur" data-testid="playbook-save">
-          <p className="min-w-0 flex-1 text-sm text-gray-600">
-            {error ? (
-              <span className="text-red-700">{error}</span>
-            ) : dirty ? (
-              "Unsaved changes."
-            ) : exists || saved !== initial ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" /> Saved{props.lastEditedBy && saved === initial ? ` · last by ${props.lastEditedBy}` : ""}
-              </span>
-            ) : (
-              "Nothing saved yet."
-            )}
-          </p>
+          <p className="min-w-0 flex-1 text-sm text-gray-600">{error ? <span className="text-red-700">{error}</span> : pending ? "Saving…" : "Unsaved changes to the lists."}</p>
+          <Button variant="ghost" size="sm" disabled={pending} onClick={() => setV(saved)}>
+            Discard
+          </Button>
           <Button disabled={pending || !dirty} onClick={() => save()}>
-            {pending ? "Saving…" : "Save the playbook"}
+            {pending ? "Saving…" : "Save the lists"}
           </Button>
         </div>
       )}

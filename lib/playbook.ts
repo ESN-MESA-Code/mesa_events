@@ -1,7 +1,8 @@
 // The event's playbook (2026-12-21): what one run leaves for the next
-// organisers – what went well and wrong, what to do next time, the materials
-// and the prep work with its lead time – and what the app already knows
-// about the run (event_playbook_facts()). The next run of the same format
+// organisers – the materials and the prep work with its lead time, the
+// debrief (written in the hand-in's report since 2026-12-21, later: run it
+// again? what went well and wrong, what to do next time) – and what the app
+// already knows about the run (event_playbook_facts()). The next run of the same format
 // (or, without a format, the same name: formatKey()) shows the latest
 // playbooks of its earlier runs and can take over their lists.
 import { formatKey } from "@/lib/formats";
@@ -31,17 +32,27 @@ export interface PrepStep {
   done: boolean;
 }
 
+/** The lists planned before the event (event_playbooks). */
 export interface Playbook {
-  verdict: Verdict | null;
-  went_well: string;
-  went_wrong: string;
-  recommendations: string;
   materials: Material[];
   prep: PrepStep[];
+  copied_from: string | null;
+  updated_at: string | null;
+  updated_by: string | null;
+}
+
+/** The lessons for the next team: the report's debrief part (event_reports, event_debriefs()). */
+export interface Debrief {
+  verdict: Verdict | null;
+  goals_reached: boolean;
+  /** The report's "What went well?" – also the public outcome on ESN Activities. */
+  went_well: string;
+  /** The report's "What could be better?". */
+  went_wrong: string;
+  recommendations: string;
   helpers_recommended: number | null;
   contacts: string;
   money_note: string;
-  copied_from: string | null;
   updated_at: string | null;
   updated_by: string | null;
 }
@@ -68,6 +79,7 @@ export interface EarlierRun {
   title: string;
   startsAt: string;
   playbook: Playbook;
+  debrief: Debrief | null;
   facts: PlaybookFacts | null;
 }
 
@@ -94,15 +106,8 @@ export function leadLabel(days: number): string {
 }
 
 export const EMPTY_PLAYBOOK: Playbook = {
-  verdict: null,
-  went_well: "",
-  went_wrong: "",
-  recommendations: "",
   materials: [],
   prep: [],
-  helpers_recommended: null,
-  contacts: "",
-  money_note: "",
   copied_from: null,
   updated_at: null,
   updated_by: null,
@@ -115,12 +120,7 @@ export function coercePlaybook(row: Record<string, unknown> | null | undefined):
   if (!row) return { ...EMPTY_PLAYBOOK };
   const materials = Array.isArray(row.materials) ? row.materials : [];
   const prep = Array.isArray(row.prep) ? row.prep : [];
-  const verdict = VERDICTS.some((v) => v.value === row.verdict) ? (row.verdict as Verdict) : null;
   return {
-    verdict,
-    went_well: str(row.went_well),
-    went_wrong: str(row.went_wrong),
-    recommendations: str(row.recommendations),
     materials: materials
       .filter((m): m is Record<string, unknown> => !!m && typeof m === "object")
       .map((m) => ({ name: str(m.name), qty: str(m.qty), note: str(m.note), ready: m.ready === true }))
@@ -129,23 +129,37 @@ export function coercePlaybook(row: Record<string, unknown> | null | undefined):
       .filter((p): p is Record<string, unknown> => !!p && typeof p === "object")
       .map((p) => ({ task: str(p.task), lead_days: Math.max(0, Math.min(180, Number(p.lead_days) || 0)), done: p.done === true }))
       .filter((p) => p.task.trim()),
-    helpers_recommended: typeof row.helpers_recommended === "number" ? row.helpers_recommended : null,
-    contacts: str(row.contacts),
-    money_note: str(row.money_note),
     copied_from: typeof row.copied_from === "string" ? row.copied_from : null,
     updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
     updated_by: typeof row.updated_by === "string" ? row.updated_by : null,
   };
 }
 
-/** Whether the debrief part (after the event) has been written, not only the lists. */
-export function hasDebrief(p: Playbook): boolean {
-  return !!(p.verdict || p.went_well.trim() || p.went_wrong.trim() || p.recommendations.trim());
+/** A report row (event_reports or event_debriefs()) as the debrief, or null without one. */
+export function coerceDebrief(row: Record<string, unknown> | null | undefined): Debrief | null {
+  if (!row) return null;
+  return {
+    verdict: VERDICTS.some((v) => v.value === row.verdict) ? (row.verdict as Verdict) : null,
+    goals_reached: row.goals_reached !== false,
+    went_well: str(row.went_well),
+    went_wrong: str(row.could_be_better),
+    recommendations: str(row.recommendations),
+    helpers_recommended: typeof row.helpers_recommended === "number" ? row.helpers_recommended : null,
+    contacts: str(row.contacts),
+    money_note: str(row.money_note),
+    updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
+    updated_by: typeof row.updated_by === "string" ? row.updated_by : null,
+  };
 }
 
-/** Whether there is anything at all in it. */
+/** Whether the lists hold anything. */
 export function hasContent(p: Playbook): boolean {
-  return hasDebrief(p) || p.materials.length > 0 || p.prep.length > 0 || !!p.contacts.trim() || !!p.money_note.trim() || p.helpers_recommended !== null;
+  return p.materials.length > 0 || p.prep.length > 0;
+}
+
+/** Whether a run left anything for the next team: lessons or lists. */
+export function hasLessons(run: Pick<EarlierRun, "playbook" | "debrief">): boolean {
+  return !!run.debrief || hasContent(run.playbook);
 }
 
 /** The day a prep step is due for an event starting at `startsAt`: "2026-12-01" in Berlin. */
@@ -253,7 +267,7 @@ export function coerceFiles(raw: unknown): WorkspaceFile[] {
 }
 
 /**
- * The earlier runs of an event that left a playbook, newest first (at most
+ * The earlier runs of an event that left lessons or lists, newest first (at most
  * `limit`): runs of its format, or – without a format – events of the same
  * name (formatKey). Only runs the viewer may read (RLS).
  */
@@ -265,12 +279,18 @@ export async function loadEarlierRuns(
 ): Promise<EarlierRun[]> {
   const runs = await earlierRunsOf(supabase, event);
   if (!runs.length) return [];
-  const { data: rows } = await supabase.from("event_playbooks").select("*").in("event_id", runs.map((r) => r.id).slice(0, 200));
-  const byId = new Map((rows ?? []).map((r) => [r.event_id, coercePlaybook(r as unknown as Record<string, unknown>)]));
-  const withPlaybook = runs.filter((r) => byId.has(r.id) && hasContent(byId.get(r.id)!)).slice(0, limit);
-  return Promise.all(
-    withPlaybook.map(async (r) => ({ eventId: r.id, title: r.title, startsAt: r.starts_at, playbook: byId.get(r.id)!, facts: withFacts ? await loadFacts(supabase, r.id) : null }))
-  );
+  const ids = runs.map((r) => r.id).slice(0, 200);
+  const [{ data: rows }, { data: debriefs }] = await Promise.all([
+    supabase.from("event_playbooks").select("*").in("event_id", ids),
+    supabase.rpc("event_debriefs", { events: ids }),
+  ]);
+  const lists = new Map((rows ?? []).map((r) => [r.event_id, coercePlaybook(r as unknown as Record<string, unknown>)]));
+  const lessons = new Map((debriefs ?? []).map((d) => [d.event_id, coerceDebrief(d as unknown as Record<string, unknown>)]));
+  const left = runs
+    .map((r) => ({ eventId: r.id, title: r.title, startsAt: r.starts_at, playbook: lists.get(r.id) ?? { ...EMPTY_PLAYBOOK }, debrief: lessons.get(r.id) ?? null }))
+    .filter(hasLessons)
+    .slice(0, limit);
+  return Promise.all(left.map(async (r) => ({ ...r, facts: withFacts ? await loadFacts(supabase, r.eventId) : null })));
 }
 
 /** The latest earlier run that has lists to take over. */

@@ -21,8 +21,10 @@ import { coerceFields } from "@/lib/description/template";
 import { EsnUpload } from "@/components/EsnUpload";
 import { loadEsn } from "@/lib/esn/load";
 import { ESN_STATUS_LABEL, type EventReport } from "@/lib/esn/formData";
-import { hasRole } from "@/lib/roles";
-import { ArrowRight, Banknote, Plus, CalendarClock, Camera, ClipboardList, ExternalLink, FileText, Globe2, Receipt, UserX } from "lucide-react";
+import { hasRole, isBoard, isInternalPlanner } from "@/lib/roles";
+import { loadFeedbackSummary } from "@/lib/feedback/load";
+import { VERDICTS } from "@/lib/playbook";
+import { ArrowRight, Banknote, Plus, CalendarClock, Camera, ClipboardList, ExternalLink, Globe2, NotebookPen, Receipt, UserX } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export const metadata: Metadata = { title: "Hand-in" };
@@ -46,8 +48,9 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  const seesEsn = hasRole(viewer.roles, "comms") || isEvents || hasRole(viewer.roles, "executive");
-  const [{ data: list }, { data: photos }, { data: claims }, { data: summary }, { data: policyId }, { data: preapprovals }, { data: budget }, { data: report }, { data: prefill }, esn] = await Promise.all([
+  // An internal event (members only, round 2026-12-21) is not an ESN activity: no ESN Activities step.
+  const seesEsn = event.audience !== "members" && (hasRole(viewer.roles, "comms") || isEvents || hasRole(viewer.roles, "executive"));
+  const [{ data: list }, { data: photos }, { data: claims }, { data: summary }, { data: policyId }, { data: preapprovals }, { data: pots }, { data: report }, { data: prefill }, esn] = await Promise.all([
     supabase.from("attendance_lists").select("signed_off_at, headcount").eq("event_id", id).maybeSingle(),
     supabase
       .from("event_photo_folders")
@@ -63,7 +66,8 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
     supabase.rpc("event_claims_summary", { event: id }),
     supabase.rpc("policy_for", { day: berlinDate(event.starts_at) }),
     supabase.from("preapprovals").select("id, description, estimated_cents, status, note").eq("event_id", id).eq("requester_id", viewer.id),
-    supabase.from("trip_budgets").select("amount_cents").eq("event_id", id).maybeSingle(),
+    // What the approved budget sets aside for the team's claims (round 2026-12-21; replaces trip budgets).
+    supabase.rpc("event_budget_pots", { event: id }),
     supabase.from("event_reports").select("*").eq("event_id", id).maybeSingle(),
     supabase.rpc("event_report_prefill", { event: id }),
     seesEsn ? loadEsn(supabase, [id]).then((m) => m.get(id) ?? null) : Promise.resolve(null),
@@ -85,12 +89,15 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
   // The goal written in the description's ESN Activities stage, shown with "reached" (round 2026-12-20).
   const { data: desc } = await supabase.from("descriptions").select("fields, approved_fields").eq("event_id", id).maybeSingle();
   const reportGoal = coerceFields(desc?.approved_fields ?? desc?.fields).esnGoal;
-  const canReport = isOc || isEvents;
+  // The OC or the Events team; HR and the Board on their internal events (round 2026-12-21).
+  const canReport = isOc || isEvents || (event.audience === "members" && isInternalPlanner(viewer.roles));
   const { data: rules } = policyId ? await supabase.from("reimbursement_rules").select("*").eq("policy_id", policyId as string) : { data: [] };
   const eventType = event.type as Exclude<Rule["event_type"], "any">;
   const kinds = kindsFor((rules ?? []) as Rule[], eventType);
   const s = (summary ?? {}) as { receipts?: number; belege_missing?: number };
   const started = Date.parse(event.starts_at) <= nowMs();
+  // What participants said could be better, to add to the debrief: only for the OC and the Board (as on the Feedback tab).
+  const comments = started && (isOc || isBoard(viewer.roles)) ? ((await loadFeedbackSummary(supabase, id))?.comments ?? []).map((c) => c.text) : [];
   // Receipts and photos from the day of the event on (Berlin).
   const handInOpen = berlinDate(new Date(nowMs()).toISOString()) >= berlinDate(event.starts_at);
   // The steps after the event, each one row that unfolds where it is done
@@ -112,9 +119,9 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
   const tabs: StepTab[] = [
     { id: "attendance", short: "Attendance", icon: <ClipboardList />, state: states.attendance },
     { id: "photos", short: "Photos", icon: <Camera />, state: states.photos },
-    { id: "event-report", short: "Report", icon: <FileText />, state: states.report },
     ...(mayReportMissing && team.length > 0 ? [{ id: "attendance-report", short: "Who was missing", icon: <UserX />, state: (missingReports.length ? "done" : "optional") as StepState }] : []),
     { id: "receipts", short: "Receipts", icon: <Receipt />, state: states.receipts },
+    { id: "event-report", short: "Report & debrief", icon: <NotebookPen />, state: states.report },
     ...(esn ? [{ id: "esn-activities", short: "ESN Activities", icon: <Globe2 />, state: states.esn }] : []),
   ];
   const initialStep = (handInOpen && tabs.find((t) => t.state === "todo" && (t.id !== "receipts" || !!myAssignment))?.id) || tabs.find((t) => t.state !== "done")?.id || "attendance";
@@ -161,41 +168,6 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
               </>
             ) : (
               <p className="text-sm text-gray-500">The event&apos;s photo folder in Drive opens on the day of the event.</p>
-            )}
-          </Step>
-
-          <Step id="event-report" testId="report-status" icon={FileText} title="Event report" state={states.report} detail={report ? "Written" : ocOnly ? "The OC writes it" : started ? "Not written yet" : "After the event"}>
-            <p className="text-sm text-gray-600">How it went, for ESN Activities – one report per event, by the OC. The participants come from the attendance list.</p>
-            {!started ? (
-              <p className="text-sm text-gray-500">The report is written after the event has started.</p>
-            ) : canReport && ["confirmed", "understaffed", "completed"].includes(event.status) ? (
-              <EventReportForm
-                eventId={id}
-                report={(report as EventReport | null) ?? null}
-                signedOff={pre?.headcount != null}
-                goal={reportGoal}
-              />
-            ) : report ? (
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm" data-testid="event-report">
-                <dt className="text-gray-500">International</dt>
-                <dd>{report.intl_participants}</dd>
-                <dt className="text-gray-500">Local</dt>
-                <dd>{report.local_participants}</dd>
-                <dt className="text-gray-500">Organizers</dt>
-                <dd>{report.organizers}</dd>
-                <dt className="text-gray-500">Goals reached</dt>
-                <dd>{report.goals_reached ? "Yes" : "No"}</dd>
-                <dt className="text-gray-500">Went well</dt>
-                <dd className="break-words">{report.went_well}</dd>
-                {report.could_be_better && (
-                  <>
-                    <dt className="text-gray-500">Could be better</dt>
-                    <dd className="break-words">{report.could_be_better}</dd>
-                  </>
-                )}
-              </dl>
-            ) : (
-              <EmptyState>The OC has not written the report yet.</EmptyState>
             )}
           </Step>
 
@@ -302,7 +274,7 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
                           rules={(rules ?? []) as Rule[]}
                           kinds={kinds}
                           tripDays={daysSpanned(event.starts_at, event.ends_at)}
-                          hasTripBudget={!!budget}
+                          pots={Object.fromEntries((pots ?? []).map((p) => [p.kind, p.left_cents]))}
                           preapprovals={(preapprovals ?? []).filter((p) => p.status === "approved").map((p) => ({ id: p.id, label: `${p.description} (${formatCents(p.estimated_cents)})` }))}
                           defaultDate={berlinDate(event.starts_at)}
                           profilePayout={payoutLabel}
@@ -315,9 +287,9 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
                 )}
                 {event.type === "weekend_trip" && (
                   <details className="text-sm">
-                    <summary className="cursor-pointer text-esn">Attractions or museums? Ask the Treasurer first</summary>
+                    <summary className="cursor-pointer text-esn">Attractions or museums the budget does not cover? Ask Finance first</summary>
                     <div className="mt-2 space-y-3">
-                      <p className="text-gray-600">Attractions and museums on weekend trips are reimbursed only with the Treasurer&apos;s approval before you buy.</p>
+                      <p className="text-gray-600">Attractions and museums on weekend trips are reimbursed when the approved budget has a line for them, or with Finance&apos;s approval before you buy.</p>
                       <PreapprovalForm eventId={id} />
                       <ul className="space-y-1">
                         {(preapprovals ?? []).map((p) => (
@@ -345,6 +317,56 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
                 .
               </Tip>
             </ul>
+          </Step>
+
+          {/* The report for ESN Activities and the debrief for the next team: one form, the last step (2026-12-21; the debrief was on the Playbook). */}
+          <Step id="event-report" testId="report-status" icon={NotebookPen} title="Report & debrief" state={states.report} detail={report ? "Written" : ocOnly ? "The OC writes it" : started ? "Not written yet" : "After the event"}>
+            <p className="text-sm text-gray-600">One per event, by the OC: how it went for ESN Activities, and what the next team should know.</p>
+            {!started ? (
+              <p className="text-sm text-gray-500">The report is written after the event has started.</p>
+            ) : canReport && ["confirmed", "understaffed", "completed"].includes(event.status) ? (
+              <EventReportForm
+                eventId={id}
+                report={(report as EventReport | null) ?? null}
+                signedOff={pre?.headcount != null}
+                goal={reportGoal}
+                comments={comments}
+                helpersNeeded={event.helpers_needed}
+              />
+            ) : report ? (
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm" data-testid="event-report">
+                <dt className="text-gray-500">International</dt>
+                <dd>{report.intl_participants}</dd>
+                <dt className="text-gray-500">Local</dt>
+                <dd>{report.local_participants}</dd>
+                <dt className="text-gray-500">Organizers</dt>
+                <dd>{report.organizers}</dd>
+                <dt className="text-gray-500">Goals reached</dt>
+                <dd>{report.goals_reached ? "Yes" : "No"}</dd>
+                <dt className="text-gray-500">Went well</dt>
+                <dd className="break-words">{report.went_well}</dd>
+                {report.could_be_better && (
+                  <>
+                    <dt className="text-gray-500">Could be better</dt>
+                    <dd className="whitespace-pre-line break-words">{report.could_be_better}</dd>
+                  </>
+                )}
+                {report.verdict && (
+                  <>
+                    <dt className="text-gray-500">Run it again?</dt>
+                    <dd>{VERDICTS.find((v) => v.value === report.verdict)?.label}</dd>
+                  </>
+                )}
+                {report.recommendations && (
+                  <>
+                    <dt className="text-gray-500">Next time</dt>
+                    <dd className="whitespace-pre-line break-words">{report.recommendations}</dd>
+                  </>
+                )}
+              </dl>
+            ) : (
+              <EmptyState>The OC has not written the report yet.</EmptyState>
+            )}
           </Step>
 
           {esn && (

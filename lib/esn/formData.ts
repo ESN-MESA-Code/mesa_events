@@ -51,6 +51,12 @@ export interface EventReport {
   could_be_better: string;
   access_needs: boolean;
   access_note: string;
+  /** The debrief for the next team (2026-12-21, later): not sent to ESN Activities. */
+  verdict?: string | null;
+  recommendations?: string;
+  helpers_recommended?: number | null;
+  contacts?: string;
+  money_note?: string;
 }
 
 export interface EsnFormInput {

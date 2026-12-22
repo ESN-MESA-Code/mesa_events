@@ -63,7 +63,7 @@ export function WorkspacePanel({
   const appDocs = workspace?.files.filter((f) => f.app) ?? [];
   const copied = !!earlier && workspace?.copied_from === earlier.eventId;
   return (
-    <section aria-label="Workspace in Drive" className="rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="workspace">
+    <section aria-label="Workspace in Drive" className="@container rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="workspace">
       <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2 className="flex items-center gap-2 font-semibold text-gray-900">
           <FolderOpen className="h-4 w-4 text-esn" aria-hidden="true" />
@@ -80,7 +80,7 @@ export function WorkspacePanel({
           </ActionButton>
         )}
         <p className="basis-full text-xs text-gray-500">
-          One folder per event on the shared drive. The app keeps the description and an info Doc (details, team, playbook) in it, read-only. Put everything you make next to them – routes, maps, riddles, sign-up sheets – so the next team can reuse it.
+          The event&apos;s folder on the shared drive. The app keeps the description and an info Doc in it; put your own material next to them – routes, maps, sign-up sheets – so the next team can reuse it.
         </p>
       </header>
 
@@ -94,7 +94,7 @@ export function WorkspacePanel({
       {!workspace?.folder_url ? (
         <p className="py-3 text-sm text-gray-500">{running ? "Made by itself in a moment – the event is confirmed." : "Made when the event is confirmed."}</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 @xl:grid-cols-2">
           <div>
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">From the app</p>
             <ul data-testid="workspace-app-docs">{appDocs.map((f) => <FileRow key={f.id} f={f} />)}</ul>
@@ -104,7 +104,7 @@ export function WorkspacePanel({
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">The team&apos;s material</p>
             {own.length ? <ul data-testid="workspace-files">{own.map((f) => <FileRow key={f.id} f={f} />)}</ul> : <p className="px-2 py-1.5 text-sm text-gray-500">Nothing yet – drop files into the folder.</p>}
           </div>
-          {workspace.synced_at && <p className="text-xs text-gray-500 md:col-span-2">Last looked at {formatShortDate(workspace.synced_at)} – files added in Drive show after the next refresh.</p>}
+          {workspace.synced_at && <p className="text-xs text-gray-500 @xl:col-span-2">Last looked at {formatShortDate(workspace.synced_at)} – files added in Drive show after the next refresh.</p>}
         </div>
       )}
 
@@ -120,7 +120,7 @@ export function WorkspacePanel({
               Open its folder ↗
             </a>
           </p>
-          <ul className="mt-2 grid gap-x-4 sm:grid-cols-2">{earlier.files.map((f) => <FileRow key={f.id} f={f} />)}</ul>
+          <ul className="mt-2 grid gap-x-4 @xl:grid-cols-2">{earlier.files.map((f) => <FileRow key={f.id} f={f} />)}</ul>
           {canEdit && running && (
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <ActionButton action={copyWorkspaceMaterial} input={{ event_id: eventId, from_event_id: earlier.eventId }} variant={copied ? "outline" : "default"} done="Copying – the files show in your workspace in a moment.">

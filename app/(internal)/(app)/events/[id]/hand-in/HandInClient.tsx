@@ -19,7 +19,7 @@ export function ReceiptForm({
   rules,
   kinds,
   tripDays,
-  hasTripBudget,
+  pots,
   preapprovals,
   defaultDate,
   profilePayout = null,
@@ -30,7 +30,11 @@ export function ReceiptForm({
   rules: Rule[];
   kinds: ExpenseKind[];
   tripDays: number;
-  hasTripBudget: boolean;
+  /**
+   * What is left of the approved budget's lines the team claims back from,
+   * per expense kind (round 2026-12-21); a kind without such a line is missing.
+   */
+  pots: Partial<Record<ExpenseKind, number>>;
   preapprovals: Array<{ id: string; label: string }>;
   defaultDate: string;
   /** The payout details saved on the member's profile ("bank account DE89 •••• 3000"), or null. */
@@ -54,8 +58,12 @@ export function ReceiptForm({
   const cents = parseEuroToCents(amount);
   const preview = useMemo(() => {
     if (!rule || cents === null) return null;
-    return suggestAmount({ rule, role, amountCents: cents, days: Number(days) || 1, preapproved: !!preapproval, budgetRemainingCents: hasTripBudget ? Number.MAX_SAFE_INTEGER : null });
-  }, [rule, cents, role, days, preapproval, hasTripBudget]);
+    // As register_receipt(): a line of the approved budget with room for it counts as approved beforehand.
+    const left = pots[kind];
+    const inBudget = rule.requires_preapproval && left !== undefined && left >= cents;
+    return suggestAmount({ rule, role, amountCents: cents, days: Number(days) || 1, preapproved: !!preapproval || inBudget, budgetRemainingCents: left ?? null });
+  }, [rule, cents, role, days, preapproval, pots, kind]);
+  const potLeft = pots[kind];
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -117,8 +125,8 @@ export function ReceiptForm({
           <Input id="r-days" type="number" min={1} max={31} value={days} onChange={(e) => setDays(e.target.value)} />
         </Field>
       )}
-      {rule?.requires_preapproval && (
-        <Field label="Pre-approval" htmlFor="r-pre" hint={preapprovals.length ? undefined : "Ask the Treasurer first (below)."}>
+      {rule?.requires_preapproval && (potLeft === undefined || preapprovals.length > 0) && (
+        <Field label="Pre-approval" htmlFor="r-pre" hint={preapprovals.length ? undefined : "Not in the approved budget – ask Finance first (below)."}>
           <Select id="r-pre" value={preapproval} onChange={(e) => setPreapproval(e.target.value)}>
             <option value="">None</option>
             {preapprovals.map((p) => (
@@ -174,9 +182,13 @@ export function ReceiptForm({
                 `, max ${formatCents(role === "oc" ? rule.oc_cap_cents : rule.helper_cap_cents)}${rule.per_day ? " per day" : ""}`}
               {rule.condition_note && ` – ${rule.condition_note}`})
             </span>
-            {preview?.flags.includes("needs_preapproval") && <p className="text-amber-800 text-xs mt-1">Needs the Treasurer&apos;s pre-approval.</p>}
-            {preview?.flags.includes("no_trip_budget") && <p className="text-amber-800 text-xs mt-1">No trip budget set yet – Finance sets it before the trip.</p>}
-            {rule.within_trip_budget && hasTripBudget && <p className="text-gray-500 text-xs mt-1">Limited to what is left of the trip budget.</p>}
+            {preview?.flags.includes("needs_preapproval") && (
+              <p className="text-amber-800 text-xs mt-1">
+                {potLeft === undefined ? "Not in the approved budget – needs Finance's pre-approval." : `More than is left in the approved budget (${formatCents(Math.max(0, potLeft))}) – needs Finance's pre-approval.`}
+              </p>
+            )}
+            {preview?.flags.includes("no_trip_budget") && <p className="text-amber-800 text-xs mt-1">The approved budget has no line for this – the OC adds one in the pricing and Finance approves it.</p>}
+            {(rule.within_trip_budget || rule.requires_preapproval) && potLeft !== undefined && <p className="text-gray-500 text-xs mt-1">{formatCents(Math.max(0, potLeft))} left of the approved budget for this.</p>}
             <p className="text-xs text-gray-500 mt-1">Finance confirms or adjusts the amount.</p>
           </>
         ) : (
@@ -220,7 +232,7 @@ export function PreapprovalForm({ eventId }: { eventId: string }) {
       <Input aria-label="What for" placeholder="e.g. Castle tickets" value={description} onChange={(e) => setDescription(e.target.value)} className="grow w-48" required />
       <Input aria-label="Estimated €" placeholder="€" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-24" required />
       <Button variant="outline" disabled={pending}>
-        Ask the Treasurer
+        Ask Finance
       </Button>
       {error && <p className="w-full text-xs text-red-600">{error}</p>}
     </form>

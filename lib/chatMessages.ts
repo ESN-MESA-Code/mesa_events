@@ -163,8 +163,8 @@ export function budgetReviewMessage(decision: "checked" | "approved" | "declined
   const who = mentionOcs(ocEmail) ? `${mentionOcs(ocEmail)} ` : "";
   const quote = remarks.trim() ? `\n> ${remarks.trim().replace(/\n+/g, "\n> ")}` : "";
   if (decision === "approved") return `💶 ${who}Finance approved the budget of *${title}*.${quote}\n${url}`;
-  // A big event's budget, first of two steps (round 2026-12-20).
-  if (decision === "checked") return `💶 ${who}Finance checked the budget of *${title}* – the Treasurer approves it next.${quote}\n${url}`;
+  // Jobs queued before the one-step approval (round 2026-12-21) may still say "checked".
+  if (decision === "checked") return `💶 ${who}Finance is looking at the budget of *${title}*.${quote}\n${url}`;
   if (decision === "declined") return `💶 ${who}Finance did not approve the budget of *${title}* yet – please change it and send it again:${quote}\n${url}`;
   return `💶 ${who}Finance has questions about the budget of *${title}* – let's talk here (${reviewer}):${quote}\n${url}`;
 }

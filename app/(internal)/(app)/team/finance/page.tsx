@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Banknote, BookOpen, Calculator, CheckCircle2, ChevronRight, ClipboardCheck, History, Landmark, MessagesSquare, Plane, Receipt, ShieldCheck, Users, Wallet } from "lucide-react";
+import { Banknote, BookOpen, Calculator, CheckCircle2, ChevronRight, ClipboardCheck, History, Landmark, MessagesSquare, Receipt, ShieldCheck, Users, Wallet } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { formatCents } from "@/lib/dates";
@@ -24,7 +24,7 @@ export default async function FinanceOverview() {
   const decides = hasRole(viewer.roles, "finance");
   const claimsWith = (status: string) => supabase.from("reimbursements").select("id", { count: "exact", head: true }).eq("status", status);
 
-  const [budgetsQ, discussingQ, preapprovalsQ, toCheckQ, noBelegQ, approvedQ, boxesQ, checkedQ] = await Promise.all([
+  const [budgetsQ, discussingQ, preapprovalsQ, toCheckQ, noBelegQ, approvedQ, boxesQ] = await Promise.all([
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "discussing"),
     decides ? supabase.from("preapprovals").select("id", { count: "exact", head: true }).eq("status", "requested") : Promise.resolve({ count: 0 }),
@@ -33,8 +33,6 @@ export default async function FinanceOverview() {
     // Approved claims: one transfer per person (round 2026-12-20; no monthly batch).
     supabase.from("reimbursements").select("claimant_id, approved_cents, payout_details(reimbursement_id)").eq("status", "checked"),
     supabase.from("cash_reports").select("id", { count: "exact", head: true }).not("closed_at", "is", null).is("checked_at", null),
-    // Big events' budgets Finance checked, for a second look (round 2026-12-20).
-    supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "checked"),
   ]);
   const approved = approvedQ.data ?? [];
   const transfers = new Set(approved.filter((c) => c.payout_details).map((c) => c.claimant_id));
@@ -43,8 +41,7 @@ export default async function FinanceOverview() {
 
   const todos = [
     { show: !!budgetsQ.count, now: true, icon: Calculator, action: "Review", href: "/team/finance/budgets", text: `${plural(budgetsQ.count ?? 0, "event budget")} to review`, sub: "approve, decline or discuss with the OC" },
-    { show: !!preapprovalsQ.count, now: true, icon: ShieldCheck, action: "Decide", href: "/team/finance/claims#preapprovals", text: `${plural(preapprovalsQ.count ?? 0, "pre-approval")} to decide`, sub: "before the purchase" },
-    { show: !!checkedQ.count, icon: Plane, action: "Open", now: hasRole(viewer.roles, "finance") || viewer.roles.includes("board"), href: "/team/finance/budgets#for-approval", text: `${plural(checkedQ.count ?? 0, "trip budget")} to approve`, sub: "checked by Finance – someone else approves" },
+    { show: !!preapprovalsQ.count, now: true, icon: ShieldCheck, action: "Decide", href: "/team/finance/claims#preapprovals", text: `${plural(preapprovalsQ.count ?? 0, "pre-approval")} to decide`, sub: "something the approved budget does not cover" },
     { show: !!toCheckQ.count, now: true, icon: ClipboardCheck, action: "Check", href: "/team/finance/claims?step=check", text: `${plural(toCheckQ.count ?? 0, "claim")} to check`, sub: "the paper receipt is in" },
     { show: transfers.size > 0, now: true, icon: Banknote, action: "Pay", href: "/team/finance/claims?step=pay", text: `${plural(transfers.size, "transfer")} to make`, sub: `${formatCents(toTransfer)} to send` },
     { show: noDetails.size > 0, now: false, icon: Landmark, action: "", href: "/team/finance/claims?step=pay", text: `${plural(noDetails.size, "person", "people")} without bank details`, sub: "approved, waiting for where to send it" },

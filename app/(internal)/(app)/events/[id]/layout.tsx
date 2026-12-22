@@ -15,7 +15,7 @@ import { venue } from "@/lib/calendarView";
 import { eventAddress, formatVenue } from "@/lib/address";
 import { appreciationEnabled } from "@/lib/features";
 import { loadParticipantNotesWaiting } from "@/lib/feedback/notes";
-import { coercePlaybook, hasDebrief, loadEarlierRuns } from "@/lib/playbook";
+import { loadEarlierRuns } from "@/lib/playbook";
 
 /**
  * Every tab of an event under one header (redesign 2026-11-07, like the
@@ -38,15 +38,10 @@ export default async function EventLayout({ params, children }: { params: Promis
   // The OC's (or helper's) one next step, on every tab.
   const step = myAssignment ? nextStep(await checklistInput(supabase, event, descriptionDeadline, viewer.id), myAssignment.role as "oc" | "helper") : null;
   const notes: Partial<Record<string, string>> = step?.kind === "action" ? { [TAB_LABEL[step.tab]]: "Your next step is here" } : {};
-  // The Playbook (2026-12-21) for the event's team: before the event, notes an earlier run left; once it has
-  // ended, a dot until the debrief is written.
-  if ((myAssignment || isEvents) && !["dropped", "cancelled"].includes(event.status)) {
-    if (!started) {
-      if ((await loadEarlierRuns(supabase, event, 1, false)).length) notes.Playbook = "Notes from the last run";
-    } else if (Date.parse(event.ends_at ?? event.starts_at) <= nowMs() && myAssignment) {
-      const { data: pb } = await supabase.from("event_playbooks").select("*").eq("event_id", id).maybeSingle();
-      if (!hasDebrief(coercePlaybook(pb as unknown as Record<string, unknown> | null))) notes.Playbook = "Write the debrief for the next team";
-    }
+  // The Playbook (2026-12-21) for the event's team: before the event, notes an earlier run left. (The debrief
+  // is written in the hand-in's report since 2026-12-21, later; the hand-in's own next step says so.)
+  if ((myAssignment || isEvents) && !["dropped", "cancelled"].includes(event.status) && !started) {
+    if ((await loadEarlierRuns(supabase, event, 1, false)).length) notes.Playbook = "Notes from the last run";
   }
   if (waiting) notes.Feedback = waiting === 1 ? "A thank-you waits for your OK" : `${waiting} thank-yous wait for your OK`;
   const off = event.status === "cancelled" || event.status === "dropped";
@@ -58,22 +53,25 @@ export default async function EventLayout({ params, children }: { params: Promis
     <div className="space-y-5">
       {/* No "← back" link above the header (round 2026-12-20): the menu does it, and it took a row. */}
       <header className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex gap-3 px-4 py-3 sm:gap-4 sm:px-5">
+        <div className="flex gap-3 px-4 py-2.5 sm:gap-4 sm:px-5">
           <DateTile iso={event.starts_at} endIso={event.ends_at} tone={off ? "muted" : "default"} className="self-center" />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span data-testid="event-status">
-                <EventStatusBadge status={event.status} />
+            {/* The title and its badges on one line (2026-12-21: a row less above every tab). */}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1 className={`text-lg font-bold leading-snug break-words sm:text-xl ${off ? "text-gray-500 line-through" : "text-gray-900"}`} data-testid="event-title">
+                {event.title}
+              </h1>
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span data-testid="event-status">
+                  <EventStatusBadge status={event.status} />
+                </span>
+                {event.type !== "standard" && <Badge>{EVENT_TYPE_LABELS[event.type]}</Badge>}
+                {myAssignment && (
+                  <span className="inline-flex items-center rounded-full bg-esn px-2 py-0.5 text-xs font-semibold text-white">You: {myAssignment.role === "oc" ? "OC" : "helper"}</span>
+                )}
               </span>
-              {event.type !== "standard" && <Badge>{EVENT_TYPE_LABELS[event.type]}</Badge>}
-              {myAssignment && (
-                <span className="inline-flex items-center rounded-full bg-esn px-2 py-0.5 text-xs font-semibold text-white">You: {myAssignment.role === "oc" ? "OC" : "helper"}</span>
-              )}
             </div>
-            <h1 className={`mt-1 text-lg font-bold leading-snug break-words sm:text-xl ${off ? "text-gray-500 line-through" : "text-gray-900"}`} data-testid="event-title">
-              {event.title}
-            </h1>
-            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-600">
+            <p className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-gray-600">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
                 {/* Only the times: the day is in the tile beside (round 2026-12-20); the full date for screen readers, the tile is hidden from them. */}

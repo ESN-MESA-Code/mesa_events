@@ -39,3 +39,11 @@ export async function withdrawBigEventAnswer(input: unknown) {
 export async function decideBigEventAnswer(input: unknown) {
   return run(A.decideBigEventAnswer, input);
 }
+
+export async function createInternalEvent(input: unknown) {
+  return run(A.createInternalEvent, input);
+}
+
+export async function repeatEvent(input: unknown) {
+  return run(A.repeatEvent, input);
+}

@@ -3,10 +3,10 @@ import { loadEventForPage } from "@/lib/events";
 import { formatCents, formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
-import { BookOpenCheck, FolderOpen, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
+import { BookOpenCheck, FolderOpen, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, buttonVariants } from "@/components/ui";
-import { onBigTrack } from "@/lib/bigEvents";
+import { isMembersOnly, onBigTrack, onOwnTrack } from "@/lib/bigEvents";
 import { Avatar, Callout } from "@/components/EventKit";
 import { Panel } from "@/components/Panel";
 import { cn } from "@/lib/utils";
@@ -16,12 +16,12 @@ import { CancelEventForm, CancellationDecision, DropOutButton, RequestCancellati
 import { CANCEL_CONSEQUENCES } from "@/lib/labels";
 import { isAre, plural } from "@/lib/plural";
 import { eventAddress, formatVenue } from "@/lib/address";
-import { hasRole, isBoard } from "@/lib/roles";
+import { hasRole, isBoard, isInternalPlanner } from "@/lib/roles";
 import { EventCover } from "@/components/EventCover";
 import { budgetPriceText, loadBudget, loadRooms, ROOM_STATUS } from "@/lib/eventPlanning";
 import { checklistInput } from "@/lib/eventStatus";
 import { eventChecklist, type ChecklistItem } from "@/lib/checklist";
-import { coercePlaybook, hasDebrief, loadEarlierRuns } from "@/lib/playbook";
+import { loadEarlierRuns } from "@/lib/playbook";
 import { EventStatusList, type StatusGroup, type StatusRow, type StatusState } from "./EventStatusList";
 
 /** The description's state in a few words for the status list. */
@@ -60,12 +60,10 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   // Budget for Finance and university rooms from HR (round 2026-12-19).
   const planning = (isStaff || isTeam) && !["dropped"].includes(event.status);
   const [budget, rooms] = planning ? await Promise.all([loadBudget(supabase, id), loadRooms(supabase, id)]) : [null, []];
-  // The Playbook (2026-12-21): before the event, what its last run left for the next team; after it, whether the debrief is written.
+  // The Playbook (2026-12-21): before the event, what its last run left for the next team.
   const upcomingRun = Date.parse(event.starts_at) > nowMs();
   const [lastRun] = (isStaff || isTeam) && upcomingRun && event.status !== "dropped" ? await loadEarlierRuns(supabase, event, 1, false) : [];
-  const { data: ownPlaybook } = (isStaff || isTeam) && !upcomingRun ? await supabase.from("event_playbooks").select("*").eq("event_id", id).maybeSingle() : { data: null };
   const { data: workspace } = isStaff || isTeam ? await supabase.from("event_workspaces").select("folder_url").eq("event_id", id).maybeSingle() : { data: null };
-  const debriefed = hasDebrief(coercePlaybook(ownPlaybook as unknown as Record<string, unknown> | null));
   const reasonOf = new Map((reasons ?? []).map((r) => [r.assignment_id, r.reason]));
   const active = (roster ?? []).filter((a) => a.status === "active");
   const dropped = (roster ?? []).filter((a) => a.status === "dropped_out");
@@ -143,10 +141,9 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
         title: "After",
         rows: [
           ...row("photos", "Photos", `${base}/hand-in#photos`, (i) => i.detail ?? "none yet"),
-          ...row("report", "Event report", `${base}/hand-in#event-report`, (i) => (i.state === "done" ? "written" : started ? "not written yet" : "after the event")),
           ...row("receipts", "Receipts", `${base}/hand-in#receipts`),
-          // Notes for the next team (2026-12-21): not a must, so "later" until the event has started.
-          { key: "playbook", label: "Debrief for next time", state: (debriefed ? "done" : started ? "todo" : "later") as StatusState, detail: debriefed ? "written" : started ? "not written yet" : "after the event", href: `${base}/playbook` },
+          // The report with the debrief for the next team (one step since 2026-12-21), last.
+          ...row("report", "Report & debrief", `${base}/hand-in#event-report`, (i) => (i.state === "done" ? "written" : started ? "not written yet" : "after the event")),
           // No ESN Activities row (round 2026-12-20): the Board uploads it, nothing for the OC to do.
         ],
       },
@@ -157,7 +154,26 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   return (
     <div className="space-y-6">
         {/* A weekend trip or special event on its own track (round 2026-12-20): the Events team staffs it on Big events. */}
-        {isTeam && onBigTrack(event) && (
+        {/* An internal event (round 2026-12-21): members only, planned by HR and the Board on their own tab. */}
+        {isMembersOnly(event) && (
+          <Callout
+            tone="info"
+            icon={Lock}
+            title="An internal event – for MESA members only."
+            data-testid="members-only-banner"
+            actions={
+              isTeam ? (
+                <Link href={`/team/internal/events/${id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  {isEvents || isInternalPlanner(viewer.roles) ? "Plan and staff it" : "See its staffing"}
+                </Link>
+              ) : undefined
+            }
+          >
+            Everything works as for any event – description, pricing for Finance, Chat space, attendance, hand-in, Playbook – but it is never on the website or ESN Activities, and
+            its pretix page is hidden: share the link with members only.
+          </Callout>
+        )}
+        {isTeam && onBigTrack(event) && !isMembersOnly(event) && (
           <Callout tone="info" icon={Sparkles} title="A big event, staffed by hand." data-testid="big-event-banner"
             actions={
               <Link href={`/team/events/big/${id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -165,7 +181,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
               </Link>
             }
           >
-            The Events team picks its OCs and helpers (a call to everyone or to the people it invites). Its budget is checked by Finance and approved by the Treasurer.
+            The Events team picks its OCs and helpers (a call to everyone or to the people it invites). Finance approves its budget.
           </Callout>
         )}
         {lastRun && (
@@ -180,8 +196,8 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
               </Link>
             }
           >
-            {lastRun.playbook.recommendations.trim() ? (
-              <p className="line-clamp-3 whitespace-pre-line">“{lastRun.playbook.recommendations.trim()}”</p>
+            {lastRun.debrief?.recommendations.trim() ? (
+              <p className="line-clamp-3 whitespace-pre-line">“{lastRun.debrief.recommendations.trim()}”</p>
             ) : (
               <p>What went well and wrong, the prep work and the materials it takes.</p>
             )}
@@ -192,7 +208,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
             )}
           </Callout>
         )}
-        {event.status === "understaffed" && !onBigTrack(event) && (
+        {event.status === "understaffed" && !onOwnTrack(event) && (
           <Callout
             tone="warning"
             icon={TriangleAlert}

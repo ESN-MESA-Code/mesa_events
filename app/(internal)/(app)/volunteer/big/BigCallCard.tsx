@@ -93,7 +93,7 @@ export function BigCallCard({ c, now, when, closes }: { c: OpenCallForMe; now: n
                   </button>
                 ))}
               </div>
-              <Field label="A note for the Events team" htmlFor={`note-${c.event.id}`} hint="Optional – why you, what you bring (languages, a driving licence …)">
+              <Field label="A note for the organisers" htmlFor={`note-${c.event.id}`} hint="Optional – why you, what you bring (languages, a driving licence …)">
                 <Textarea id={`note-${c.event.id}`} rows={2} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} />
               </Field>
               {error && <Alert tone="error">{error}</Alert>}

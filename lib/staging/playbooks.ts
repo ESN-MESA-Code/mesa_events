@@ -9,7 +9,17 @@ import { berlinDate } from "@/lib/dates";
 import { workspacePath } from "@/lib/workspace";
 
 type Insert = Database["public"]["Tables"]["event_playbooks"]["Insert"];
-type Notes = Omit<Insert, "event_id" | "created_by" | "updated_by" | "created_at" | "updated_at">;
+type ReportUpdate = Database["public"]["Tables"]["event_reports"]["Update"];
+/** A run's notes: the lists go to its playbook, the debrief to its event report (one step of the hand-in since 2026-12-21, later). */
+type Notes = Pick<Insert, "materials" | "prep"> & {
+  verdict: "again" | "changes" | "not_again";
+  went_well: string;
+  went_wrong: string;
+  recommendations: string;
+  helpers_recommended: number | null;
+  contacts: string;
+  money_note: string;
+};
 
 /** The team's own material in the run's Drive workspace (fake Drive): file name and type. */
 type Material = [string, string];
@@ -110,6 +120,7 @@ export async function seedPlaybooks(db: SupabaseClient<Database>, opts: { now: n
   const byFormat = new Map<string, typeof events>();
   for (const e of events ?? []) byFormat.set(e.format_id!, [...(byFormat.get(e.format_id!) ?? []), e]);
   const rows: Insert[] = [];
+  const debriefs: { eventId: string; by: string | null; at: string; notes: Notes }[] = [];
   for (const list of byFormat.values()) {
     const done = list.filter((e) => Date.parse(e.starts_at) < opts.now && !["dropped", "cancelled"].includes(e.status)).sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1));
     const coming = list.some((e) => Date.parse(e.starts_at) > opts.now);
@@ -118,7 +129,8 @@ export async function seedPlaybooks(db: SupabaseClient<Database>, opts: { now: n
     const notes = NOTES.find((n) => n.match.test(last.title))?.notes ?? GENERIC;
     const by = opts.authorOf(last.id);
     const at = new Date(Math.min(opts.now - 3_600_000, Date.parse(last.starts_at) + 2 * 86_400_000)).toISOString();
-    rows.push({ ...notes, event_id: last.id, created_by: by, updated_by: by, created_at: at, updated_at: at });
+    rows.push({ materials: notes.materials, prep: notes.prep, event_id: last.id, created_by: by, updated_by: by, created_at: at, updated_at: at });
+    debriefs.push({ eventId: last.id, by, at, notes });
   }
   // The earlier run's workspace with the team's material, so the next run can copy it. The playbook
   // insert below asks for a sync, which writes the app's two Docs next to it.
@@ -140,6 +152,39 @@ export async function seedPlaybooks(db: SupabaseClient<Database>, opts: { now: n
   if (rows.length) {
     const { error: e } = await db.from("event_playbooks").insert(rows);
     if (e) throw new Error(`playbooks: ${e.message}`);
+  }
+  // The debriefs, on the runs' reports; a run without one gets its report (counts from its list and team).
+  const ids = debriefs.map((d) => d.eventId);
+  const [{ data: reports }, { data: lists }, { data: teams }] = await Promise.all([
+    db.from("event_reports").select("event_id").in("event_id", ids),
+    db.from("attendance_lists").select("event_id, headcount").in("event_id", ids),
+    db.from("assignments").select("event_id").in("event_id", ids).eq("status", "active"),
+  ]);
+  const has = new Set((reports ?? []).map((r) => r.event_id));
+  for (const d of debriefs) {
+    const n = d.notes;
+    const debrief: ReportUpdate = {
+      verdict: n.verdict,
+      recommendations: n.recommendations,
+      helpers_recommended: n.helpers_recommended,
+      contacts: n.contacts,
+      money_note: n.money_note,
+      could_be_better: n.went_wrong,
+      updated_by: d.by,
+      updated_at: d.at,
+    };
+    const { error: re } = has.has(d.eventId)
+      ? await db.from("event_reports").update(debrief).eq("event_id", d.eventId)
+      : await db.from("event_reports").insert({
+          ...debrief,
+          event_id: d.eventId,
+          went_well: n.went_well,
+          intl_participants: (lists ?? []).find((l) => l.event_id === d.eventId)?.headcount ?? 20,
+          organizers: (teams ?? []).filter((t) => t.event_id === d.eventId).length,
+          created_by: d.by,
+          created_at: d.at,
+        });
+    if (re) throw new Error(`debrief: ${re.message}`);
   }
   return rows.length;
 }

@@ -6,7 +6,7 @@ import { Alert, Badge, Button, Field, Input, Textarea } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { saveEventBudget } from "@/app/actions/budgets";
 import { formatCents, formatDateTime, formatShortDate } from "@/lib/dates";
-import { BUDGET_STATUS, breakEven, budgetPriceText, centsToInput, costTotal, parseEuro, postPriceFields, type EventBudget } from "@/lib/eventPlanning";
+import { BUDGET_STATUS, COVERED_KINDS, COVERS_LABEL, breakEven, budgetPriceText, centsToInput, costTotal, parseEuro, postPriceFields, type CoveredKind, type EventBudget } from "@/lib/eventPlanning";
 import { cn } from "@/lib/utils";
 import { BudgetReview } from "./BudgetReview";
 
@@ -15,7 +15,11 @@ interface Line {
   amount: string;
   /** By when it is paid (big events): YYYY-MM-DD or "". */
   due: string;
+  /** What the team claims back from it (weekend trips): a kind or "". */
+  covers: CoveredKind | "";
 }
+
+const EMPTY_LINE: Line = { label: "", amount: "", due: "", covers: "" };
 
 /**
  * The description's Pricing stage (round 2026-12-20): what the event costs
@@ -25,6 +29,10 @@ interface Line {
  * capacity from Basics, so nobody types the number twice; the expected
  * return starts from participants × the price most of them pay. Costs are
  * optional detail for Finance. Saving also writes the post's price line.
+ * On a weekend trip a cost line can be money the team spends and claims
+ * back (social activities, attractions): once Finance approves the
+ * pricing, that line is the budget those claims are paid from – no
+ * separate trip budget or pre-approval (round 2026-12-21).
  */
 export function PricingPanel({
   eventId,
@@ -36,8 +44,7 @@ export function PricingPanel({
   onEditParticipants,
   onPostPrice,
   big = false,
-  finalSay = false,
-  checkedByMe = false,
+  trip = false,
 }: {
   eventId: string;
   budget: EventBudget | null;
@@ -49,10 +56,10 @@ export function PricingPanel({
   onEditParticipants: () => void;
   /** The post's prices, from the saved pricing. */
   onPostPrice: (price: string, esncardPrice: string) => void;
-  /** A weekend trip or special event (round 2026-12-20): costs required, with when they are paid; two-step approval. */
+  /** A weekend trip or special event (round 2026-12-20): costs required, with when they are paid. */
   big?: boolean;
-  finalSay?: boolean;
-  checkedByMe?: boolean;
+  /** A weekend trip: a cost line may be what the team claims back (round 2026-12-21). */
+  trip?: boolean;
 }) {
   const status = budget?.status ?? null;
   const [editing, setEditing] = useState(canEdit && (!budget || status === "draft" || status === "declined"));
@@ -60,7 +67,7 @@ export function PricingPanel({
   const [price, setPrice] = useState(budget?.priceCents ? centsToInput(budget.priceCents) : "");
   const [card, setCard] = useState(centsToInput(budget?.esncardPriceCents ?? null));
   const [income, setIncome] = useState(budget && budget.priceCents ? centsToInput(budget.expectedIncomeCents) : "");
-  const [lines, setLines] = useState<Line[]>(budget?.costs.length ? budget.costs.map((c) => ({ label: c.label, amount: centsToInput(c.amount_cents), due: c.due_on ?? "" })) : [{ label: "", amount: "", due: "" }]);
+  const [lines, setLines] = useState<Line[]>(budget?.costs.length ? budget.costs.map((c) => ({ label: c.label, amount: centsToInput(c.amount_cents), due: c.due_on ?? "", covers: c.covers ?? "" })) : [EMPTY_LINE]);
   const [showCosts, setShowCosts] = useState(big || !!budget?.costs.length);
   const [reason, setReason] = useState(budget?.reason ?? "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -74,7 +81,12 @@ export function PricingPanel({
   const incomeCents = free ? 0 : income.trim() ? parseEuro(income) : suggested;
   const costs = lines
     .filter((l) => l.label.trim() || l.amount.trim())
-    .map((l) => ({ label: l.label.trim(), amount_cents: parseEuro(l.amount) ?? Number.NaN, ...(big && l.due ? { due_on: l.due } : {}) }));
+    .map((l) => ({
+      label: l.label.trim(),
+      amount_cents: parseEuro(l.amount) ?? Number.NaN,
+      ...(big && l.due ? { due_on: l.due } : {}),
+      ...(trip && l.covers ? { covers: l.covers } : {}),
+    }));
   const total = costTotal(costs.filter((c) => Number.isFinite(c.amount_cents)));
 
   function save(submit: boolean) {
@@ -85,7 +97,7 @@ export function PricingPanel({
     if (cardCents !== null && priceCents !== null && cardCents > priceCents) return setProblem("The ESNcard price is higher than the normal price.");
     if (incomeCents !== null && !Number.isFinite(incomeCents)) return setProblem("The expected return is not an amount.");
     if (costs.some((c) => !c.label || !Number.isFinite(c.amount_cents))) return setProblem("Each cost needs a name and an amount.");
-    if (big && submit && !costs.length) return setProblem("List what the trip or event costs (bus, hostel, venue …) – Finance and the Treasurer decide on it.");
+    if (big && submit && !costs.length) return setProblem("List what the trip or event costs (bus, hostel, venue …) – Finance decides on it.");
     if (submit && !reason.trim()) return setProblem(free ? "Say briefly why it is free (and what MESA pays, if anything)." : "Say briefly why this price.");
     run(
       saveEventBudget,
@@ -149,7 +161,8 @@ export function PricingPanel({
           {!budget && !big && <p className="text-gray-600">Finance approves every event&apos;s pricing before Comms publishes the description.</p>}
           {big && (
             <p className="rounded-lg bg-esn/[0.05] px-3 py-2 text-gray-700" data-testid="big-budget-note">
-              A weekend trip or special event: list every cost and, for deposits, when it has to be paid. Finance checks the budget, then the Treasurer approves it.
+              A weekend trip or special event: list every cost and, for deposits, when it has to be paid. Finance approves the budget.
+              {trip && " Money the team spends itself and claims back (dinners, games, museums) is a cost too: mark it, and claims are paid within it – no separate request."}
             </p>
           )}
 
@@ -214,13 +227,28 @@ export function PricingPanel({
                         onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, due: e.target.value } : x)))}
                       />
                     )}
-                    <Button size="sm" variant="ghost" aria-label={`Remove cost ${i + 1}`} onClick={() => setLines((xs) => (xs.length > 1 ? xs.filter((_, j) => j !== i) : [{ label: "", amount: "", due: "" }]))}>
+                    {trip && (
+                      <select
+                        aria-label={`Cost ${i + 1}: claimed back by the team?`}
+                        className="h-9 w-48 rounded-md border border-gray-300 bg-white px-2 text-xs"
+                        value={l.covers}
+                        onChange={(e) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, covers: e.target.value as Line["covers"] } : x)))}
+                      >
+                        <option value="">Paid by MESA</option>
+                        {COVERED_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {COVERS_LABEL[k]}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <Button size="sm" variant="ghost" aria-label={`Remove cost ${i + 1}`} onClick={() => setLines((xs) => (xs.length > 1 ? xs.filter((_, j) => j !== i) : [EMPTY_LINE]))}>
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 ))}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setLines((xs) => [...xs, { label: "", amount: "", due: "" }])}>
+                  <Button size="sm" variant="ghost" onClick={() => setLines((xs) => [...xs, EMPTY_LINE])}>
                     <Plus className="h-4 w-4" aria-hidden="true" /> Add a cost
                   </Button>
                   <span className="text-xs tabular-nums text-gray-600" data-testid="budget-totals">
@@ -257,7 +285,7 @@ export function PricingPanel({
         </div>
       )}
 
-      {canReview && budget && budget.status !== "draft" && <BudgetReview eventId={eventId} status={budget.status} big={big} finalSay={finalSay} checkedByMe={checkedByMe} />}
+      {canReview && budget && budget.status !== "draft" && <BudgetReview eventId={eventId} status={budget.status} />}
     </div>
   );
 }
@@ -286,6 +314,7 @@ export function PricingSummary({ budget, big = false }: { budget: EventBudget; b
               <span>
                 {c.label}
                 {c.due_on && <span className="text-amber-800"> · pay by {formatShortDate(`${c.due_on}T12:00:00Z`)}</span>}
+                {c.covers && <span className="text-esn"> · {COVERS_LABEL[c.covers]}</span>}
               </span>
               <span className="tabular-nums">{formatCents(c.amount_cents)}</span>
             </dd>
@@ -298,7 +327,6 @@ export function PricingSummary({ budget, big = false }: { budget: EventBudget; b
           <dd className="text-right tabular-nums">{even} participants</dd>
         </>
       )}
-      {budget.checkedBy && budget.status === "checked" && <dd className="col-span-2 text-xs text-gray-500">Checked by {budget.checkedBy}</dd>}
       {budget.reason && <dd className="col-span-2 whitespace-pre-line pt-1 text-gray-700">“{budget.reason}”</dd>}
     </dl>
   );

@@ -31,7 +31,7 @@ export const LOCAL_USERS: LocalUser[] = [
   { email: "events@esnmesa.org", label: "Events team" },
   { email: "comms@esnmesa.org", label: "Comms team" },
   { email: "finance@esnmesa.org", label: "Finance team" },
-  { email: "treasurer@esnmesa.org", label: "Finance team (second person, approves what the first checked)" },
+  { email: "treasurer@esnmesa.org", label: "Finance (a second account with the Finance role)" },
   { email: "executive@esnmesa.org", label: "Executive board" },
   { email: "board@esnmesa.org", label: "Board" },
   { email: "hr@esnmesa.org", label: "HR (internal events)" },

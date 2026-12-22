@@ -11,6 +11,7 @@ import { monthLabel } from "@/lib/dates";
 import { calendarWeeks, moveToDay } from "@/lib/month";
 import {
   INTERNAL_KINDS,
+  PLANNED_KINDS,
   INTERNAL_KIND_DOTS,
   INTERNAL_KIND_LABELS,
   OCCURRENCE_LABELS,
@@ -449,7 +450,7 @@ function AddMenu({ at, kinds, today, onPick, onClose }: { at: AddAt; kinds: Kind
           <Input type="date" min={today} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} className="mt-1 h-8 py-1" />
         </label>
       )}
-      {kinds.map((k) => (
+      {kinds.filter((k) => PLANNED_KINDS.includes(k.kind)).map((k) => (
         <button
           key={k.kind}
           type="button"
@@ -463,6 +464,17 @@ function AddMenu({ at, kinds, today, onPick, onClose }: { at: AddAt; kinds: Kind
           <span className="text-xs tabular-nums text-gray-400">{k.start}</span>
         </button>
       ))}
+      {/* Internal events are events now (round 2026-12-21): planned on their own tab. */}
+      <Link
+        href="/team/internal/events"
+        role="menuitem"
+        className="mt-1 flex w-full items-center gap-2 rounded-lg border-t border-gray-100 px-2 py-1.5 text-left text-sm text-esn hover:bg-gray-100 focus:bg-esn/10 focus:outline-none"
+        data-testid="add-internal-event-link"
+      >
+        <span className={cn("size-2.5 shrink-0 rounded-full", INTERNAL_KIND_DOTS.internal)} aria-hidden="true" />
+        <span className="flex-1">Internal event…</span>
+        <span className="text-xs text-gray-400">own tab</span>
+      </Link>
     </div>
   );
 }
@@ -755,7 +767,7 @@ function RepeatPanel({
         <div className="grid grid-cols-2 gap-2">
           <Field label="Kind" htmlFor="rp-kind">
             <Select id="rp-kind" value={kind} onChange={(e) => chooseKind(e.target.value as InternalKind)}>
-              {INTERNAL_KINDS.map((k) => (
+              {PLANNED_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {INTERNAL_KIND_LABELS[k]}
                 </option>

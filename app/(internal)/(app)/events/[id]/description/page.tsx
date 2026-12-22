@@ -121,12 +121,12 @@ export default async function DescriptionPage({ params, searchParams }: { params
           budget,
           // A weekend trip or special event: the Events team may write the budget before it has an OC (round 2026-12-20).
           canEdit: (isOc || hasRole(viewer.roles, "board") || (bigEvent && isEvents)) && !["dropped", "cancelled", "completed"].includes(event.status),
-          canReview: hasRole(viewer.roles, "finance") || hasRole(viewer.roles, "board"),
+          // Finance alone decides on money (round 2026-12-21); the Board reads along.
+          canReview: hasRole(viewer.roles, "finance"),
           chatUrl: event.chat_space_url,
           capacity: event.capacity,
           big: bigEvent,
-          finalSay: hasRole(viewer.roles, "finance") || viewer.roles.includes("board"),
-          checkedByMe: !!budget?.checkedBy && budget.checkedBy.toLowerCase() === viewer.email.toLowerCase(),
+          trip: event.type === "weekend_trip",
         }}
         rooms={{
           list: rooms,

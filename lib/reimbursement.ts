@@ -1,13 +1,16 @@
 // Reimbursement rules and the suggested amount (SPEC, "Reimbursement
 // rules"). The rules themselves are data – versioned rows in
-// reimbursement_policies / reimbursement_rules, edited by the Treasurer only;
+// reimbursement_policies / reimbursement_rules, edited by Finance only;
 // SPEC_RULES below is what the first version is seeded with. The formula is
 // pure and mirrored by public.suggest_reimbursement() in the database
 // (tests/db/reimbursements.test.ts compares both). Money in integer cents.
 //
 //   suggested = min(amount × rate, cap)        (cap × days where per day)
-//   – further expenses on weekend trips need the Treasurer's pre-approval
-//   – social ancillary costs on weekend trips stay within the trip budget
+//   – further expenses on weekend trips need approval beforehand: a line of
+//     the event's approved budget, or Finance's pre-approval
+//   – social ancillary costs on weekend trips stay within the approved
+//     budget's line for them (round 2026-12-21: the budget replaced the
+//     separate trip budget)
 // Finance confirms or overrides the suggestion.
 import { plural } from "@/lib/plural";
 
@@ -86,11 +89,11 @@ export const SPEC_RULES: Rule[] = [
   r("weekend_trip", "food_allowance", "team_costs", [10000, 1600], [10000, 800], { per_day: true }),
   r("weekend_trip", "further_expenses", "team_costs", [10000, null], [5000, null], {
     requires_preapproval: true,
-    condition_note: "Treasurer pre-approval before purchase",
+    condition_note: "in the approved budget, or Finance's pre-approval before purchase",
   }),
   r("weekend_trip", "social_ancillary", "ancillary_costs", [10000, null], [10000, null], {
     within_trip_budget: true,
-    condition_note: "within a trip budget set before the trip",
+    condition_note: "within the approved budget's line for the team's social activities",
   }),
 ];
 
@@ -109,9 +112,9 @@ export type Flag = "needs_preapproval" | "no_trip_budget" | "over_trip_budget" |
 /** What a flag on a claim means, for Finance (usability review #22). */
 export const FLAG_LABELS: Record<Flag, string> = {
   capped: "capped by the rule",
-  needs_preapproval: "needs the Treasurer's pre-approval",
-  no_trip_budget: "no trip budget set",
-  over_trip_budget: "over the trip budget",
+  needs_preapproval: "not in the approved budget – needs Finance's pre-approval",
+  no_trip_budget: "no line for it in the approved budget",
+  over_trip_budget: "over the approved budget's line",
 };
 
 /** "Helper: 50 %, max € 8.00" – the rule a claim was calculated with, for one role. */
@@ -134,7 +137,7 @@ export function suggestAmount(input: {
   /** Days of the trip the claim covers (per-day rules). */
   days?: number | null;
   preapproved?: boolean;
-  /** What is left of the trip budget (within-budget rules); null = no budget set. */
+  /** What is left of the approved budget's line for this kind (within-budget rules); null = no such line. */
   budgetRemainingCents?: number | null;
 }): Suggestion {
   const { rule, role, amountCents } = input;

@@ -2,21 +2,28 @@
 // executive board's upload status (round 2026-10-30; it was Comms') (manual link) and personal access tokens for the browser
 // script.
 import { z } from "zod";
-import { dbError, defineAction, PAGES, requireEventOc, requireRole, uuid } from "@/lib/actions/core";
+import { dbError, defineAction, PAGES, plansMembersOnly, requireEventOc, requireRole, uuid } from "@/lib/actions/core";
 import { isEsnActivityUrl } from "@/lib/esn/formData";
 
-/** The report after the event; participants (attendance list) and organisers (roster) are counted, not typed (round 2026-12-20). */
+/** The report after the event; participants (attendance list) and organisers (roster) are counted, not typed (round 2026-12-20). With the debrief for the next team since 2026-12-21. */
 export const saveEventReport = defineAction(
   z.object({
     event_id: uuid,
     goals_reached: z.boolean(),
     went_well: z.string().trim().min(1, "Tell us in 1–2 sentences what went well.").max(1000),
-    could_be_better: z.string().trim().max(1000).default(""),
+    could_be_better: z.string().trim().max(2000).default(""),
     access_needs: z.boolean().default(false),
     access_note: z.string().trim().max(1000).default(""),
+    // The debrief for the next team (2026-12-21, later: moved here from the Playbook).
+    verdict: z.enum(["again", "changes", "not_again"]).nullable().default(null),
+    recommendations: z.string().trim().max(2000).default(""),
+    helpers_recommended: z.number().int().min(0).max(50).nullable().default(null),
+    contacts: z.string().trim().max(1000).default(""),
+    money_note: z.string().trim().max(1000).default(""),
   }),
   async (ctx, i) => {
-    await requireEventOc(ctx, i.event_id);
+    // The OC or the Events team; for an internal event (members only) HR and the Board too – save_event_report() checks again.
+    if (!(await plansMembersOnly(ctx, i.event_id))) await requireEventOc(ctx, i.event_id);
     const { error } = await ctx.supabase.rpc("save_event_report", {
       event: i.event_id,
       goals_reached: i.goals_reached,
@@ -24,6 +31,11 @@ export const saveEventReport = defineAction(
       could_be_better: i.could_be_better,
       access_needs: i.access_needs,
       access_note: i.access_note,
+      verdict: i.verdict ?? undefined,
+      recommendations: i.recommendations,
+      helpers_recommended: i.helpers_recommended ?? undefined,
+      contacts: i.contacts,
+      money_note: i.money_note,
     });
     dbError(error);
   },

@@ -111,7 +111,7 @@ export const SCENARIOS: Scenario[] = [
       { left: "Upload it to ESN Activities", right: "Comms and the board" },
     ],
     hint: "The Hand-in tab's bar shows every step. The OC owns the report and the feedback; receipts are personal.",
-    why: "A finished hand-in gets the event ESN's funding (the attendance list), the team its money back (the receipts) – and with the debrief on the Playbook, the next team a head start.",
+    why: "A finished hand-in gets the event ESN's funding (the attendance list), the team its money back (the receipts) – and with the debrief, read on the Playbook, the next team a head start.",
     learn: "hand-in",
   },
   {

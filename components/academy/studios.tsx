@@ -304,11 +304,11 @@ export function ReceiptStudio({ rules, source }: { rules: Rule[]; source: string
           {rule?.requires_preapproval && (
             <label className="flex items-center gap-2 self-end pb-2 text-sm text-gray-800 sm:col-span-2">
               <input type="checkbox" checked={pre} onChange={(e) => setPre(e.target.checked)} className="h-4 w-4 accent-esn" />
-              Finance pre-approved it before I bought it
+              In the approved budget, or Finance pre-approved it before I bought it
             </label>
           )}
           {rule?.within_trip_budget && (
-            <Field label="Trip budget left (€), if Finance set one" htmlFor="rs-budget">
+            <Field label="Left of the approved budget's line (€), if it has one" htmlFor="rs-budget">
               <Input id="rs-budget" inputMode="decimal" value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="not set" />
             </Field>
           )}

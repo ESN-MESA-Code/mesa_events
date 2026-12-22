@@ -213,16 +213,9 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.goto("/team/finance/budgets");
     const card = page.getByTestId("budgets-to-review").getByTestId("budget-card").filter({ hasText: quiz });
     await expect(card).toContainText("Prizes");
-    // A special event: one person in Finance checks, another approves (round 2026-12-20; treasurer@ is a second Finance member).
-    await card.getByRole("button", { name: "Checked – pass it on" }).click();
+    // A special event too: Finance approves in one step, alone (round 2026-12-21).
+    await card.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByTestId("budgets-to-review").getByTestId("budget-card").filter({ hasText: quiz })).toHaveCount(0);
-    await expect(page.getByTestId("budgets-for-approval").getByTestId("budget-card").filter({ hasText: quiz })).toContainText("Checked by");
-    expect((await admin.from("events").select("price_cents").eq("id", quizId).single()).data).not.toEqual({ price_cents: 300 });
-    await as(USERS.treasurer);
-    await page.goto("/team/finance/budgets");
-    const checked = page.getByTestId("budgets-for-approval").getByTestId("budget-card").filter({ hasText: quiz });
-    await checked.getByRole("button", { name: "Approve" }).click();
-    await expect(page.getByTestId("budgets-for-approval")).toHaveCount(0);
     expect((await admin.from("events").select("price_cents").eq("id", quizId).single()).data).toEqual({ price_cents: 300 });
   });
 

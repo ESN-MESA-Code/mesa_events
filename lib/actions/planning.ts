@@ -1,11 +1,11 @@
 // Planning cycle actions: ideas, month schedule, volunteer form, allocation,
 // roster adjustments, confirmation.
 import { z } from "zod";
-import { dbError, defineAction, PAGES, forbidden, notFound, requireEventOc, requireRole, uuid, ActionError, type ActionContext } from "@/lib/actions/core";
+import { dbError, defineAction, PAGES, forbidden, notFound, requireEventOc, requireRole, uuid, ActionError, type ActionContext, type Member } from "@/lib/actions/core";
 import { allocate, type AllocationChoice, type AllocationPerson, type Rank } from "@/lib/allocation";
 import { berlinInputToIso, monthLabel, monthOf } from "@/lib/dates";
 import { EVENT_TYPES } from "@/lib/labels";
-import { hasRole } from "@/lib/roles";
+import { hasRole, isInternalPlanner } from "@/lib/roles";
 import { validateAddress } from "@/lib/address";
 import { verifyAddress } from "@/lib/geocode";
 
@@ -390,8 +390,17 @@ async function requireAdjustable(ctx: ActionContext, eventId: string) {
   }
 }
 
+/** HR or the Board, on an internal (members-only) event. */
+async function requireInternalEventPlanner(ctx: ActionContext & { viewer: Member }, eventId: string) {
+  if (!isInternalPlanner(ctx.viewer.roles)) throw forbidden();
+  const { data } = await ctx.supabase.from("events").select("audience").eq("id", eventId).maybeSingle();
+  if (!data) throw notFound();
+  if (data.audience !== "members") throw forbidden("Only the Events team staffs ESN events.");
+}
+
 export const assign = defineAction(z.object({ event_id: uuid, profile_id: uuid, role: z.enum(["oc", "helper"]) }), async (ctx, i) => {
-  requireRole(ctx, "events");
+  // HR and the Board staff their internal events too (round 2026-12-21; RLS checks it again).
+  if (!hasRole(ctx.viewer.roles, "events")) await requireInternalEventPlanner(ctx, i.event_id);
   await requireAdjustable(ctx, i.event_id);
   // A person already active on the event changes role instead.
   const { data: existing } = await ctx.supabase.from("assignments").select("id").eq("event_id", i.event_id).eq("profile_id", i.profile_id).eq("status", "active").maybeSingle();
@@ -422,7 +431,11 @@ export const moveAssignment = defineAction(z.object({ assignment_id: uuid, event
 }, { revalidate: [PAGES.eventsTeam, PAGES.event, PAGES.me, PAGES.home] });
 
 export const unassign = defineAction(z.object({ assignment_id: uuid }), async (ctx, i) => {
-  requireRole(ctx, "events");
+  if (!hasRole(ctx.viewer.roles, "events")) {
+    const { data: a } = await ctx.supabase.from("assignments").select("event_id").eq("id", i.assignment_id).maybeSingle();
+    if (!a) throw notFound();
+    await requireInternalEventPlanner(ctx, a.event_id);
+  }
   const { error, count } = await ctx.supabase.from("assignments").delete({ count: "exact" }).eq("id", i.assignment_id);
   dbError(error);
   if (!count) throw notFound();

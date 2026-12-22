@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { supabase } from "@/lib/supabase/client";
 import {
   CONFIG,
@@ -100,7 +100,7 @@ interface Props {
   /** The pricing sent to Finance (the event's budget) and the participants – the event's capacity (round 2026-12-20). */
   /** The month's description deadline (null: none): a pill by the status while the OC still has to send it. */
   deadline?: { iso: string; now: number } | null;
-  pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null; big?: boolean; finalSay?: boolean; checkedByMe?: boolean };
+  pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null; big?: boolean; trip?: boolean };
 }
 
 export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, initialStage, pricing, deadline = null }: Props) {
@@ -307,8 +307,16 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   const goTo = (s: Stage) => {
     flush();
     setStage(s);
-    document.getElementById("description")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
+  // A new stage starts at the same place every time (2026-12-21; a smooth scroll while the content swapped landed
+  // anywhere): only when the form's top is out of view, instantly and before the new stage paints.
+  const shownStage = useRef(stage);
+  useLayoutEffect(() => {
+    if (shownStage.current === stage) return;
+    shownStage.current = stage;
+    const top = document.getElementById("description")?.getBoundingClientRect().top;
+    if (top !== undefined && top < 0) window.scrollTo({ top: window.scrollY + top - 16, behavior: "instant" });
+  }, [stage]);
   const pickError = (s: StepId) => {
     if (allOnOnePage) document.getElementById(`step-${s}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
     else goTo(s);
@@ -442,8 +450,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
             canEdit={pricing.canEdit}
             canReview={pricing.canReview}
             big={pricing.big}
-            finalSay={pricing.finalSay}
-            checkedByMe={pricing.checkedByMe}
+            trip={pricing.trip}
             chatUrl={pricing.chatUrl}
             participants={capacityN}
             onEditParticipants={() => {
@@ -648,11 +655,68 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
     );
   }
 
+  // The post's state, saving, its length and the event's category (round 2026-12-20 with the preview; 2026-12-21
+  // under the stages in the rail on wide screens, above the form otherwise).
+  const meta = (
+    <div className="grid gap-x-6 gap-y-4 rounded-2xl border border-gray-200 bg-white px-4 py-4 shadow-card sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-1" data-testid="description-meta">
+      {/* The post: its state, whether it is saved and how long it is. */}
+      <div className="space-y-2.5">
+        <div>
+          <Badge tone={st.tone} className="max-w-full whitespace-normal" data-testid="description-status">
+            {st.label}
+          </Badge>
+          <p className={cn("mt-1.5 flex items-center gap-1 text-xs", saveState === "error" ? "text-red-700" : saveState === "saved" ? "text-emerald-700" : "text-gray-500")}>
+            {saveState === "saving" ? (
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
+            ) : saveState === "saved" ? (
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : saveState === "error" ? (
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <PencilLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span data-testid="save-state" aria-live="polite">
+              {saveState === "new" ? "Prefilled from the event – saves as you type" : saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Unsaved changes"}
+            </span>
+          </p>
+          {deadline && (status === "draft" || status === "changes_requested") && (
+            <p className="mt-1 flex items-center gap-1 text-xs" data-testid="description-due">
+              <CalendarClock className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
+              <DueLabel iso={deadline.iso} now={deadline.now} />
+            </p>
+          )}
+          {others.length > 0 && (
+            <p className="mt-1 flex items-center gap-1 text-xs text-esn" data-testid="presence">
+              <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Also editing: {others.join(", ")}
+            </p>
+          )}
+        </div>
+        <div>
+          <p className="flex items-baseline justify-between text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+            Length
+            <span className={cn("text-xs font-semibold normal-case tracking-normal tabular-nums", tooLong ? "text-red-700" : length > CONFIG.MAX_CHARS * 0.9 ? "text-amber-800" : "text-gray-600")} title="Characters – the Chat post's limit" data-testid="char-counter">
+              {formatCount(length)} / {formatCount(CONFIG.MAX_CHARS)}
+            </span>
+          </p>
+          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+            <div className={cn("h-full rounded-full", tooLong ? "bg-red-500" : length > CONFIG.MAX_CHARS * 0.9 ? "bg-amber-500" : "bg-esn/60")} style={{ width: `${Math.min(100, Math.round((length / CONFIG.MAX_CHARS) * 100))}%` }} />
+          </div>
+        </div>
+      </div>
+      {sorting && (
+        <div className="border-t border-gray-100 pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0 xl:border-l-0 xl:border-t xl:pl-0 xl:pt-4">
+          <SortingBar eventId={eventId} sorting={sorting} onCategory={followCategory} />
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <div id="description" className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] scroll-mt-4">
+    <div id="description" className="grid grid-cols-1 gap-6 xl:grid-cols-[15rem_minmax(0,1fr)_minmax(0,1fr)] scroll-mt-4">
       {/* Comms' decision at the top, staying in view (usability review #17). */}
       {reviewing && (
-        <div className="sticky top-0 z-20 xl:col-span-2 rounded-xl border border-esn/30 bg-white/95 p-3 shadow-md backdrop-blur space-y-2" data-testid="review-bar">
+        <div className="sticky top-0 z-20 xl:col-span-3 rounded-xl border border-esn/30 bg-white/95 p-3 shadow-md backdrop-blur space-y-2" data-testid="review-bar">
           <div className="flex flex-wrap items-center gap-2">
             <span className="mr-auto text-sm font-semibold text-esn-dark">Waiting for your review</span>
             {/* Approving publishes it to the Chat space (round 2026-11-03). */}
@@ -683,27 +747,24 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           {error && <Alert tone="error">{error}</Alert>}
         </div>
       )}
-      {/* The stages as a stepper across the page (product redesign 2026-12-20): progress, then each stage with its number or tick and what is left to fix. */}
-      <nav aria-label="Stages of the description" className="rounded-2xl border border-gray-200 bg-white px-5 pb-3 pt-4 shadow-card xl:col-span-2 sm:px-6" data-testid="stage-bar">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <p className="text-sm font-semibold text-gray-900">
-            {allOnOnePage ? "All stages" : `Step ${stageIndex + 1} of ${STAGES.length}`}
-            <span className="font-normal text-gray-500"> · {stagesDone} of {STAGES.length} complete</span>
-          </p>
-          <button
-            type="button"
-            onClick={() => setAllOnOnePage((v) => !v)}
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "ml-auto text-gray-600")}
-            data-testid="stage-all"
-          >
-            <LayoutList className="h-4 w-4" aria-hidden="true" />
-            {allOnOnePage ? "One stage at a time" : "All on one page"}
-          </button>
-        </div>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
-          <div className="h-full rounded-full bg-esn transition-[width] duration-500" style={{ width: `${Math.round((stagesDone / STAGES.length) * 100)}%` }} />
-        </div>
-        <ol className="relative -mx-1 mt-2 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* The stages as one slim row that stays at the top while the description scrolls (2026-12-21; a stepper with a
+          progress bar since the product redesign 2026-12-20): each stage with its number or tick and what is left to fix. */}
+      {/* The rail (2026-12-21): the stages listed down the left with the post's state under them, staying in view.
+          Narrower, it dissolves into the page: the stages a row at the top, the state above the form. */}
+      <aside
+        aria-label="Stages and state of the description"
+        className={cn("contents xl:block xl:space-y-4 xl:self-start xl:sticky", reviewing ? "xl:top-44" : "xl:top-4", showRequest && lastRequest && "xl:row-span-2")}
+      >
+      <nav
+        aria-label="Stages of the description"
+        className={cn("rounded-2xl border border-gray-200 bg-white/95 px-2 py-1.5 shadow-card backdrop-blur sm:px-3 xl:static xl:p-2", !reviewing && "sticky top-0 z-20")}
+        data-testid="stage-bar"
+      >
+        <p className="sr-only">
+          {allOnOnePage ? "All stages" : `Step ${stageIndex + 1} of ${STAGES.length}`}, {stagesDone} of {STAGES.length} complete
+        </p>
+        <div className="flex items-center gap-2 xl:flex-col xl:items-stretch xl:gap-1">
+        <ol className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] xl:flex-col xl:overflow-visible [&::-webkit-scrollbar]:hidden">
           {STAGES.map((s, i) => {
             const errs = s === "handoff" ? 0 : validation.errors[s].length;
             const done = s === "handoff" ? status === "approved" || status === "published" : errs === 0;
@@ -715,7 +776,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                   onClick={() => (allOnOnePage ? document.getElementById(`step-${s}`)?.scrollIntoView({ behavior: "smooth", block: "start" }) : goTo(s))}
                   aria-current={current ? "step" : undefined}
                   className={cn(
-                    "flex items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex items-center gap-2 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:w-full",
                     current ? "bg-esn/[0.07] text-esn" : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
                   )}
                   data-testid={`stage-${s}`}
@@ -731,7 +792,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                   </span>
                   {STAGE_TITLES[s]}
                   {errs > 0 && (
-                    <span className="rounded-full bg-warning-soft px-1.5 text-[11px] font-semibold text-amber-800">
+                    <span className="rounded-full bg-warning-soft px-1.5 text-[11px] font-semibold text-amber-800 xl:ml-auto">
                       {errs}
                       <span className="sr-only"> to fix</span>
                     </span>
@@ -741,7 +802,34 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
             );
           })}
         </ol>
+          <button
+            type="button"
+            onClick={() => setAllOnOnePage((v) => !v)}
+            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "shrink-0 text-gray-600 xl:mt-1 xl:justify-start xl:border-t xl:border-gray-100 xl:pt-2")}
+            title={allOnOnePage ? "One stage at a time" : "All on one page"}
+            data-testid="stage-all"
+          >
+            <LayoutList className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden lg:inline">{allOnOnePage ? "One stage at a time" : "All on one page"}</span>
+          </button>
+        </div>
       </nav>
+      {meta}
+      {/* Tips for the text beside it, not inside the preview (2026-12-21): the preview shows only the post. */}
+      {validation.warnings.length > 0 && (
+        <div className="rounded-2xl border border-amber-200 bg-warning-soft px-4 py-3" data-testid="suggestions">
+          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+            <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+            Suggestions
+          </p>
+          <ul className="mt-1.5 space-y-1.5 text-sm text-amber-900">
+            {validation.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      </aside>
       {/* Comms' request in full, as its own notice (the stage bar cut it to one line). */}
       {showRequest && lastRequest && (
         <div
@@ -910,84 +998,24 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
         )}
       </div>
 
-      {/* The preview stays in view while editing (usability review #16). */}
-      <div className={cn("space-y-4 h-fit xl:sticky xl:overflow-y-auto xl:pr-1", reviewing ? "xl:top-44 xl:max-h-[calc(100vh-12rem)]" : "xl:top-4 xl:max-h-[calc(100vh-2rem)]")} data-testid="preview-column">
-        <Card>
-          {/* The post's state, saving and the event's category sit with the preview (round 2026-12-20): one card instead of three bars. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-100 px-5 py-3 sm:px-6" data-testid="description-meta">
-            <Badge tone={st.tone} data-testid="description-status">
-              {st.label}
-            </Badge>
-            {deadline && (status === "draft" || status === "changes_requested") && (
-              <span className="inline-flex items-center gap-1 text-xs" data-testid="description-due">
-                <CalendarClock className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
-                <DueLabel iso={deadline.iso} now={deadline.now} />
-              </span>
-            )}
-            <span className={cn("ml-auto inline-flex items-center gap-1 text-xs", saveState === "error" ? "text-red-700" : saveState === "saved" ? "text-emerald-700" : "text-gray-500")}>
-              {saveState === "saving" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              ) : saveState === "saved" ? (
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : saveState === "error" ? (
-                <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-              <span data-testid="save-state" aria-live="polite">
-                {saveState === "new" ? "Prefilled from the event – saves as you type" : saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Not saved" : "Unsaved changes"}
-              </span>
-            </span>
-            {others.length > 0 && (
-              <span className="inline-flex items-center gap-1 text-xs text-esn" data-testid="presence">
-                <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                Also editing: {others.join(", ")}
-              </span>
-            )}
-            {sorting && (
-              <div className="w-full">
-                <SortingBar eventId={eventId} sorting={sorting} onCategory={followCategory} />
-              </div>
-            )}
-          </div>
-          <CardHeader>
-            <div className="mr-auto min-w-0">
-              <CardTitle>Preview</CardTitle>
-              <p className="text-sm text-gray-500">As the post appears in the event&apos;s Chat space</p>
-            </div>
-            <span
-              className={cn("rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums", tooLong ? "bg-red-50 text-red-700" : length > CONFIG.MAX_CHARS * 0.9 ? "bg-warning-soft text-amber-800" : "bg-gray-100 text-gray-600")}
-              data-testid="char-counter"
-            >
-              {formatCount(length)} / {formatCount(CONFIG.MAX_CHARS)}
-            </span>
-          </CardHeader>
-          <CardContent>
-            {/* A chat message: the sender, then the post. */}
-            <div className="flex gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-esn text-[11px] font-bold text-white" aria-hidden="true">
-                ESN
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="mb-1 text-xs font-semibold text-gray-700" aria-hidden="true">
-                  ESN MESA <span className="font-normal text-gray-400">· Chat post</span>
-                </p>
-                <div className="rounded-2xl rounded-tl-md border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm leading-relaxed break-words text-gray-800 [&_a]:text-esn [&_a]:underline" data-testid="preview" dangerouslySetInnerHTML={{ __html: rendered.html }} />
-              </div>
-            </div>
-            {validation.warnings.length > 0 && (
-              <div className="mt-4 rounded-xl border border-amber-200 bg-warning-soft px-4 py-3" data-testid="suggestions">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
-                  <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-                  Suggestions
-                </p>
-                <ul className="mt-1.5 space-y-1 text-sm text-amber-900">
-                  {validation.warnings.map((w) => (
-                    <li key={w}>{w}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
+      {/* The preview stays in view while editing (usability review #16): under the stage bar, as tall as the
+          screen allows – one stage at a time it fills the column and the post scrolls inside it (2026-12-21). Its
+          height leaves room for the footer, so it can settle at the top even when the page is short. */}
+      <div
+        className={cn(
+          "space-y-4 xl:sticky",
+          reviewing ? "h-fit xl:top-44 xl:max-h-[calc(100dvh-12rem)] xl:overflow-y-auto xl:pr-1" : "xl:top-4",
+          !reviewing && (allOnOnePage ? "h-fit xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pr-1" : "xl:flex xl:h-[calc(100dvh-6rem)] xl:flex-col")
+        )}
+        data-testid="preview-column"
+      >
+        <Card className={cn(!reviewing && !allOnOnePage && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>
+          <CardContent className={cn("pt-4 sm:pt-5", !reviewing && !allOnOnePage && "xl:min-h-0 xl:flex-1 xl:overflow-y-auto")} data-testid="preview-scroll">
+            {/* The post as it will appear (2026-12-21: without the sender's avatar beside it, so the text gets the width). */}
+            <p className="mb-1.5 text-xs font-semibold text-gray-700" aria-hidden="true">
+              ESN MESA <span className="font-normal text-gray-400">· preview of the post in the event&apos;s Chat space</span>
+            </p>
+            <div className="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm leading-relaxed break-words text-gray-800 [&_a]:text-esn [&_a]:underline" data-testid="preview" dangerouslySetInnerHTML={{ __html: rendered.html }} />
           </CardContent>
         </Card>
 

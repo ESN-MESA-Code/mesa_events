@@ -198,7 +198,7 @@ export const GUIDE: Record<string, Guide> = {
     ask: choice(
       "Which button is it?",
       ["Take over the lists", "Right – its prep steps and materials, nothing ticked yet."],
-      ["Save the playbook", "That saves your own notes. The last run's lists come in with Take over the lists."],
+      ["Save the lists", "That saves your own changes to the lists. The last run's lists come in with Take over the lists."],
       ["Copy message", "That's the feedback message on the Feedback tab. Here it's Take over the lists."],
     ),
   },

@@ -224,7 +224,13 @@ describe("policy versions", () => {
   });
 });
 
-describe("weekend trips: pre-approval and trip budget", () => {
+// Round 2026-12-21: the approved budget's lines replace the trip budget and
+// pre-approve what they list.
+async function approveBudget(event: string, costs: Array<{ label: string; amount_cents: number; covers?: string }>) {
+  await admin.from("event_budgets").upsert({ event_id: event, price_cents: 9000, costs, reason: "test", status: "approved", reviewed_by: USERS.finance.email });
+}
+
+describe("weekend trips: pre-approval and the approved budget", () => {
   it("further expenses need Finance's pre-approval", async () => {
     const without = claimId(await register(USERS.helper, weekend, { kind: "further_expenses", amount_cents: 3000, vendor: "Museum" }));
     expect((await admin.from("reimbursements").select("suggested_cents, flags").eq("id", without).single()).data).toEqual({ suggested_cents: 0, flags: ["needs_preapproval"] });
@@ -234,7 +240,7 @@ describe("weekend trips: pre-approval and trip budget", () => {
     const preId = (req as { data: { id: string } }).data.id;
     expect(await H.decidePreapproval(await actionContext(USERS.events), { id: preId, approve: true })).toMatchObject({ ok: false, error: "forbidden" });
     expect((await (await as(USERS.board)).rpc("decide_preapproval", { preapproval: preId, approve: true })).error?.code).toBe("42501");
-    expect(await H.decidePreapproval(await actionContext(USERS.treasurer), { id: preId, approve: true, note: "ok" })).toMatchObject({ ok: true });
+    expect(await H.decidePreapproval(await actionContext(USERS.finance), { id: preId, approve: true, note: "ok" })).toMatchObject({ ok: true });
 
     const withIt = claimId(await register(USERS.helper, weekend, { kind: "further_expenses", amount_cents: 3000, vendor: "Castle", preapproval_id: preId }));
     expect((await admin.from("reimbursements").select("suggested_cents, flags").eq("id", withIt).single()).data).toEqual({ suggested_cents: 1500, flags: [] });
@@ -242,20 +248,38 @@ describe("weekend trips: pre-approval and trip budget", () => {
     expect(await register(USERS.oc, weekend, { kind: "further_expenses", amount_cents: 3000, preapproval_id: preId })).toMatchObject({ ok: false });
   });
 
-  it("social ancillary costs stay within a budget set before the trip", async () => {
-    expect(await H.setTripBudget(await actionContext(USERS.oc), { event_id: weekend, amount_cents: 5000 })).toMatchObject({ ok: false, error: "forbidden" });
+  it("further expenses listed in the approved budget need no pre-approval, up to the line", async () => {
+    await approveBudget(weekend, [{ label: "Bus", amount_cents: 50000 }, { label: "Museum for the team", amount_cents: 4000, covers: "further_expenses" }]);
+    const inIt = claimId(await register(USERS.helper, weekend, { kind: "further_expenses", amount_cents: 3000, vendor: "Museum" }));
+    expect((await admin.from("reimbursements").select("suggested_cents, flags").eq("id", inIt).single()).data).toEqual({ suggested_cents: 1500, flags: [] });
+    // The line is used up by what MESA pays back (the helper's 50 %): 2,500 left, so a 3,000 purchase is beyond it.
+    const beyond = claimId(await register(USERS.oc, weekend, { kind: "further_expenses", amount_cents: 3000, vendor: "Tower" }));
+    expect((await admin.from("reimbursements").select("suggested_cents, flags").eq("id", beyond).single()).data).toEqual({ suggested_cents: 0, flags: ["needs_preapproval"] });
+    const { data: pots } = await (await as(USERS.helper)).rpc("event_budget_pots", { event: weekend });
+    expect(pots).toEqual([{ kind: "further_expenses", approved_cents: 4000, left_cents: 2500 }]);
+    expect((await (await as(USERS.member)).rpc("event_budget_pots", { event: weekend })).data).toEqual([]);
+    await admin.from("reimbursements").update({ status: "rejected" }).in("id", [inIt, beyond]);
+    await admin.from("event_budgets").delete().eq("event_id", weekend);
+  });
+
+  it("social ancillary costs stay within the approved budget's line for them", async () => {
     const first = claimId(await register(USERS.oc, weekend, { kind: "social_ancillary", amount_cents: 2000, vendor: "Games" }));
     expect((await admin.from("reimbursements").select("suggested_cents, flags").eq("id", first).single()).data).toEqual({ suggested_cents: 0, flags: ["no_trip_budget"] });
     await admin.from("reimbursements").update({ status: "rejected" }).eq("id", first);
 
-    expect((await H.setTripBudget(await actionContext(USERS.finance), { event_id: weekend, amount_cents: 5000 })).ok).toBe(true);
+    // A line in a budget Finance has not approved does not count.
+    await approveBudget(weekend, [{ label: "Games night", amount_cents: 5000, covers: "social_ancillary" }]);
+    await admin.from("event_budgets").update({ status: "submitted" }).eq("event_id", weekend);
+    const pending = claimId(await register(USERS.oc, weekend, { kind: "social_ancillary", amount_cents: 1000, vendor: "Cards" }));
+    expect((await admin.from("reimbursements").select("flags").eq("id", pending).single()).data?.flags).toEqual(["no_trip_budget"]);
+    await admin.from("reimbursements").update({ status: "rejected" }).eq("id", pending);
+    await admin.from("event_budgets").update({ status: "approved" }).eq("event_id", weekend);
     const a = claimId(await register(USERS.oc, weekend, { kind: "social_ancillary", amount_cents: 3000, vendor: "Snacks" }));
     const b = claimId(await register(USERS.helper, weekend, { kind: "social_ancillary", amount_cents: 3000, vendor: "Drinks" }));
     const rows = Object.fromEntries((await admin.from("reimbursements").select("id, suggested_cents, flags").in("id", [a, b])).data!.map((x) => [x.id, x]));
     expect(rows[a]).toMatchObject({ suggested_cents: 3000, flags: [] });
     expect(rows[b]).toMatchObject({ suggested_cents: 2000, flags: ["over_trip_budget"] });
-    // Not after the trip started.
-    expect((await H.setTripBudget(await actionContext(USERS.finance), { event_id: standard, amount_cents: 5000 })).ok).toBe(false);
+    await admin.from("event_budgets").delete().eq("event_id", weekend);
   });
 
   it("food allowance per day", async () => {

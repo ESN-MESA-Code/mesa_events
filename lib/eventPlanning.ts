@@ -5,14 +5,29 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 
-export type BudgetStatus = "draft" | "submitted" | "checked" | "approved" | "declined" | "discussing";
+export type BudgetStatus = "draft" | "submitted" | "approved" | "declined" | "discussing";
 
 export interface CostLine {
   label: string;
   amount_cents: number;
   /** By when it is paid (a deposit; big events, round 2026-12-20): YYYY-MM-DD. */
   due_on?: string;
+  /**
+   * What the team pays itself and claims back from this line (round
+   * 2026-12-21): the approved line is the trip's budget for social
+   * activities, or pre-approves further expenses (attractions, museums).
+   */
+  covers?: CoveredKind;
 }
+
+/** Expense kinds a budget line can set money aside for (mirrors save_event_budget()). */
+export const COVERED_KINDS = ["social_ancillary", "further_expenses"] as const;
+export type CoveredKind = (typeof COVERED_KINDS)[number];
+
+export const COVERS_LABEL: Record<CoveredKind, string> = {
+  social_ancillary: "Team's social activities (claimed back)",
+  further_expenses: "Attractions, museums (claimed back)",
+};
 
 export interface EventBudget {
   eventId: string;
@@ -29,16 +44,11 @@ export interface EventBudget {
   reviewedBy: string | null;
   reviewedAt: string | null;
   submittedAt: string | null;
-  /** Who of Finance checked a big event's budget (the first of two steps). */
-  checkedBy: string | null;
-  checkedAt: string | null;
 }
 
 export const BUDGET_STATUS: Record<BudgetStatus, { label: string; tone: "gray" | "blue" | "green" | "amber" | "red" }> = {
   draft: { label: "Draft – not sent to Finance", tone: "gray" },
   submitted: { label: "Waiting for Finance", tone: "blue" },
-  // Big events (round 2026-12-20): Finance checked it, the Treasurer (or the Board) approves.
-  checked: { label: "Checked by Finance – waiting for the Treasurer", tone: "blue" },
   approved: { label: "Approved by Finance", tone: "green" },
   declined: { label: "Not approved – change and send again", tone: "red" },
   discussing: { label: "Finance wants to talk", tone: "amber" },
@@ -80,15 +90,20 @@ export function toBudget(r: BudgetRow): EventBudget {
     esncardPriceCents: r.esncard_price_cents,
     expectedParticipants: r.expected_participants,
     expectedIncomeCents: r.expected_income_cents,
-    costs: Array.isArray(r.costs) ? (r.costs as unknown as CostLine[]).map((c) => ({ label: String(c.label ?? ""), amount_cents: Number(c.amount_cents) || 0, ...(typeof c.due_on === "string" && c.due_on ? { due_on: c.due_on } : {}) })) : [],
+    costs: Array.isArray(r.costs)
+      ? (r.costs as unknown as CostLine[]).map((c) => ({
+          label: String(c.label ?? ""),
+          amount_cents: Number(c.amount_cents) || 0,
+          ...(typeof c.due_on === "string" && c.due_on ? { due_on: c.due_on } : {}),
+          ...(c.covers && (COVERED_KINDS as readonly string[]).includes(c.covers) ? { covers: c.covers } : {}),
+        }))
+      : [],
     reason: r.reason,
     status: r.status as BudgetStatus,
     remarks: r.remarks,
     reviewedBy: r.reviewed_by,
     reviewedAt: r.reviewed_at,
     submittedAt: r.submitted_at,
-    checkedBy: r.checked_by,
-    checkedAt: r.checked_at,
   };
 }
 

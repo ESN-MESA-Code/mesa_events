@@ -713,6 +713,7 @@ async function loadEsnQueue(): Promise<TeamQueue> {
     .select("id")
     .in("status", ["confirmed", "understaffed", "completed"])
     .eq("source", "platform")
+    .eq("audience", "everyone")
     .gte("starts_at", monthStartIso(addMonths(monthOf(new Date(now).toISOString()), -6)))
     .lte("starts_at", new Date(now).toISOString());
   const esn = await loadEsn(supabase, (happened ?? []).map((e) => e.id));
@@ -757,12 +758,10 @@ async function loadAdminQueue(): Promise<TeamQueue> {
 
 async function loadFinanceQueue(): Promise<TeamQueue> {
   const supabase = await createSessionClient();
-  const [{ data: claims }, { count: budgets }, { count: toApprove }] = await Promise.all([
+  const [{ data: claims }, { count: budgets }] = await Promise.all([
     supabase.from("reimbursements").select("status, claimant_id, payout_details(reimbursement_id)").in("status", ["not_submitted", "beleg_received", "checked"]),
     // Event budgets to approve (round 2026-12-19).
     supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "submitted"),
-    // Big events' budgets Finance checked, for the Treasurer (round 2026-12-20).
-    supabase.from("event_budgets").select("event_id", { count: "exact", head: true }).eq("status", "checked"),
   ]);
   // One transfer per person with approved claims and bank details (round 2026-12-20).
   const toPay = new Set((claims ?? []).filter((c) => c.status === "checked" && c.payout_details).map((c) => c.claimant_id));
@@ -774,7 +773,6 @@ async function loadFinanceQueue(): Promise<TeamQueue> {
     testId: "queue-finance",
     figures: [
       { label: "Budgets to review", value: budgets ?? 0, href: "/team/finance/budgets" },
-      { label: "Trip budgets to approve", value: toApprove ?? 0, href: "/team/finance/budgets#for-approval" },
       { label: "Claims to check", value: (claims ?? []).filter((c) => c.status === "beleg_received").length, href: "/team/finance/claims?step=check" },
       { label: "Transfers to make", value: toPay.size, href: "/team/finance/claims?step=pay" },
       { label: "Paper receipts to receive", value: (claims ?? []).filter((c) => c.status === "not_submitted").length, tone: "amber", href: "/team/finance/claims?step=check" },

@@ -68,10 +68,6 @@ export async function payBatch(input: unknown) {
   return run(A.payBatch, input);
 }
 
-export async function setTripBudget(input: unknown) {
-  return run(A.setTripBudget, input);
-}
-
 export async function decidePreapproval(input: unknown) {
   return run(A.decidePreapproval, input);
 }

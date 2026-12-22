@@ -3,9 +3,8 @@ import Link from "next/link";
 import { BookOpenCheck, History } from "lucide-react";
 import { loadEventForPage } from "@/lib/events";
 import { berlinDate, formatDate, nowMs } from "@/lib/dates";
-import { loadFeedbackSummary } from "@/lib/feedback/load";
-import { isBoard } from "@/lib/roles";
-import { coerceFiles, coercePlaybook, hasContent, listSource, loadEarlierRuns, loadEarlierWorkspace, loadFacts, materialSuggestions } from "@/lib/playbook";
+import { buttonVariants } from "@/components/ui";
+import { coerceDebrief, coerceFiles, coercePlaybook, hasContent, hasFacts, listSource, loadEarlierRuns, loadEarlierWorkspace, loadFacts, materialSuggestions } from "@/lib/playbook";
 import { WorkspacePanel } from "./WorkspacePanel";
 import { Panel } from "@/components/Panel";
 import { EmptyState } from "@/components/ui";
@@ -18,28 +17,29 @@ export const metadata: Metadata = { title: "Playbook" };
  * The event's playbook (2026-12-21): what the next organisers should know.
  * Before the event: the lessons of its last run on top, and this run's prep
  * list and materials (taken over from the last run with one click). After
- * the start: what the app knows about this run and the debrief – what went
- * well and wrong, what to do next time – filled in from the hand-in report
- * and the receipts where it can. Written by the OC, helpers and Events team;
- * read by everyone who sees the event.
+ * the start: what the app knows about this run, its debrief – written in the
+ * hand-in's last step, "Report & debrief" (2026-12-21, later) – and the lists
+ * to fix for next time. Lists by the OC, helpers and Events team; read by
+ * everyone who sees the event.
  */
 export default async function PlaybookPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { event, supabase, viewer, isStaff, isEvents, isOc } = await loadEventForPage(id);
+  const { event, supabase, isStaff, isEvents } = await loadEventForPage(id);
   const started = Date.parse(event.starts_at) <= nowMs();
   const canEdit = (isStaff || isEvents) && !["dropped", "draft"].includes(event.status);
 
-  const [{ data: row }, earlier, facts, feedback, { data: ws }, earlierWorkspace] = await Promise.all([
+  const [{ data: row }, earlier, facts, { data: debriefRows }, { data: ws }, earlierWorkspace] = await Promise.all([
     supabase.from("event_playbooks").select("*").eq("event_id", id).maybeSingle(),
     loadEarlierRuns(supabase, event),
     started ? loadFacts(supabase, id) : Promise.resolve(null),
-    // The participants' own comments: only for the OC and the Board (as on the Feedback tab).
-    started && (isOc || isBoard(viewer.roles)) ? loadFeedbackSummary(supabase, id) : Promise.resolve(null),
+    // This run's debrief: written with the report on the Hand-in tab.
+    started ? supabase.rpc("event_debriefs", { events: [id] }) : Promise.resolve({ data: [] }),
     // The event's Drive workspace (2026-12-21) and the last run's material to copy in.
     supabase.from("event_workspaces").select("folder_url, files, synced_at, sync_error, copied_from").eq("event_id", id).maybeSingle(),
     loadEarlierWorkspace(supabase, event),
   ]);
   const playbook = coercePlaybook(row as unknown as Record<string, unknown> | null);
+  const debrief = coerceDebrief((debriefRows ?? [])[0] as unknown as Record<string, unknown> | undefined);
   const source = listSource(earlier);
   const [last, ...older] = earlier;
   const today = berlinDate(new Date(nowMs()).toISOString());
@@ -64,10 +64,26 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
     </Panel>
   );
 
-  // Readers see this run's playbook like an earlier run's; its team edits it.
+  // After the start: this run's debrief, from the hand-in – or where to write it.
+  const ownDebrief = !started ? null : debrief ? (
+    <RunCard run={{ eventId: id, title: event.title, startsAt: event.starts_at, playbook: { ...playbook, materials: [], prep: [] }, debrief, facts: null }} heading="This run's debrief" testId="own-debrief" />
+  ) : (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-4 text-sm text-gray-600" data-testid="debrief-in-hand-in">
+      <p className="min-w-[14rem] flex-1">
+        <span className="font-semibold text-gray-900">No debrief yet.</span> The OC writes it with the event report – the last step of the hand-in: would you run it again, what went well and wrong, what to do next time.
+      </p>
+      {(isStaff || isEvents) && (
+        <Link href={`/events/${id}/hand-in#event-report`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          Report &amp; debrief →
+        </Link>
+      )}
+    </div>
+  );
+
+  // Readers see this run's lists like an earlier run's; its team edits them.
   const editor = !canEdit ? (
     hasContent(playbook) && (
-      <RunCard run={{ eventId: id, title: event.title, startsAt: event.starts_at, playbook, facts: null }} heading="This run's playbook" testId="own-playbook" />
+      <RunCard run={{ eventId: id, title: event.title, startsAt: event.starts_at, playbook, debrief: null, facts: null }} heading="This run's lists" testId="own-playbook" listsOpen />
     )
   ) : (
     <PlaybookEditor
@@ -79,11 +95,8 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
       initial={playbook}
       exists={!!row}
       lastEditedBy={row?.updated_by ?? null}
-      report={facts?.report ?? null}
-      comments={(feedback?.comments ?? []).map((c) => c.text)}
       suggestions={facts ? materialSuggestions(facts.purchases, playbook.materials) : []}
       source={source && !playbook.materials.length && !playbook.prep.length ? { eventId: source.eventId, label: `${source.title} (${formatDate(source.startsAt)})`, materials: source.playbook.materials, prep: source.playbook.prep } : null}
-      helpersNeeded={event.helpers_needed}
     />
   );
 
@@ -97,51 +110,40 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
     />
   );
 
-  if (!canEdit && !hasContent(playbook) && !earlier.length && !ws?.folder_url) {
+  if (!canEdit && !hasContent(playbook) && !debrief && !earlier.length && !ws?.folder_url) {
     return (
       <Panel title="Playbook" icon={BookOpenCheck}>
         <EmptyState icon={BookOpenCheck} title="Nothing written yet">
-          After the event its OC and helpers note here what went well, what went wrong, the materials and the prep work – so the next team knows.
+          After the event its debrief shows here – what went well, what went wrong, what to do next time – with the materials and the prep work, so the next team knows.
         </EmptyState>
       </Panel>
     );
   }
 
   return (
-    <div className="space-y-6" data-testid="playbook">
-      {started ? (
-        <>
-          {facts && <FactsStrip facts={facts} startsAt={event.starts_at} title="This run in numbers" />}
-          {editor}
-          {workspacePanel}
-          {lastRun}
-          {olderRuns}
-        </>
-      ) : (
-        <>
-          {lastRun ?? (
-            <div className="rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-4 text-sm text-gray-600" data-testid="first-run">
-              <p className="font-semibold text-gray-900">No notes from an earlier run.</p>
-              <p className="mt-0.5">
-                {event.format_id ? "Earlier runs of this format left no playbook" : "No earlier event with this name left a playbook"} – start your own prep list and materials here. After the event, note what the next team should know.
-                {isEvents && !event.format_id && (
-                  <>
-                    {" "}
-                    If this event ran before under another name, give it its format on the{" "}
-                    <Link href={`/events/${id}/description?stage=basics`} className="font-medium text-esn hover:underline">
-                      Description tab
-                    </Link>
-                    .
-                  </>
-                )}
-              </p>
-            </div>
-          )}
-          {editor}
-          {workspacePanel}
-          {olderRuns}
-        </>
-      )}
+    // Two columns on wide screens (2026-12-21): what the team reads and works through on the left – the
+    // lessons or the debrief, then the checklist; what supports it on the right – the run's numbers, the
+    // Drive workspace, earlier runs. One column on phones, the main column first.
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]" data-testid="playbook">
+      <div className="min-w-0 space-y-6">
+        {started ? (
+          <>
+            {ownDebrief}
+            {editor}
+            {lastRun}
+          </>
+        ) : (
+          <>
+            {lastRun}
+            {editor}
+          </>
+        )}
+      </div>
+      <aside className="min-w-0 space-y-6" aria-label="About this event's runs">
+        {started && facts && hasFacts(facts) && <FactsStrip facts={facts} startsAt={event.starts_at} title="This run in numbers" />}
+        {workspacePanel}
+        {olderRuns}
+      </aside>
     </div>
   );
 }

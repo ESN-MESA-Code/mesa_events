@@ -26,7 +26,7 @@ export default async function TeamSugarPage({ params, searchParams }: { params: 
   const [page, unread] = await Promise.all([loadSugarBoard(supabase, { kind: "team", id: team }, tab), info.mine ? loadSugarUnread(supabase) : null]);
   const thank = { href: composeHref({ kind: "team", id: team }), label: `Thank the ${info.label}` };
   return (
-    <div className={`${SUGAR_PAGE} space-y-4`}>
+    <div className={`${SUGAR_PAGE} space-y-6`}>
       <BoardHeader
         title={`${possessive(info.label)} Sugar Board`}
         subtitle={info.mine ? "You are on this team" : undefined}

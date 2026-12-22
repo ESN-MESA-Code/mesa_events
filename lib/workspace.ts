@@ -8,7 +8,7 @@
 import { formatCents, formatDateTime } from "@/lib/dates";
 import { escapeHtml } from "@/lib/description/template";
 import { photoFolderPath } from "@/lib/photos";
-import { hasFacts, leadLabel, prepDueDate, VERDICTS, type Playbook, type PlaybookFacts } from "@/lib/playbook";
+import { hasFacts, leadLabel, prepDueDate, VERDICTS, type Debrief, type Playbook, type PlaybookFacts } from "@/lib/playbook";
 
 export const DESCRIPTION_DOC = "Event description";
 export const INFO_DOC = "Event info";
@@ -63,6 +63,7 @@ export interface InfoInput {
   team: { name: string; role: "oc" | "helper" }[];
   helpersNeeded: number;
   playbook: Playbook | null;
+  debrief: Debrief | null;
   facts: PlaybookFacts | null;
   appUrl: string;
   photosUrl: string | null;
@@ -92,10 +93,16 @@ export function infoDoc(i: InfoInput): string {
     `<p><b>OC:</b> ${e(ocs.join(", ") || "–")}<br><b>Helpers:</b> ${e(helpers.join(", ") || "–")} (${i.helpersNeeded} planned)</p>`,
   ];
   const pb = i.playbook;
+  const d = i.debrief;
+  if (pb || d) out.push("<h2>Playbook – for the next team</h2>");
+  if (d) {
+    if (d.verdict) out.push(`<p><b>Run it again?</b> ${e(VERDICTS.find((v) => v.value === d.verdict)!.label)}</p>`);
+    out.push("<h3>Do this next time</h3>", p(d.recommendations), "<h3>What could be better</h3>", p(d.went_wrong), "<h3>What went well</h3>", p(d.went_well));
+    if (d.helpers_recommended !== null) out.push(`<p><b>Helpers it takes:</b> ${d.helpers_recommended} plus the OC</p>`);
+    if (d.contacts.trim()) out.push("<h3>Contacts &amp; bookings</h3>", p(d.contacts));
+    if (d.money_note.trim()) out.push("<h3>Money</h3>", p(d.money_note));
+  }
   if (pb) {
-    out.push("<h2>Playbook – for the next team</h2>");
-    if (pb.verdict) out.push(`<p><b>Run it again?</b> ${e(VERDICTS.find((v) => v.value === pb.verdict)!.label)}</p>`);
-    out.push("<h3>Do this next time</h3>", p(pb.recommendations), "<h3>What went wrong</h3>", p(pb.went_wrong), "<h3>What went well</h3>", p(pb.went_well));
     out.push("<h3>Prep work</h3>");
     out.push(
       pb.prep.length
@@ -106,9 +113,6 @@ export function infoDoc(i: InfoInput): string {
     );
     out.push("<h3>Materials</h3>");
     out.push(pb.materials.length ? `<ul>${pb.materials.map((m) => `<li>${m.qty ? `${e(m.qty)}× ` : ""}${e(m.name)}${m.note ? ` – ${e(m.note)}` : ""}</li>`).join("")}</ul>` : "<p><i>–</i></p>");
-    if (pb.helpers_recommended !== null) out.push(`<p><b>Helpers it takes:</b> ${pb.helpers_recommended} plus the OC</p>`);
-    if (pb.contacts.trim()) out.push("<h3>Contacts &amp; bookings</h3>", p(pb.contacts));
-    if (pb.money_note.trim()) out.push("<h3>Money</h3>", p(pb.money_note));
   }
   const f = i.facts;
   if (f && hasFacts(f) && Date.parse(i.startsAt) <= Date.now()) {
@@ -121,7 +125,7 @@ export function infoDoc(i: InfoInput): string {
       "</table>"
     );
     if (f.purchases.length) out.push("<h3>Bought</h3>", `<ul>${f.purchases.map((x) => `<li>${e(x.what || x.vendor)} – ${e(x.vendor)}, ${e(formatCents(x.cents))}</li>`).join("")}</ul>`);
-    if (f.report) out.push("<h3>Event report (hand-in)</h3>", p(`Goals reached: ${f.report.goals_reached ? "yes" : "no"}\nWent well: ${f.report.went_well}\nCould be better: ${f.report.could_be_better || "–"}`));
+    if (f.report) out.push(`<p><b>Goals reached:</b> ${f.report.goals_reached ? "yes" : "no"}</p>`);
   }
   out.push(`<p style="color:#697080"><i>Exported ${e(formatDateTime(new Date().toISOString()))}.</i></p>`);
   return out.join("\n");

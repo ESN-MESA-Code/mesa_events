@@ -148,6 +148,8 @@ export function checklistDone(items: ChecklistItem[]): boolean {
 
 export interface NextStep {
   label: string;
+  /** The label in a few words, for the cards on My events (2026-12-22); the label itself when it is short already. */
+  short?: string;
   tab: EventTab;
   /** The element on the tab where it is done (an id; the banner scrolls there on that tab). */
   anchor: StepAnchor;
@@ -180,23 +182,24 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
   const others = i.belegeMissing - mine;
   const othersWaiting: NextStep = {
     label: `The rest of the team still has to hand in ${plural(others, "paper receipt")} – remind them in the Chat space`,
+    short: `Team still owes ${plural(others, "receipt")}`,
     tab: "hand-in",
     anchor: "hand-in-status",
     kind: "waiting",
   };
   if (i.status === "cancelled" || i.status === "dropped") {
-    if (mine > 0) return { label: "Hand your paper receipts to Finance", tab: "hand-in", anchor: "your-receipts", kind: "action" };
+    if (mine > 0) return { label: "Hand your paper receipts to Finance", short: "Receipts to Finance", tab: "hand-in", anchor: "your-receipts", kind: "action" };
     if (others > 0 && role === "oc") return othersWaiting;
-    return { label: "Event cancelled – nothing left to do", tab: "", anchor: "event", kind: "done" };
+    return { label: "Event cancelled – nothing left to do", short: "Cancelled", tab: "", anchor: "event", kind: "done" };
   }
   if (role === "helper") {
     // No Chat space yet (review 2026-12-12): don't send the helper looking for one.
-    if (!started && i.chatSpace !== "created") return { label: "Help at the event – the Chat space with the meeting point opens when the roster is confirmed", tab: "", anchor: "chat-space", kind: "waiting" };
-    if (!started) return { label: "Help at the event – meeting point and plans are in the Chat space", tab: "", anchor: "chat-space", kind: "waiting" };
-    if (mine > 0) return { label: "Hand the paper receipts to Finance", tab: "hand-in", anchor: "your-receipts", kind: "action" };
-    return { label: "Paid for something? Register the receipt", tab: "hand-in", anchor: "register-receipt", kind: "done" };
+    if (!started && i.chatSpace !== "created") return { label: "Help at the event – the Chat space with the meeting point opens when the roster is confirmed", short: "Help – Chat space comes later", tab: "", anchor: "chat-space", kind: "waiting" };
+    if (!started) return { label: "Help at the event – meeting point and plans are in the Chat space", short: "Help – plans in the Chat space", tab: "", anchor: "chat-space", kind: "waiting" };
+    if (mine > 0) return { label: "Hand the paper receipts to Finance", short: "Receipts to Finance", tab: "hand-in", anchor: "your-receipts", kind: "action" };
+    return { label: "Paid for something? Register the receipt", short: "Register a receipt", tab: "hand-in", anchor: "register-receipt", kind: "done" };
   }
-  if (i.status === "understaffed" && !started) return { label: "Decide: run under-staffed or cancel?", tab: "", anchor: "decide", kind: "action" };
+  if (i.status === "understaffed" && !started) return { label: "Decide: run under-staffed or cancel?", short: "Under-staffed: run or cancel?", tab: "", anchor: "decide", kind: "action" };
   if (!started) {
     if (i.description === "missing" || i.description === "draft") {
       return {
@@ -209,23 +212,23 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
       };
     }
     if (i.description === "changes_requested") {
-      return { label: "Fix the description (Comms asked for changes)", tab: "description", anchor: "description", due: i.descriptionDeadline ?? undefined, kind: "action" };
+      return { label: "Fix the description (Comms asked for changes)", short: "Fix the description", tab: "description", anchor: "description", due: i.descriptionDeadline ?? undefined, kind: "action" };
     }
     // The post needs Finance's yes to the budget (round 2026-12-19; Comms may approve before, 2026-12-20).
     if (i.budget === "missing" || i.budget === "draft" || i.budget === "declined") {
-      return { label: i.budget === "declined" ? "Change the budget (Finance declined it)" : "Propose the budget to Finance", tab: "", anchor: "budget", kind: "action" };
+      return { label: i.budget === "declined" ? "Change the budget (Finance declined it)" : "Propose the budget to Finance", short: i.budget === "declined" ? "Change the budget" : "Propose the budget", tab: "", anchor: "budget", kind: "action" };
     }
     // Comms may approve before Finance; the post then waits for Finance (round 2026-12-20).
-    if ((i.description === "submitted" || i.description === "approved") && i.budget === "discussing") return { label: "Finance wants to talk about the budget – see the Chat space", tab: "", anchor: "budget", kind: "action" };
-    if (i.description === "submitted" && i.budget === "submitted") return { label: "Description and budget are with Comms and Finance", tab: "description", anchor: "description", kind: "waiting" };
-    if (i.description === "approved" && i.budget === "submitted") return { label: "Comms approved – the post waits for Finance's OK on the pricing", tab: "description", anchor: "description", kind: "waiting" };
-    if (i.description === "submitted" || i.description === "approved") return { label: "Description is with Comms", tab: "description", anchor: "description", kind: "waiting" };
-    return { label: "All set – the attendance list opens on the day", tab: "attendance", anchor: "sign-off", kind: "done" };
+    if ((i.description === "submitted" || i.description === "approved") && i.budget === "discussing") return { label: "Finance wants to talk about the budget – see the Chat space", short: "Talk budget with Finance", tab: "", anchor: "budget", kind: "action" };
+    if (i.description === "submitted" && i.budget === "submitted") return { label: "Description and budget are with Comms and Finance", short: "With Comms and Finance", tab: "description", anchor: "description", kind: "waiting" };
+    if (i.description === "approved" && i.budget === "submitted") return { label: "Comms approved – the post waits for Finance's OK on the pricing", short: "Waiting for Finance", tab: "description", anchor: "description", kind: "waiting" };
+    if (i.description === "submitted" || i.description === "approved") return { label: "Description is with Comms", short: "With Comms", tab: "description", anchor: "description", kind: "waiting" };
+    return { label: "All set – the attendance list opens on the day", short: "All set", tab: "attendance", anchor: "sign-off", kind: "done" };
   }
-  if (!i.listSignedOff) return { label: "Sign off the attendance list", tab: "attendance", anchor: "sign-off", kind: "action" };
+  if (!i.listSignedOff) return { label: "Sign off the attendance list", short: "Sign off attendance", tab: "attendance", anchor: "sign-off", kind: "action" };
   // A cash box left open keeps Finance waiting (review 2026-12-12).
-  if (i.cashBox === "open") return { label: "Count and sign off the cash box", tab: "cash", anchor: "cash-box", kind: "action" };
-  if (!i.photosIn || !i.reportIn || mine > 0) return { label: handInLabel(i, mine), tab: "hand-in", anchor: "hand-in-status", kind: "action" };
+  if (i.cashBox === "open") return { label: "Count and sign off the cash box", short: "Sign off the cash box", tab: "cash", anchor: "cash-box", kind: "action" };
+  if (!i.photosIn || !i.reportIn || mine > 0) return { label: handInLabel(i, mine), short: handInShort(i, mine), tab: "hand-in", anchor: "hand-in-status", kind: "action" };
   if (others > 0) return othersWaiting;
   return { label: "Hand-in complete", tab: "hand-in", anchor: "hand-in-status", kind: "done" };
 }
@@ -235,6 +238,11 @@ function handInLabel(i: ChecklistInput, mine: number): string {
   const parts = [!i.photosIn && "upload the photos to Drive", !i.reportIn && "write the event report", mine > 0 && "hand in your paper receipts"].filter((x): x is string => !!x);
   const text = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "Hand in photos, report" – handInLabel in a few words. */
+function handInShort(i: ChecklistInput, mine: number): string {
+  return `Hand in ${[!i.photosIn && "photos", !i.reportIn && "report", mine > 0 && "receipts"].filter(Boolean).join(", ")}`;
 }
 
 export const TAB_LABEL: Record<EventTab, string> = { "": "Overview", description: "Description", attendance: "Attendance", "hand-in": "Hand-in", cash: "Cash" };

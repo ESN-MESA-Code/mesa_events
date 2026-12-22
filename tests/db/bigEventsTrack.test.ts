@@ -2,8 +2,7 @@
 // made by the Events team outside the month's schedule, a draft until put
 // on the calendar; a call open to everyone or to the people invited;
 // members answer, the Events team picks; the event's own description
-// deadline; the budget checked by Finance and approved by the Treasurer –
-// two people.
+// deadline; the budget approved by Finance (one step since 2026-12-21).
 import { afterAll, describe, expect, it } from "vitest";
 import { USERS, admin, as, daysFromNow } from "../helpers/local";
 
@@ -114,27 +113,22 @@ describe("big events track", () => {
     expect(Date.parse(row!.deadline!)).toBe(Date.parse(data!.description_deadline!));
   });
 
-  it("the budget: costs required; one person in Finance checks, another approves", async () => {
+  it("the budget: costs required; Finance approves it in one step, alone", async () => {
     const id = await bigEvent();
     const events = await as(USERS.events);
     const budget = { event: id, price_cents: 9000, expected_participants: 40, expected_income_cents: 360000, reason: "Bus and hostel" };
     expect((await events.rpc("save_event_budget", { ...budget, costs: [], submit: true })).error?.message).toMatch(/costs/);
     expect((await events.rpc("save_event_budget", { ...budget, costs: [{ label: "Hostel", amount_cents: 200000, due_on: "2027-01-10" }], submit: true })).error).toBeNull();
     expect((await events.rpc("save_event_budget", { ...budget, costs: [{ label: "Bus", amount_cents: 1, due_on: "soon" }], submit: false })).error?.code).toBe("22023");
-    // The first look is always the check (treasurer@ is a second Finance member since 2026-12-21).
-    const treasurer = await as(USERS.treasurer);
-    expect((await treasurer.rpc("review_event_budget", { event: id, decision: "approved" })).error).toBeNull();
-    let b = (await admin.from("event_budgets").select("status, checked_by").eq("event_id", id).single()).data;
-    expect(b).toEqual({ status: "checked", checked_by: USERS.treasurer.email });
-    // …so they cannot approve it as well, and nobody outside Finance and the Board can.
-    expect((await treasurer.rpc("review_event_budget", { event: id, decision: "approved" })).error?.message).toMatch(/someone else/);
+    // The deposit's date is kept.
+    expect((await admin.from("event_budgets").select("costs").eq("event_id", id).single()).data?.costs).toEqual([{ label: "Hostel", amount_cents: 200000, due_on: "2027-01-10" }]);
+    // Nobody but Finance decides – not the Events team, not the Board (round 2026-12-21).
     expect((await events.rpc("review_event_budget", { event: id, decision: "approved" })).error?.message).toMatch(/Only Finance/);
-    // Checked again by one Finance member; then the other approves.
-    await admin.from("event_budgets").update({ status: "submitted", checked_by: null, checked_at: null }).eq("event_id", id);
+    expect((await (await as(USERS.board)).rpc("review_event_budget", { event: id, decision: "approved" })).error?.message).toMatch(/Only Finance/);
+    // One Finance person approves it, in one step.
     expect((await (await as(USERS.finance)).rpc("review_event_budget", { event: id, decision: "approved" })).error).toBeNull();
-    expect((await treasurer.rpc("review_event_budget", { event: id, decision: "approved" })).error).toBeNull();
-    b = (await admin.from("event_budgets").select("status, checked_by").eq("event_id", id).single()).data;
-    expect(b).toEqual({ status: "approved", checked_by: USERS.finance.email });
+    const b = (await admin.from("event_budgets").select("status, reviewed_by").eq("event_id", id).single()).data;
+    expect(b).toEqual({ status: "approved", reviewed_by: USERS.finance.email });
     // Money changed after approval: back to Finance.
     await events.rpc("save_event_budget", { ...budget, costs: [{ label: "Hostel", amount_cents: 250000 }], submit: false });
     expect((await admin.from("event_budgets").select("status").eq("event_id", id).single()).data?.status).toBe("submitted");

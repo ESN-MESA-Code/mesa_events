@@ -131,9 +131,9 @@ export const PATHS: LearningPath[] = [
       {
         title: "After the event: hand-in, report, debrief",
         steps: [
-          "The **Event report** is yours: **What went well?** in 1–2 sentences – it is shown publicly on ESN Activities. The participants come from the attendance list.",
+          "**Report & debrief**, the last step, is yours: **What went well?** in 1–2 sentences – it is shown publicly on ESN Activities; the participants come from the attendance list. Then, for the next team: run it again? what should they do differently?",
           "**Feedback** tab: post the message the day after. Participants' thank-yous wait for your OK before they go on a board.",
-          "The **Debrief for the next team** starts from your report; participants' comments can be added one by one. Fix the prep list and materials, then **Save the playbook** – Status shows **Debrief for next time** until it's written.",
+          "Participants' comments can be added to it one by one. The next team reads it on the Playbook; fix the prep list and materials there and **Save the lists**.",
         ],
         practice: { mode: "explore", text: "Open one of your events' Overview and read Status: what's left before, on the day and after?", href: "/me" },
         recap: [
@@ -202,7 +202,7 @@ export const PATHS: LearningPath[] = [
     id: "finance",
     title: "Finance",
     emoji: "💶",
-    forWho: "The Finance team (the Treasurer included), which also owns the reimbursement rules.",
+    forWho: "Finance – one person with the final say on money, who also owns the reimbursement rules.",
     roles: ["finance"],
     start: { href: "/team/finance", label: "Team → Finance" },
     intro: "Finance works from a to-do list: event budgets, claims whose paper receipt is in, cash boxes.",
@@ -213,13 +213,13 @@ export const PATHS: LearningPath[] = [
         steps: [
           "**To do**: budgets to review (approve, decline or discuss), claims to check, cash boxes to check.",
           "Mark paper receipts as received, check claims (confirm or override the suggested amount), and pay them in monthly **payout batches**.",
-          "**Rules** and **pre-approvals** are Finance's: new versions of the reimbursement rules, and weekend trips' further expenses before anyone buys.",
-          "A big event's budget takes two people: one Finance member checks it, another (or the Board) approves – never the one who checked. **Team → Finance → Event budgets** lists them under **Waiting for approval**.",
+          "**Rules** and **pre-approvals** are Finance's: new versions of the reimbursement rules, and weekend trips' further expenses nobody planned for.",
+          "Every event's budget – big ones too – is yours alone to approve, decline or discuss, in one step. What you approve is what the team may spend: a trip's lines for social activities or museums are paid out against receipts without a separate request.",
         ],
         practice: { mode: "explore", text: "Open Team → Finance → Rules and compare them with the receipt studio.", href: "/team/finance/policies" },
       },
     ],
-    briefing: "Ask the Treasurer how payouts and the monthly batches are run in practice.",
+    briefing: "Ask your predecessor in Finance how payouts are run in practice.",
   },
   {
     id: "internal",

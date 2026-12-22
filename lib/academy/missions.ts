@@ -336,7 +336,7 @@ export const MISSIONS: Mission[] = [
       { term: "Attendance list", text: "Participants sign in on their phones from a QR code; the OC signs the list off with a headcount. It counts for ESN's funding." },
       { term: "Cash box", text: "When the team sells something on the day (ESNcards, drinks), it counts the box before and after; the OC signs it off, Finance checks it." },
       { term: "Hand-in", text: "Everything after the event, on the event's Hand-in tab: attendance list, photos, report, receipts." },
-      { term: "Playbook", text: "The event's tab for the next team: before the event the last run's lessons and a prep list and materials; after it the debrief." },
+      { term: "Playbook", text: "The event's tab for the next team: the last run's lessons, a prep list and materials; after the event its own debrief from the hand-in." },
       { term: "Team pages", text: "Events, Comms, Finance, HR and the Board have their own pages under Team. Ordinary members don't need them." },
     ],
     workflows: [
@@ -414,8 +414,8 @@ export const MISSIONS: Mission[] = [
         purpose: "An event is finished when its hand-in is: it gets ESN's funding, the next OC learns from it, and the team gets its money back.",
         steps: [
           "Event → **Hand-in**: a bar with each step and where it stands. It opens on the event's day.",
-          "**Attendance list** signed off · **Photos in Drive** (the event's folder – or **No photos taken…**) · **Event report** (by the OC) · **Who was missing?** (only if someone of the team wasn't there) · **Receipts** (everyone their own, then the paper receipt to Finance).",
-          "The **Event report**: were the goals reached, **What went well?** (shown publicly on ESN Activities), **What could be better?**, and whether people with accessibility needs took part – no names or health details.",
+          "**Attendance list** signed off · **Photos in Drive** (the event's folder – or **No photos taken…**) · **Who was missing?** (only if someone of the team wasn't there) · **Receipts** (everyone their own, then the paper receipt to Finance) · last **Report & debrief** (by the OC).",
+          "**Report & debrief**: were the goals reached, **What went well?** (shown publicly on ESN Activities), **What went wrong or could be better?**, whether people with accessibility needs took part – no names or health details – and, for the next team, **Would you run it again?** and **What should the next team do differently?**",
           "**Feedback** (OC): **Copy message** and post it in the event's WhatsApp group the day after – one link for every event, participants see the events they checked in to. The ratings show from 3 responses; participants' thank-yous wait for the OC's OK.",
           "For ESN events, Comms and the board then upload it to **ESN Activities** – the last step on the bar.",
         ],
@@ -439,10 +439,10 @@ export const MISSIONS: Mission[] = [
         steps: [
           "Event → **Playbook**. Which runs belong together: the event's format, or else the same name.",
           "**Before the event**: **Lessons from the last run** on top – Do this next time, What went wrong, What went well, the prep work, the materials, team size, contacts and money. Then this run's **Prep work** (each step with how long before the event it starts, turned into a date) and **Materials** – tick them as you go. **Take over the lists** copies the last run's lists, nothing ticked. The Overview shows “This event ran before” with a link.",
-          "**After the event**: **This run in numbers** (from what MESA knows), then the **Debrief for the next team** – **Would you run it again?**, **What went well?**, **What went wrong or could be better?**, **What should the next team do differently?** – started from the hand-in report. Then **Save the playbook**.",
-          "The event's team and the Events team write it; everyone who can open the event reads it. No participant names.",
+          "**After the event**: **This run in numbers** (from what MESA knows) and this run's debrief – the OC writes it with the report, the hand-in's last step **Report & debrief**. Fix the prep list and materials for next time, then **Save the lists**.",
+          "The event's team and the Events team write the lists; everyone who can open the event reads them and the debrief. No participant names.",
           "**Workspace in Drive**: a folder per event, with the description and an info Doc that MESA keeps in it (read-only – change them in MESA). Put your own material next to them, so the next team can copy it over.",
-          "On the Overview, Status lists **Debrief for next time** under After.",
+          "On the Overview, Status lists **Report & debrief** last under After.",
         ],
         shot: "playbook",
         practice: {
@@ -451,12 +451,12 @@ export const MISSIONS: Mission[] = [
           tasks: [
             { id: "playbook-tab", text: "Open an event on the Calendar and its Playbook tab. Did an earlier run leave notes?", href: "/calendar" },
             { id: "playbook-before", text: "Before the event: find the button that turns the last run's lists into this run's checklist." },
-            { id: "playbook-after", text: "After the event: look at the questions of the Debrief for the next team." },
+            { id: "playbook-after", text: "After the event: find where the debrief is written (Hand-in → Report & debrief)." },
           ],
           safety: "On the live MESA, only write in the Playbook of an event you're on – it's saved for the next team. In the workshop you can try it on the practice site.",
         },
         result: "The next team finds your notes on its Playbook tab and its Overview – and starts with your prep list instead of an empty page.",
-        tip: "Write the debrief together with the hand-in, while you still remember what went wrong.",
+        tip: "Write the debrief the same evening or the next day, while you still remember what went wrong.",
       },
       {
         id: "drop-out",
@@ -505,7 +505,7 @@ export const MISSIONS: Mission[] = [
         question: "Where does the next OC of the same event find what your team learned?",
         choices: [
           { text: "On the event's Playbook tab", correct: true, feedback: "Right – before their event, the last run's lessons are on top, and the Overview points there." },
-          { text: "In the event report on the Hand-in tab", feedback: "The report is for ESN and the funding. The notes for the next team are the Playbook's debrief – it starts from the report." },
+          { text: "Only in the old event's Hand-in tab", feedback: "That's where the OC writes the debrief, with the report – but the next team reads it on the Playbook of its own event." },
           { text: "In the old event's Chat space", feedback: "The next team isn't in that space. MESA shows the notes on the Playbook tab of the new run." },
         ],
       },

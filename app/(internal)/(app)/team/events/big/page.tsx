@@ -9,6 +9,7 @@ import { BIG_EVENT_TYPES, callOpen, toCall } from "@/lib/bigEvents";
 import { EVENT_STATUS_LABELS } from "@/lib/labels";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { RunAgain } from "@/components/track/RunAgain";
 import { NewBigEventForm } from "./NewBigEventForm";
 
 export const metadata: Metadata = { title: "Big events · Events team" };
@@ -30,6 +31,8 @@ export default async function BigEventsPage() {
     .is("cycle_id", null)
     .eq("source", "platform")
     .in("type", [...BIG_EVENT_TYPES])
+    // Internal events (members only) are HR's and the Board's, on their planner (round 2026-12-21).
+    .eq("audience", "everyone")
     .not("status", "in", "(dropped)")
     .order("starts_at");
   const rows = (events ?? []).map((e) => {
@@ -72,12 +75,13 @@ export default async function BigEventsPage() {
             <summary className="cursor-pointer text-sm font-semibold text-gray-700">Past and cancelled ({past.length})</summary>
             <ul className="mt-3 divide-y divide-gray-100 text-sm">
               {past.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2 py-2">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <Link href={`/events/${r.id}`} className="font-medium text-esn hover:underline">
                     {r.title}
                   </Link>
-                  <span className="text-gray-500">
+                  <span className="flex flex-wrap items-center gap-2 text-gray-500">
                     {formatShortDate(r.starts_at)} · {EVENT_STATUS_LABELS[r.status]}
+                    {canEdit && r.status !== "cancelled" && <RunAgain eventId={r.id} basePath="/team/events/big" compact />}
                   </span>
                 </li>
               ))}

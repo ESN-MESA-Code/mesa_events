@@ -9,7 +9,7 @@ import AttendanceTable from "@/components/attendance/AttendanceTable";
 import EventSummary from "@/components/attendance/EventSummary";
 import { listState, signinsOpenAt } from "@/lib/attendance/window";
 import { formatDateTime } from "@/lib/dates";
-import { BarChart3, CalendarClock, Check, CheckCircle2, Lock, Flag, Link2, PenLine, QrCode, Radio, ShieldAlert, Smartphone, Users } from "lucide-react";
+import { BarChart3, CalendarClock, CheckCircle2, Lock, Flag, PenLine, QrCode, Radio, ShieldAlert, Smartphone, Users } from "lucide-react";
 import { Alert, Button, Input, Textarea, buttonVariants } from "@/components/ui";
 import { Panel } from "@/components/Panel";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,6 @@ export function AttendanceManager({
   const [headcount, setHeadcount] = useState("");
   const [riskOpen, setRiskOpen] = useState(false);
   const [risk, setRisk] = useState(event.risk_notice ?? "");
-  const [copied, setCopied] = useState(false);
   const [, setTick] = useState(0);
   const { run, pending, error, setError, confirm } = useAction();
 
@@ -104,15 +103,6 @@ export function AttendanceManager({
     </form>
   );
 
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      setError("Could not copy – copy the address from the browser instead.");
-    }
-  }
 
   const opensAt = formatDateTime(signinsOpenAt(event.event_date).toISOString());
   const signedOff = !!event.signed_off_at;
@@ -262,12 +252,6 @@ export function AttendanceManager({
             title="Summary"
             icon={BarChart3}
             description={names ? "Finance sees these counts, not the names." : state === "closed" ? "Finance sees these counts. Only executives see the names now." : "Finance sees these counts. Only the OC and helpers see the names."}
-            aside={
-              <Button size="sm" variant="outline" onClick={copyLink}>
-                {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Link2 className="h-3.5 w-3.5" aria-hidden="true" />}
-                {copied ? "Link copied" : "Copy link for finance"}
-              </Button>
-            }
           >
             <EventSummary event={event} stats={stats} />
           </Panel>

@@ -1,5 +1,5 @@
 // Hand-in (receipts, photos, pre-approvals) and Finance (Beleg, checks,
-// payouts, budgets) and the Treasurer (rules, pre-approvals).
+// payouts, rules, pre-approvals).
 import { z } from "zod";
 import { dbError, defineAction, PAGES, forbidden, requireEventOc, requireEventStaff, requireRole, uuid, cents } from "@/lib/actions/core";
 import { isValidIban } from "@/lib/reimbursement";
@@ -211,11 +211,6 @@ export const payBatch = defineAction(z.object({ batch_id: uuid }), async (ctx, i
   dbError(error);
   return { paid: data as number };
 }, { revalidate: [PAGES.finance, PAGES.me, PAGES.reimbursements, PAGES.event, PAGES.home] });
-
-export const setTripBudget = defineAction(z.object({ event_id: uuid, amount_cents: cents, note: z.string().trim().max(500).default("") }), async (ctx, i) => {
-  requireRole(ctx, "finance");
-  dbError((await ctx.supabase.rpc("set_trip_budget", { event: i.event_id, amount: i.amount_cents, note: i.note })).error);
-}, { revalidate: [PAGES.finance, PAGES.event] });
 
 // ── Finance decides ───────────────────────────────────────────────────────────
 

@@ -1,14 +1,13 @@
 // One of the member's events with its next step (round 2026-11-03 (2)):
 // the card on My events, a short row on Home. Moved out of Home.
 import Link from "next/link";
-import { berlinTime, formatCents } from "@/lib/dates";
+import { berlinTime, formatCents, formatShortDate } from "@/lib/dates";
 import { DateTile } from "@/components/DateTile";
 import type { NextStep } from "@/lib/checklist";
 import type { MyDuty, MyEvent } from "@/lib/myEventsLoad";
 import { INTERNAL_KIND_LABELS, internalPath } from "@/lib/internal";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
 import { plural } from "@/lib/plural";
-import { buttonVariants } from "@/components/ui";
 import { DueLabel } from "@/components/status";
 import { StepIcon } from "@/components/StepIcon";
 import { cn } from "@/lib/utils";
@@ -52,64 +51,122 @@ export function HelperInfo({ event }: { event: MyEvent["event"] }) {
 
 const showsHelperInfo = (item: MyEvent) => item.role === "helper" && item.step.anchor === "chat-space";
 
-/** The card on My events (redesign 2026-11-07, like Home's cards): time, role and status above the title, the next step below. */
+/**
+ * One card in a lane of My events (board since 2026-12-22; rows 2026-12-21 left a wide gap between title and step,
+ * cards in a grid 2026-11-07 left holes): the day, time and role over the title, what else to know beneath, and
+ * the next step as a coloured strip along the foot, the same strip for every kind of step.
+ */
 export function MyEventCard({ item, now, from }: { item: MyEvent; now: number; from: string }) {
   const { event, role, step, live, openClaims } = item;
   const off = event.status === "cancelled" || event.status === "dropped";
   const statusText = NOTEWORTHY.includes(event.status) ? STATUS_TEXT[event.status] : undefined;
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-3 rounded-2xl border p-4 shadow-sm sm:p-5",
-        live ? "border-esn-orange/60 bg-white ring-1 ring-esn-orange/40" : off ? "border-dashed border-gray-300 bg-gray-50" : "border-gray-200 bg-white"
-      )}
-    >
-      <div className="flex gap-3">
-        <DateTile iso={event.starts_at} live={live} tone={off ? "muted" : "default"} />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium tabular-nums text-gray-600">
-            {berlinTime(event.starts_at)} · <span className="font-semibold text-esn">{role === "oc" ? "OC" : "Helper"}</span>
-            {statusText && <span className={cn("font-semibold", statusText)}> · {EVENT_STATUS_LABELS[event.status]}</span>}
-          </p>
-          <Link
-            href={`/events/${event.id}?from=${from}`}
-            className={cn("mt-0.5 block break-words font-semibold leading-snug hover:text-esn", off ? "text-gray-500 line-through" : "text-gray-900")}
-          >
-            {event.title}
+    <li className={cn(CARD, live ? "border-esn-orange/60 ring-1 ring-esn-orange/30" : off ? "border-dashed border-gray-300" : "border-gray-200")}>
+      <div className={CARD_BODY}>
+        <When iso={event.starts_at} role={role} live={live} off={off}>
+          {statusText && <span className={cn("font-semibold", statusText)}> · {EVENT_STATUS_LABELS[event.status]}</span>}
+        </When>
+        <Link href={`/events/${event.id}?from=${from}`} className={cn(TITLE, off ? "text-gray-500 line-through" : "text-gray-900")} title={event.title}>
+          {event.title}
+        </Link>
+        {/* One detail line on every card, so the cards are one height: open receipts, else where a helper goes first, else the place. */}
+        {openClaims.count > 0 ? (
+          <Link href={`/events/${event.id}/hand-in?from=${from}#your-receipts`} className={cn(DETAIL, "font-medium hover:text-esn hover:underline")} data-testid="event-claims">
+            <ReceiptText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {plural(openClaims.count, "open receipt")} · {formatCents(openClaims.cents)}
           </Link>
-        </div>
+        ) : showsHelperInfo(item) ? (
+          <HelperLine event={event} />
+        ) : (
+          <Place where={event.location} />
+        )}
       </div>
-      {live && (
-        <Link href={`/events/${event.id}/attendance?from=${from}`} className={cn(buttonVariants(), "h-auto w-full whitespace-normal py-2")} data-testid="happening-now">
+      {/* While it runs the attendance list is the step: it takes the strip's place, so the card keeps its height. */}
+      {live ? (
+        <Link href={`/events/${event.id}/attendance?from=${from}`} className={cn(STRIP, "border-esn bg-esn font-semibold text-white hover:bg-esn-dark")} data-testid="happening-now">
           <QrCode className="h-4 w-4 shrink-0" aria-hidden="true" />
-          Happening now – open attendance (QR code)
+          Happening now – open attendance
         </Link>
-      )}
-      <Link href={stepHref(event.id, step, from)} className={cn(STEP_BOX, "hover:underline", STEP_TONE[step.kind])} data-testid="next-step">
+      ) : (
+      <Link href={stepHref(event.id, step, from)} className={cn(STRIP, "group/step", STEP_TONE[step.kind])} title={[step.label, step.dueNote].filter(Boolean).join(" – ")} data-testid="next-step">
         <StepIcon kind={step.kind} />
-        <span className="min-w-0">
-          <span className="font-medium">{step.label}</span>
-          {step.due && (
-            <>
-              {" · "}
-              <DueLabel iso={step.due} now={now} note={step.dueNote} className="text-xs" />
-            </>
-          )}
-        </span>
+        {step.due ? (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-medium group-hover/step:underline">{step.short ?? step.label}</span>
+            {/* The date alone; what a missed deadline means is in the tooltip and on the event. */}
+            <span className="block truncate text-xs">
+              <DueLabel iso={step.due} now={now} className="text-xs" />
+            </span>
+          </span>
+        ) : (
+          <span className="line-clamp-2 min-w-0 flex-1 font-medium group-hover/step:underline">{step.short ?? step.label}</span>
+        )}
       </Link>
-      {showsHelperInfo(item) && <HelperInfo event={event} />}
-      {openClaims.count > 0 && (
-        <Link href={`/events/${event.id}/hand-in?from=${from}#your-receipts`} className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600 hover:text-esn hover:underline" data-testid="event-claims">
-          <ReceiptText className="h-3.5 w-3.5" aria-hidden="true" />
-          {plural(openClaims.count, "open receipt")} · {formatCents(openClaims.cents)}
-        </Link>
       )}
     </li>
   );
 }
 
-/** The next-step box on My events cards. */
-const STEP_BOX = "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm leading-snug";
+/** The line over a card's title: the day as a word ("Sat 26 Dec"), the time, the role, and what the caller adds. */
+function When({ iso, role, live, off, time, children }: { iso: string; role: "oc" | "helper"; live?: boolean; off?: boolean; time?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <p className="flex items-center gap-x-1 truncate whitespace-nowrap text-xs font-medium tabular-nums text-gray-600">
+      {live ? (
+        <span className="rounded bg-esn-orange px-1.5 py-0.5 text-[11px] leading-none font-bold uppercase tracking-wide text-white">Now</span>
+      ) : (
+        <span className={cn("font-semibold", off ? "text-gray-500" : "text-gray-900")}>{formatShortDate(iso)}</span>
+      )}
+      <span className="truncate">
+        · {time ?? berlinTime(iso)} · <span className="font-semibold text-esn">{role === "oc" ? "OC" : "Helper"}</span>
+        {children}
+      </span>
+    </p>
+  );
+}
+
+/** A card of a lane on My events, its body, its title and the step strip at its foot. */
+const CARD = "flex flex-col overflow-hidden rounded-xl border bg-white shadow-sm";
+const CARD_BODY = "flex-1 px-3.5 pt-3 pb-2.5";
+const TITLE = "mt-0.5 block truncate font-semibold leading-snug hover:text-esn";
+/** One line under the title, there even when empty. */
+const DETAIL = "mt-1 flex h-4 min-w-0 items-center gap-1.5 text-xs leading-4 text-gray-600";
+/** Two lines high whatever the step says: the label and its due date, or a label over two lines. */
+const STRIP = "flex h-[3.25rem] items-center gap-2 border-t px-3.5 text-[13px] leading-snug";
+
+/** The place of an event or duty on the detail line (or the empty line). */
+function Place({ where }: { where: string | null | undefined }) {
+  return (
+    <p className={DETAIL} title={where ?? undefined}>
+      {where && (
+        <>
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
+          <span className="truncate">{where}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** HelperInfo on one line for a card on My events: the Chat space, where to be first, the place. */
+function HelperLine({ event }: { event: MyEvent["event"] }) {
+  const meeting = meetingShort(eventMeeting(event));
+  const text = [meeting, event.location].filter(Boolean).join(" · ");
+  return (
+    <p className={DETAIL} data-testid="helper-info" title={text}>
+      {event.chat_space_url && (
+        <a href={event.chat_space_url} target="_blank" rel="noopener noreferrer" className="shrink-0 font-medium text-esn hover:underline">
+          Chat space ↗
+        </a>
+      )}
+      {event.chat_space_url && text && <span aria-hidden="true">·</span>}
+      <span className="truncate">
+        {meeting && <span data-testid="helper-meeting">{meeting}</span>}
+        {meeting && event.location && " · "}
+        {event.location}
+      </span>
+    </p>
+  );
+}
 
 /** Statuses Home names next to the time, in their colour. */
 const STATUS_TEXT: Partial<Record<MyEvent["event"]["status"], string>> = { understaffed: "text-amber-700", cancelled: "text-red-700", dropped: "text-red-700" };
@@ -177,45 +234,38 @@ function DutyTime({ duty }: { duty: MyDuty["duty"] }) {
   );
 }
 
-/** A duty at an office hour or Stammtisch (round 2026-11-03 (2)) on My events, laid out like MyEventCard. */
+/** A duty at an office hour or Stammtisch (round 2026-11-03 (2)) on My events, a card like MyEventCard. */
 export function MyDutyCard({ item }: { item: MyDuty }) {
   const { duty, role, step, live } = item;
   const off = duty.status === "cancelled";
+  const box = (
+    <>
+      <StepIcon kind={step.kind} />
+      <span className="line-clamp-2 min-w-0 flex-1 font-medium" title={step.label}>
+        {step.short ?? step.label}
+      </span>
+    </>
+  );
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-3 rounded-2xl border p-4 shadow-sm sm:p-5",
-        live ? "border-esn-orange/60 bg-white ring-1 ring-esn-orange/40" : off ? "border-dashed border-gray-300 bg-gray-50" : "border-gray-200 bg-white"
-      )}
-      data-testid="duty-card"
-    >
-      <div className="flex gap-3">
-        <DateTile iso={duty.starts_at} live={live} tone={off ? "muted" : "default"} />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium tabular-nums text-gray-600">
-            <DutyTime duty={duty} /> · <span className="font-semibold text-esn">{role === "oc" ? "OC" : "Helper"}</span> · {INTERNAL_KIND_LABELS[duty.kind]}
-            {off && <span className="font-semibold text-red-700"> · Cancelled</span>}
-          </p>
-          <Link href={internalPath(duty.kind, duty.id)} className={cn("mt-0.5 block break-words font-semibold leading-snug hover:text-esn", off ? "text-gray-500 line-through" : "text-gray-900")}>
-            {duty.title}
-          </Link>
-        </div>
+    <li className={cn(CARD, live ? "border-esn-orange/60 ring-1 ring-esn-orange/30" : off ? "border-dashed border-gray-300" : "border-gray-200")} data-testid="duty-card">
+      <div className={CARD_BODY}>
+        <When iso={duty.starts_at} role={role} live={live} off={off} time={<DutyTime duty={duty} />}>
+          {" · "}
+          {INTERNAL_KIND_LABELS[duty.kind]}
+          {off && <span className="font-semibold text-red-700"> · Cancelled</span>}
+        </When>
+        <Link href={internalPath(duty.kind, duty.id)} className={cn(TITLE, off ? "text-gray-500 line-through" : "text-gray-900")} title={duty.title}>
+          {duty.title}
+        </Link>
+        <Place where={duty.location} />
       </div>
       {step.cash ? (
-        <Link href={dutyHref(item)} className={cn(STEP_BOX, "hover:underline", STEP_TONE[step.kind])} data-testid="next-step">
-          <StepIcon kind={step.kind} />
-          <span className="font-medium">{step.label}</span>
+        <Link href={dutyHref(item)} className={cn(STRIP, "hover:underline", STEP_TONE[step.kind])} data-testid="next-step">
+          {box}
         </Link>
       ) : (
-        <p className={cn(STEP_BOX, STEP_TONE[step.kind])} data-testid="next-step">
-          <StepIcon kind={step.kind} />
-          <span className="font-medium">{step.label}</span>
-        </p>
-      )}
-      {duty.location && (
-        <p className="flex items-center gap-1.5 text-xs text-gray-600">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden="true" />
-          {duty.location}
+        <p className={cn(STRIP, STEP_TONE[step.kind])} data-testid="next-step">
+          {box}
         </p>
       )}
     </li>

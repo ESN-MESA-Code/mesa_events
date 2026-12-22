@@ -21,6 +21,8 @@ export interface DutyCash {
 
 export interface DutyStep {
   label: string;
+  /** The label in a few words, for the cards on My events (2026-12-22). */
+  short?: string;
   /** action: the member's to do; waiting: nothing to do yet; done. */
   kind: "action" | "waiting" | "done";
   /** Where it is done (the office hour's page with its cash box). */
@@ -53,13 +55,13 @@ export function dutyStep(d: DutyData, role: "oc" | "helper", cash: DutyCash | nu
   const started = Date.parse(d.starts_at) <= now;
   const over = dutyEnd(d) <= now;
   const ocBox = office && role === "oc";
-  if (!started) return { label: role === "oc" ? `You run ${what}${office ? " – count the cash box at the start" : ""}` : `Help at ${what}`, kind: "waiting", cash: false };
+  if (!started) return { label: role === "oc" ? `You run ${what}${office ? " – count the cash box at the start" : ""}` : `Help at ${what}`, short: role === "oc" ? `You run ${what}` : undefined, kind: "waiting", cash: false };
   if (!over) {
     if (ocBox && !cash?.openingCountedAt) return { label: "Count the cash box before you open", kind: "action", cash: true };
-    if (ocBox && !cash?.closedAt) return { label: "On duty – count again and sign off the cash box at the end", kind: "waiting", cash: true };
+    if (ocBox && !cash?.closedAt) return { label: "On duty – count again and sign off the cash box at the end", short: "On duty – sign off the box at the end", kind: "waiting", cash: true };
     return { label: "On duty now", kind: "waiting", cash: false };
   }
-  if (ocBox && !cash?.closedAt) return { label: "Count and sign off the cash box", kind: "action", cash: true };
+  if (ocBox && !cash?.closedAt) return { label: "Count and sign off the cash box", short: "Sign off the cash box", kind: "action", cash: true };
   return { label: ocBox ? "Cash box signed off" : "Done – thanks for helping", kind: "done", cash: false };
 }
 

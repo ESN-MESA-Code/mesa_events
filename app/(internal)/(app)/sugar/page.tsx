@@ -29,12 +29,14 @@ export default async function MySugarPage({ searchParams }: { searchParams: Prom
   const mine = teams.filter((t) => t.mine);
   const now = nowMs();
   return (
-    <div className={`${SUGAR_PAGE} space-y-4`}>
+    <div className={`${SUGAR_PAGE} space-y-6`}>
       <BoardHeader
         title={`${possessive(firstName(viewer.name))} Sugar Board`}
         subtitle={
-          mine.length > 0 && (
-            <span data-testid="also-on">
+          <>
+            Thanks from the people you organise with. Notes for you land here; give some back with Thank someone.
+            {mine.length > 0 && (
+            <span className="block" data-testid="also-on">
               Also on:{" "}
               {mine.map((t, i) => (
                 <span key={t.team}>
@@ -45,12 +47,14 @@ export default async function MySugarPage({ searchParams }: { searchParams: Prom
                 </span>
               ))}
             </span>
-          )
+            )}
+          </>
         }
         action={{ href: "/sugar/new", label: "Thank someone" }}
       />
       <BoardTabs base="/sugar" tab={tab} />
       {tab === "public" && <PendingStrip notes={pending} viewerId={viewer.id} now={now} />}
+      {tab === "public" && pending.length > 0 && <h2 className="pt-2 text-lg font-bold tracking-tight text-gray-900">On your board</h2>}
       <BoardNotes
         key={tab}
         board={{ kind: "member", id: viewer.id }}

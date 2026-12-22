@@ -36,7 +36,7 @@ Locally, seed users per role.
 | Helper (per event) | See event and details; help with check-in; drop out |
 | Events team | Ideas → schedule, set event type, open/close volunteer form, run/adjust allocation, set month's description deadline, create spaces, see all |
 | Comms team | Review/approve descriptions, publish |
-| Finance team (incl. the Treasurer; one role since 2026-12-21) | Track receipts and reimbursements, payouts; edit reimbursement rules; approve weekend-trip "further expenses" beforehand; a big event's budget is checked by one Finance member and approved by another (or the Board) |
+| Finance (one person with the final say on money; the Treasurer since 2026-12-21) | Track receipts and reimbursements, payouts; edit reimbursement rules; approve every event's budget alone, in one step; pre-approve what an approved budget does not cover |
 | Executive | See everything incl. names on closed attendance lists (as MESAttendance) |
 | HR, Board | Plan internal events, Stammtisch, Tuesday Talks, executive board meetings and office hours for the semester; assign their OC and helpers (round 2026-10-30) |
 | Newbie (newbies group) | A member with their own leaderboard |
@@ -74,7 +74,7 @@ docs/BRIEF-2026-10-29-publishing.md):
 Added in the round of 2026-10-30 (decisions in docs/DECISIONS.md, "Internal events …"):
 
 16. **Calendar subscription**: a personal, revocable iCal feed of everything the member may see.
-17. **Internal events** (not ESN activities): internal events members sign up to, Stammtisch (OC
+17. **Internal events** (not ESN activities; since 2026-12-21 internal events are events for members only – `events.audience` – with the whole event workflow, planned by HR and the Board on the big events' track): Stammtisch (OC
     and helpers), Tuesday Talks and executive board meetings (presentation link; board meetings
     only for the executive board), office hours (OC and helpers, the same text). HR and the Vice
     President plan a whole semester by drag and drop and "Repeat"; Home lists what comes up.
@@ -119,8 +119,8 @@ Only Finance edits them. Each claim stores the policy version used. Money in int
 | Any | Ancillary costs (food, drinks, decorations, bookings essential for the event) | 100% | 100% | |
 | Weekend trip | Travel and accommodation | 100% | 50% | |
 | Weekend trip | Food allowance | €16 per day | €8 per day | |
-| Weekend trip | Further expenses (attractions, museums) | 100% | 50% | Finance pre-approval before purchase |
-| Weekend trip | Ancillary costs for social activities | 100% | 100% | within a trip budget set before the trip |
+| Weekend trip | Further expenses (attractions, museums) | 100% | 50% | a line of the approved budget, or Finance's pre-approval before purchase |
+| Weekend trip | Ancillary costs for social activities | 100% | 100% | within the approved budget's line for them (round 2026-12-21; was a separate trip budget) |
 
 General: only valid receipts; payouts monthly; > €100 may be paid earlier. Suggested amount =
 min(amount × rate, cap) (per day where applicable); Finance confirms or overrides.

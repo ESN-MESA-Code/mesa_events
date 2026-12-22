@@ -196,10 +196,6 @@ async function profilePayout(): Promise<Match> {
   return { profile_id: USERS.member.id };
 }
 const preapprovalOf = (eventId: string) => insertRow("preapprovals", { event_id: eventId, requester_id: USERS.helper.id, description: "RLS", estimated_cents: 100 });
-async function budgetOf(eventId: string): Promise<Match> {
-  await admin.from("trip_budgets").upsert({ event_id: eventId, amount_cents: 1000 });
-  return { event_id: eventId };
-}
 const batch = () => insertRow("payout_batches", { month: `${3000 + Math.floor(Math.random() * 6000)}-${String(1 + Math.floor(Math.random() * 12)).padStart(2, "0")}-01` });
 const folderOf = async (eventId: string): Promise<Match> => {
   await admin.from("event_photo_folders").upsert({ event_id: eventId, folder_id: "rls-folder", folder_url: "https://drive.google.com/drive/folders/rls-folder", folder_path: "x/y", photo_count: 2 });
@@ -267,16 +263,6 @@ SPECS_EXTRA.push(
     (w) => ({ event_id: w.eventA.id, requester_id: USERS.member.id, description: "x", estimated_cents: 1 }),
     { status: "approved" }
   ),
-  readOnly(
-    "trip_budgets",
-    [
-      { name: "budget of event A", make: (w) => budgetOf(w.eventA.id), allowed: [...FINANCE, ...BOARD_READ, "oc", "helper"] },
-      { name: "budget of event B", make: (w) => budgetOf(w.eventB.id), allowed: [...FINANCE, ...BOARD_READ] },
-    ],
-    (w) => budgetOf(w.eventA.id),
-    (w) => ({ event_id: w.eventD.id, amount_cents: 1 }),
-    { amount_cents: 999999 }
-  ),
   readOnly("payout_batches", [{ name: "a batch", make: () => batch(), allowed: [...FINANCE, ...BOARD_READ] }], () => batch(), () => ({ month: "2999-01-01" }), { status: "paid" }),
   // The event's Drive folder and photo count (brief 2026-10-29, A): written by jobs and definer functions only.
   {
@@ -313,7 +299,7 @@ const ESN_READERS: Role[] = EXECUTIVE_BOARD;
 
 // The playbook (2026-12-21): who reads the event reads it (written for the next organisers); written only through save_event_playbook().
 const playbookOf = async (eventId: string): Promise<Match> => {
-  await admin.from("event_playbooks").upsert({ event_id: eventId, went_well: "RLS" });
+  await admin.from("event_playbooks").upsert({ event_id: eventId, materials: [{ name: "RLS", qty: "", note: "", ready: false }] });
   return { event_id: eventId };
 };
 
@@ -324,8 +310,8 @@ SPECS_EXTRA.push(
       { name: "playbook of event A", make: (w) => playbookOf(w.eventA.id), allowed: MEMBERS },
       { name: "playbook of the draft event", make: (w) => playbookOf(w.eventD.id), allowed: TEAM },
     ],
-    insert: [{ payload: (w) => ({ event_id: w.eventB.id, went_well: "x" }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string }) }],
-    update: [{ name: "playbook of A", make: (w) => playbookOf(w.eventA.id), patch: () => ({ went_well: "forged" }), allowed: NOBODY }],
+    insert: [{ payload: (w) => ({ event_id: w.eventB.id, prep: [] }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string }) }],
+    update: [{ name: "playbook of A", make: (w) => playbookOf(w.eventA.id), patch: () => ({ materials: [] }), allowed: NOBODY }],
     delete: [{ name: "playbook of A", make: (w) => playbookOf(w.eventA.id), allowed: NOBODY }],
   },
   {

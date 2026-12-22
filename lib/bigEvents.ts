@@ -12,6 +12,17 @@ export const isBigType = (type: string | null | undefined): type is BigEventType
 /** Made on the big-event track (no month's schedule); older specials of a month keep the roster's ways. */
 export const onBigTrack = (e: { type: string; cycle_id: string | null; source?: string | null }) => isBigType(e.type) && !e.cycle_id && (e.source ?? "platform") === "platform";
 
+/** An internal event: for MESA members only (round 2026-12-21) – never on the website or ESN Activities. */
+export const isMembersOnly = (e: { audience?: string | null }) => e.audience === "members";
+
+/**
+ * On the own track (private.on_own_track()): a big event made on it, or an
+ * internal event – made outside the months, staffed by a call, run again
+ * with "Run it again".
+ */
+export const onOwnTrack = (e: { type: string; cycle_id: string | null; source?: string | null; audience?: string | null }) =>
+  !e.cycle_id && (e.source ?? "platform") === "platform" && (isBigType(e.type) || isMembersOnly(e));
+
 export type CallAudience = "everyone" | "invited";
 export type Wants = "oc" | "helper" | "either";
 export type AnswerStatus = "applied" | "picked" | "not_picked" | "withdrawn";

@@ -132,7 +132,9 @@ describe("seed:staging", () => {
     expect(batches.some((b) => b.status === "paid") && batches.some((b) => b.status === "open")).toBe(true);
     const pre = await rows(admin.from("preapprovals").select("status").in("event_id", eventIds));
     expect(new Set(pre.map((p) => p.status))).toEqual(new Set(["requested", "approved", "rejected"]));
-    expect((await rows(admin.from("trip_budgets").select("event_id").in("event_id", eventIds))).length).toBeGreaterThanOrEqual(2);
+    // The trips' social-activities money is a line of their budgets (round 2026-12-21).
+    const lines = await rows(admin.from("event_budgets").select("costs").in("event_id", eventIds));
+    expect(lines.filter((b) => JSON.stringify(b.costs).includes('"covers":"social_ancillary"')).length).toBeGreaterThanOrEqual(2);
     // Payout details only while open, official example IBANs only.
     const details = await rows(admin.from("payout_details").select("reimbursement_id, iban, paypal_email").in("reimbursement_id", claims.map((c) => c.id)));
     expect(details.length).toBeGreaterThan(0);

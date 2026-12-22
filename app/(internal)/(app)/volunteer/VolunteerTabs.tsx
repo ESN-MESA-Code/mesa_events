@@ -25,6 +25,7 @@ export function VolunteerTabs({ formOpen, dutiesOpen, callsOpen = 0 }: { formOpe
     {
       href: "/volunteer/big",
       label: "Trips & big events",
+      // Internal events' calls are here too (round 2026-12-21).
       icon: Sparkles,
       on: pathname.startsWith("/volunteer/big"),
       note: callsOpen ? `${callsOpen} ${callsOpen === 1 ? "call" : "calls"} you can answer` : null,

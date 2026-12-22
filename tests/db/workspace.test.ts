@@ -40,7 +40,9 @@ afterAll(async () => {
 
 describe("the workspace", () => {
   it("is made for a running event with the app's Docs", async () => {
-    await P.savePlaybook(await actionContext(USERS.oc), { event_id: past, recommendations: "Test the route the day before.", prep: [{ task: "Walk the route", lead_days: 3, done: false }] });
+    await P.savePlaybook(await actionContext(USERS.oc), { event_id: past, prep: [{ task: "Walk the route", lead_days: 3, done: false }] });
+    // The debrief is the report's (2026-12-21, later): in the info Doc too.
+    await admin.from("event_reports").upsert({ event_id: past, intl_participants: 10, organizers: 1, went_well: "Fun", recommendations: "Test the route the day before." }, { onConflict: "event_id" });
     await runWorkspaceJobs();
     const list = await files(past);
     expect(list.filter((f) => f.app).map((f) => f.name).sort()).toEqual(["Event description", "Event info", "Photos"]);

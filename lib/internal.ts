@@ -9,6 +9,14 @@ export type InternalKind = Database["public"]["Enums"]["internal_kind"];
 
 export const INTERNAL_KINDS: InternalKind[] = ["internal", "stammtisch", "tuesday_talk", "board_meeting", "office_hour"];
 
+/**
+ * The kinds the planner makes new dates of. Internal events are events for
+ * members only since 2026-12-21 (Internal planning → Internal events): the
+ * whole event workflow instead of a note and sign-ups. Old dates of kind
+ * "internal" stay readable.
+ */
+export const PLANNED_KINDS: InternalKind[] = INTERNAL_KINDS.filter((k) => k !== "internal");
+
 export const INTERNAL_KIND_LABELS: Record<InternalKind, string> = {
   internal: "Internal event",
   stammtisch: "Stammtisch",

@@ -23,7 +23,8 @@ export interface Sorting {
  * The event's category and format above its description (round 2026-11-01):
  * what kind of event it is and which recurring event it is a run of. The
  * Events team changes them here; `onCategory` tells the editor the old and
- * new category, so an untouched ESN activity type can follow.
+ * new category, so an untouched ESN activity type can follow. Since
+ * 2026-12-21 two labelled rows of the description's side box.
  */
 export function SortingBar({ eventId, sorting, onCategory }: { eventId: string; sorting: Sorting; onCategory: (from: Category | undefined, to: Category | undefined) => void }) {
   const { run, pending, error } = useAction();
@@ -45,8 +46,8 @@ export function SortingBar({ eventId, sorting, onCategory }: { eventId: string; 
 
   if (editing) {
     return (
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white p-2.5 text-sm" data-testid="sorting-bar">
-        <CategorySelect aria-label="Category" categories={sorting.categories} value={draft.categoryId} onChange={(id) => setDraft({ ...draft, categoryId: id })} className="h-8 w-auto" />
+      <div className="flex flex-wrap items-center gap-2 text-sm [&_select]:w-full" data-testid="sorting-bar">
+        <CategorySelect aria-label="Category" categories={sorting.categories} value={draft.categoryId} onChange={(id) => setDraft({ ...draft, categoryId: id })} className="h-8" />
         <FormatSelect
           aria-label="A run of"
           formats={sorting.formats}
@@ -68,29 +69,38 @@ export function SortingBar({ eventId, sorting, onCategory }: { eventId: string; 
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gray-600" data-testid="sorting-bar">
-      {current.categoryId ? <CategoryBadge category={categoryOf(current.categoryId)} /> : <span className="text-xs text-gray-500">No category yet</span>}
-      <span className="text-xs">
-        {format ? (
-          <>
-            a run of <strong className="font-medium text-gray-800">{format.name}</strong> ({sorting.runs ? `ran ${plural(sorting.runs, "time")} before` : "the first run"})
-          </>
-        ) : (
-          "a one-off"
-        )}
-      </span>
-      {sorting.canEdit && (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={() => {
-            setDraft(current);
-            setEditing(true);
-          }}
-        >
-          Change
-        </Button>
-      )}
-    </div>
+    <dl className="space-y-3 text-sm" data-testid="sorting-bar">
+      <div>
+        <dt className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+          Category
+          {sorting.canEdit && (
+            <button
+              type="button"
+              className="rounded text-xs font-semibold normal-case tracking-normal text-esn hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                setDraft(current);
+                setEditing(true);
+              }}
+            >
+              Change
+            </button>
+          )}
+        </dt>
+        <dd className="mt-1">{current.categoryId ? <CategoryBadge category={categoryOf(current.categoryId)} /> : <span className="text-gray-500">None yet</span>}</dd>
+      </div>
+      <div>
+        <dt className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">A run of</dt>
+        <dd className="mt-0.5">
+          {format ? (
+            <>
+              <span className="font-medium text-gray-900">{format.name}</span>
+              <span className="block text-xs text-gray-500">{sorting.runs ? `Ran ${plural(sorting.runs, "time")} before` : "Its first run"}</span>
+            </>
+          ) : (
+            <span className="text-gray-500">A one-off</span>
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }
