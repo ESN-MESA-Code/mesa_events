@@ -248,5 +248,7 @@ describe("the script's API", () => {
     for (let i = 0; i < 20; i++) expect((await get(past, { token: "nope", ip: "10.9.9.9" })).status).toBe(401);
     expect((await get(past, { token: "nope", ip: "10.9.9.9" })).status).toBe(429);
     expect((await get(past, { token: "nope", ip: "10.9.9.8" })).status).toBe(401);
+    // A made-up address in front of the proxy's own entry does not start a new count.
+    expect((await get(past, { token: "nope", ip: "198.51.100.1, 10.9.9.9" })).status).toBe(429);
   });
 });

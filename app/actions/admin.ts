@@ -27,3 +27,11 @@ export async function backupNow(input: unknown) {
 export async function updateSetting(input: unknown) {
   return run(A.updateSetting, input);
 }
+
+export async function setSitePassword(input: unknown) {
+  return run(A.setSitePassword, input);
+}
+
+export async function setSiteProtection(input: unknown) {
+  return run(A.setSiteProtection, input);
+}

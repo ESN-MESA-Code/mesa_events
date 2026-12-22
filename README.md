@@ -79,7 +79,7 @@ Good to know:
 | `npm test` | Unit: allocation, reimbursement rules (every SPEC row) and claim steps, description template, 4,096 limit and search, Berlin dates, auth/open redirects, local login, security headers, Google clients, Chat texts, checklist and next step, cycle steps, My events grouping, plurals, navigation, breadcrumbs, activity texts, generated actions and their revalidation | nothing |
 | `npm run test:db` | RLS matrix (every table × 11 roles × select/insert/update/delete, cross-event, anonymous), planning, Chat jobs, descriptions, attendance (ported MESAttendance tests), reimbursements and hand-in photo Storage, server actions re-checking roles | local Supabase |
 | `npm run build:local` then `npm run test:bundle` | No service-role key, jobs secret, Google key or test password in `.next/static`; local sign-in compiled out; no source maps | a production build |
-| `npm run test:e2e` | Playwright against the **production** build: the whole month across roles (idea → paid reimbursement), dropout and replacement, cancelling and reopening, a cycle's hand-in and Done step, Comms review, Home per role, locked volunteer form and Events clearing a response, cycle month validation, executive read-only Finance, every role's pages at 375 px, security (CSP nonce, headers, job route secret, local login 404, sign-in and confidentiality gates, No access, open redirects, IDOR on every `[id]` route, no receipt photos), public form, kiosk, legal pages | local Supabase, Chromium (`npx playwright install chromium`) |
+| `npm run test:e2e` | Playwright against the **production** build: the whole month across roles (idea → paid reimbursement), dropout and replacement, cancelling and reopening, a cycle's hand-in and Done step, Comms review, Home per role, locked volunteer form and Events clearing a response, cycle month validation, executive read-only Finance, every role's pages at 375 px, security (CSP nonce, headers, job route secret, local login 404, sign-in and confidentiality gates, No access, open redirects, IDOR on every `[id]` route, no receipt photos), the public website behind its password (lock, unlock, rate limit, Admin switch), public form, kiosk, legal pages | local Supabase, Chromium (`npx playwright install chromium`) |
 
 `npm run lint` and `npm run typecheck` check the code; `npm run gen:actions -- --check` that the
 generated server actions are up to date. `.github/workflows/ci.yml` runs all of it (plus a
@@ -187,7 +187,7 @@ app/(app)/            member area: Home (/), calendar, ideas, volunteer, my even
   team/events|comms|finance/   team dashboards, cycles and roster, payouts, rules, budgets, cash boxes
   team/internal/      HR and the Board: plan internal events, meetings, office hours (semester)
   internal/[id]  office-hours/[id]   internal event / office hour (cash box, ESNcards)
-  admin/              roles, settings, jobs
+  admin/              roles, settings, jobs, the public website's password
 app/event/[token]     public attendance form    app/kiosk/[id]   form on an organiser's device
 app/api/jobs/run      job runner (secret)      .github/workflows/ci.yml   CI (not pushed)
 app/api/calendar/[token]   personal iCal feed (token instead of a session)

@@ -5,7 +5,9 @@ import { defineConfig, devices } from "@playwright/test";
 // headers and "no local test sign-in in production" are what users get.
 // Sessions are put into cookies (tests/e2e/fixtures.ts); Google services run
 // on the database fakes; jobs are run through the secret-protected route.
-const PORT = 3100;
+// E2E_PORT: another port when a second checkout runs its suite at the same
+// time (a server already on the port would be reused – someone else's build).
+const PORT = Number(process.env.E2E_PORT || 3100);
 const BASE = `http://localhost:${PORT}`;
 
 export default defineConfig({

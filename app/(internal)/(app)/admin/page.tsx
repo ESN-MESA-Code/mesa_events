@@ -6,8 +6,11 @@ import { googleMode } from "@/lib/google";
 import { formatDateTime, nowMs } from "@/lib/dates";
 import { Alert, Badge, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui";
 import { ActionButton } from "@/components/ActionButton";
-import { AddRoleForm, SettingsForm } from "./forms";
-import { backupNow, removeManualRole, retryJob, syncRolesNow } from "@/app/actions/admin";
+import { AddRoleForm, SettingsForm, SitePasswordForm } from "./forms";
+import { backupNow, removeManualRole, retryJob, setSiteProtection, syncRolesNow } from "@/app/actions/admin";
+import { SITE_PASSWORD_MIN } from "@/lib/siteAccess";
+import { ACCESS_TTL_MS } from "@/lib/siteAccessState";
+import { publicSiteHosts, publicSiteUrl, sitePreviewEnabled } from "@/lib/site/config";
 import { backupStores } from "@/lib/backup/job";
 import { isStaging } from "@/lib/staging";
 import { StagingCard } from "./StagingCard";
@@ -21,14 +24,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requirePageRole(["admin"], { page: "Admin" });
   const { demo } = await searchParams;
   const supabase = await createSessionClient();
-  const [{ data: members }, { data: jobs }, { data: settings }, { data: backups }, { data: feedback }] = await Promise.all([
+  const [{ data: members }, { data: jobs }, { data: settings }, { data: backups }, { data: feedback }, { data: siteAccess }] = await Promise.all([
     supabase.from("role_members").select("*").order("role").order("email"),
     supabase.from("jobs").select("id, kind, status, attempts, max_attempts, last_error, run_after, updated_at, idempotency_key").order("id", { ascending: false }).limit(50),
     supabase.from("app_settings").select("key, value").order("key"),
     supabase.from("backup_runs").select("id, started_at, finished_at, status, targets, folder_url, tables, rows_total, files, error").order("id", { ascending: false }).limit(5),
     // Feedback on the app (round 2026-12-20): the newest first.
     supabase.from("app_feedback").select("id, kind, message, page, roles, created_at, done_at, done_by, profiles(full_name, email)").order("created_at", { ascending: false }).limit(100),
+    // The website's password (2026-12-21): whether it is on and whether one is set – never the hash itself.
+    supabase.from("site_access").select("enabled, password_hash, updated_at, updated_by").eq("id", true).maybeSingle(),
   ]);
+  // A missing row counts as locked, as in the proxy (lib/siteAccessState.ts).
+  const siteLocked = siteAccess?.enabled !== false;
+  const sitePasswordSet = Boolean(siteAccess?.password_hash);
+  const siteAddress = publicSiteHosts().length ? publicSiteUrl() : null;
   // Where the nightly backup goes (round 2026-12-19): Drive and/or a server folder, from the environment.
   const backupTargets = backupStores(process.env).map((s) => (s.kind === "drive" ? "Google Drive" : "server folder"));
   const lastGood = (backups ?? []).find((b) => b.status === "done");
@@ -48,6 +57,72 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             photo folders are recorded in the database only (<code>npm run fake:drive</code> puts files into a folder).
           </Alert>
         )}
+        <Card data-testid="site-access">
+          <CardHeader>
+            <CardTitle>Public website</CardTitle>
+            <Badge tone={siteLocked ? "amber" : "green"} data-testid="site-access-status">
+              {siteLocked ? "Password protected" : "Public"}
+            </Badge>
+          </CardHeader>
+          <CardContent className="space-y-4 text-sm">
+            <p className="text-gray-600">
+              {siteLocked
+                ? "Until the website goes public, every page of it asks for this password first – on its own domain and in the preview under /site. Share it only with whoever should see the site before launch."
+                : "The website is open to everyone. Lock it again to ask for the password before any page."}{" "}
+              {siteAddress ? (
+                <>
+                  Address:{" "}
+                  <a href={siteAddress} target="_blank" rel="noopener noreferrer" className="text-esn hover:underline">
+                    {siteAddress} ↗
+                  </a>
+                  .
+                </>
+              ) : sitePreviewEnabled() ? (
+                <>
+                  No public domain is set (<code>PUBLIC_SITE_HOSTS</code>); the preview is at{" "}
+                  <a href="/site" target="_blank" rel="noopener noreferrer" className="text-esn hover:underline">
+                    /site ↗
+                  </a>
+                  .
+                </>
+              ) : (
+                <>
+                  No public domain is set (<code>PUBLIC_SITE_HOSTS</code>) and the preview is off.
+                </>
+              )}
+            </p>
+            {siteLocked && !sitePasswordSet && (
+              <Alert tone="warning">No password set yet: nobody can open the website. Set one below to let people preview it.</Alert>
+            )}
+            {siteLocked && <SitePasswordForm hasPassword={sitePasswordSet} minLength={SITE_PASSWORD_MIN} />}
+            <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-3">
+              {siteLocked ? (
+                <ActionButton
+                  action={setSiteProtection}
+                  input={{ enabled: false }}
+                  variant="outline"
+                  confirm="Make the website public? Everyone can then open it without the password."
+                  done="The website is public now."
+                >
+                  Make the website public
+                </ActionButton>
+              ) : (
+                <ActionButton action={setSiteProtection} input={{ enabled: true }} variant="outline" done="The website asks for the password again.">
+                  Lock the website again
+                </ActionButton>
+              )}
+              <span className="text-xs text-gray-500">
+                Changes apply within {Math.round(ACCESS_TTL_MS / 1000)} seconds.
+                {siteAccess?.updated_by && (
+                  <>
+                    {" "}
+                    Last changed {formatDateTime(siteAccess.updated_at)} by {siteAccess.updated_by}.
+                  </>
+                )}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
         <AppFeedbackList items={(feedback ?? []).map((f) => ({ ...f, profile: f.profiles as unknown as { full_name: string; email: string } | null }))} />
         <Card data-testid="backups">
           <CardHeader>

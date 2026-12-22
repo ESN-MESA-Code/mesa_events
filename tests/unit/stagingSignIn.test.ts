@@ -29,7 +29,9 @@ describe("access code", () => {
   });
 
   it("knows the client from the proxy's header", () => {
-    expect(clientKey(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");
+    // The proxy appends the address it saw: the last entry; the ones before it come from the client.
+    expect(clientKey(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("10.0.0.1");
+    expect(clientKey(new Headers({ "x-forwarded-for": "203.0.113.7" }))).toBe("203.0.113.7");
     expect(clientKey(new Headers({ "x-real-ip": "203.0.113.8" }))).toBe("203.0.113.8");
     expect(clientKey(new Headers())).toBe("unknown");
   });

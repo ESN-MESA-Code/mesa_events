@@ -54,6 +54,34 @@ marked `noindex`; with the preview off it redirects (308) to the public origin.
 
 Staging (`NEXT_PUBLIC_APP_ENV=staging`) sends `noindex` on every website page.
 
+## Password (until launch)
+
+The website is not public yet: every response of it – on the public host and
+in the `/site` preview – is a small "Coming soon" page with a password field
+until the password is entered (`proxy.ts`, `lib/siteAccess.ts`). IT manages it
+on **Admin → Public website**:
+
+- **Set / change password** (10+ characters). Only an scrypt hash is stored
+  (`public.site_access`, admins only by RLS, left out of backups). A correct
+  password leaves a cookie for 30 days, an HMAC over that hash
+  (`SITE_ACCESS_SECRET`, default the service-role key): changing the password
+  signs every browser out.
+- **Make the website public** – the flag for launch day; **Lock the website
+  again** turns it back on. Changes apply within 10 seconds (the proxy caches
+  the setting).
+
+Fails closed: after the migration the site is locked without a password (no
+one gets in until IT sets one), and so it stays when the setting cannot be
+read. While locked, only Next.js's files and the tab icons answer;
+`robots.txt` disallows everything, every response is `noindex` and
+`Cache-Control: private, no-store`. Wrong passwords are rate-limited (10 per
+client, 100 overall per 15 minutes).
+
+Note: the website's *data* comes from the database views `site_events`,
+`site_notes` and `site_semester_stats`, which the anon key can read through
+the Supabase API by design (they hold only what the website shows). The
+password hides the website, not those views.
+
 ## Going live (prepare, do not do yet)
 
 1. Decide the public domain (open question: keep the current domain or move it).
@@ -62,12 +90,15 @@ Staging (`NEXT_PUBLIC_APP_ENV=staging`) sends `noindex` on every website page.
    Docker/self-hosted: route the domain to the same container.
 3. Set `PUBLIC_SITE_HOSTS`, `PUBLIC_SITE_URL`, `APP_BASE_URL`; redeploy (build-time values).
 4. Optionally `PUBLIC_SITE_PREVIEW=off` in production once the domain works.
-5. Check: `curl -I https://<domain>/` (200, CSP without nonce), `/login` and `/api/jobs/run` (404), `/robots.txt`, `/sitemap.xml`.
-6. Old site paths: the inventory (`docs/website/content-inventory.md`) lists each old path and its new home; add redirects for the ones that changed.
+5. On Admin → Public website, **Make the website public** (until then every page asks for the password).
+6. Check: `curl -I https://<domain>/` (200, CSP without nonce), `/login` and `/api/jobs/run` (404), `/robots.txt`, `/sitemap.xml`.
+7. Old site paths: the inventory (`docs/website/content-inventory.md`) lists each old path and its new home; add redirects for the ones that changed.
 
 **Cookies.** The app's Supabase cookies are host-only (no `Domain`
 attribute), so they are never sent to a different public hostname. Do not
-add a parent-domain cookie scope later: the website must stay cookieless.
+add a parent-domain cookie scope later: the website must stay cookieless
+(apart from the host-only, HttpOnly password cookie until launch, which
+carries no session).
 
 ## Content Security Policy
 

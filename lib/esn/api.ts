@@ -14,6 +14,7 @@ import type { Database } from "@/types/database";
 import { loadEsn } from "@/lib/esn/load";
 import type { EsnFormData } from "@/lib/esn/formData";
 import { fetchPretixPage, textToHtml } from "@/lib/site/pretixText";
+import { clientIp } from "@/lib/clientIp";
 
 export const ESN_ORIGIN = "https://activities.esn.org";
 export const TOKEN_PATTERN = /^mesa_esn_[A-Za-z0-9_-]{43}$/;
@@ -70,7 +71,7 @@ export function preflight(request: Request): Response {
   return new Response(null, { status: origin === ESN_ORIGIN ? 204 : 403, headers: corsHeaders(origin) });
 }
 
-const clientAddress = (request: Request) => (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+const clientAddress = (request: Request) => clientIp(request.headers);
 
 type Auth = { ok: true; hash: string; email: string } | { ok: false; response: Response };
 

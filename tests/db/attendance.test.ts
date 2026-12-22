@@ -309,9 +309,15 @@ describe("live list (realtime)", () => {
       expect(err.message).toMatch(/invalid column for filter/);
       return [] as Record<string, unknown>[];
     });
-    expect((await signIn(anonClient(), id, { first_name: "Live" })).error).toBeNull();
-    await expect.poll(() => oc.length, { timeout: 15_000 }).toBe(1);
-    expect(oc[0].first_name).toBe("Live");
+    // Realtime can miss a change made right after the subscription reports
+    // "ok" (its replication is still catching up): sign in again, under a new
+    // name, until the OC hears one – at most four tries.
+    for (let attempt = 1; attempt <= 4 && oc.length === 0; attempt++) {
+      expect((await signIn(anonClient(), id, { first_name: `Live${attempt}` })).error).toBeNull();
+      await expect.poll(() => oc.length, { timeout: 6_000 }).toBeGreaterThan(0).catch(() => undefined);
+    }
+    expect(oc.length).toBeGreaterThan(0);
+    expect(oc[0].first_name).toMatch(/^Live\d$/);
     for (const column of ["nationality", "university", "exchange_program", "esn_card"]) expect(oc[0]).not.toHaveProperty(column);
     await new Promise((r) => setTimeout(r, 1500));
     expect(member).toEqual([]);

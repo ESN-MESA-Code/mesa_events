@@ -25,7 +25,7 @@ test("the OC sets a meeting point; the event page, the post and the helper's Hom
     await meeting.getByTestId("address-suggestions").getByRole("button", { name: /München Hauptbahnhof/ }).click();
     await meeting.getByLabel("Meeting time").fill("08:15");
     await expect.poll(async () => (await admin.from("events").select("meeting_time").eq("id", event.id).single()).data?.meeting_time).toBe("08:15:00");
-    // The post's own copy of the meeting point is saved too before leaving (a full page load can cut a save short).
+    // The post's own autosave runs on its own timer: leave only once it has the meeting point too.
     await expect(page.getByTestId("save-state")).toHaveText("Saved");
     await page.goto(`/events/${event.id}`);
     await expect(page.getByTestId("event-meeting")).toHaveText("Meet 08:15 at München Hauptbahnhof");

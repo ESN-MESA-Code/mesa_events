@@ -28,7 +28,9 @@ beforeAll(() => {
 
 const containing = (needle: string) => files.filter((f) => f.text.includes(needle)).map((f) => f.name);
 
-const STAGING_ONLY = ["Demo sign-in", "/auth/staging", "/staging\"", "Switch role", "Reset demo data", "/admin/demo-data", "resetDemoData", "STAGING_ACCESS_CODE", "local-staging-access-code"];
+// The button's label as a string literal of its own: the MESA Academy's workshop script
+// (lib/academy) tells presenters about "Admin → Demo data → Reset demo data, …" in prose.
+const STAGING_ONLY = ["Demo sign-in", "/auth/staging", "/staging\"", "Switch role", '"Reset demo data"', "/admin/demo-data", "resetDemoData", "STAGING_ACCESS_CODE", "local-staging-access-code"];
 
 // The same scan finds them in a staging build – so the check above can fail.
 const isStagingBuild = (dir: string) => {

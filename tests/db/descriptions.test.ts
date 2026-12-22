@@ -64,6 +64,24 @@ describe("descriptions", () => {
     expect(await D.saveDescription(await actionContext(USERS.oc), { event_id: eventId, patch: { evil: "x" } })).toMatchObject({ ok: false, error: "invalid_input" });
   });
 
+  it("keeps every field of the template – the meeting point too (security review 2026-12-21)", async () => {
+    const other = await createEvent({ title: "Meeting fields", oc: USERS.oc, starts_at: daysFromNow(20) });
+    try {
+      const patch = { meeting: "München Hauptbahnhof", meetingTime: "08:15" };
+      expect((await D.saveDescription(await actionContext(USERS.oc), { event_id: other.id, patch })).ok).toBe(true);
+      const { data } = await admin.from("descriptions").select("fields").eq("event_id", other.id).single();
+      expect(data!.fields).toMatchObject(patch);
+      // Every key the editor writes survives the database's allowlist.
+      const all = coerceFields({}) as unknown as Record<string, unknown>;
+      const full = Object.fromEntries(Object.entries(all).map(([k, v]) => [k, typeof v === "boolean" ? true : `x-${k}`]));
+      await (await as(USERS.oc)).rpc("save_description", { event: other.id, patch: full });
+      const { data: saved } = await admin.from("descriptions").select("fields").eq("event_id", other.id).single();
+      expect(Object.keys(saved!.fields as object).sort()).toEqual(Object.keys(full).sort());
+    } finally {
+      await admin.from("events").delete().eq("id", other.id);
+    }
+  });
+
   it("an incomplete description cannot be submitted", async () => {
     const r = await D.submitDescription(await actionContext(USERS.oc), { event_id: eventId });
     expect(r.ok).toBe(false);

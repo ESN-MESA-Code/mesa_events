@@ -114,9 +114,13 @@ test.describe("IDOR: every [id] route checks the member, not the URL", () => {
     claimId = claim!.id;
     const { data: batch } = await admin.from("payout_batches").insert({ month: `${3000 + Math.floor(Math.random() * 5000)}-01-01` }).select("id").single();
     batchId = batch!.id;
+    // The helper's claim in the batch, with an IBAN: only Finance may see it there.
+    expect((await admin.from("reimbursements").update({ batch_id: batchId, approved_cents: 50, payout_method: "bank" }).eq("id", claimId)).error).toBeNull();
+    expect((await admin.from("payout_details").insert({ reimbursement_id: claimId, iban: "DE89370400440532013000", account_holder: "IDOR Helper" })).error).toBeNull();
   });
 
   test.afterAll(async () => {
+    await admin.from("payout_details").delete().eq("reimbursement_id", claimId);
     await admin.from("reimbursements").delete().eq("id", claimId);
     await admin.from("receipts").delete().eq("vendor", "IDOR");
     await admin.from("payout_batches").delete().eq("id", batchId);
@@ -184,15 +188,20 @@ test.describe("IDOR: every [id] route checks the member, not the URL", () => {
     expect(await status(page, `/kiosk/${eventA}`)).toBe(404);
   });
 
-  // IT reads every team page as the Board does (commit b987301, 2026-12-21): read-only, no bank details.
   test("finance pages: Finance, the Board and IT read-only (no bank details), nobody else", async ({ page, context, baseURL }) => {
+    const iban = "DE89 3704 0044 0532 0130 00";
     await signInAs(context, baseURL!, USERS.finance);
     expect(await status(page, `/team/finance/batches/${batchId}`)).toBe(200);
-    for (const reader of [USERS.board, USERS.admin]) {
-      await signInAs(context, baseURL!, reader);
-      expect(await status(page, `/team/finance/batches/${batchId}`), reader.email).toBe(200);
+    await page.goto(`/team/finance/batches/${batchId}`);
+    await expect(page.getByText(iban)).toBeVisible();
+    // Round 2026-12-21: IT (admin) reads every team page as the Board does (public.reads_every_team()).
+    for (const user of [USERS.board, USERS.admin]) {
+      await signInAs(context, baseURL!, user);
+      expect(await status(page, `/team/finance/batches/${batchId}`), user.email).toBe(200);
       await page.goto(`/team/finance/batches/${batchId}`);
       await expect(page.getByRole("button", { name: "Mark batch paid" })).toHaveCount(0);
+      await expect(page.getByText("IDOR Helper")).toHaveCount(0);
+      expect(await page.content(), user.email).not.toContain("DE89");
     }
     for (const user of [USERS.events, USERS.comms, USERS.executive, USERS.oc]) {
       await signInAs(context, baseURL!, user);

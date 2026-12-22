@@ -136,7 +136,7 @@ export const STAGES: Stage[] = [
       "The team sold ESNcards, so there's a cash box: count at the start, count at the end, the OC signs it off, Finance checks it.",
       "Event over: I sign the list off with the headcount. Then the feedback link goes to the WhatsApp group – that's you now.",
       "And the hand-in: attendance, photos, the report, receipts. An event is done when that bar is full – do it the same evening or the next day.",
-      "Last on the hand-in: Report & debrief – for ESN, and for whoever runs this event next, who reads it on the Playbook tab. Before your own event, read what the last team left there.",
+      "Last, the Playbook tab: the debrief for whoever runs this event next. And before your own event, read what the last team left there.",
     ],
     hints: [
       "Nothing happens after scanning? Open the link under the QR code by hand.",
@@ -152,7 +152,7 @@ export const STAGES: Stage[] = [
         "Attendance → “Finish & sign off” → the headcount → “Sign off & close”.",
         "Feedback → “Copy message”: show the link and let the room rate the event; then the ratings and the thank-yous waiting for your OK.",
         "Hand-in → Photos: “No photos taken…”; Report: write “What went well?” together with the room → “Save the report”. Show the bar filling up.",
-        "Hand-in → Report & debrief: ask the room for one tip for “What should the next team do differently?”.",
+        "Playbook → Debrief for the next team: ask the room for one tip for “What should the next team do differently?” → “Save the playbook”.",
       ],
     },
   },
@@ -207,7 +207,7 @@ export const STAGES: Stage[] = [
     minutes: 0,
     screen: { headline: "You're MESA ready", lines: ["Keep going at your own pace: MESA Academy – your role's path, the Quick Reference."] },
     tasks: [],
-    say: ["Thank everyone. Afterwards: Admin → Demo data → reset the demo data, so the next workshop starts fresh."],
+    say: ["Thank everyone. Afterwards: Admin → Demo data → Reset demo data, so the next workshop starts fresh."],
   },
 ];
 

@@ -184,6 +184,14 @@ const FOUNDATION: Spec[] = [
     delete: [{ name: "a setting", make: async () => ins("app_settings", { key: `zzrls${letters()}`, value: 1 }, "key"), allowed: NOBODY }],
   },
   {
+    // The website's password (2026-12-21): admins only; the proxy reads it with the service role. One row, never added or removed.
+    table: "site_access",
+    select: [{ name: "the row", make: async () => ({ id: true }), allowed: ["admin"] }],
+    insert: [{ name: "a second row", payload: () => ({ id: true, enabled: false }), allowed: NOBODY, match: () => ({ id: true, enabled: false }) }],
+    update: [{ name: "the row", make: async () => ({ id: true }), patch: () => ({ updated_by: "rls-matrix" }), allowed: ["admin"] }],
+    delete: [{ name: "the row", make: async () => ({ id: true }), allowed: NOBODY }],
+  },
+  {
     table: "activity_log",
     select: [
       {

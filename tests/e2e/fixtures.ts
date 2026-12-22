@@ -2,7 +2,7 @@
 // `provide` rather than Playwright's usual `use`, which React's lint rules
 // would take for a hook.)
 import { expect, test as base, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { JOBS_SECRET, USERS, admin, passwordSession, sessionCookies, type SeedUser } from "../helpers/local";
+import { JOBS_SECRET, TEST_TAG, USERS, admin, passwordSession, sessionCookies, type SeedUser } from "../helpers/local";
 
 export { expect, USERS, admin };
 
@@ -53,13 +53,31 @@ export async function drag(page: Page, from: Locator, to: Locator) {
 }
 
 export async function runJobs(baseURL: string) {
+  const since = new Date(Date.now() - 1000).toISOString();
   for (let i = 0; i < 3; i++) {
     const res = await fetch(`${baseURL}/api/jobs/run`, { method: "POST", headers: { Authorization: `Bearer ${JOBS_SECRET}` } });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { claimed: number; failed: number };
-    expect(body.failed).toBe(0);
+    if (body.failed) await expectNoTestJobFailed(since);
     if (!body.claimed) return;
   }
+}
+
+/**
+ * The queue is shared with dev:local and the demo data: a job of someone
+ * else's event can fail here (its fake Chat space already removed) without
+ * saying anything about this test. Jobs of the tests' own events, and jobs
+ * without an event, must not fail.
+ */
+async function expectNoTestJobFailed(since: string) {
+  const { data: failed } = await admin.from("jobs").select("id, kind, event_id, last_error").in("status", ["failed", "dead"]).gte("updated_at", since);
+  const eventIds = [...new Set((failed ?? []).map((j) => j.event_id).filter((id): id is string => !!id))];
+  const { data: ours } = eventIds.length ? await admin.from("events").select("id").in("id", eventIds).eq("created_by", TEST_TAG) : { data: [] };
+  const testEvents = new Set((ours ?? []).map((e) => e.id));
+  const mine = (failed ?? []).filter((j) => !j.event_id || testEvents.has(j.event_id));
+  const others = (failed ?? []).length - mine.length;
+  if (others) console.warn(`runJobs: ${others} job(s) of events outside this test failed (ignored).`);
+  expect(mine.map((j) => `${j.kind} #${j.id}: ${j.last_error}`)).toEqual([]);
 }
 
 /** A month no other run uses, as "YYYY-MM". */
