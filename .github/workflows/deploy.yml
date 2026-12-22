@@ -89,7 +89,8 @@ jobs:
         if: steps.settings.outputs.ready == 'true'
         run: |
           npx -y supabase@2.121.0 link --project-ref "$SUPABASE_PROJECT_REF"
-          npx -y supabase@2.121.0 db push --yes
+          # --include-all: a merged branch can bring migrations dated before the newest one already applied.
+          npx -y supabase@2.121.0 db push --include-all --yes
 
       - name: Build with the Vercel project's settings
         if: steps.settings.outputs.ready == 'true'

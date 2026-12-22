@@ -48,7 +48,10 @@ back – see the rules below.
    live code uses the old thing. Renames = add, copy, switch the app, drop later.
 3. **Never `supabase/seed.sql` and never the staging demo data on production** – `db push` does not
    seed, and the demo functions refuse unless `private.config` says `environment = staging`.
-4. A failed migration stops the deploy: the old app keeps running on the old schema. Fix forward
+4. **Merged branches may bring older-dated migrations** (a branch started before the last release):
+   the deploy pushes with `--include-all`, so they run too – which is why rule 2 matters. By hand
+   that needs `--include-all` as well.
+5. A failed migration stops the deploy: the old app keeps running on the old schema. Fix forward
    with a new migration on `main`.
 
 ## One-time setup
