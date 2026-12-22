@@ -116,6 +116,10 @@ on conflict (key) do update set value = excluded.value;
 
 ## Deploying
 
+**Staging and production run on Vercel, deployed by GitHub Actions: every green push to `main`
+goes to staging, a version tag (`v2026.12.22`) to production after an approval – setup, every
+production variable and the release steps in [`docs/DEPLOY.md`](docs/DEPLOY.md).** Self-hosting:
+
 1. **Supabase:** a hosted project (Free) or self-hosted Supabase. Apply `supabase/migrations`
    (`supabase db push`, or `psql` in order). Never load `supabase/seed.sql` there. Enable Google
    sign-in (Internal OAuth consent screen of the Workspace, as in MESAttendance) and disable the

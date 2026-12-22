@@ -79,9 +79,10 @@ configuration is unsafe …").
    sign-up that is not a Google Workspace account is refused by the database, so this opens nothing
    else. Site URL `https://<staging-domain>`, redirect URL `https://<staging-domain>/auth/callback`.
    Optional: Google, with the Workspace's OAuth client and the staging callback URL added.
-5. **Vercel project.** New project from the same repository, e.g. `mesa-events-staging`
-   (framework Next.js, default build command; the production branch can be `main` or a `staging`
-   branch). Under Settings → Environment Variables add everything from `.env.staging.example` for
+5. **Vercel project.** New project, e.g. `mesa-events-staging` (framework Next.js, defaults).
+   It is deployed by GitHub Actions on every green push to `main`, migrations included – not by
+   Vercel's Git integration (`vercel.json` turns that off); the IDs and tokens go into the GitHub
+   Environment `staging` (`docs/DEPLOY.md`). Under Settings → Environment Variables add everything from `.env.staging.example` for
    the Production environment of this project – `NEXT_PUBLIC_APP_ENV=staging` must be there before
    the build. Add the staging domain (e.g. `staging.events.esnmesa.org`). Deploy.
 6. **Demo data** – from a machine with the repository (`npm ci`), with the staging values in

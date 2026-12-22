@@ -28,13 +28,13 @@ export const BEFORE_THE_WORKSHOP = [
 ];
 
 export const ON_THE_DAY = [
-  "A few hours before: on the practice site, Admin → Demo data → Reset demo data. A fresh month with its volunteer form open is ready, and Chloe's Language Café is happening – its attendance list stays open for 24 hours from its start, so don't reset the day before.",
+  "A few hours before: on the practice site, Admin → Demo data → reset the demo data. A fresh month with its volunteer form open is ready, and Chloe's Language Café is happening – its attendance list stays open for 24 hours from its start, so don't reset the day before.",
   "Laptop: open the presenter view, press “Open the slides”, move that window to the projector and press F for full screen. The QR code on the first slide leads to the site you present from.",
   "Projector, second window: a private window on the practice site with the demo sign-in, ready for Missions 02–04 and the event day.",
 ];
 
 export const AFTERWARDS = [
-  "Admin → Demo data → Reset demo data, so the next workshop starts fresh.",
+  "Admin → Demo data → reset the demo data, so the next workshop starts fresh.",
   "Send the room's “still unclear” answers with the Feedback button – the best input for MESA and this Academy.",
 ];
 

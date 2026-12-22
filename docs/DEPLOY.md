@@ -1,0 +1,184 @@
+# Deploying: staging and production
+
+One branch, two environments, promoted by tag (decided 2026-12-22, `docs/DECISIONS.md`).
+
+```
+feature branch ──PR, CI──▶ main ──CI green──▶ staging          (automatic)
+                                 └──tag v2026.12.22, CI green, your OK──▶ production
+```
+
+- **`main` is what comes next.** Every push to `main` runs CI (`.github/workflows/ci.yml`); when
+  every job is green, `deploy-staging` migrates the staging database and deploys the app to the
+  staging Vercel project.
+- **Production is a version tag on a commit of `main`.** Pushing `v2026.12.22` runs CI again on
+  that commit; when it is green, `deploy-production` waits for an approval on the GitHub
+  Environment `production`, then migrates the production database and deploys the same commit.
+  "What is live?" = the newest `v*` tag.
+- **No `production` branch.** A second long-lived branch drifts from `main` (hotfixes on one,
+  forgotten on the other); a tag cannot.
+- **Vercel never builds from Git.** `vercel.json` turns Git deployments off for both projects. The
+  workflow (`.github/workflows/deploy.yml`) builds in the GitHub runner with the Vercel project's
+  environment variables and uploads the build – so the database is always migrated *before* the
+  app that needs it goes live, and nothing deploys that CI has not passed.
+- Until an environment has its Vercel project set up (the variable `VERCEL_PROJECT_ID`), its
+  deploy job only writes a notice and skips; CI stays green.
+
+## Releasing
+
+```bash
+git checkout main && git pull
+git tag v2026.12.22            # the date; a second release that day: v2026.12.22.2
+git push origin v2026.12.22
+```
+
+Then GitHub → Actions → the run of the tag → **Review deployments** → approve `production`.
+The run checks that the tag is on `main` and that the production environment points at the
+production Supabase project before it touches anything.
+
+**Rollback:** in Vercel → mesa-events → Deployments, "Promote to Production" on the previous one
+(instant), or tag the previous good commit again (`v2026.12.22.3` on it). Migrations are not rolled
+back – see the rules below.
+
+## Rules for migrations
+
+1. **They run in CI, not from a laptop.** Staging gets every migration first (on the push to `main`),
+   production only at the next tag. (By hand only to repair; check the linked ref twice.)
+2. **They must work with the app that is still live.** The database is migrated about a minute
+   before the new app is. Add first (new column, new function), remove in a later release once no
+   live code uses the old thing. Renames = add, copy, switch the app, drop later.
+3. **Never `supabase/seed.sql` and never the staging demo data on production** – `db push` does not
+   seed, and the demo functions refuse unless `private.config` says `environment = staging`.
+4. A failed migration stops the deploy: the old app keeps running on the old schema. Fix forward
+   with a new migration on `main`.
+
+## One-time setup
+
+### 1. Supabase – the production project
+
+1. Supabase dashboard → New project, e.g. `mesa-events` (region **EU Central / Frankfurt**, the
+   plan the association pays for – Free pauses after a week without traffic). Pick a strong
+   database password and keep it: it becomes the secret `SUPABASE_DB_PASSWORD`.
+2. Note the **ref** (`https://<ref>.supabase.co`), the **anon key** and the **service-role key**
+   (Settings → API).
+3. Database → Extensions: enable **pg_cron** and **pg_net** (the migrations need both).
+4. Authentication → Providers: **Google** only (the Workspace's internal OAuth client, as in
+   MESAttendance), Email off. URL Configuration: Site URL `https://events.esnmesa.org`, redirect
+   URL `https://events.esnmesa.org/auth/callback`. In Google Cloud add
+   `https://<ref>.supabase.co/auth/v1/callback` to the OAuth client's redirect URIs.
+5. The migrations arrive with the first production deploy (step 4 below). After that, in the SQL
+   editor:
+
+   ```sql
+   insert into private.config (key, value) values
+     ('job_runner_url', 'https://events.esnmesa.org/api/jobs/run'),
+     ('job_runner_secret', '<JOBS_SECRET – the same value as in Vercel>'),
+     ('workspace_domain', 'esnmesa.org')
+   on conflict (key) do update set value = excluded.value;
+   ```
+
+   Never add an `environment` row here – only staging has one.
+
+**Access token for CI:** supabase.com → Account → Access Tokens → "github-deploy". It acts as your
+account on every project you can reach; better a dedicated Supabase user (e.g. it@esnmesa.org)
+that is a member of only the two MESA projects. Staging and production may share the token; the
+database passwords differ.
+
+### 2. Vercel – two projects
+
+Create both under the association's Vercel team (Add New → Project). Import the GitHub repository
+or create the project with the CLI – either way `vercel.json` keeps Git from deploying:
+
+| | Staging | Production |
+|---|---|---|
+| Project name | `mesa-events-staging` | `mesa-events` |
+| Framework | Next.js (defaults) | Next.js (defaults) |
+| Functions region (Settings → Functions) | Frankfurt `fra1` | Frankfurt `fra1` |
+| Domain | `staging.events.esnmesa.org` | `events.esnmesa.org` |
+| Environment variables | `.env.staging.example`, `docs/STAGING.md` | the table below |
+
+Enter the variables under Settings → Environment Variables for the **Production** environment of
+each project (the workflow pulls that one; "Preview" and "Development" stay empty). `NEXT_PUBLIC_*`
+values are baked in at build time – change one, then deploy again.
+
+**Production variables** (every one is documented in `.env.example`):
+
+| Variable | Value | |
+|---|---|---|
+| `APP_ENV` | `production` | required |
+| `NEXT_PUBLIC_APP_ENV` | `production` | required, build time |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://<prod-ref>.supabase.co` | required, build time |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key | required, build time |
+| `SUPABASE_SERVICE_ROLE_KEY` | service-role key – mark **Sensitive** | required |
+| `PRODUCTION_SUPABASE_PROJECT_REF` | `<prod-ref>` | required (the staging gates compare against it) |
+| `APP_BASE_URL` | `https://events.esnmesa.org` | required |
+| `NEXT_PUBLIC_GOOGLE_WORKSPACE_DOMAIN` | `esnmesa.org` | required, build time |
+| `JOBS_SECRET` | `openssl rand -base64 48` – Sensitive; same value in `private.config` | required |
+| `GROUP_EVENTS`, `GROUP_COMMS`, `GROUP_FINANCE`, `GROUP_EXECUTIVES`, `GROUP_BOARD`, `GROUP_HR`, `GROUP_NEWBIES`, `GROUP_ADMINS` | the Workspace groups (`events@esnmesa.org` …, IT = `it@esnmesa.org`) | required |
+| `GOOGLE_MODE` | `real` | required |
+| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `…@….iam.gserviceaccount.com` | required |
+| `GOOGLE_SERVICE_ACCOUNT_KEY` | the private key with `\n` line breaks – Sensitive | required |
+| `GOOGLE_ADMIN_SUBJECT` | a Workspace admin the Directory API impersonates | required (role sync) |
+| `GOOGLE_CHAT_SUBJECT` | `events-bot@esnmesa.org` | required (Chat spaces) |
+| `DRIVE_PHOTOS_FOLDER_ID` | root folder of the photo shared drive | required (photos) |
+| `DRIVE_WORKSPACES_FOLDER_ID` | root folder of the event-workspaces shared drive | required (Playbook workspaces) |
+| `BACKUP_DRIVE_FOLDER_ID` | backup folder (shared with IT and the Board only) | required (nightly backup) |
+| `GOOGLE_DRIVE_SUBJECT` | a Workspace user for Drive, if not the service account itself | optional |
+| `SHOW_LINK_SECRET` | `openssl rand -base64 48` | recommended (else derived from the service-role key) |
+| `FEEDBACK_IP_SECRET` | `openssl rand -base64 48` | optional |
+| `ADDRESS_LOOKUP`, `PHOTON_URL` | unset = the public Photon | optional |
+| `FEATURE_APPRECIATION` | `true` / `false` overrides the database switch | optional |
+| `PRETIX_URL`, `PRETIX_ORGANIZER` | only for another pretix | optional |
+
+**Never on production:** `NEXT_PUBLIC_LOCAL_LOGIN`, `STAGING_SUPABASE_PROJECT_REF`,
+`STAGING_ACCESS_CODE`, `GOOGLE_MODE=fake`. `BACKUP_LOCAL_DIR` does nothing on Vercel (no disk).
+
+**Token for CI:** vercel.com → Account Settings → Tokens → "github-deploy", scope = the team.
+**IDs:** Team → Settings → General → *Team ID* (`VERCEL_ORG_ID`); each project → Settings →
+General → *Project ID* (`VERCEL_PROJECT_ID`).
+
+### 3. GitHub – environments, variables, secrets
+
+The environments exist already (set up 2026-12-22): **staging** (deploys only from `main`) and
+**production** (deploys only from `v*` tags, needs a reviewer's approval – add more reviewers under
+Settings → Environments → production). Fill them in (`gh` from the repository, or the web UI):
+
+```bash
+R=ESN-MESA-Code/mesa_events
+
+# Repository: which project is production (the guard on both environments)
+gh variable set PRODUCTION_SUPABASE_PROJECT_REF -R $R --body <prod-ref>
+
+# Staging (SUPABASE_PROJECT_REF is set: ujyecyhwetaqivlnssvz)
+gh variable set VERCEL_ORG_ID       -R $R --env staging --body <team-id>
+gh variable set VERCEL_PROJECT_ID   -R $R --env staging --body <staging-project-id>
+gh variable set APP_URL             -R $R --env staging --body https://staging.events.esnmesa.org
+gh secret   set SUPABASE_ACCESS_TOKEN -R $R --env staging      # paste when asked
+gh secret   set SUPABASE_DB_PASSWORD  -R $R --env staging
+gh secret   set VERCEL_TOKEN          -R $R --env staging
+
+# Production
+gh variable set SUPABASE_PROJECT_REF -R $R --env production --body <prod-ref>
+gh variable set VERCEL_ORG_ID        -R $R --env production --body <team-id>
+gh variable set VERCEL_PROJECT_ID    -R $R --env production --body <production-project-id>
+gh variable set APP_URL              -R $R --env production --body https://events.esnmesa.org
+gh secret   set SUPABASE_ACCESS_TOKEN -R $R --env production
+gh secret   set SUPABASE_DB_PASSWORD  -R $R --env production
+gh secret   set VERCEL_TOKEN          -R $R --env production
+```
+
+`gh secret set` without `--body` asks for the value, so it does not end up in the shell history.
+
+### 4. First deploys
+
+1. Staging: push anything to `main` (or re-run the latest CI run). Check the staging pre-flight list
+   in `docs/STAGING.md`.
+2. Production: tag `main` as above and approve. Then the `private.config` rows (step 1.5), and in
+   the app: Admin → Background jobs after the first minute, sign in with Google, check that the role
+   sync gave the teams their roles.
+
+### 5. Recommended: protect `main`
+
+Once CI is green and everyone works with pull requests: Settings → Branches → add a rule for `main`:
+require a pull request, require the status checks "Lint, types, unit tests, generated files",
+"Database and RLS tests", "End-to-end (production build) and bundle scan", "Docker image"; no force
+pushes. (Not switched on yet – today changes are pushed to `main` directly.)

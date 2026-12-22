@@ -207,7 +207,7 @@ export const STAGES: Stage[] = [
     minutes: 0,
     screen: { headline: "You're MESA ready", lines: ["Keep going at your own pace: MESA Academy – your role's path, the Quick Reference."] },
     tasks: [],
-    say: ["Thank everyone. Afterwards: Admin → Demo data → Reset demo data, so the next workshop starts fresh."],
+    say: ["Thank everyone. Afterwards: Admin → Demo data → reset the demo data, so the next workshop starts fresh."],
   },
 ];
 

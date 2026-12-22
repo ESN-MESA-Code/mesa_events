@@ -1323,20 +1323,6 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"site_access": {
-                  Row: {
-                    "enabled": boolean,"id": boolean,"password_hash": string | null,"updated_at": string,"updated_by": string | null
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "enabled"?: boolean,"id"?: boolean,"password_hash"?: string | null,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Update: {
-                    "enabled"?: boolean,"id"?: boolean,"password_hash"?: string | null,"updated_at"?: string,"updated_by"?: string | null
-                  }
-                  Relationships: [
-                    
-                  ]
                 },"sugar_notes": {
                   Row: {
                     "author_display_name": string | null,"author_member_id": string | null,"author_participant_id": string | null,"batch_id": string | null,"body": string,"created_at": string,"drawing_alt": string | null,"drawing_svg": string | null,"event_id": string | null,"id": string,"is_anonymous": boolean,"recipient_member_id": string | null,"recipient_team": Database["public"]['Enums']["app_role"] | null,"semester": string,"source": Database["public"]['Enums']["sugar_source"],"status": Database["public"]['Enums']["sugar_status"],"status_before_report": Database["public"]['Enums']["sugar_status"] | null,"updated_at": string,"visibility": Database["public"]['Enums']["sugar_visibility"]
