@@ -140,6 +140,41 @@ values are baked in at build time – change one, then deploy again.
 **IDs:** Team → Settings → General → *Team ID* (`VERCEL_ORG_ID`); each project → Settings →
 General → *Project ID* (`VERCEL_PROJECT_ID`).
 
+### 2a. Google Workspace – service account, bot user, drives
+
+Staging always runs on the fakes, so real Google is first used by production. Set it up and check
+it from a laptop before the first production deploy:
+
+1. **Cloud project** (console.cloud.google.com, organization `esnmesa.org`): enable the Admin SDK
+   API, Google Chat API and Google Drive API. Google Chat API → Configuration: name, avatar,
+   description, interactive features off, available to nobody.
+2. **Service account** without project roles; a JSON key (kept outside the repo). If key creation
+   is refused, override the organization policy "Disable service account key creation" for this
+   project.
+3. **Bot user** `events-bot@esnmesa.org` with a licence, Chat and Drive on; sign in as it once.
+4. **Domain-wide delegation** (Admin console → Security → API controls): the service account's
+   Unique ID with `chat.spaces`, `chat.memberships`, `chat.messages`, `drive`,
+   `admin.directory.group.member.readonly` (all `https://www.googleapis.com/auth/…`).
+5. **Groups:** a custom admin role with only Admin API → Groups → Read, assigned to the bot user;
+   `GOOGLE_ADMIN_SUBJECT` = the bot user.
+6. **Drives:** photos, event workspaces, backups (IT and Board only) – the bot user as Content
+   manager of each; `GOOGLE_DRIVE_SUBJECT` = the bot user.
+7. **Sign-in:** an OAuth client (Web, audience Internal) with the Supabase callback
+   `https://<ref>.supabase.co/auth/v1/callback`.
+8. **Alerts:** a webhook in IT's Chat space (`ALERT_CHAT_WEBHOOK_URL`).
+
+**Check:** put the variables (names as in the table above, without the key) into
+`.env.google-check` and run
+
+```bash
+npm run check:google -- --key ~/secrets/mesa-sa.json --member you@esnmesa.org
+```
+
+It reads the groups, creates a Chat space with you and posts in it, sends you a direct message,
+writes and trashes a folder in each drive, and posts a test alert – with the app's own clients, no
+app and no database. Each failure comes with what to fix. Afterwards delete the space
+"MESA Events check – delete me" in Chat (the app may not delete spaces).
+
 ### 3. GitHub – environments, variables, secrets
 
 The environments exist already (set up 2026-12-22): **staging** (deploys only from `main`) and
@@ -180,9 +215,9 @@ gh secret   set VERCEL_TOKEN          -R $R --env production
    the app: Admin → Background jobs after the first minute, sign in with Google, check that the role
    sync gave the teams their roles. Press "Send test alert" (same card) and check IT's Chat space.
 
-### 5. Recommended: protect `main`
+### 5. `main` is protected
 
-Once CI is green and everyone works with pull requests: Settings → Branches → add a rule for `main`:
-require a pull request, require the status checks "Lint, types, unit tests, generated files",
-"Database and RLS tests", "End-to-end (production build) and bundle scan", "Docker image"; no force
-pushes. (Not switched on yet – today changes are pushed to `main` directly.)
+Since 2026-12-22: changes reach `main` through a pull request, with the status checks "Lint, types,
+unit tests, generated files", "Database and RLS tests", "End-to-end (production build) and bundle
+scan" and "Docker image" green; no force pushes, no deleting. Repository admins can still push in an
+emergency (GitHub shows the bypass).

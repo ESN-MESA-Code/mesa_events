@@ -26,6 +26,7 @@
     "start:staging": "node scripts/start-staging.mjs",
     "test:e2e:staging": "playwright test -c playwright.staging.config.ts",
     "load:attendance": "node scripts/load-attendance.mjs",
+    "check:google": "node scripts/check-google.mjs",
     "clean:test-data": "node scripts/clean-test-data.mjs",
     "fake:drive": "node scripts/fake-drive.mjs",
     "import:bot-archive": "node scripts/bot-archive.mjs",
@@ -69,6 +70,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
+    "jiti": "^2.7.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^5",
     "vitest": "^4.1.12"
