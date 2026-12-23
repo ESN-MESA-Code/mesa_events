@@ -411,20 +411,21 @@ info@esnmesa.org, named in the privacy notice and Impressum.
     review the wording.
 16. **Event cover photos** on the public website: only photos everyone shown agreed to (the
     upload says so); the files are in a public storage bucket.
-17. **The members' area in the privacy notice** (22 December 2026): sections 4 and 4a of the
-    notices now describe what the app does for members – volunteering, rosters, reliability
-    notes and the block list, Google Chat and Drive, claims with bank details, the finance
-    ledger (payers' names and emails from PayPal, pretix and the bank), the Sugar Board and
+17. **The members' area in the privacy notice** (22 December 2026): section 4 of the notices
+    now describes what the app does for members – volunteering, rosters, reliability notes and
+    the block list, Google Chat and Drive, claims with bank details, the Sugar Board and
     visibility, app feedback, calendar links – and section 5 the address lookup (Photon,
-    komoot GmbH) and the error reports to IT's Chat space. The board should review them
-    before the trial month; sections 2–2.5 of this document do not cover them yet.
-18. **Retention the app does not enforce yet:** the notice promises accounting records
-    (claims, receipts, payments) for up to ten years and deletion of a leaving member's
-    account on request. Nothing deletes these automatically; decide the periods (and the
-    process when someone leaves), then add a deletion job like `delete_expired_activity()`.
-19. **Reliability notes and the block list** (`attendance_reports`, `volunteer_blacklist`):
-    no retention period yet. Suggested: notes deleted after one year, block list entries one
-    year after removal.
-20. **Visibility preset:** the first-start step starts on "Public", and "Public" puts the
-    member's name on the public website. A consent (Art. 6(1)(a)) needs an active choice, so
-    the step should start on "Members only" – or the board picks another legal basis.
+    komoot GmbH) and the error reports to IT's Chat space. The board should review them before
+    the trial month; sections 2–2.5 of this document do not cover them yet.
+18. **Retention periods** (proposed 22 December 2026, done every night by
+    `public.delete_expired_member_records()`, migration `20261222000500`): claims and receipts
+    deleted at the end of the tenth calendar year after they were settled; reliability notes and
+    drop-out reasons after one year; block list entries one year after removal. The board should
+    confirm or change them (in the function and in the notices together).
+19. **Members who leave:** the notice promises to delete their account and their entries that are
+    not part of the accounts on request. There is no button for it: IT does it in the database.
+    Decide who handles such requests.
+20. **Visibility preset** (done 22 December 2026, migration `20261222000400`): the first-start step
+    starts on "Members only", Skip keeps it, so a name reaches the public website only after an
+    active choice of "Public" (consent, Art. 6(1)(a)). Members who had completed the step before
+    keep their choice – the board may want to ask them once more.

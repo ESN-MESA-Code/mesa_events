@@ -170,7 +170,8 @@ test("the ranking is gone", async ({ page, as }) => {
 
 test("the visibility step shows once, then never again", async ({ page, as }) => {
   const { data: before } = await admin.from("profiles").select("onboarding_completed_at, visibility_screens").eq("id", USERS.newcomer.id).single();
-  await admin.from("profiles").update({ onboarding_completed_at: null }).eq("id", USERS.newcomer.id);
+  // Someone who has not been through the step yet: on the preset, "Members only" (2026-12-22).
+  await admin.from("profiles").update({ onboarding_completed_at: null, visibility_screens: "members" }).eq("id", USERS.newcomer.id);
   // The newcomer has not accepted the confidentiality rules, which come first.
   const version = (await admin.rpc("confidentiality_version")).data!;
   await admin.from("organiser_acknowledgements").insert({ email: USERS.newcomer.email, version });
@@ -184,9 +185,11 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     await expect(page).toHaveURL(/\/privacy/);
     await page.goto("/");
     const notes = page.getByTestId("visibility-screens").getByRole("slider");
-    await notes.focus();
-    await page.keyboard.press("ArrowRight");
+    // Nothing public without an active choice: it starts on "Members only".
     await expect(notes).toHaveAttribute("aria-valuetext", "Members only");
+    await notes.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(notes).toHaveAttribute("aria-valuetext", "Public");
     await page.getByTestId("onboarding-continue").click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
@@ -196,7 +199,7 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     expect(data!.onboarding_completed_at).not.toBeNull();
     // Saved, and shown on the profile.
     await page.goto("/profile#visibility");
-    await expect(page.getByTestId("visibility-screens").getByRole("slider")).toHaveAttribute("aria-valuetext", "Members only");
+    await expect(page.getByTestId("visibility-screens").getByRole("slider")).toHaveAttribute("aria-valuetext", "Public");
   } finally {
     await admin.from("organiser_acknowledgements").delete().eq("email", USERS.newcomer.email);
     await admin.from("profiles").update({ onboarding_completed_at: before!.onboarding_completed_at, visibility_screens: before!.visibility_screens }).eq("id", USERS.newcomer.id);

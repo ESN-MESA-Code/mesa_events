@@ -2,7 +2,7 @@
 
 Wie die Veranstaltungs-App von MESA Ihre personenbezogenen Daten verarbeitet: die
 Anwesenheitslisten und das Feedback für Teilnehmende (Abschnitte 2–3a), den Mitgliederbereich
-(Abschnitt 4) und Zahlungen an MESA (Abschnitt 4a). Unsere Website hat eine eigene
+(Abschnitt 4). Unsere Website hat eine eigene
 Datenschutzerklärung.
 
 ## 1. Verantwortlicher
@@ -164,8 +164,8 @@ Team oder den Organisator*innen einer Veranstaltung danken, öffentlich (alle Mi
 privat (nur die empfangende Person), und auf Notizen reagieren. Eine Notiz kann anonym sein;
 die verfassende Person sehen dann nur der Vorstand und HR, die gemeldete Notizen prüfen. Beim
 ersten Öffnen der App wählen Mitglieder, wie sichtbar sie in den Dankesansichten sein wollen
-(„Öffentlich“, „Nur Mitglieder“ oder „Verborgen“); das lässt sich jederzeit unter
-„Sichtbarkeit“ ändern. Auf der öffentlichen Website von MESA erscheint der Name nur mit
+(„Öffentlich“, „Nur Mitglieder“ oder „Verborgen“; voreingestellt ist „Nur Mitglieder“); das lässt
+sich jederzeit unter „Sichtbarkeit“ ändern. Auf der öffentlichen Website von MESA erscheint der Name nur mit
 „Öffentlich“.
 
 **Was Mitglieder sonst senden:** Rückmeldungen zur App selbst (liest die IT, mit der Seite, auf
@@ -180,9 +180,12 @@ Chat-Bereich. Der Vorstand und die IT können das meiste lesen, um den Verein un
 betreiben, aber keine Bankdaten.
 
 **Speicherdauer:** Das Aktivitätsprotokoll wird am Ende des dritten Kalenderjahres nach dem
-Eintrag gelöscht. Bankdaten werden wie oben beschrieben gelöscht. Erstattungen, Belege und die
-Abgabe gehören zur Buchhaltung von MESA und werden so lange aufbewahrt, wie das Steuerrecht es
-für Buchungsunterlagen verlangt (bis zu zehn Jahre). Alles andere bleibt gespeichert, solange
+Eintrag gelöscht. Bankdaten werden wie oben beschrieben gelöscht. Erstattungen und Belege
+gehören zur Buchhaltung von MESA: Sie werden am Ende des zehnten Kalenderjahres gelöscht,
+nachdem die Erstattung ausgezahlt oder abgelehnt wurde – so lange, wie das Steuerrecht es für
+Buchungsunterlagen verlangt. Notizen zur Zuverlässigkeit und die Gründe von Absagen werden ein
+Jahr nachdem sie geschrieben wurden gelöscht, Einträge auf der Sperrliste ein Jahr nachdem das
+Mitglied von der Liste genommen wurde. Alles andere bleibt gespeichert, solange
 das Mitglied bei MESA aktiv ist und es für die Unterlagen des Vereins gebraucht wird; verlässt
 ein Mitglied MESA, werden sein Konto und seine Einträge, die nicht zur Buchhaltung gehören, auf
 Wunsch gelöscht.
@@ -194,17 +197,6 @@ führen (Art. 6 Abs. 1 lit. f DSGVO); das Aufbewahren von Buchungsunterlagen: un
 Pflicht (Art. 6 Abs. 1 lit. c DSGVO). Den Namen eines Mitglieds auf der öffentlichen Website
 zeigen: seine Wahl „Öffentlich“ (Art. 6 Abs. 1 lit. a DSGVO), die es jederzeit mit „Nur
 Mitglieder“ oder „Verborgen“ widerrufen kann.
-
-## 4a. Zahlungen an MESA
-
-Wenn das Finanzteam die Umsätze von PayPal, pretix (Ticketshop) oder dem Bankkonto von MESA
-einliest, speichert die App jede Zahlung mit Datum, Betrag, dem Namen der zahlenden Person,
-ihrer E-Mail-Adresse (PayPal und pretix) und dem Verwendungszweck, um sie einer Veranstaltung
-zuzuordnen und die Buchhaltung von MESA zu führen. Die Bankdaten der Gegenseite werden nicht
-gespeichert. Nur das Finanzteam sieht sie. Sie werden so lange aufbewahrt, wie das Steuerrecht
-es für Buchungsunterlagen verlangt (bis zu zehn Jahre). Rechtsgrundlage: unsere rechtliche
-Pflicht zur Buchführung (Art. 6 Abs. 1 lit. c DSGVO) und unser berechtigtes Interesse, Zahlungen
-Veranstaltungen zuzuordnen (Art. 6 Abs. 1 lit. f DSGVO).
 
 ## 5. Hosting und Dienstleister
 
@@ -246,7 +238,7 @@ die Annahme der Teilnahmebedingungen in einem maschinenlesbaren Format (Art. 20)
 Widerruf einer Einwilligung mit Wirkung für die Zukunft (Art. 7 Abs. 3).
 
 **Widerspruchsrecht (Art. 21 DSGVO): Sie können der Verarbeitung auf Grundlage unseres
-berechtigten Interesses (Abschnitte 2, 3a, 4, 4a und 5) aus Gründen, die sich aus Ihrer besonderen
+berechtigten Interesses (Abschnitte 2, 3a, 4 und 5) aus Gründen, die sich aus Ihrer besonderen
 Situation ergeben, jederzeit widersprechen. Wir verarbeiten die Daten dann nicht mehr, es sei
 denn, wir haben zwingende schutzwürdige Gründe oder brauchen sie für Rechtsansprüche – etwa
 nach einem Vorfall bei der Veranstaltung, an der Sie teilgenommen haben; das teilen wir Ihnen

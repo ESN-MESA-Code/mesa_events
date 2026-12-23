@@ -2,7 +2,8 @@
 
 // The first-start step's screen: full screen on phones, a centred 560 px
 // card on wide screens. Continue saves the sliders and completes the step;
-// Skip completes it with the defaults (Public). Both go on to `next`.
+// Skip completes it with the defaults (Members only – nothing public without an active
+// choice, 2026-12-22). Both go on to `next`.
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { completeOnboarding } from "@/app/actions/visibility";
