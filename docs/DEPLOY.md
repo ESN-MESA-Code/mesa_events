@@ -119,7 +119,8 @@ values are baked in at build time – change one, then deploy again.
 | `GROUP_EVENTS`, `GROUP_COMMS`, `GROUP_FINANCE`, `GROUP_EXECUTIVES`, `GROUP_BOARD`, `GROUP_HR`, `GROUP_NEWBIES`, `GROUP_ADMINS` | the Workspace groups (`events@esnmesa.org` …, IT = `it@esnmesa.org`) | required |
 | `GOOGLE_MODE` | `real` | required |
 | `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `…@….iam.gserviceaccount.com` | required |
-| `GOOGLE_SERVICE_ACCOUNT_KEY` | the private key with `\n` line breaks – Sensitive | required |
+| `GCP_PROJECT_NUMBER`, `GCP_WORKLOAD_IDENTITY_POOL_ID`, `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` | the Cloud project's number, `vercel`, `vercel` (section 2a) – no key | required |
+| `GOOGLE_SERVICE_ACCOUNT_KEY` | only without federation (e.g. the Docker/VPS target): a JSON key's private key with `\n` line breaks – Sensitive | instead of the three above |
 | `GOOGLE_ADMIN_SUBJECT` | a Workspace admin the Directory API impersonates | required (role sync) |
 | `GOOGLE_CHAT_SUBJECT` | `events-bot@esnmesa.org` | required (Chat spaces) |
 | `DRIVE_PHOTOS_FOLDER_ID` | root folder of the photo shared drive | required (photos) |
@@ -148,9 +149,18 @@ it from a laptop before the first production deploy:
 1. **Cloud project** (console.cloud.google.com, organization `esnmesa.org`): enable the Admin SDK
    API, Google Chat API and Google Drive API. Google Chat API → Configuration: name, avatar,
    description, interactive features off, available to nobody.
-2. **Service account** without project roles; a JSON key (kept outside the repo). If key creation
-   is refused, override the organization policy "Disable service account key creation" for this
-   project.
+2. **Service account** without project roles and **without a key** – production signs through
+   workload identity federation (decided 2026-12-23):
+   - enable the IAM Service Account Credentials API and the Security Token Service API;
+   - Vercel → Team → Settings → Security → OIDC Federation, issuer mode **Team**;
+   - IAM & Admin → Workload Identity Federation → pool `vercel`, provider `vercel` (OIDC):
+     issuer `https://oidc.vercel.com/<team-slug>`, allowed audience `https://vercel.com/<team-slug>`,
+     mapping `google.subject = assertion.sub`, condition
+     `assertion.sub == 'owner:<team-slug>:project:mesa-events:environment:production'`;
+   - on the service account grant **Service Account Token Creator** (not just "User": domain-wide
+     delegation needs IAM's `signJwt`) to
+     `principal://iam.googleapis.com/projects/<PROJECT_NUMBER>/locations/global/workloadIdentityPools/vercel/subject/owner:<team-slug>:project:mesa-events:environment:production`;
+   - for the check below, the same role to your own admin account.
 3. **Bot user** `events-bot@esnmesa.org` with a licence, Chat and Drive on; sign in as it once.
 4. **Domain-wide delegation** (Admin console → Security → API controls): the service account's
    Unique ID with `chat.spaces`, `chat.memberships`, `chat.messages`, `drive`,
@@ -163,12 +173,15 @@ it from a laptop before the first production deploy:
    `https://<ref>.supabase.co/auth/v1/callback`.
 8. **Alerts:** a webhook in IT's Chat space (`ALERT_CHAT_WEBHOOK_URL`).
 
-**Check:** put the variables (names as in the table above, without the key) into
-`.env.google-check` and run
+**Check:** put the variables (names as in the table above) into `.env.google-check`, install the
+Google Cloud CLI, `gcloud auth login` with your admin account, and run
 
 ```bash
-npm run check:google -- --key ~/secrets/mesa-sa.json --member you@esnmesa.org
+npm run check:google -- --member you@esnmesa.org
 ```
+
+Without a key it signs through your login; only that first step differs from Vercel, where the
+project's OIDC token is exchanged instead. (With a JSON key: `--key <file.json>`.)
 
 It reads the groups, creates a Chat space with you and posts in it, sends you a direct message,
 writes and trashes a folder in each drive, and posts a test alert – with the app's own clients, no

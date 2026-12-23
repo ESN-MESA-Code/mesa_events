@@ -5,19 +5,26 @@
 // nothing else: no app, no database. Staging always runs on the fakes, so this
 // is the way to test real Google before the first production deploy.
 //
-//   npm run check:google -- --key ~/secrets/mesa-sa.json --member you@esnmesa.org
+//   npm run check:google -- --member you@esnmesa.org
+//
+// Without a key (workload identity federation, the production setup): it signs
+// as GOOGLE_SERVICE_ACCOUNT_EMAIL through your own Google login – run
+// `gcloud auth login` first; your account needs "Service Account Token
+// Creator" on the service account. Only the first step differs from Vercel
+// (there the project's OIDC token is exchanged instead); delegation, scopes,
+// drives and groups are the same. With a JSON key instead: --key <file.json>.
 //
 // Settings: the production variable names (docs/DEPLOY.md) from the
 // environment or from .env.google-check (git-ignored):
 //   GOOGLE_CHAT_SUBJECT, GOOGLE_ADMIN_SUBJECT, GOOGLE_DRIVE_SUBJECT,
 //   DRIVE_PHOTOS_FOLDER_ID, DRIVE_WORKSPACES_FOLDER_ID, BACKUP_DRIVE_FOLDER_ID,
 //   GROUP_EVENTS … GROUP_ADMINS, ALERT_CHAT_WEBHOOK_URL (optional).
-// The key comes from --key (the JSON file) or GOOGLE_SERVICE_ACCOUNT_EMAIL/_KEY;
-// it is never printed.
+// A key, if used, is never printed.
 //
 // What it leaves behind: one Chat space "MESA Events check – delete me" (the
 // app may not delete spaces; delete it in Chat), a direct message to --member,
 // and a test message in the alert space. Its Drive folders go to the trash.
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
@@ -35,7 +42,7 @@ const { values: args } = parseArgs({
   },
 });
 if (args.help) {
-  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 21).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 28).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
   process.exit(0);
 }
 const envFile = resolve(root, args.env);
@@ -48,7 +55,7 @@ const { CHAT_SCOPES, GoogleChatClient } = await jiti.import(`${root}/lib/google/
 const { DRIVE_SCOPES, GoogleDriveClient } = await jiti.import(`${root}/lib/google/drive.ts`);
 const { GROUP_MEMBER_SCOPE, GoogleDirectoryClient } = await jiti.import(`${root}/lib/google/directory.ts`);
 const { DriveBackupStore } = await jiti.import(`${root}/lib/backup/store.ts`);
-const { accessToken, serviceAccountFromEnv } = await jiti.import(`${root}/lib/google/serviceAccount.ts`);
+const { accessToken, iamSigner } = await jiti.import(`${root}/lib/google/serviceAccount.ts`);
 const { alertWebhook } = await jiti.import(`${root}/lib/alerts.ts`);
 
 // --- reporting -------------------------------------------------------------
@@ -81,6 +88,10 @@ function hint(text) {
   if (/invalid_grant/.test(text) && /email|user/i.test(text))
     return "The user it acts as does not exist or is suspended – check the address.";
   if (/invalid_grant/.test(text)) return "The key was deleted or the machine's clock is off.";
+  if (/Signing as .* failed \(403\)|iam.serviceAccounts.signJwt/.test(text))
+    return 'Grant "Service Account Token Creator" on the service account to the account that signs (your own for this check; the Vercel principal for production), and enable the IAM Service Account Credentials API.';
+  if (/STS token exchange failed/.test(text))
+    return "Workload identity federation: check the pool and provider IDs, the project number, the provider's issuer and allowed audience, and its attribute condition.";
   if (/SERVICE_DISABLED|has not been used in project|is disabled/.test(text))
     return "Enable this API in the Google Cloud project (APIs & Services → Library).";
   if (/Google Chat app not found|configure.*Chat app|Chat app/i.test(text))
@@ -110,17 +121,25 @@ if (args.key) {
   } catch (e) {
     bad(`key file ${path}`, e);
   }
+} else if (!env.GOOGLE_SERVICE_ACCOUNT_EMAIL) {
+  bad("GOOGLE_SERVICE_ACCOUNT_EMAIL not set (or pass --key <file.json>)");
 } else {
-  sa = serviceAccountFromEnv(env);
-  if (sa) ok(`key from GOOGLE_SERVICE_ACCOUNT_EMAIL/_KEY: ${sa.email}`);
-  else bad("no key: pass --key <file.json> (or set GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY)");
+  let caller = null;
+  try {
+    caller = execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    const who = execFileSync("gcloud", ["config", "get-value", "account"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    ok(`no key: signing through your gcloud login (${who || "?"})`);
+  } catch (e) {
+    bad("gcloud auth print-access-token failed – install the Google Cloud CLI and run `gcloud auth login`", e.stderr || e);
+  }
+  if (caller) sa = { email: env.GOOGLE_SERVICE_ACCOUNT_EMAIL, signJwt: iamSigner(env.GOOGLE_SERVICE_ACCOUNT_EMAIL, async () => caller) };
 }
 if (!sa) finish();
 try {
   await accessToken(sa, DRIVE_SCOPES);
-  ok("the key is valid (token for the service account itself)");
+  ok(`${sa.email}: token for the service account itself`);
 } catch (e) {
-  bad("the key is not accepted", e);
+  bad(sa.privateKey ? "the key is not accepted" : `signing as ${sa.email}`, e);
   finish();
 }
 

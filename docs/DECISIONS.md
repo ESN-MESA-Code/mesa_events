@@ -2472,3 +2472,10 @@ Asked for: a security review before production, and the public website not publi
   Sign-ins have no per-IP limit (only the feedback page has one), so the university Wi-Fi is not
   a risk by itself. Local: 2,000 sign-ins in 20 s, p95 12 ms, no errors – the shared answer
   counters do not queue. The staging run (the hosted plan's capacity) is in `docs/STAGING.md`.
+
+- **No service account key on production (2026-12-23):** Vercel's OIDC token is exchanged at
+  Google's STS (workload identity federation) and the IAM Credentials API signs the token request
+  (`signJwt`), so domain-wide delegation works without a key that could leak. Vercel's own guide
+  impersonates with `generateAccessToken`, which cannot act as a user – hence "Service Account
+  Token Creator" for the Vercel principal. A JSON key still works (Docker/VPS). The check script
+  signs through the admin's `gcloud` login.
