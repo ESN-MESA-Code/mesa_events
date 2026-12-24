@@ -69,6 +69,88 @@ describe("service account", () => {
   });
 });
 
+describe("service account without a key (workload identity federation)", () => {
+  const FED = {
+    GOOGLE_SERVICE_ACCOUNT_EMAIL: "app@mesa-events.iam.gserviceaccount.com",
+    GCP_PROJECT_NUMBER: "123456789012",
+    GCP_WORKLOAD_IDENTITY_POOL_ID: "vercel",
+    GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID: "vercel",
+  };
+
+  it("needs all three GCP_* variables; a key wins over them", () => {
+    expect(serviceAccountFromEnv({ ...FED, GCP_WORKLOAD_IDENTITY_POOL_ID: "" })).toBeNull();
+    const fed = serviceAccountFromEnv(FED)!;
+    expect(fed.email).toBe(FED.GOOGLE_SERVICE_ACCOUNT_EMAIL);
+    expect(fed.privateKey).toBeUndefined();
+    expect(fed.signJwt).toBeTypeOf("function");
+    expect(serviceAccountFromEnv({ ...FED, GOOGLE_SERVICE_ACCOUNT_KEY: pem })!.privateKey).toBe(pem);
+    expect(googleMode(FED)).toBe("real");
+    expect(googleMode({ ...FED, APP_ENV: "staging" })).toBe("fake");
+  });
+
+  it("trades Vercel's OIDC token at the STS, has IAM sign the JWT with sub, then gets the token", async () => {
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "vercel.oidc.jwt");
+    try {
+      const { fn, fetch } = fetchReturning(
+        json({ access_token: "federated", expires_in: 3600 }),
+        json({ keyId: "k", signedJwt: "signed.jwt.value" }),
+        json({ access_token: "ya29.delegated", expires_in: 3600 })
+      );
+      const fed = serviceAccountFromEnv(FED)!;
+      expect(await accessToken(fed, [GROUP_MEMBER_SCOPE], "events-bot@esnmesa.org", fetch)).toBe("ya29.delegated");
+      const [sts, sign, token] = calls(fn);
+      expect(sts.url).toBe("https://sts.googleapis.com/v1/token");
+      expect(JSON.parse(String(sts.init.body))).toMatchObject({
+        audience: "//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/vercel/providers/vercel",
+        subject_token: "vercel.oidc.jwt",
+        subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+      });
+      expect(sign.url).toBe(
+        "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/app%40mesa-events.iam.gserviceaccount.com:signJwt"
+      );
+      expect((sign.init.headers as Record<string, string>).Authorization).toBe("Bearer federated");
+      const claims = JSON.parse(JSON.parse(String(sign.init.body)).payload);
+      expect(claims).toMatchObject({
+        iss: FED.GOOGLE_SERVICE_ACCOUNT_EMAIL,
+        sub: "events-bot@esnmesa.org",
+        scope: GROUP_MEMBER_SCOPE,
+        aud: "https://oauth2.googleapis.com/token",
+      });
+      expect(claims.exp - claims.iat).toBe(3600);
+      expect(new URLSearchParams(String(token.init.body)).get("assertion")).toBe("signed.jwt.value");
+      // Cached like a key's token: no second round.
+      await accessToken(fed, [GROUP_MEMBER_SCOPE], "events-bot@esnmesa.org", fetch);
+      expect(fn).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("says what failed when the STS or the signing refuses", async () => {
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "t");
+    try {
+      const fed = serviceAccountFromEnv(FED)!;
+      await expect(accessToken(fed, ["s"], undefined, fetchReturning(json({ error: "invalid_target" }, 400)).fetch)).rejects.toThrow(
+        "STS token exchange failed (400)"
+      );
+      await expect(
+        accessToken(fed, ["s"], undefined, fetchReturning(json({ access_token: "f" }), json({ error: { code: 403 } }, 403)).fetch)
+      ).rejects.toThrow("Signing as app@mesa-events.iam.gserviceaccount.com failed (403)");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("refuses without the request's OIDC token", async () => {
+    vi.stubEnv("VERCEL_OIDC_TOKEN", "");
+    try {
+      await expect(accessToken(serviceAccountFromEnv(FED)!, ["s"], undefined, fetchReturning().fetch)).rejects.toThrow("x-vercel-oidc-token");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+});
+
 describe("Directory API", () => {
   it("follows the pages and keeps active users, lower-cased", async () => {
     const { fn, fetch } = fetchReturning(

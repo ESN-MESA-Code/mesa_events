@@ -62,7 +62,7 @@ export function googleClients(admin: SupabaseClient<Database>, env: Record<strin
     };
   }
   const sa = serviceAccountFromEnv(env);
-  if (!sa) throw new Error("GOOGLE_MODE=real needs GOOGLE_SERVICE_ACCOUNT_EMAIL and GOOGLE_SERVICE_ACCOUNT_KEY");
+  if (!sa) throw new Error("GOOGLE_MODE=real needs GOOGLE_SERVICE_ACCOUNT_EMAIL with GOOGLE_SERVICE_ACCOUNT_KEY or the GCP_* workload identity federation variables");
   return {
     mode: "real",
     directory: new GoogleDirectoryClient(sa, env.GOOGLE_ADMIN_SUBJECT || undefined),
