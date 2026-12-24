@@ -25,6 +25,7 @@ env:
 jobs:
   checks:
     name: Lint, types, unit tests, generated files
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -43,6 +44,7 @@ jobs:
 
   db:
     name: Database and RLS tests
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -62,6 +64,7 @@ jobs:
 
   e2e:
     name: End-to-end (production build) and bundle scan
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -98,6 +101,7 @@ jobs:
 
   docker:
     name: Docker image
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -144,9 +148,31 @@ jobs:
       environment: staging
     secrets: inherit
 
+  # A release tag does not run the checks again: the tagged commit must already have a green
+  # CI run on main (the push after its merge), which ran the same checks on the same commit.
+  main-green:
+    name: Tagged commit passed CI on main
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Find a successful CI run on main for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&status=success" --jq '.total_count')
+          if [ "${n:-0}" -lt 1 ]; then
+            echo "::error::$GITHUB_REF_NAME ($GITHUB_SHA) has no green CI run on main. Tag a commit of main once its CI run has passed."
+            exit 1
+          fi
+          echo "Green on main: $n run(s) for $GITHUB_SHA"
+
   deploy-production:
     name: Production
-    needs: [checks, db, e2e, docker]
+    needs: [main-green]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/deploy.yml
     with:

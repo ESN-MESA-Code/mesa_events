@@ -14,7 +14,7 @@ import { notesLine, wrappedKicker, wrappedTitle } from "@/lib/together/wrapped";
 // @fontsource (woff: satori reads no woff2). Never cached by others.
 export const dynamic = "force-dynamic";
 
-const FONT_DIR = join(process.cwd(), "node_modules/@fontsource/lato/files");
+const FONT_DIR = join(/* turbopackIgnore: true */ process.cwd(), "node_modules/@fontsource/lato/files");
 let fonts: Promise<{ name: string; data: ArrayBuffer; weight: 400 | 700 | 900; style: "normal" }[]> | null = null;
 function loadFonts() {
   fonts ??= Promise.all(

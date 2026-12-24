@@ -10,8 +10,9 @@ feature branch ──PR, CI──▶ main ──CI green──▶ staging       
 - **`main` is what comes next.** Every push to `main` runs CI (`.github/workflows/ci.yml`); when
   every job is green, `deploy-staging` migrates the staging database and deploys the app to the
   staging Vercel project.
-- **Production is a version tag on a commit of `main`.** Pushing `v2026.12.22` runs CI again on
-  that commit; when it is green, `deploy-production` waits for an approval on the GitHub
+- **Production is a version tag on a commit of `main`.** Pushing `v2026.12.22` does not run the checks
+  again (since 2026-12-24): the job `main-green` only confirms that the tagged commit already has a
+  green CI run on `main`, so tag a commit once its run on `main` has passed. Then `deploy-production` waits for an approval on the GitHub
   Environment `production`, then migrates the production database and deploys the same commit.
   "What is live?" = the newest `v*` tag.
 - **No `production` branch.** A second long-lived branch drifts from `main` (hotfixes on one,

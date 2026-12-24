@@ -6,7 +6,7 @@ import path from "node:path";
 import { marked } from "marked";
 import { LEGAL } from "@/lib/legal";
 
-const DIR = path.join(process.cwd(), "legal");
+const DIR = path.join(/* turbopackIgnore: true */ process.cwd(), "legal");
 
 /** Replaces {{a.b}} with the value at that path in details.json; unknown names fail loudly. */
 export function fillPlaceholders(text: string, values: object = LEGAL): string {
@@ -22,7 +22,7 @@ export function fillPlaceholders(text: string, values: object = LEGAL): string {
 }
 
 function read(name: string): string {
-  return fillPlaceholders(fs.readFileSync(path.join(DIR, `${name}.md`), "utf8"));
+  return fillPlaceholders(fs.readFileSync(/* turbopackIgnore: true */ path.join(DIR, `${name}.md`), "utf8"));
 }
 
 /** A legal text as HTML (the files are ours, so no sanitising is needed). */
