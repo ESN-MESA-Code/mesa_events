@@ -12,6 +12,7 @@ test("no demo sign-in or banner", async ({ page, request }) => {
   expect((await request.get("/staging")).status()).toBe(404);
   expect((await request.post("/auth/staging/code", { form: { code: "local-staging-access-code" } })).status()).toBe(404);
   expect((await request.post("/auth/staging/sign-in", { form: { persona: "admin" } })).status()).toBe(404);
+  expect((await request.post("/auth/staging/practice", { form: { name: "Ana" } })).status()).toBe(404);
   expect((await request.get("/login")).headers()["x-robots-tag"]).toBeUndefined();
   expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
 });

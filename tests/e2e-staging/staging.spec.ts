@@ -103,3 +103,26 @@ test("the sign-in route needs the code", async ({ request }) => {
   expect(res.status()).toBe(303);
   expect(res.headers().location).toMatch(/\/staging$/);
 });
+
+test("a practice account: own event as OC after the first-start steps, and back to it on a second press", async ({ page }) => {
+  await unlock(page);
+  const card = page.getByTestId("practice-account");
+  await card.getByLabel("Your first name (optional)").fill("Ana");
+  await card.getByRole("button", { name: "Get my practice account" }).click();
+
+  // A new member: the confidentiality rules first, then the welcome step – then their event.
+  await expect(page).toHaveURL(/\/confidentiality\?next=%2Fevents%2F/);
+  await page.getByRole("button", { name: /accept/i }).first().click();
+  await expect(page).toHaveURL(/\/welcome\?next=%2Fevents%2F/);
+  await page.getByTestId("onboarding-continue").click();
+  await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}/);
+  const eventUrl = page.url();
+  await expect(page.getByTestId("viewer-name")).toHaveText("Ana (practice)");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("– practice");
+
+  // Pressing again on the same device (still unlocked): no second account, back to the event.
+  await page.goto("/staging");
+  await page.getByTestId("practice-account").getByRole("button", { name: "Get my practice account" }).click();
+  await expect(page).toHaveURL(eventUrl);
+  await expect(page.getByTestId("viewer-name")).toHaveText("Ana (practice)");
+});
