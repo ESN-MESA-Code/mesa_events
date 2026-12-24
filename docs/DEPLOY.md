@@ -95,7 +95,7 @@ or create the project with the CLI – either way `vercel.json` keeps Git from d
 |---|---|---|
 | Project name | `mesa-events-staging` | `mesa-events` |
 | Framework | Next.js (defaults) | Next.js (defaults) |
-| Functions region (Settings → Functions) | Frankfurt `fra1` | Frankfurt `fra1` |
+| Functions region | Frankfurt `fra1` – set in `vercel.json` (`regions`), which the prebuilt deploys use; check: the response header `x-vercel-id` reads `fra1::fra1::…` | same |
 | Domain | `staging.events.esnmesa.org` | `events.esnmesa.org` |
 | Environment variables | `.env.staging.example`, `docs/STAGING.md` | the table below |
 
