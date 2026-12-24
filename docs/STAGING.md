@@ -195,6 +195,21 @@ before the reset – reset shortly before presenting the cash box.
 pg_cron keeps working on the demo (reminders, "completed" statuses). Since round 2026-12-19 a
 missed description deadline cancels nothing: the event shows as late and the Events team decides.
 
+## Workshops – practice accounts
+
+On `/staging`, after the access code, **Get my practice account** creates a new demo member
+(`practice-07.demo@<domain>`, named after the first name typed in, else "Workshop guest 07") with an
+event of their own next month (`lib/staging/practice.ts`): they are its OC, two demo helpers are on
+the roster, the description is still to write. Like every new member they first accept the
+confidentiality rules and pass the welcome step. Pressing the button again on the same device goes
+back to that event instead of creating a second account.
+
+- At most 60 practice accounts at a time; then the page asks for a reset.
+- Their events sit in next month's demo cycle, titled "… – practice 07", so the Events team and
+  Comms personas see them too – handy for showing the other side of the workflow.
+- Every seed and **Reset demo data** removes all practice accounts with their events.
+- Give out the access code in the workshop only; change `STAGING_ACCESS_CODE` and reset afterwards.
+
 ## Resetting
 
 - **Admin → Demo data → Reset demo data** (staging only): type `RESET`, confirm. It wipes all

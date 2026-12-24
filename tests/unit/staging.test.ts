@@ -197,3 +197,36 @@ describe("demo outbox", () => {
     expect(folderPath("e", folders)).toBe("WiSe_26-27 / 2026-11-05 Pub Quiz");
   });
 });
+
+describe("practice accounts (lib/staging/practice.ts)", async () => {
+  const { practiceEmail, practiceNumber, nextPracticeNumber, practiceName, practicePlan, PRACTICE_LIMIT } = await import("@/lib/staging/practice");
+
+  it("numbers demo addresses and recognises only its own", () => {
+    expect(practiceEmail(7, "esnmesa.org")).toBe("practice-07.demo@esnmesa.org");
+    expect(practiceNumber("Practice-07.demo@ESNmesa.org", "esnmesa.org")).toBe(7);
+    for (const other of ["practice-07.demo@other.org", "practice-07@esnmesa.org", "chloe.dubois.demo@esnmesa.org", "practice-x.demo@esnmesa.org"]) {
+      expect(practiceNumber(other, "esnmesa.org"), other).toBeNull();
+    }
+  });
+
+  it("takes the lowest free number, and none past the limit", () => {
+    expect(nextPracticeNumber([])).toBe(1);
+    expect(nextPracticeNumber([1, 2, 4])).toBe(3);
+    expect(nextPracticeNumber(Array.from({ length: PRACTICE_LIMIT }, (_, i) => i + 1))).toBeNull();
+  });
+
+  it("makes a typed name safe, or numbers the guest", () => {
+    expect(practiceName("  Ana\u0007  Maria  ", 3)).toBe("Ana Maria (practice)");
+    expect(practiceName("x".repeat(80), 3)).toBe(`${"x".repeat(40)} (practice)`);
+    expect(practiceName("   ", 3)).toBe("Workshop guest 03");
+  });
+
+  it("spreads the events over the month on real days", () => {
+    const dates = Array.from({ length: PRACTICE_LIMIT }, (_, i) => practicePlan(i + 1, "2027-02-01").date);
+    for (const d of dates) {
+      expect(Number(d.slice(8))).toBeGreaterThanOrEqual(3);
+      expect(Number(d.slice(8))).toBeLessThanOrEqual(26);
+    }
+    expect(new Set(dates.slice(0, 5)).size).toBe(5);
+  });
+});

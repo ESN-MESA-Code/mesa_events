@@ -46,6 +46,7 @@ import { seedPlaybooks } from "@/lib/staging/playbooks";
 import { EVENTS, FIRST_NAMES, LAST_NAMES, NATIONALITIES, PROGRAMS, UNIVERSITIES, type EventKey, type EventType } from "@/lib/staging/content";
 import { removeInternalStaging, seedInternalStaging, type InternalSummary } from "@/lib/staging/internal";
 import { removeAppreciationStaging, seedAppreciationStaging, type AppreciationSummary } from "@/lib/staging/appreciation";
+import { practiceMembers, practiceTag } from "@/lib/staging/practice";
 
 type Db = SupabaseClient<Database>;
 type EventStatus = Database["public"]["Enums"]["event_status"];
@@ -1291,14 +1292,16 @@ async function writeActivity(db: Db, a: ActivityInput) {
  * events went.
  */
 export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise<number> {
-  const tags = [stagingTag(domain.toLowerCase()), DEMO_SEED_TAG];
+  const tags = [stagingTag(domain.toLowerCase()), practiceTag(domain), DEMO_SEED_TAG];
+  // Workshop practice members (lib/staging/practice.ts) go with everything they did.
+  const practice = await practiceMembers(db, domain);
   const cycles = check(await db.from("planning_cycles").select("id").in("created_by", tags), "old cycles").map((c) => c.id);
   const own = check(await db.from("events").select("id").in("created_by", tags), "old events").map((e) => e.id);
   const inCycles = cycles.length ? check(await db.from("events").select("id").in("cycle_id", cycles), "old cycle events").map((e) => e.id) : [];
   const ids = [...new Set([...own, ...inCycles])];
   // The members of the larger cast before round 2026-12-19 go too (their accounts at the end).
-  const demoIds = [...DEMO_PEOPLE, ...RETIRED_DEMO_PEOPLE].map((p) => p.id);
-  const demoEmails = [...DEMO_PEOPLE, ...RETIRED_DEMO_PEOPLE].map((p) => demoEmail(p, domain));
+  const demoIds = [...[...DEMO_PEOPLE, ...RETIRED_DEMO_PEOPLE].map((p) => p.id), ...practice.map((p) => p.id)];
+  const demoEmails = [...[...DEMO_PEOPLE, ...RETIRED_DEMO_PEOPLE].map((p) => demoEmail(p, domain)), ...practice.map((p) => p.email)];
 
   // Comms to-dos without an event are not found through the events: the demo Comms team's go.
   check(await db.from("comms_todos").delete().in("created_by", demoEmails), "old Comms to-dos");
@@ -1357,6 +1360,21 @@ export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise
   for (const p of RETIRED_DEMO_PEOPLE) {
     const { error } = await db.auth.admin.deleteUser(p.id);
     if (error && error.status !== 404) throw new Error(`Staging seed – remove former demo member ${p.key}: ${error.message}`);
+  }
+  if (practice.length) {
+    const ids = practice.map((p) => p.id);
+    const emails = practice.map((p) => p.email);
+    // What a practice member may have left beyond their event: the volunteer form, rules, roles.
+    const responses = check(await db.from("volunteer_responses").select("id").in("profile_id", ids), "practice volunteer answers").map((r) => r.id);
+    if (responses.length) check(await db.from("volunteer_choices").delete().in("response_id", responses), "practice volunteer choices");
+    check(await db.from("volunteer_responses").delete().in("profile_id", ids), "practice volunteer answers");
+    check(await db.from("assignments").delete().in("profile_id", ids), "practice roster places");
+    check(await db.from("organiser_acknowledgements").delete().in("email", emails), "practice rules");
+    check(await db.from("role_members").delete().in("email", emails), "practice roles");
+    for (const p of practice) {
+      const { error } = await db.auth.admin.deleteUser(p.id);
+      if (error && error.status !== 404) throw new Error(`Staging seed – remove practice member ${p.email}: ${error.message}`);
+    }
   }
   return ids.length;
 }

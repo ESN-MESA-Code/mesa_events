@@ -11,6 +11,7 @@ import { LOCAL_SEED, demoState, restoreDemoState, type DemoState } from "../help
 import { seedStaging, stagingTag, type SeedSummary } from "@/lib/staging/seed";
 import { DEMO_PEOPLE, PERSONAS, demoEmail, person } from "@/lib/staging/people";
 import { demoPassword } from "@/lib/staging/password";
+import { createPracticeAccount, practiceEventOf, practiceMembers, practiceTag } from "@/lib/staging/practice";
 import { isValidIban } from "@/lib/reimbursement";
 import { createClient } from "@supabase/supabase-js";
 
@@ -287,6 +288,53 @@ describe("demo members", () => {
     }
     expect((await admin.rpc("staging_upsert_demo_user", { ...args("someone.demo@esnmesa.org"), user_password: "short" })).error?.message).toMatch(/at least 32/);
   });
+});
+
+describe("practice accounts (workshops)", () => {
+  it("each get their own event as OC, sign in, go back to that event, and the seed's clean-up removes them", async () => {
+    const opts = { serviceRoleKey: LOCAL_SEED.serviceRoleKey, domain: "esnmesa.org" };
+    const a = await createPracticeAccount(admin, { ...opts, name: "  Ana\u0007  Maria " });
+    const b = await createPracticeAccount(admin, opts);
+    expect(a.email).not.toBe(b.email);
+    expect(a.email).toMatch(/^practice-\d{2}\.demo@esnmesa\.org$/);
+    expect(a.eventId).not.toBe(b.eventId);
+
+    const profiles = await rows(admin.from("profiles").select("id, email, full_name").in("email", [a.email, b.email]));
+    const pa = (profiles as Array<{ id: string; email: string; full_name: string }>).find((p) => p.email === a.email)!;
+    expect(pa.full_name).toBe("Ana Maria (practice)");
+    expect((profiles as Array<{ email: string; full_name: string }>).find((p) => p.email === b.email)!.full_name).toMatch(/^Workshop guest \d{2}$/);
+
+    // Their event: next month's demo cycle, they are the OC with two helpers, no description yet.
+    const [event] = (await rows(admin.from("events").select("id, title, created_by, cycle_id, planning_cycles(created_by)").eq("id", a.eventId))) as Array<{
+      title: string; created_by: string; planning_cycles: { created_by: string } | null;
+    }>;
+    expect(event!.created_by).toBe(practiceTag("esnmesa.org"));
+    expect(event!.planning_cycles?.created_by).toBe(TAG);
+    expect(event!.title).toMatch(/– practice \d{2}$/);
+    const roster = (await rows(admin.from("assignments").select("profile_id, role, status").eq("event_id", a.eventId))) as Array<{ profile_id: string; role: string; status: string }>;
+    expect(roster.filter((r) => r.role === "oc").map((r) => r.profile_id)).toEqual([pa.id]);
+    expect(roster.filter((r) => r.role === "helper" && r.status === "active")).toHaveLength(2);
+    expect(await rows(admin.from("descriptions").select("event_id").eq("event_id", a.eventId))).toHaveLength(0);
+    expect(await practiceEventOf(admin, pa.id, "esnmesa.org")).toBe(a.eventId);
+
+    // They sign in with the derived password; once they accepted the confidentiality rules (the app's first
+    // step, as for every new member), they see their event.
+    const auth = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false } });
+    const signedIn = await auth.auth.signInWithPassword({ email: a.email, password: a.password });
+    expect(signedIn.error).toBeNull();
+    expect((await auth.from("events").select("id").eq("id", a.eventId)).data).toHaveLength(0);
+    const version = (await admin.rpc("confidentiality_version")).data as string;
+    expect((await admin.from("organiser_acknowledgements").insert({ email: a.email, version })).error).toBeNull();
+    const own = await auth.from("events").select("id").eq("id", a.eventId);
+    expect(own.error).toBeNull();
+    expect(own.data).toHaveLength(1);
+
+    // The clean-up every seed (and "Reset demo data") runs removes both, accounts included.
+    await seedStaging(admin, LOCAL_SEED);
+    expect(await practiceMembers(admin, "esnmesa.org")).toEqual([]);
+    expect(await rows(admin.from("events").select("id").in("id", [a.eventId, b.eventId]))).toHaveLength(0);
+    expect((await admin.auth.admin.getUserById(pa.id)).data.user).toBeNull();
+  }, 120_000);
 });
 
 describe("the wipe (Reset demo data)", () => {

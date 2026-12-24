@@ -16,6 +16,9 @@ const ERRORS: Record<string, string> = {
   too_many: "Too many wrong codes. Wait 15 minutes and try again.",
   unknown_role: "Pick one of the roles below.",
   not_seeded: "The demo members are missing. An admin resets the demo data (docs/STAGING.md).",
+  practice_full: "All practice accounts are in use. An admin resets the demo data to start over.",
+  practice_not_seeded: "Next month's demo planning is missing. An admin resets the demo data first.",
+  practice_failed: "The practice account could not be created. Try again in a moment.",
 };
 
 // The staging demo sign-in: the access code first, then a role picker.
@@ -71,6 +74,36 @@ export default async function StagingSignInPage({ searchParams }: { searchParams
                 </Link>
               </p>
             )}
+            <form
+              action="/auth/staging/practice"
+              method="post"
+              className="bg-white rounded-xl border-2 border-esn/30 shadow-sm p-4 space-y-3"
+              data-testid="practice-account"
+            >
+              <div>
+                <h2 className="font-semibold text-gray-900">Your own practice account</h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  For workshops: a new demo member with an event of your own next month. You are its OC, two helpers are on the roster, and
+                  the description is yours to write – nobody else edits it.
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <label htmlFor="practice-name" className="sr-only">
+                  Your first name (optional)
+                </label>
+                <input
+                  id="practice-name"
+                  name="name"
+                  maxLength={40}
+                  autoComplete="off"
+                  placeholder="Your first name (optional)"
+                  className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm"
+                />
+                <button className="rounded-md bg-esn px-4 py-2 text-sm font-medium text-white hover:bg-esn/90">Get my practice account</button>
+              </div>
+              <p className="text-xs text-gray-500">Pressing it again on the same device takes you back to your event. A reset removes all practice accounts.</p>
+            </form>
+            <h2 className="text-sm font-semibold text-gray-700 pt-1">Or look through a role</h2>
             <ul className="grid gap-3 sm:grid-cols-2" aria-label="Roles">
               {PERSONAS.map((p) => {
                 const who = person(p.person);
