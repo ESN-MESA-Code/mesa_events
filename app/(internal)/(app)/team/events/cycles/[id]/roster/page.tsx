@@ -24,7 +24,8 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
   const { data: cycle } = await supabase.from("planning_cycles").select("*").eq("id", id).maybeSingle();
   if (!cycle) notFound();
 
-  const [{ data: events }, { data: signups }, { data: blacklist }] = await Promise.all([
+  const editable = hasRole(viewer.roles, "events") && ["allocated", "confirmed"].includes(cycle.status);
+  const [{ data: events }, { data: signups }, { data: blacklist }, { data: profiles }] = await Promise.all([
     supabase
       .from("events")
       .select("id, title, type, starts_at, ends_at, helpers_needed, ocs_needed, status, non_crucial, assignments(id, profile_id, role, source, status, profiles(full_name, email))")
@@ -34,6 +35,8 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
     supabase.rpc("cycle_signups", { cycle: id }),
     // The blacklist (2026-11-07): marked on the board, never placed automatically.
     supabase.from("volunteer_blacklist").select("profile_id, reason").is("removed_at", null),
+    // Everyone else: the Events team can place members who did not answer the form (2026-12-26).
+    editable ? supabase.from("profiles").select("id, full_name, email").order("full_name") : Promise.resolve({ data: [] }),
   ]);
   const blacklisted = new Map((blacklist ?? []).map((b) => [b.profile_id, b.reason]));
 
@@ -66,7 +69,9 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
     (events ?? []).map((e) => ({ id: e.id, startsAt: e.starts_at, endsAt: e.ends_at, helpersNeeded: e.helpers_needed })),
     boardEvents.flatMap((e) => e.assignments.map((a) => ({ eventId: e.id, profileId: a.profileId })))
   );
-  const editable = hasRole(viewer.roles, "events") && ["allocated", "confirmed"].includes(cycle.status);
+  const others: BoardPerson[] = (profiles ?? [])
+    .filter((p) => !people.has(p.id))
+    .map((p) => ({ id: p.id, name: p.full_name || p.email, email: p.email, wishes: {}, blacklisted: blacklisted.get(p.id) ?? null }));
 
   const canEdit = hasRole(viewer.roles, "events");
 
@@ -131,7 +136,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
           </Alert>
         )}
       </div>
-      {showBoard && <RosterBoard events={boardEvents} people={[...people.values()].sort((a, b) => a.name.localeCompare(b.name))} editable={editable} confirmed={cycle.status === "confirmed"} canMarkCrucial={canEdit} />}
+      {showBoard && <RosterBoard events={boardEvents} people={[...people.values()].sort((a, b) => a.name.localeCompare(b.name))} others={others} editable={editable} confirmed={cycle.status === "confirmed"} canMarkCrucial={canEdit} />}
     </>
   );
 }

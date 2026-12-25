@@ -11,6 +11,9 @@
 //     keyboards, a trackpad): pick a volunteer, then "+ OC" / "+ Helper" on
 //     an event; or "+ Add" on an open slot and pick from the people who asked
 //     for it first; "Move" and "Remove" on everyone assigned.
+// Someone who did not answer the form (a board member who is always the OC of
+// a format) is found by name in the same two search fields, among all members
+// (2026-12-26); on the event they are marked "added by the Events team".
 // A confirmed roster's changes still wait 10 s for Undo (usability review #20).
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
@@ -70,6 +73,9 @@ const STAFFING = {
 
 const ROLE_LABEL: Record<Role, string> = { oc: "OC", helper: "Helper" };
 
+/** At most this many members who did not answer the form are listed for a search. */
+const MAX_OTHERS = 20;
+
 /** How long a change on a confirmed roster waits for Undo before it is saved and announced (usability review #20). */
 const UNDO_MS = 10_000;
 
@@ -127,12 +133,15 @@ function Drop({ id, label, disabled, className, children }: { id: string; label:
 export function RosterBoard({
   events,
   people,
+  others = [],
   editable,
   confirmed,
   canMarkCrucial = false,
 }: {
   events: BoardEvent[];
   people: BoardPerson[];
+  /** Members who did not answer the form and are on no event yet: found by searching. */
+  others?: BoardPerson[];
   editable: boolean;
   confirmed: boolean;
   /** The Events team marks events non-crucial (also before the allocation). */
@@ -147,7 +156,7 @@ export function RosterBoard({
   const [waiting, setWaiting] = useState(0);
   const waitingRef = useRef(0);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  const byId = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  const byId = useMemo(() => new Map([...others, ...people].map((p) => [p.id, p])), [others, people]);
   const sorted = useMemo(() => [...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt)), [events]);
   // Who carries a lot, and who is on two events the same day (usability review #20).
   const load = rosterLoad(events.map((e) => ({ id: e.id, day: berlinDate(e.startsAt), profileIds: e.assignments.map((a) => a.profileId) })));
@@ -247,6 +256,8 @@ export function RosterBoard({
   const free = people.filter((p) => countOf(p.id) === 0);
   const freeShown = free.filter(matches);
   const busyShown = people.filter((p) => countOf(p.id) > 0 && matches(p));
+  // Members who did not answer the form: only once someone searches, else the list is the whole section.
+  const othersShown = words.length ? others.filter(matches).slice(0, MAX_OTHERS) : [];
 
   const need = (ev: BoardEvent) => {
     const oc = ev.assignments.filter((a) => a.role === "oc").length;
@@ -258,7 +269,7 @@ export function RosterBoard({
     return n.openOc + n.openHelpers > 0;
   });
   const shownEvents = onlyOpen ? open : sorted;
-  const board: BoardState = { cycleParam, people, events, sorted, byId, load, countOf, titleOf, dayOf, picked, selected, setSelected, editable, canMarkCrucial, run, add, move, remove, refusal, wishText, need };
+  const board: BoardState = { cycleParam, people, others, events, sorted, byId, load, countOf, titleOf, dayOf, picked, selected, setSelected, editable, canMarkCrucial, run, add, move, remove, refusal, wishText, need };
 
   return (
     <BoardContext.Provider value={board}>
@@ -284,7 +295,7 @@ export function RosterBoard({
               <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
               <input
                 aria-label="Filter volunteers"
-                placeholder="Find a volunteer"
+                placeholder={others.length ? "Find a volunteer or any member" : "Find a volunteer"}
                 className="w-full rounded-lg border border-gray-200 py-1.5 pl-8 pr-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -309,7 +320,13 @@ export function RosterBoard({
                 <VolunteerRow key={p.id} p={p} count={countOf(p.id)} />
               ))}
             </ul>
-            {!freeShown.length && !busyShown.length && <p className="px-2 py-6 text-center text-sm text-gray-500">{people.length ? "Nobody matches." : "Nobody answered the form."}</p>}
+            {othersShown.length > 0 && <p className="px-2 pb-1 pt-3 text-[11px] font-bold uppercase tracking-wider text-gray-500">Did not answer the form</p>}
+            <ul className="space-y-1" data-testid="pool-others">
+              {othersShown.map((p) => (
+                <VolunteerRow key={p.id} p={p} count={0} />
+              ))}
+            </ul>
+            {!freeShown.length && !busyShown.length && !othersShown.length && <p className="px-2 py-6 text-center text-sm text-gray-500">{people.length ? "Nobody matches." : "Nobody answered the form."}</p>}
           </Drop>
         </aside>
 
@@ -368,6 +385,7 @@ export function RosterBoard({
 interface BoardState {
   cycleParam: string;
   people: BoardPerson[];
+  others: BoardPerson[];
   events: BoardEvent[];
   sorted: BoardEvent[];
   byId: Map<string, BoardPerson>;
@@ -643,7 +661,7 @@ function SlotButton({ label, refused, onClick, expanded, event }: { label: strin
 /** The people to add to a slot: who asked for this role first (best rank first), then who is free, then the rest. */
 
 function AddPicker({ ev, role, onClose }: { ev: BoardEvent; role: Role; onClose: () => void }) {
-  const { people, events, countOf, dayOf, add, refusal } = useBoard();
+  const { people, others, events, countOf, dayOf, add, refusal } = useBoard();
   const [q, setQ] = useState("");
   const ws = searchFold(q, true).split(" ").filter(Boolean);
   const rankOf = (p: BoardPerson) => {
@@ -651,10 +669,15 @@ function AddPicker({ ev, role, onClose }: { ev: BoardEvent; role: Role; onClose:
     const r = role === "oc" ? w?.oc : w?.helper;
     return r ?? (w ? 6 : 9);
   };
-  const list = people
-    .filter((p) => !ev.assignments.some((a) => a.profileId === p.id))
-    .filter((p) => !ws.length || ws.every((w) => searchFold(p.name, true).includes(w)))
-    .sort((a, b) => rankOf(a) - rankOf(b) || countOf(a.id) - countOf(b.id) || a.name.localeCompare(b.name));
+  const matches = (p: BoardPerson) => !ws.length || ws.every((w) => searchFold(p.name, true).includes(w));
+  const list = [
+    ...people
+      .filter((p) => !ev.assignments.some((a) => a.profileId === p.id))
+      .filter(matches)
+      .sort((a, b) => rankOf(a) - rankOf(b) || countOf(a.id) - countOf(b.id) || a.name.localeCompare(b.name)),
+    ...(ws.length ? others.filter(matches).slice(0, MAX_OTHERS) : []),
+  ];
+  const unasked = new Set(others.map((p) => p.id));
   return (
     <div className="mt-2 rounded-xl border border-gray-200 bg-white p-2 shadow-md" data-testid="add-picker">
       <div className="mb-1.5 flex items-center gap-2">
@@ -664,7 +687,7 @@ function AddPicker({ ev, role, onClose }: { ev: BoardEvent; role: Role; onClose:
             // The picker opens on a click: typing right away is what comes next.
             autoFocus
             aria-label={`Find someone to add as ${ROLE_LABEL[role]}`}
-            placeholder="Find a volunteer"
+            placeholder={others.length ? "Find a volunteer or any member" : "Find a volunteer"}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Escape" && onClose()}
@@ -696,7 +719,7 @@ function AddPicker({ ev, role, onClose }: { ev: BoardEvent; role: Role; onClose:
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-gray-900">{p.name}</span>
                   <span className="block truncate text-xs text-gray-500">
-                    {r <= 5 ? `${ROLE_LABEL[role]}: ${RANK_LABELS[r]}` : r === 6 ? `asked as ${role === "oc" ? "helper" : "OC"}` : "did not ask"} · {countOf(p.id) ? `on ${countOf(p.id)}` : "free"}
+                    {r <= 5 ? `${ROLE_LABEL[role]}: ${RANK_LABELS[r]}` : r === 6 ? `asked as ${role === "oc" ? "helper" : "OC"}` : unasked.has(p.id) ? "did not answer the form" : "did not ask"} · {countOf(p.id) ? `on ${countOf(p.id)}` : "free"}
                     {clash && " · same day as another of theirs"}
                   </span>
                 </span>
@@ -707,6 +730,7 @@ function AddPicker({ ev, role, onClose }: { ev: BoardEvent; role: Role; onClose:
         })}
         {!list.length && <li className="px-2 py-4 text-center text-xs text-gray-500">Nobody matches.</li>}
       </ul>
+      {others.length > 0 && !ws.length && <p className="border-t border-gray-100 px-2 pt-1.5 text-xs text-gray-500">Type a name to find members who did not answer the form.</p>}
     </div>
   );
 }
@@ -750,7 +774,7 @@ function AssignedRow({ a, ev }: { a: Assignment; ev: BoardEvent }) {
                 ? `On the blacklist – ${a.role === "oc" ? "should not be OC" : "event not marked non-crucial"}`
                 : others.length
                   ? `Same day as ${others.map((id) => titleOf.get(id)).join(", ")}`
-                  : wish ?? "Did not ask for it"}
+                  : wish ?? (a.source === "manual" ? "Added by the Events team" : "Did not ask for it")}
             </span>
           </span>
           {editable && (

@@ -2534,3 +2534,15 @@ Asked for: a security review before production, and the public website not publi
 - **Menus inside cards wrap from 640 px up** (event tabs, description stages, hand-in steps, month
   steps, Academy, team pages). They scrolled behind a hidden scrollbar, which on a laptop window is
   the same as missing. Phones keep swiping. `tests/e2e/mid-width.spec.ts` measures 640–1279 px.
+
+## 2026-12-26 – First sign-in, and placing people who did not answer the form
+
+- **Academy or app:** the last first-start step (`/welcome`, after the confidentiality rules and the
+  visibility step) asks once where to start; `profiles.first_start` keeps the first answer (migration
+  `20261226000100`). "Go straight to the app" goes where the member was heading, e.g. a link to the
+  volunteer form. Members who already used the app are not asked. The step also comes with the
+  appreciation features off.
+- **Roster board:** the two search fields also find members who did not answer the month's form
+  (only when searching, below the volunteers). They count as `assignments.source = 'manual'`, which
+  the board now names: "Added by the Events team". No new source value: it is the same act as adding
+  a volunteer by hand. Running the allocation again replaces hand-made changes, as before.

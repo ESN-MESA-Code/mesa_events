@@ -115,6 +115,16 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await expect(quizCard).toContainText("Short of helpers");
     await page.setViewportSize({ width: 1280, height: 720 });
 
+    // Someone who did not answer the form, found by name among all members (2026-12-26).
+    await expect(page.getByTestId("pool-others")).not.toContainText("Valentin Vice");
+    await page.getByLabel("Filter volunteers").fill("valentin");
+    await page.getByTestId("pool-others").getByRole("button", { name: /Valentin Vice/ }).click();
+    await quizCard.getByRole("button", { name: /Add Valentin Vice here/ }).first().click();
+    await expect(quizCard).toContainText("Added by the Events team");
+    await page.getByLabel("Filter volunteers").fill("");
+    await quizCard.getByRole("button", { name: /Remove.*Valentin Vice/ }).click();
+    await expect(quizCard).not.toContainText("Valentin Vice");
+
     await page.getByRole("button", { name: "Confirm roster" }).click();
     await answerConfirm(page);
     await expect(page.getByText("Roster confirmed", { exact: true })).toBeVisible();

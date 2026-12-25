@@ -8,6 +8,10 @@ export async function setMyVisibility(input: unknown) {
   return run(A.setMyVisibility, input);
 }
 
+export async function chooseFirstStart(input: unknown) {
+  return run(A.chooseFirstStart, input);
+}
+
 export async function completeOnboarding(input: unknown) {
   return run(A.completeOnboarding, input);
 }

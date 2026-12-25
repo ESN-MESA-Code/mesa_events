@@ -168,10 +168,10 @@ test("the ranking is gone", async ({ page, as }) => {
   await expect(page).toHaveURL(/:\d+\/$/);
 });
 
-test("the visibility step shows once, then never again", async ({ page, as }) => {
-  const { data: before } = await admin.from("profiles").select("onboarding_completed_at, visibility_screens").eq("id", USERS.newcomer.id).single();
+test("the first-start steps show once: how visible, then Academy or app", async ({ page, as }) => {
+  const { data: before } = await admin.from("profiles").select("onboarding_completed_at, visibility_screens, first_start").eq("id", USERS.newcomer.id).single();
   // Someone who has not been through the step yet: on the preset, "Members only" (2026-12-22).
-  await admin.from("profiles").update({ onboarding_completed_at: null, visibility_screens: "members" }).eq("id", USERS.newcomer.id);
+  await admin.from("profiles").update({ onboarding_completed_at: null, visibility_screens: "members", first_start: null }).eq("id", USERS.newcomer.id);
   // The newcomer has not accepted the confidentiality rules, which come first.
   const version = (await admin.rpc("confidentiality_version")).data!;
   await admin.from("organiser_acknowledgements").insert({ email: USERS.newcomer.email, version });
@@ -191,7 +191,19 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     await page.keyboard.press("ArrowLeft");
     await expect(notes).toHaveAttribute("aria-valuetext", "Public");
     await page.getByTestId("onboarding-continue").click();
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: "Where do you want to start?" })).toBeVisible();
+    // Not answered yet: the member area still leads here.
+    await page.goto("/calendar");
+    await expect(page.getByTestId("start-academy")).toContainText("Recommended");
+    await page.getByTestId("start-academy").click();
+    await expect(page).toHaveURL(/\/academy$/);
+    // The other answer goes where they were heading.
+    await admin.from("profiles").update({ first_start: null }).eq("id", USERS.newcomer.id);
+    await page.goto("/volunteer");
+    await page.getByTestId("start-app").click();
+    await expect(page).toHaveURL(/\/volunteer$/);
+    expect((await admin.from("profiles").select("first_start").eq("id", USERS.newcomer.id).single()).data!.first_start).toBe("app");
+    await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await page.goto("/calendar");
     await expect(page).toHaveURL(/\/calendar/);
@@ -202,6 +214,6 @@ test("the visibility step shows once, then never again", async ({ page, as }) =>
     await expect(page.getByTestId("visibility-screens").getByRole("slider")).toHaveAttribute("aria-valuetext", "Public");
   } finally {
     await admin.from("organiser_acknowledgements").delete().eq("email", USERS.newcomer.email);
-    await admin.from("profiles").update({ onboarding_completed_at: before!.onboarding_completed_at, visibility_screens: before!.visibility_screens }).eq("id", USERS.newcomer.id);
+    await admin.from("profiles").update({ onboarding_completed_at: before!.onboarding_completed_at, visibility_screens: before!.visibility_screens, first_start: before!.first_start }).eq("id", USERS.newcomer.id);
   }
 });

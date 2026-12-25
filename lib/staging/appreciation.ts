@@ -136,6 +136,8 @@ export async function seedAppreciationStaging(db: Db, o: { rng: Random; now: num
         .update({
           visibility_quilt: "public", visibility_constellation: "public", visibility_screens: "public", ...LEVELS[p.key],
           onboarding_completed_at: done ? iso(now - rng.int(3, 60) * DAY) : null,
+          // Who has not been through the first start is asked "Academy or app" as well.
+          first_start: done ? "app" : null,
         })
         .eq("id", p.id),
       "visibility"

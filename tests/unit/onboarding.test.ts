@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsOnboarding, safeNext, welcomeHref } from "@/lib/appreciation/onboarding";
+import { firstStartStep, needsOnboarding, safeNext, welcomeHref } from "@/lib/appreciation/onboarding";
 
 describe("visibility step gate", () => {
   it("continues only to same-site pages, never back to itself, login or the API", () => {
@@ -24,5 +24,12 @@ describe("visibility step gate", () => {
     expect(needsOnboarding(true, { onboardingCompletedAt: "2026-12-13T10:00:00Z" })).toBe(false);
     expect(needsOnboarding(false, { onboardingCompletedAt: null })).toBe(false);
     expect(needsOnboarding(true, null)).toBe(false);
+  });
+
+  it("then asks where to start, also with the feature off, until it is answered", () => {
+    expect(firstStartStep(true, { onboardingCompletedAt: null }, false)).toBe("visibility");
+    expect(firstStartStep(true, { onboardingCompletedAt: "2026-12-13T10:00:00Z" }, false)).toBe("start");
+    expect(firstStartStep(false, null, false)).toBe("start");
+    expect(firstStartStep(true, { onboardingCompletedAt: "2026-12-13T10:00:00Z" }, true)).toBeNull();
   });
 });

@@ -18,6 +18,15 @@ export const setMyVisibility = defineAction(
   { revalidate: [PAGES.profile] }
 );
 
+/** First sign-in: the MESA Academy or straight to the app (asked once, the first answer counts). */
+export const chooseFirstStart = defineAction(
+  z.object({ choice: z.enum(["academy", "app"]) }),
+  async (ctx, i) => {
+    dbError((await ctx.supabase.rpc("choose_first_start", { choice: i.choice })).error);
+  },
+  { revalidate: [PAGES.home] }
+);
+
 /** Continue / Skip on the visibility step, optionally with the chosen levels; returns when it was completed. */
 export const completeOnboarding = defineAction(
   z.object({ quilt: level.optional(), constellation: level.optional(), screens: level.optional() }).default({}),

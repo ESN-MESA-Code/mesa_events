@@ -1161,14 +1161,14 @@ isOneToOne: true
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"email": string,"full_name": string,"id": string,"onboarding_completed_at": string | null,"visibility_constellation": Database["public"]['Enums']["visibility_level"],"visibility_quilt": Database["public"]['Enums']["visibility_level"],"visibility_screens": Database["public"]['Enums']["visibility_level"]
+                    "created_at": string,"email": string,"first_start": string | null,"full_name": string,"id": string,"onboarding_completed_at": string | null,"visibility_constellation": Database["public"]['Enums']["visibility_level"],"visibility_quilt": Database["public"]['Enums']["visibility_level"],"visibility_screens": Database["public"]['Enums']["visibility_level"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"full_name"?: string,"id": string,"onboarding_completed_at"?: string | null,"visibility_constellation"?: Database["public"]['Enums']["visibility_level"],"visibility_quilt"?: Database["public"]['Enums']["visibility_level"],"visibility_screens"?: Database["public"]['Enums']["visibility_level"]
+                    "created_at"?: string,"email": string,"first_start"?: string | null,"full_name"?: string,"id": string,"onboarding_completed_at"?: string | null,"visibility_constellation"?: Database["public"]['Enums']["visibility_level"],"visibility_quilt"?: Database["public"]['Enums']["visibility_level"],"visibility_screens"?: Database["public"]['Enums']["visibility_level"]
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"onboarding_completed_at"?: string | null,"visibility_constellation"?: Database["public"]['Enums']["visibility_level"],"visibility_quilt"?: Database["public"]['Enums']["visibility_level"],"visibility_screens"?: Database["public"]['Enums']["visibility_level"]
+                    "created_at"?: string,"email"?: string,"first_start"?: string | null,"full_name"?: string,"id"?: string,"onboarding_completed_at"?: string | null,"visibility_constellation"?: Database["public"]['Enums']["visibility_level"],"visibility_quilt"?: Database["public"]['Enums']["visibility_level"],"visibility_screens"?: Database["public"]['Enums']["visibility_level"]
                   }
                   Relationships: [
                     
@@ -1719,6 +1719,9 @@ isOneToOne: false
 { Args: { "internal_event": string }; Returns: {
               "code": string,"seconds_left": number,"token": string
             }[]
+                           },
+"choose_first_start":
+{ Args: { "choice": string }; Returns: string
                            },
 "claim_jobs":
 { Args: { "max_jobs"?: number,"worker": string }; Returns: {

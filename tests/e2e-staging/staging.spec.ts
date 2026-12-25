@@ -115,6 +115,7 @@ test("a practice account: own event as OC after the first-start steps, and back 
   await page.getByRole("button", { name: /accept/i }).first().click();
   await expect(page).toHaveURL(/\/welcome\?next=%2Fevents%2F/);
   await page.getByTestId("onboarding-continue").click();
+  await page.getByTestId("start-app").click();
   await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}/);
   const eventUrl = page.url();
   await expect(page.getByTestId("viewer-name")).toHaveText("Ana (practice)");
