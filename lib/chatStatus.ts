@@ -4,20 +4,17 @@
 // posting news. As text (Chat's own markup) and as a card with the same
 // content. Pure (tests/unit/chatStatus.test.ts).
 import { eventChecklist, nextStep, type ChecklistInput } from "@/lib/checklist";
+import { eventOver } from "@/lib/attendance/window";
 import { berlinDate, eventTimeRange, formatDate, formatDateTime } from "@/lib/dates";
 import type { StatusContent } from "@/lib/google/types";
 
 export const STAGES = ["Planning", "Roster confirmed", "Description published", "Event day", "Hand-in", "Done"] as const;
 export type EventStage = (typeof STAGES)[number] | "Cancelled";
 
-/** An event without an end counts as over this long after its start. */
-const DEFAULT_LENGTH_MS = 4 * 3_600_000;
-
 export function eventStage(i: ChecklistInput, endsAt: string | null): EventStage {
   if (i.status === "cancelled" || i.status === "dropped") return "Cancelled";
   const start = Date.parse(i.startsAt);
-  const over = i.now >= (endsAt ? Date.parse(endsAt) : start + DEFAULT_LENGTH_MS);
-  if (over) {
+  if (eventOver(i.startsAt, endsAt, i.now)) {
     const open = eventChecklist(i).filter((x) => ["attendance", "photos", "report", "cash"].includes(x.key) && x.state !== "done");
     return open.length || i.belegeMissing > 0 ? "Hand-in" : "Done";
   }

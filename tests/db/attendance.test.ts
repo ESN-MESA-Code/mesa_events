@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { USERS, admin, anonClient, as, clientWithToken, createEvent, forgedJwt, hoursFromNow, type SeedUser } from "../helpers/local";
 import { actionContext } from "./actionContext";
 import * as A from "@/lib/actions/attendance";
+import * as D from "@/lib/actions/descriptions";
 import { LEGAL } from "@/lib/legal";
 import type { Database } from "@/types/database";
 
@@ -269,10 +270,49 @@ describe("signing off", () => {
 
   it("the date and risk notice are fixed once people signed in", async () => {
     const { id } = await eventAt(0);
-    expect((await A.setRiskNotice(await actionContext(USERS.helper), { event_id: id, risk_notice: "Steep paths" })).ok).toBe(true);
+    const write = async (text: string) => D.saveDescription(await actionContext(USERS.oc), { event_id: id, patch: { riskNotice: text } });
+    expect((await write("Steep paths")).ok).toBe(true);
     await signIn(anon, id);
-    expect((await A.setRiskNotice(await actionContext(USERS.oc), { event_id: id, risk_notice: "Changed" })).ok).toBe(false);
+    expect(await write("Changed")).toMatchObject({ ok: false, message: expect.stringContaining("once people have signed in") });
+    // The rest of the description can still change, also when it is saved together with the same notice.
+    expect((await D.saveDescription(await actionContext(USERS.oc), { event_id: id, patch: { riskNotice: "Steep paths", hook: "a hike" } })).ok).toBe(true);
     expect((await (await as(USERS.events)).from("events").update({ starts_at: hoursFromNow(48) }).eq("id", id)).error?.code).toBe("42501");
+  });
+});
+
+describe("the risk notice comes from the description (2026-12-25)", () => {
+  const shown = async (token: string) => (await anon.rpc("get_public_event", { token })).data![0].risk_notice;
+  const write = async (event_id: string, riskNotice: string) => D.saveDescription(await actionContext(USERS.oc), { event_id, patch: { riskNotice } });
+
+  it("shows what the OC wrote until Comms approved a version, then the approved one", async () => {
+    const { id, token } = await eventAt(0);
+    expect((await write(id, " Steep paths ")).ok).toBe(true);
+    expect(await shown(token)).toBe("Steep paths");
+    // Comms approves: from now on a change waits for the next approval.
+    const { data: d } = await admin.from("descriptions").select("fields").eq("event_id", id).single();
+    await admin.from("descriptions").update({ status: "approved", approved_fields: d!.fields, approved_at: new Date().toISOString() }).eq("event_id", id);
+    const saved = await write(id, "Steep paths and snow");
+    expect(saved).toMatchObject({ ok: true, data: { status: "draft" } });
+    expect(await shown(token)).toBe("Steep paths");
+    await admin.from("descriptions").update({ approved_fields: { ...(d!.fields as object), riskNotice: "Steep paths and snow" } }).eq("event_id", id);
+    expect(await shown(token)).toBe("Steep paths and snow");
+  });
+
+  it("clearing it removes it; one saved without the field leaves an older notice alone; 2,000 characters at most", async () => {
+    const { id, token } = await eventAt(0);
+    await admin.from("attendance_lists").update({ risk_notice: "From before" }).eq("event_id", id);
+    expect((await D.saveDescription(await actionContext(USERS.oc), { event_id: id, patch: { hook: "a hike" } })).ok).toBe(true);
+    expect(await shown(token)).toBe("From before");
+    expect((await write(id, "")).ok).toBe(true);
+    expect(await shown(token)).toBeNull();
+    expect((await write(id, "x".repeat(2001))).ok).toBe(false);
+  });
+
+  it("nobody writes it on the list itself", async () => {
+    const { id } = await eventAt(0);
+    for (const u of [USERS.oc, USERS.events]) {
+      expect((await (await as(u)).from("attendance_lists").update({ risk_notice: "Careful" }).eq("event_id", id)).error?.message).toMatch(/written in the event's description/);
+    }
   });
 });
 

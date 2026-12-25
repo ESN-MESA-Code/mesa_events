@@ -30,7 +30,7 @@ lists, so **funded events (trips, team building) keep the paper list**; the app 
 **regular events** only:
 
 1. An organiser (a MESA member with an `@esnmesa.org` Google Workspace account) creates an
-   event in the dashboard (title, date, optional risk notice). The app shows a QR code with a
+   event in the dashboard (title, date, optional risk notice – written in the event's description). The app shows a QR code with a
    random link token.
 2. From 2 hours before the event until 24 hours after it, participants scan the QR code with
    their own phone and fill in the form at `/event/<token>` – or sign in on an organiser's
@@ -269,7 +269,7 @@ E.g. a leaked service role or service account key, a lost unlocked organiser dev
   `is_workspace_member()` – used by every organiser policy – refuses organisers without an
   acceptance of the current version. A new text version means everyone accepts again.
 - What participants accepted cannot be changed afterwards: once someone signed in, the event
-  date and risk notice are fixed (trigger `guard_event_writes()`); the sign-off (who, when,
+  date and risk notice are fixed (triggers `guard_event_writes()`, `guard_risk_notice()`); the sign-off (who, when,
   headcount) is recorded by the database and final; the counts are written by
   `public.sign_in()` only.
 - The service role key and the service account key are used only server-side and kept only

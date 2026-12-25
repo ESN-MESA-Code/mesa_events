@@ -148,8 +148,8 @@ SPECS_EXTRA.push(
     ],
     insert: [{ payload: (w) => ({ event_id: w.eventD.id }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string }) }],
     update: [
-      { name: "risk notice of event A", make: async (w) => ({ event_id: w.eventA.id }), patch: () => ({ risk_notice: "Careful" }), allowed: ["oc", "helper", "events"] },
-      { name: "risk notice of event B", make: async (w) => ({ event_id: w.eventB.id }), patch: () => ({ risk_notice: "Careful" }), allowed: ["events"] },
+      { name: "risk notice of event A", make: async (w) => ({ event_id: w.eventA.id }), patch: () => ({ risk_notice: "Careful" }), allowed: NOBODY },
+      { name: "risk notice of event B", make: async (w) => ({ event_id: w.eventB.id }), patch: () => ({ risk_notice: "Careful" }), allowed: NOBODY },
     ],
     delete: [{ name: "list of event A", make: async (w) => ({ event_id: w.eventA.id }), allowed: NOBODY }],
   },

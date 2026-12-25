@@ -35,6 +35,7 @@ import { updateEvent } from "@/app/actions/planning";
 import { BUDGET_STATUS, postPriceFields, type BudgetStatus, type EventBudget, type RoomRequest } from "@/lib/eventPlanning";
 import type { EventAddress } from "@/lib/address";
 import type { EventMeeting } from "@/lib/meeting";
+import { RiskNotice } from "@/components/attendance/RiskNotice";
 import { VenueFields } from "./VenueFields";
 import { SortingBar, type Sorting } from "./SortingBar";
 import type { Category } from "@/lib/formats";
@@ -95,6 +96,8 @@ interface Props {
   budgetStatus?: BudgetStatus | null;
   /** University rooms requested from HR, and whether this viewer may ask for one. */
   rooms?: { list: RoomRequest[]; canRequest: boolean; defaultStart: string; defaultEnd: string; defaultPeople: number | null };
+  /** People signed in already: the risk notice they agreed to cannot change (guard_risk_notice). */
+  riskLocked?: boolean;
   /** The stage to open with (`?stage=pricing` from the overview's "Change the pricing"); unknown names are ignored. */
   initialStage?: string;
   /** The pricing sent to Finance (the event's budget) and the participants – the event's capacity (round 2026-12-20). */
@@ -103,7 +106,7 @@ interface Props {
   pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null; big?: boolean; trip?: boolean };
 }
 
-export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, initialStage, pricing, deadline = null }: Props) {
+export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, riskLocked = false, initialStage, pricing, deadline = null }: Props) {
   const [fields, setFields] = useState(initial.fields);
   const [status, setStatus] = useState<Status>(initial.status);
   // "new": no description yet – the fields are prefilled from the event and
@@ -278,7 +281,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
       }))
     )
       return;
-    const next = fromTemplate(t, fieldsRef.current);
+    const next = fromTemplate(t, fieldsRef.current, riskLocked);
     prefillPending.current = false;
     setFields(next);
     (Object.keys(next) as Array<keyof DescriptionFields>).forEach((k) => dirty.current.add(k));
@@ -975,6 +978,28 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                     <input type="checkbox" checked={fields.weather} onChange={(e) => change("weather", e.target.checked)} /> Add the weather note (outdoor events)
                   </label>
                   {text("closing", "Closing: “We can’t wait to …”", { placeholder: "see you there!" })}
+                  <div className="border-t border-gray-100 pt-3">
+                    <Field
+                      label="Risk notice (optional, e.g. for hikes and sports)"
+                      htmlFor="f-riskNotice"
+                      hint={
+                        riskLocked
+                          ? "People have signed in and agreed to this text – it can no longer change."
+                          : "Not in the post: participants read it and agree to it when they sign in at the event. Fixed once the first person signed in."
+                      }
+                    >
+                      <Textarea
+                        id="f-riskNotice"
+                        rows={3}
+                        maxLength={CONFIG.MAX_RISK_NOTICE}
+                        value={fields.riskNotice}
+                        disabled={riskLocked}
+                        placeholder="Mountain hike, 4 hours, steep paths. Bring hiking boots."
+                        onChange={(e) => change("riskNotice", e.target.value)}
+                        onBlur={flush}
+                      />
+                    </Field>
+                  </div>
                 </>
               )}
               {validation.errors[step].length > 0 && (
@@ -1024,6 +1049,14 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
               ESN MESA <span className="font-normal text-gray-400">· preview of the post in the event&apos;s Chat space</span>
             </p>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm leading-relaxed break-words text-gray-800 [&_a]:text-esn [&_a]:underline" data-testid="preview" dangerouslySetInnerHTML={{ __html: rendered.html }} />
+            {fields.riskNotice.trim() && (
+              <div className="mt-3">
+                <p className="mb-1.5 text-xs font-semibold text-gray-700" aria-hidden="true">
+                  Attendance form <span className="font-normal text-gray-400">· shown when participants sign in</span>
+                </p>
+                <RiskNotice text={fields.riskNotice} />
+              </div>
+            )}
           </CardContent>
         </Card>
 

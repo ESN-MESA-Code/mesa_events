@@ -12,6 +12,8 @@ export const CONFIG = {
   SIGNATURE: ["With lots of love,", "Team ESN MESA", "#MESAlovesYOU 🥨🩷💜"],
   // Hard limit for a whole description (Google Chat and Telegram messages allow 4,096 characters).
   MAX_CHARS: 4096,
+  /** The attendance form's limit for the risk notice (attendance_lists). */
+  MAX_RISK_NOTICE: 2000,
   // Soft rules (shown as warnings, they don't block submitting).
   INTRO_SENTENCES: { min: 2, max: 4 },
   MAX_BULLETS: 6,
@@ -27,7 +29,7 @@ export const STEP_FIELDS: Record<StepId, Array<keyof DescriptionFields>> = {
   basics: ["title", "dateIso", "time", "venue", "meeting", "meetingTime"],
   intro: ["hook", "intro"],
   program: ["program", "bring"],
-  extras: ["importantHeading", "important", "weather", "closing"],
+  extras: ["importantHeading", "important", "weather", "closing", "riskNotice"],
   esn: ["esnType", "esnObjectives", "esnGoal", "esnAccess", "esnSustain"],
   pricing: ["price", "esncardPrice", "priceNote"],
 };
@@ -56,6 +58,8 @@ export interface DescriptionFields {
   important: string;
   weather: boolean;
   closing: string;
+  /** Risks people agree to when they sign in at the event (2026-12-25): on the attendance form, not in the post; reviewed by Comms with the rest. */
+  riskNotice: string;
   /** ESN Activities classification: saved, not part of the published text. */
   esnType: string;
   esnObjectives: string;
@@ -83,6 +87,7 @@ export const TEXT_FIELDS = [
   "importantHeading",
   "important",
   "closing",
+  "riskNotice",
   "esnType",
   "esnObjectives",
   "esnGoal",
@@ -90,7 +95,7 @@ export const TEXT_FIELDS = [
   "esnSustain",
 ] as const;
 
-/** Fields that make up the published text (the ESN classification is not part of it). */
+/** Fields that make up the published text (the risk notice and the ESN classification are not part of it). */
 export const CONTENT_FIELDS: Array<keyof DescriptionFields> = [...STEP_FIELDS.basics, ...STEP_FIELDS.pricing, ...STEP_FIELDS.intro, ...STEP_FIELDS.program, "importantHeading", "important", "weather", "closing"];
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -115,6 +120,7 @@ export function emptyFields(title = ""): DescriptionFields {
     important: "",
     weather: false,
     closing: "",
+    riskNotice: "",
     esnType: "",
     esnObjectives: "",
     esnGoal: "",
@@ -483,6 +489,7 @@ export function validateStep(d: DescriptionFields, step: StepId, todayIso?: stri
       if (oneLine(d.importantHeading) && !bullets(d.important).length) {
         warnings.push("The important-info heading has no bullet points, so that section is left out.");
       }
+      if (d.riskNotice.trim().length > CONFIG.MAX_RISK_NOTICE) errors.push(`The risk notice is too long – at most ${formatCount(CONFIG.MAX_RISK_NOTICE)} characters.`);
       break;
     }
     case "esn":
@@ -694,6 +701,7 @@ export function splitPriceText(text: string): { price: string; priceNote: string
 }
 
 /** A template from an earlier event: everything but the date (as the bot's "Use"). */
-export function fromTemplate(template: DescriptionFields, current: DescriptionFields): DescriptionFields {
-  return { ...template, dateIso: current.dateIso, title: current.title || template.title };
+export function fromTemplate(template: DescriptionFields, current: DescriptionFields, riskLocked = false): DescriptionFields {
+  // Once people signed in, the risk notice they agreed to stays.
+  return { ...template, dateIso: current.dateIso, title: current.title || template.title, ...(riskLocked && { riskNotice: current.riskNotice }) };
 }

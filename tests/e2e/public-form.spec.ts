@@ -82,7 +82,7 @@ test("the OC sees the name live and signs the list off; kiosk records under thei
 
   // Sign-off with a headcount.
   await page.goto(`/events/${ev.id}/attendance`);
-  await page.getByRole("button", { name: "Finish & sign off" }).click();
+  await page.getByRole("button", { name: "Sign off now" }).click();
   await page.getByRole("spinbutton").fill("3");
   await page.getByRole("button", { name: "Sign off & close sign-ins" }).click();
   await page.getByTestId("confirm-yes").click();

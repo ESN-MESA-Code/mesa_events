@@ -7,7 +7,3 @@ import * as A from "@/lib/actions/attendance";
 export async function signOffList(input: unknown) {
   return run(A.signOffList, input);
 }
-
-export async function setRiskNotice(input: unknown) {
-  return run(A.setRiskNotice, input);
-}
