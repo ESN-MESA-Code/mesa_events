@@ -27,9 +27,25 @@ Entry points: **MESA Academy** in the menu behind your initials (every member, p
 and **“New here? Take the MESA Academy”** in Home's *How MESA events work* card (members who
 have never had an event). Share `/academy` in the welcome message to new members.
 
+## The order: an event's life (2026-12-26)
+
+The missions, the workshop and the big picture follow one event from start to end:
+
+| Mission | Stage of the event |
+|---|---|
+| 01 Your Basecamp | orientation: Home, the news, your first start |
+| 02 From Idea to Team | idea → the month and its Calendar → event page → volunteer form → roster and open slots → duties |
+| 03 Teamwork Makes MESA Work | the team → who does what → description and price → (can't make it) → event day → hand-in and participants' feedback → Playbook |
+| 04 Follow the Money | rules → register a receipt → follow the claim to the payout |
+| 05 Make MESA Better | thank-you → feedback on the app |
+
+The missions kept their ids (`events`, `community`, …), so links, ticks and badges stay. Proposing an
+idea moved from 05 to 02; `lib/academy/store.ts` (`MOVED`) carries its ticks along. A part that moves
+to another mission later goes into that list too.
+
 ## How it works
 
-- **Each mission** has the same parts: briefing, objective, the words you'll meet, then 3–5
+- **Each mission** has the same parts: briefing, objective, the words you'll meet, then 2–7
   **workflows**, each as *A · Why it matters → B · How it works (steps + annotated screenshot) →
   C · Try it yourself → D · What happens next → E · Quick check*; then a knowledge check with
   instant feedback, troubleshooting, a bonus challenge, *Mission accomplished* and *What's next*.
@@ -123,7 +139,7 @@ The `playbook` shot is taken as Kwame, OC of the demo's next Board Game Night (i
 playbook). Members who have not yet seen the first-start step are sent to `/welcome` first, so
 Kwame needs `onboarding_completed_at` set on the local stack for that shot.
 
-**The event's Playbook (main, 2026-12-21)** is in Mission 03 ("Before and after: the Playbook",
+**The event's Playbook (main, 2026-12-21)** is in Mission 03 ("For the next team: the Playbook",
 with a check question and a troubleshooting entry), in the OC path (before you start, and the
 debrief after the hand-in), in the Events team path (give an event its format), in the glossary
 (Playbook, Debrief, Drive workspace), on the big picture's hand-in step and in the workshop's
@@ -135,10 +151,12 @@ image optimiser cannot fetch them there), with a half-size copy for phones.
 
 ## Running Operation MESA (40 minutes)
 
-**Recommended: on the practice site (staging).** The room signs in to the staging site with
-their own Google accounts and does the real steps on demo data – the volunteer form, an
-expense, a sugar note, an idea. The facilitator plays the Events team, an OC and Finance there,
-in a private window through staging's demo sign-in (*Events team*, *OC (organiser)*, *Finance
+**Recommended: on the practice site (staging).** Everyone gets a **practice
+account** there: `/staging` → access code → *Get my practice account* (docs/STAGING.md, "Workshops –
+practice accounts"). It is a demo member with an event of their own next month, so nobody needs a
+Google account and nobody edits someone else's event. With it the room does the real steps on demo
+data – an idea, the volunteer form, a description, an expense, a sugar note. The facilitator plays the Events team, an OC and Finance there,
+in a private window through the shared roles of staging's demo sign-in (*Events team*, *OC (organiser)*, *Finance
 team*), and shows MESA's real screens: close the form, run the allocation, confirm the roster,
 the event day (attendance list, cash box, sign-off, feedback, hand-in), *Paper receipt
 received*, *Approve*, *Mark checked*. Nothing of this is code of its own – it is MESA as it is.
@@ -156,27 +174,28 @@ challenges and the score sheet. The script is the presenter view's (`lib/academy
 – one source, so the kit and the projector never disagree.
 
 1. On the day, a few hours before: Admin → Demo data → *Reset demo data* on the practice site
-   (the Language Café's attendance list closes 24 hours after its start – not the day before). Try the demo
-   sign-in once. The access code is for presenters only – never on a slide.
+   (the Language Café's attendance list closes 24 hours after its start – not the day before). Try the shared
+   roles and *Get my practice account* once. The access code opens both: say it in the room, never
+   put it on a slide, and change `STAGING_ACCESS_CODE` afterwards. At most 60 practice accounts.
 2. On the day, on the practice site: Academy → Workshop kit → **Presenter view**, then
    *Open the slides* and move that window to the projector (**F** = full screen). → / ← or a
    clicker move both windows; the presenter view has the notes, the clock, what to play as the
-   Events team, the OC or Finance, and the surprise challenges. The first slide's QR code leads to the
-   site you present from.
-3. Schedule: briefing 3 · big picture 4 · Missions 01 4 · 02 6 · 03 4 · **03 part 2, the event
-   day and the hand-in, 8** · 04 4 · 05 4 · debrief 3 = 40 minutes. In part 2 you're the demo OC
+   Events team, the OC or Finance, and the surprise challenges. The first slide's QR code leads to
+   `/staging` when you present from the practice site (elsewhere to `/academy`).
+3. Schedule: briefing 3 · big picture 3 · Missions 01 4 · 02 7 · 03 5 · **03 part 2, the event
+   day and the hand-in, 8** · 04 4 · 05 3 · debrief 3 = 40 minutes. In part 2 you're the demo OC
    (Chloe): the room signs in to her Language Café's attendance list from the QR code on the
    projector and gives it feedback; you show the cash box, the sign-off, the Feedback tab and the
    hand-in.
-4. Afterwards: *Reset demo data* again.
+4. Afterwards: *Reset demo data* again (it removes the practice accounts), and the new access code.
 
 **Without the practice site:** run it read-only on the live MESA with the mission cards
 (`/academy/cards`): where a card says “open the dialog”, people press *Cancel*; instead of
 playing a team, show the mission's screenshots in the Academy. Nobody submits anything real.
 
 Either way: **everyone on their own phone, no teams.** On the practice site the steps are
-personal – only people who submit the volunteer form get placed on an event (Mission 03), and the
-attendance sign-in, the feedback and the expense are each on one's own account; and people learn
+personal – everyone is OC of their own practice event (Mission 03), only people who submit the volunteer
+form can be placed on another one, and the attendance sign-in, the feedback and the expense are each on one's own account; and people learn
 the app by pressing the buttons themselves, not by watching a driver. Stuck people raise a hand or open
 the mission in the Academy; with 30–40 people, a second person who did the Academy beforehand
 walks around. The room stays in MESA
@@ -191,8 +210,8 @@ score, and a score sheet nobody keeps is worse than none. The game elements live
 self-guided Academy, where they count themselves (badges, XP, missions complete – never speed);
 the workshop rewards helping with the debrief's shout-out.
 
-**To check before the first workshop:** that the room can sign in with Google on the deployed
-staging site (only the demo sign-in is checked so far).
+**To check before the first workshop:** press *Get my practice account* on the deployed staging site
+from a phone. The room does not need Google there – staging has no real Google connection.
 
 The presentation keeps its position in the browser (two windows of one laptop share it); it
 stores nothing on the server.

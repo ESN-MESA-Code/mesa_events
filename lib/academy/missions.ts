@@ -1,4 +1,7 @@
-// MESA Academy's five missions. Every button name, page and rule here was
+// MESA Academy's five missions, in the order of an event's life (round
+// 2026-12-26): basecamp for orientation, then idea → month and volunteer form →
+// roster (02), description → event day → hand-in (03), money (04), thanks and
+// feedback (05). Every button name, page and rule here was
 // checked against the app (docs/academy/DISCOVERY.md); when the app changes,
 // change this file and retake the screenshots (scripts/academy-screenshots.mjs).
 // **bold** is the only markup.
@@ -32,6 +35,7 @@ export const MISSIONS: Mission[] = [
           "**Signing in** is always the same: open MESA → **Sign in with Google** with your @esnmesa.org account – also on your phone.",
           "On your first start you accepted the **Confidentiality** rules: members' names and event details stay inside ESN MESA.",
           "If MESA asked **How visible do you want to be?**, you chose thank-you notes to or from you may appear on the website. Change it any time under your initials (top right) → **Profile & visibility**.",
+          "Last, MESA asked **Where do you want to start?** – here in the Academy, or straight in the app. The Academy stays in the menu behind your initials.",
           "Your **roles** (for example Events team) are shown in the menu behind your initials. They come from the Google groups you are in and decide which team pages you see.",
         ],
         practice: {
@@ -87,7 +91,7 @@ export const MISSIONS: Mission[] = [
           "**In MESA**: Your priorities on Home, and badges in the navigation (Volunteer: the form waits for your answer; Sugar: new thank-you notes).",
           "**In your event's Google Chat space**: once a month's roster is confirmed, every event gets a space with its OC, helpers and the teams. MESA posts there – the welcome, roster changes, the published description, reminders.",
           "**As a direct message from MESA in Google Chat**: for example reminders, or when someone has written you a thank-you.",
-          "**Calendar → Subscribe** puts everything you may see into Google Calendar or your phone's calendar – a personal link you can revoke any time.",
+          "**Your own calendar**: the **Calendar** page says how MESA's events get into your Google Calendar or your phone's.",
         ],
         practice: {
           mode: "explore",
@@ -95,9 +99,9 @@ export const MISSIONS: Mission[] = [
           tasks: [
             { id: "badges", text: "Look at the navigation: is there a badge next to Volunteer or Sugar? What does it mean?" },
             { id: "chat", text: "Open Google Chat and check that notifications for it are on, on your phone too." },
-            { id: "subscribe", text: "Optional, real: Calendar → Subscribe, and add the feed to your calendar.", href: "/calendar" },
+            { id: "subscribe", text: "Optional: on the Calendar page, find how your events get into your own calendar.", href: "/calendar" },
           ],
-          safety: "The calendar link is personal: don't share it. If you did, revoke it under Calendar → Subscribe and make a new one.",
+          safety: "If MESA gives you a calendar link, it is personal: don't share it.",
         },
         result: "New events, slots you claim and changes appear in your calendar by themselves; Chat tells you what changed and who to talk to.",
         tip: "On a phone, the bottom bar has Home, My events, Calendar and Sugar. **Menu** opens every other page.",
@@ -139,15 +143,16 @@ export const MISSIONS: Mission[] = [
   {
     id: "events",
     number: "02",
-    title: "Event Explorer",
-    tagline: "Find events, read an event page, and get involved.",
-    objective: "Discover events, understand an event page, and know the three ways to volunteer.",
-    minutes: 14,
-    badge: { name: "Explorer", emoji: "🧭", meaning: "You can find any event and know three ways to join its team." },
+    title: "From Idea to Team",
+    tagline: "Propose an event, see the month take shape, and join a team.",
+    objective: "Follow an event from an idea to its team: propose one, find it on the Calendar, and know the three ways to volunteer.",
+    minutes: 19,
+    badge: { name: "Explorer", emoji: "🧭", meaning: "You know how an idea becomes an event, and three ways to join its team." },
     briefing:
-      "ESN MESA lives from its events – and every event is run by members like you. This mission shows you where events are, what an event page tells you, and how to join a team.",
-    goals: ["Find events on the Calendar and on Home", "Read an event page: when, where, price, team, status", "Volunteer three ways: the monthly form, a duty, an open slot"],
+      "Every event starts as someone's idea. The Events team builds next month from the ideas, the volunteer form asks who wants to help, and the roster says who does. This mission follows that way – up to the day you're on a team.",
+    goals: ["Propose an event idea the Events team can say yes to", "Find events on the Calendar and read an event page", "Volunteer three ways: the monthly form, a duty, an open slot"],
     concepts: [
+      { term: "Idea", text: "An event proposal. The Events team builds each month's schedule from them. You become the OC of your idea by default." },
       { term: "OC", text: "Organising committee: the member who owns an event – details, description, attendance list, hand-in. Bigger events have co-OCs." },
       { term: "Helper", text: "Helps the OC on the day, for example with check-in." },
       { term: "Volunteer form", text: "Once a month: you say which of next month's events you'd like to OC or help with. MESA then makes the roster." },
@@ -157,9 +162,33 @@ export const MISSIONS: Mission[] = [
     ],
     workflows: [
       {
+        id: "idea",
+        title: "Propose an event idea",
+        purpose: "This is where an event's life begins. Good ideas are specific, doable and fun for internationals.",
+        steps: [
+          "**Ideas → Propose an idea**. Ideas for next month are due by a date shown on the page; later ideas go to the month after.",
+          "**Title**, **Pitch** (“What is it, why would internationals love it, rough costs?”), **Category**, **Type**, **Date**, **OCs needed**, **Helpers needed**.",
+          "**Run it with someone?** – name up to five people as co-OC or helper; they're asked first.",
+          "No idea yet? **Get inspired** lists earlier events you can **propose again**.",
+          "You become the OC of your idea by default. The Events team accepts, moves, merges or rejects it.",
+        ],
+        shot: "ideas",
+        practice: {
+          mode: "studio",
+          studio: "idea",
+          scenario: "You'd love a winter event for the new exchange students.",
+          tasks: [
+            { id: "inspire", text: "Open Ideas → Get inspired and find a winter event from the past.", href: "/ideas" },
+            { id: "pitch", text: "Write your pitch in the idea studio below." },
+            { id: "propose", text: "Real, when ready: propose it in Ideas. You can withdraw it while it waits for Events." },
+          ],
+        },
+        result: "Your idea shows under **Your ideas** as **Waiting for Events**. Once accepted it's on next month's schedule and volunteer form – with you as OC.",
+      },
+      {
         id: "browse",
-        title: "Find events",
-        purpose: "Before you can join an event, you need to see what's on.",
+        title: "The month takes shape: find events",
+        purpose: "The Events team turns the ideas into the month's schedule. Before you can join an event, you need to see what's on.",
         steps: [
           "Open **Calendar**. Filters at the top: **Everything**, **ESN events**, **Internal**, **Mine**.",
           "Switch between **Month** and **List**.",
@@ -197,7 +226,7 @@ export const MISSIONS: Mission[] = [
             { id: "slots", text: "Does it have open slots? For OC or for helpers?" },
           ],
         },
-        result: "If the event still needs someone, the page shows **Open slots** with a button to claim one (next workflow).",
+        result: "If the event still needs someone, the page shows **Open slots** with a button to claim one (Part 5).",
         check: {
           id: "event-facts",
           question: "Which of these is NOT on an event's page?",
@@ -235,6 +264,29 @@ export const MISSIONS: Mission[] = [
         phone: "Volunteer is behind **Menu** in the tab bar. Menu shows a dot while something waits for your answer.",
       },
       {
+        id: "claim",
+        title: "The roster – and claiming an open slot",
+        purpose: "The confirmed roster says who runs which event. Missed the form, or an event lost a helper? Any member can claim a free place.",
+        steps: [
+          "Once the Events team confirms the **roster**, your events are on **My events**. It can also place someone who didn't answer the form.",
+          "Find events that need someone in **Help wanted** on Home, or on the Calendar.",
+          "On the event page, **Open slots** shows **Claim the OC slot** or **Claim a helper slot**.",
+          "MESA asks you to confirm (“Help at …?”). After **Yes, I'll help** the OC is told and you're added to the event's Chat space.",
+          "Big events and trips are different: under **Volunteer → Trips & big events** you say **I'd like to help**, and the Events team picks the team.",
+        ],
+        shot: "event-open-slot",
+        practice: {
+          mode: "explore",
+          scenario: "Help wanted shows an event next week that needs one more helper.",
+          tasks: [
+            { id: "claim-find", text: "Open Help wanted on Home and open an event that needs a helper.", href: "/" },
+            { id: "claim-dialog", text: "Press Claim a helper slot and read the confirmation. Then press Cancel – unless you really want to help." },
+          ],
+          safety: "Only confirm if you mean it: the OC is told at once. Can't make it after all? Drop out on the event page – see Mission 03.",
+        },
+        result: "The event is on **My events** with your next step. You'll find the team, the meeting point and news in its Chat space.",
+      },
+      {
         id: "duties",
         title: "Take an office hour or Stammtisch duty",
         purpose: "Office hours and Stammtisch need an OC and helpers every week. No form – you put yourself down directly.",
@@ -255,28 +307,6 @@ export const MISSIONS: Mission[] = [
         },
         result: "The duty appears on **My events** and in your calendar feed.",
         phone: "**Menu** → Volunteer → Office hours & Stammtisch.",
-      },
-      {
-        id: "claim",
-        title: "Claim an open slot",
-        purpose: "Missed the form, or an event lost a helper? Any member can claim a free place.",
-        steps: [
-          "Find events that need someone in **Help wanted** on Home, or on the Calendar.",
-          "On the event page, **Open slots** shows **Claim the OC slot** or **Claim a helper slot**.",
-          "MESA asks you to confirm (“Help at …?”). After **Yes, I'll help** the OC is told and you're added to the event's Chat space.",
-          "Big events and trips are different: under **Volunteer → Trips & big events** you say **I'd like to help**, and the Events team picks the team.",
-        ],
-        shot: "event-open-slot",
-        practice: {
-          mode: "explore",
-          scenario: "Help wanted shows an event next week that needs one more helper.",
-          tasks: [
-            { id: "claim-find", text: "Open Help wanted on Home and open an event that needs a helper.", href: "/" },
-            { id: "claim-dialog", text: "Press Claim a helper slot and read the confirmation. Then press Cancel – unless you really want to help." },
-          ],
-          safety: "Only confirm if you mean it: the OC is told at once. Can't make it after all? Drop out on the event page – see Mission 03.",
-        },
-        result: "The event is on **My events** with your next step. You'll find the team, the meeting point and news in its Chat space.",
       },
     ],
     checks: [
@@ -300,14 +330,16 @@ export const MISSIONS: Mission[] = [
       },
     ],
     troubleshooting: [
+      { q: "My idea disappeared.", a: "Check Your ideas: accepted ideas move into the month's schedule; ideas that didn't make it say “Not this time”, with the Events team's note." },
+      { q: "Can I edit my idea?", a: "You can add people or withdraw it while it waits for Events; for bigger changes, withdraw and propose again." },
       { q: "The volunteer form is not there.", a: "It is only open for a few days each month. Home and the Calendar show when the next one opens." },
       { q: "I don't see Claim buttons.", a: "The event has no open slot, or you're already on its team." },
       { q: "I submitted by mistake.", a: "Ask the Events team in Chat to clear your response; then you can answer again." },
     ],
-    bonus: { title: "Mine only", text: "On the Calendar, switch to Mine – and subscribe, so your events land in your phone's calendar.", href: "/calendar" },
-    accomplished: "Explorer badge earned. You can find any event and know three ways in.",
+    bonus: { title: "Mine only", text: "On the Calendar, switch to Mine: the events and duties you are on.", href: "/calendar" },
+    accomplished: "Explorer badge earned. You know how an idea becomes an event with a team – and three ways in.",
     card: {
-      actions: ["Calendar → ESN events: pick an event", "On its page: date, place, price, OC – and open slots?", "Volunteer: find the month's deadline and the three tabs", "Help wanted: open the Claim dialog – then Cancel"],
+      actions: ["Ideas: write a three-line pitch – what, why, rough costs", "Calendar → ESN events: pick an event. On its page: date, place, price, OC – and open slots?", "Volunteer: find the month's deadline and the three tabs", "Help wanted: open the Claim dialog – then Cancel"],
       bonus: "Find a duty (office hour or Stammtisch) with a free place.",
     },
   },
@@ -315,24 +347,26 @@ export const MISSIONS: Mission[] = [
     id: "teamwork",
     number: "03",
     title: "Teamwork Makes MESA Work",
-    tagline: "Your event team, the event day, and the hand-in afterwards.",
+    tagline: "Your event team, the description, the event day, and the hand-in afterwards.",
     objective: "Know who's on your team, what each role does on the day and after it – and what to do when plans change.",
-    minutes: 22,
-    badge: { name: "Teammate", emoji: "🤝", meaning: "You know your team, the event day, the hand-in, the Playbook – and how to drop out the right way." },
+    minutes: 27,
+    badge: { name: "Teammate", emoji: "🤝", meaning: "You know your team, the description, the event day, the hand-in, the Playbook – and how to drop out the right way." },
     briefing:
-      "No event happens alone. For each event MESA puts a team together – OC, helpers and a Google Chat space – and shows everyone what's next. This mission makes you a good teammate.",
+      "No event happens alone. For each event MESA puts a team together – OC, helpers and a Google Chat space – and shows everyone what's next. This mission goes with one team: from the description to the event day and the hand-in.",
     goals: [
       "Find your event team and its Chat space",
       "Know what the OC and the helpers are responsible for",
+      "Know how the description and the price get approved",
+      "Drop out the right way when you can't make it",
       "Run the event day: the attendance list and the cash box",
       "Close the event: the hand-in and the participants' feedback",
       "Learn from the last run, and leave notes for the next one: the Playbook",
-      "Drop out the right way when you can't make it",
     ],
     concepts: [
       { term: "Event team", text: "The OC and helpers of one event. In its Chat space the Events, Comms, HR and Board teams are there too." },
       { term: "Chat space", text: "A Google Chat space per event, created when the month's roster is confirmed. Members are added and removed by MESA." },
       { term: "Next step", text: "One line on My events and Home that says what you need to do next for each event." },
+      { term: "Description", text: "The text participants read about the event. The OC writes it, Comms approves it, and Finance approves the price." },
       { term: "Attendance list", text: "Participants sign in on their phones from a QR code; the OC signs the list off with a headcount. It counts for ESN's funding." },
       { term: "Cash box", text: "When the team sells something on the day (ESNcards, drinks), it counts the box before and after; the OC signs it off, Finance checks it." },
       { term: "Hand-in", text: "Everything after the event, on the event's Hand-in tab: attendance list, photos, report, receipts." },
@@ -381,6 +415,60 @@ export const MISSIONS: Mission[] = [
           ],
         },
         result: "When a step is done (for example the description is published), Status and the next step update for everyone on the team.",
+      },
+      {
+        id: "description",
+        title: "The description: what participants read",
+        purpose: "Before the event can be advertised, its text and its price have to be ready. The OC writes them; Comms and Finance say yes.",
+        steps: [
+          "The OC opens the event → **Description**, starts from a previous event or an empty description, and works through the stages. It **saves as you type**; the **Preview** shows the post.",
+          "There's **one description deadline per month** for every event – Home and My events show it.",
+          "The OC also sets the **price** and the event's costs (the **Pricing** stage): **Finance** approves them.",
+          "**Submit for Comms review**: **Comms** approves the text, or sends it back with a comment on the same page.",
+          "Once both said yes, MESA posts the description to the event's Chat space by itself, and Comms sets up the pretix page and the advertising.",
+        ],
+        practice: {
+          mode: "studio",
+          studio: "description",
+          scenario: "Your bowling night needs its text by the 20th. The draft below still has gaps.",
+          tasks: [
+            { id: "draft", text: "In the description studio below: find what the checks still miss, and fix it." },
+            { id: "read", text: "Open an event's Description tab: is it written, in review or published?", href: "/calendar" },
+          ],
+        },
+        result: "Status on the event's Overview shows how far the description and the price are. Participants read the published text.",
+        check: {
+          id: "description-who",
+          question: "The description is approved by Comms, but it isn't posted yet. What can still be missing?",
+          choices: [
+            { text: "A message from the OC in the Chat space", feedback: "MESA posts it by itself – nobody has to copy it." },
+            { text: "Finance's approval of the price", correct: true, feedback: "Right. The text needs Comms' yes, the price needs Finance's – then MESA posts it." },
+            { text: "The board's upload to ESN Activities", feedback: "That comes later. The post waits for Comms and for Finance." },
+          ],
+        },
+        tip: "Running an event yourself? The Organizer path goes through it in detail.",
+      },
+      {
+        id: "drop-out",
+        title: "When you can't make it",
+        purpose: "Plans change – what matters is that the team knows in time and the place can be filled.",
+        steps: [
+          "On the event's page, next to your name: **Drop out** → optional reason → **Drop out as helper** (or OC).",
+          "Only the OC and the Events team see the reason. Please no health details – “can't make it” is enough.",
+          "Your place becomes an **open slot** that every member sees; the OC is told. Help find a replacement in the Chat space.",
+          "For office hours and Stammtisch: **Drop out** on Volunteer → Office hours & Stammtisch, up to 48 hours before.",
+        ],
+        practice: {
+          mode: "explore",
+          scenario: "You're a helper at a quiz night on Thursday and just got a shift at work.",
+          tasks: [
+            { id: "dropout-where", text: "Find where you'd drop out: the event page, next to your name under Team." },
+            { id: "dropout-msg", text: "Write (for yourself) the message you'd post in the Chat space to help find a replacement." },
+          ],
+          safety: "Don't press Drop out as helper while practising – it is real and immediate. To get back on, you'd have to claim the open slot again.",
+        },
+        result: "The OC sees an open slot, the Chat space is told, and anyone can claim it.",
+        tip: "The earlier, the better: an open slot a week ahead is easy to fill, one the night before is not.",
       },
       {
         id: "event-day",
@@ -434,7 +522,7 @@ export const MISSIONS: Mission[] = [
       },
       {
         id: "playbook",
-        title: "Before and after: the Playbook",
+        title: "For the next team: the Playbook",
         purpose: "Most events run again. The Playbook tab passes on what one team learned to the next – so nobody books the room too late twice.",
         steps: [
           "Event → **Playbook**. Which runs belong together: the event's format, or else the same name.",
@@ -457,28 +545,6 @@ export const MISSIONS: Mission[] = [
         },
         result: "The next team finds your notes on its Playbook tab and its Overview – and starts with your prep list instead of an empty page.",
         tip: "Write the debrief the same evening or the next day, while you still remember what went wrong.",
-      },
-      {
-        id: "drop-out",
-        title: "When you can't make it",
-        purpose: "Plans change – what matters is that the team knows in time and the place can be filled.",
-        steps: [
-          "On the event's page, next to your name: **Drop out** → optional reason → **Drop out as helper** (or OC).",
-          "Only the OC and the Events team see the reason. Please no health details – “can't make it” is enough.",
-          "Your place becomes an **open slot** that every member sees; the OC is told. Help find a replacement in the Chat space.",
-          "For office hours and Stammtisch: **Drop out** on Volunteer → Office hours & Stammtisch, up to 48 hours before.",
-        ],
-        practice: {
-          mode: "explore",
-          scenario: "You're a helper at a quiz night on Thursday and just got a shift at work.",
-          tasks: [
-            { id: "dropout-where", text: "Find where you'd drop out: the event page, next to your name under Team." },
-            { id: "dropout-msg", text: "Write (for yourself) the message you'd post in the Chat space to help find a replacement." },
-          ],
-          safety: "Don't press Drop out as helper while practising – it is real and immediate. To get back on, you'd have to claim the open slot again.",
-        },
-        result: "The OC sees an open slot, the Chat space is told, and anyone can claim it.",
-        tip: "The earlier, the better: an open slot a week ahead is easy to fill, one the night before is not.",
       },
     ],
     checks: [
@@ -537,9 +603,9 @@ export const MISSIONS: Mission[] = [
       { q: "Where are the tasks of my team?", a: "Per event: Status on the Overview and the next step on My events. Teams with a position have their own pages under Team." },
     ],
     bonus: { title: "Team spirit", text: "Find the Sugar team boards: on Sugar, the To field accepts a whole team, not only a person.", href: "/sugar/new" },
-    accomplished: "Teammate badge earned. You know your team, where it talks and what to do when plans change.",
+    accomplished: "Teammate badge earned. You know your team, and how it takes an event from the description to the hand-in.",
     card: {
-      actions: ["My events: what's your next step?", "Open an event: who is OC? Where is the Chat space link?", "Attendance and Cash tabs: what happens on the day?", "Hand-in tab: which steps close an event?", "Playbook tab: what did the last run leave for you?", "Find where you'd drop out – don't press it"],
+      actions: ["My events: what's your next step?", "Open an event: who is OC? Where is the Chat space link?", "Description tab: is it written? Who approves it?", "Attendance and Cash tabs: what happens on the day?", "Hand-in tab: which steps close an event?", "Playbook tab: what did the last run leave for you?", "Find where you'd drop out – don't press it"],
       bonus: "Explain OC vs helper in one sentence each – before, on the day and after.",
     },
   },
@@ -671,17 +737,16 @@ export const MISSIONS: Mission[] = [
     id: "community",
     number: "05",
     title: "Make MESA Better",
-    tagline: "Thank people, propose events, improve the app.",
-    objective: "Use Sugar to appreciate others, propose an event idea, and send feedback about the app.",
-    minutes: 11,
-    badge: { name: "Community builder", emoji: "💜", meaning: "You know how to thank people, propose events and make the app better." },
+    tagline: "Say thank you, and tell us what to improve.",
+    objective: "Use Sugar to appreciate others, and send feedback about the app.",
+    minutes: 7,
+    badge: { name: "Community builder", emoji: "💜", meaning: "You know how to thank people and make the app better." },
     briefing:
-      "MESA isn't only forms and deadlines. It's also where you thank the people who make things happen, and where next month's events start – with your idea.",
-    goals: ["Write a sugar note that means something", "Propose an event idea the Events team can say yes to", "Tell IT what would make the app better"],
+      "The event is over, the hand-in is done, the money is paid back. What's left is what makes the next one better: a thank-you to the people who made it happen, and your feedback. Then it starts again – with your next idea.",
+    goals: ["Write a sugar note that means something", "Tell IT what would make the app better"],
     concepts: [
       { term: "Sugar", text: "Thank-you notes between members – to a person or a whole team, public or private, signed or anonymous, with a drawing if you like." },
       { term: "Sugar Board", text: "Your page of notes people wrote you: Public and Private · only you." },
-      { term: "Idea", text: "An event proposal. The Events team builds each month's schedule from them. You become the OC of your idea by default." },
       { term: "Feedback", text: "The button in the header: wishes and problems with the app go straight to IT." },
     ],
     workflows: [
@@ -708,30 +773,6 @@ export const MISSIONS: Mission[] = [
           safety: "Sending is real – but it's also the point. Anonymous public notes wait for the recipient's OK first.",
         },
         result: "The note lands on their **Sugar Board**; MESA shows them a badge and may tell them in Google Chat. Public notes can get reactions.",
-      },
-      {
-        id: "idea",
-        title: "Propose an event idea",
-        purpose: "Every event started as someone's idea. Good ideas are specific, doable and fun for internationals.",
-        steps: [
-          "**Ideas → Propose an idea**. Ideas for next month are due by a date shown on the page; later ideas go to the month after.",
-          "**Title**, **Pitch** (“What is it, why would internationals love it, rough costs?”), **Category**, **Type**, **Date**, **OCs needed**, **Helpers needed**.",
-          "**Run it with someone?** – name up to five people as co-OC or helper; they're asked first.",
-          "No idea yet? **Get inspired** lists earlier events you can **propose again**.",
-          "You become the OC of your idea by default. The Events team accepts, moves, merges or rejects it.",
-        ],
-        shot: "ideas",
-        practice: {
-          mode: "studio",
-          studio: "idea",
-          scenario: "You'd love a winter event for the new exchange students.",
-          tasks: [
-            { id: "inspire", text: "Open Ideas → Get inspired and find a winter event from the past.", href: "/ideas" },
-            { id: "pitch", text: "Write your pitch in the idea studio below." },
-            { id: "propose", text: "Real, when ready: propose it in Ideas. You can withdraw it while it waits for Events." },
-          ],
-        },
-        result: "Your idea shows under **Your ideas** as **Waiting for Events**. Once accepted it's on next month's schedule and volunteer form – with you as OC.",
       },
       {
         id: "feedback",
@@ -774,13 +815,12 @@ export const MISSIONS: Mission[] = [
     ],
     troubleshooting: [
       { q: "I can't find who wrote an anonymous note.", a: "That's on purpose. Only HR sees the author, and only if the note is reported." },
-      { q: "My idea disappeared.", a: "Check Your ideas: accepted ideas move into the month's schedule; ideas that didn't make it say “Not this time”, with the Events team's note." },
-      { q: "Can I edit my idea?", a: "You can add people or withdraw it while it waits for Events; for bigger changes, withdraw and propose again." },
+      { q: "Where do ideas for events go?", a: "To Ideas – see Mission 02. The Feedback button is for the app itself." },
     ],
     bonus: { title: "Sugar rush", text: "Thank a whole team (Events, Comms, Finance …) for something specific this month.", href: "/sugar/new" },
-    accomplished: "Community builder! You know how to thank people and shape what MESA does next.",
+    accomplished: "Community builder! You know how to thank people and how to make MESA better.",
     card: {
-      actions: ["Draft a specific sugar note for someone in the room", "Ideas → Get inspired: find a winter event", "Write a three-line pitch: what, why, rough costs", "Where do app wishes go? Find the button"],
+      actions: ["Draft a specific sugar note for someone in the room", "Sugar: what does the line under Public and Private say?", "Where do app wishes go? Find the button"],
       bonus: "Find a team board on Sugar.",
     },
   },

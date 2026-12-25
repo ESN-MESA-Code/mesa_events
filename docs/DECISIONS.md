@@ -2568,3 +2568,19 @@ Asked for: a security review before production, and the public website not publi
   can be deleted. Never tried against the real Google Calendar yet: `npm run check:google` does.
 - **Website:** `/calendar.ics` has all public events (past ones stay, cancelled ones say so),
   linked on the events page. While the website is behind its password, calendar apps cannot fetch it.
+
+## 2026-12-26 – The Academy and the workshop follow an event's life
+
+- **Five missions stay, their content moves:** idea, month, volunteer form and roster are Mission 02
+  ("From Idea to Team"); team, description (new part), event day, hand-in and Playbook are 03; money
+  04; thank-you and feedback 05. More missions would have meant new badges and new ids for the same
+  content. `docs/academy/README.md` has the table.
+- **Nobody loses progress:** mission ids are unchanged, ticks of the moved idea part are carried over
+  when read, and earned badges stay. A finished Mission 03 shows the description as something new.
+- **Playbook last in 03**, although it is also read before an event: the debrief is where it comes
+  from. The Organizer path starts with it.
+- **Calendar texts are neutral** ("the Calendar page says how"), because the personal link and the
+  Google Calendar switch replace each other (`GOOGLE_CALENDAR_SYNC`).
+- **The workshop uses practice accounts**, not Google accounts, which staging does not have. The room
+  needs the access code for that, and the same code opens the shared roles, so it is said aloud and
+  changed afterwards. The first slide's QR code leads to `/staging` on the practice site.

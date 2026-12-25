@@ -63,22 +63,7 @@ export const SCENARIOS: Scenario[] = [
     why: "MESA asks you to confirm first (“Help at …?”). After Yes, I'll help, the OC is told and you're added to the event's Chat space.",
     learn: "claim",
   },
-  // Mission 03 – scenarios 2, 4, 5, 6
-  {
-    id: "sc-cant-make-it",
-    mission: "teamwork",
-    kind: "choice",
-    title: "Plans change",
-    situation: "You're down as a helper at Thursday's quiz night – and just got a shift at work.",
-    question: "What do you do?",
-    choices: [
-      { text: "Drop out on the event page (next to your name under Team) and help find a replacement in its Chat space", correct: true, feedback: "That's the whole move." },
-      { text: "Nothing – one helper less won't matter", feedback: "The team would be short without knowing. Dropping out turns your place into an open slot anyone can claim." },
-      { text: "Write the Events team an e-mail explaining the reason in detail", feedback: "Drop out in MESA itself. The reason is optional and only the OC and the Events team see it – “can't make it” is enough, no health details." },
-    ],
-    why: "Your place becomes an open slot every member sees, and the OC is told at once. A week ahead it's easy to fill – the night before, it isn't.",
-    learn: "drop-out",
-  },
+  // Mission 03 – scenarios 4, 2, 5, 6, in the order of the event
   {
     id: "sc-team-talk",
     mission: "teamwork",
@@ -95,6 +80,21 @@ export const SCENARIOS: Scenario[] = [
     hint: "Conversations go where the team talks; facts about the event are on its page; your own next step is on your own page.",
     why: "The Chat space has the OC, the helpers and the Events, Comms, HR and Board teams in one conversation – and MESA posts there too. So nobody has to ask the same thing twice.",
     learn: "my-team",
+  },
+  {
+    id: "sc-cant-make-it",
+    mission: "teamwork",
+    kind: "choice",
+    title: "Plans change",
+    situation: "You're down as a helper at Thursday's quiz night – and just got a shift at work.",
+    question: "What do you do?",
+    choices: [
+      { text: "Drop out on the event page (next to your name under Team) and help find a replacement in its Chat space", correct: true, feedback: "That's the whole move." },
+      { text: "Nothing – one helper less won't matter", feedback: "The team would be short without knowing. Dropping out turns your place into an open slot anyone can claim." },
+      { text: "Write the Events team an e-mail explaining the reason in detail", feedback: "Drop out in MESA itself. The reason is optional and only the OC and the Events team see it – “can't make it” is enough, no health details." },
+    ],
+    why: "Your place becomes an open slot every member sees, and the OC is told at once. A week ahead it's easy to fill – the night before, it isn't.",
+    learn: "drop-out",
   },
   {
     id: "sc-after-event",

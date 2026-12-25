@@ -57,6 +57,13 @@ let cache: { raw: string | null; state: AcademyState } = { raw: null, state: EMP
 
 const str = (x: unknown): x is string => typeof x === "string";
 
+/**
+ * Parts that moved to another mission keep their ticks (2026-12-26: proposing
+ * an idea went from Mission 05 to 02, the order of an event's life).
+ */
+const MOVED = [["community:idea:", "events:idea:"]] as const;
+const moved = (id: string) => MOVED.reduce((x, [from, to]) => (x.startsWith(from) ? to + x.slice(from.length) : x), id);
+
 const optStr = (x: unknown) => (str(x) ? x : undefined);
 
 function parseAsk(x: unknown): Ask | undefined | null {
@@ -86,9 +93,10 @@ function parseDoing(x: unknown): Doing | undefined {
     // Only links inside MESA.
     tasks.push({ id: t.id, text: t.text, href: str(t.href) && t.href.startsWith("/") && !t.href.startsWith("//") ? t.href : undefined, ask, tell: optStr(t.tell), spot: optStr(t.spot), phone: optStr(t.phone) });
   }
+  const from = moved(`${d.mission}:${d.workflow}:`).split(":")[0];
   return {
-    mission: d.mission as MissionId,
-    number: d.number,
+    mission: from as MissionId,
+    number: from === d.mission ? d.number : "02",
     workflow: d.workflow,
     part: d.part,
     intro: optStr(d.intro),
@@ -115,7 +123,7 @@ export function read(): AcademyState {
     const parsed = raw ? JSON.parse(raw) : null;
     if (parsed && Array.isArray(parsed.done))
       state = {
-        done: parsed.done.filter(str),
+        done: [...new Set<string>(parsed.done.filter(str).map(moved))],
         last: parsed.last,
         paths: Array.isArray(parsed.paths) ? parsed.paths.filter(str) : [],
         doing: parseDoing(parsed.doing),

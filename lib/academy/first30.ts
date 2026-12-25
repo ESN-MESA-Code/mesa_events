@@ -45,14 +45,14 @@ export const FIRST_30: JourneyStage[] = [
     goal: "See what ESN MESA does, and put your name down for something.",
     steps: [
       { id: "calendar", text: "Open the Calendar and filter to ESN events", href: "/calendar" },
-      { id: "subscribe", text: "Optional: Calendar → Subscribe, so your events land in your phone's calendar", href: "/calendar" },
+      { id: "subscribe", text: "Optional: get your events into your own calendar – the Calendar page shows how", href: "/calendar" },
       {
         id: "sign-up",
         text: "Sign up for something: claim an open slot (Home → Help wanted), take an office hour or Stammtisch duty, or answer the volunteer form when it's open",
         note: "Going as a participant instead? Tickets aren't sold in MESA – Comms sets up each event's pretix page and advertises it.",
         href: "/volunteer",
       },
-      { id: "explorer", text: "Complete Mission 02: Event Explorer", href: "/academy/events", mission: "events" },
+      { id: "explorer", text: "Complete Mission 02: From Idea to Team", href: "/academy/events", mission: "events" },
     ],
   },
   {
@@ -63,7 +63,7 @@ export const FIRST_30: JourneyStage[] = [
     steps: [
       { id: "my-events", text: "On My events, open your next event and find its OC under Team", href: "/me" },
       { id: "chat", text: "Open the event's Chat space and say hi", note: "MESA adds you to it when you join the team – there's nothing to request.", href: "/me" },
-      { id: "teammate", text: "Complete Mission 03: Teamwork Makes MESA Work – OC, helpers, the teams, the Playbook", href: "/academy/teamwork", mission: "teamwork" },
+      { id: "teammate", text: "Complete Mission 03: Teamwork Makes MESA Work – the team, the description, the event day, the hand-in", href: "/academy/teamwork", mission: "teamwork" },
     ],
   },
   {
