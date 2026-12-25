@@ -103,7 +103,7 @@ export function CycleNav({
       </div>
 
       <nav aria-label="Cycle pages" className="rounded-2xl border border-gray-200 bg-white p-1.5 shadow-sm" data-testid="cycle-stepper">
-        <ol ref={list} className="flex overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ol ref={list} className="flex overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
           {pages.map((p, i) => {
             const s = p.step;
             const isLate = s?.state === "current" && s.late;

@@ -775,7 +775,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           {allOnOnePage ? "All stages" : `Step ${stageIndex + 1} of ${STAGES.length}`}, {stagesDone} of {STAGES.length} complete
         </p>
         <div className="flex items-center gap-2 xl:flex-col xl:items-stretch xl:gap-1">
-        <ol className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] xl:flex-col xl:overflow-visible [&::-webkit-scrollbar]:hidden">
+        <ol className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible xl:flex-col xl:flex-nowrap [&::-webkit-scrollbar]:hidden">
           {STAGES.map((s, i) => {
             const errs = s === "handoff" ? 0 : validation.errors[s].length;
             const done = s === "handoff" ? status === "approved" || status === "published" : errs === 0;

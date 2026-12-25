@@ -2514,3 +2514,23 @@ Asked for: a security review before production, and the public website not publi
 - **Lost line breaks:** Chat reads messages of newly configured apps as standard Markdown, where one
   line break is a space and `*x*` is italic. Every message now says `markupSyntax:
   MARKUP_SYNTAX_CHAT`. Items pasted on one line ("a • b") become one line each.
+
+## 2026-12-26 – Attendance page and menus at mid widths
+
+- **QR code as inline SVG** (`lib/qr.ts`, `components/QrCode.tsx`), rendered with the page. It was
+  painted on a `<canvas>` after loading; on production neither the card nor the full screen showed
+  it, and the promise's error was swallowed. The cause on production was never seen (local and
+  staging draw it), so the step that could fail is gone, and a code that cannot be made says so.
+  The internal check-in screen uses the same component.
+- **Sign-off:** once sign-ins are closed or the event is over (its end, or four hours after the start
+  without one) the headcount and button are a card right under the list's state, on phones too.
+  While the event runs there is only "Sign off now".
+- **Risk notice in the description** (field `riskNotice`, stage Details; migration `20261225000200`).
+  It is not in the Chat post: participants read and accept it on the attendance form, and the post
+  has its own "Important information". Changing it needs a new Comms review like the rest.
+  `attendance_lists.risk_notice` stays as the text in force, set only by the description: the
+  approved version's, or what the OC wrote while nothing was approved yet (better than no notice).
+  Fixed once someone signed in. Helpers can no longer change it – the OC, Events and Comms can.
+- **Menus inside cards wrap from 640 px up** (event tabs, description stages, hand-in steps, month
+  steps, Academy, team pages). They scrolled behind a hidden scrollbar, which on a laptop window is
+  the same as missing. Phones keep swiping. `tests/e2e/mid-width.spec.ts` measures 640–1279 px.
