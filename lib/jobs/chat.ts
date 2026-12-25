@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import type { Job, JobDeps, JobHandler } from "@/lib/jobs/runner";
 import { photosIn } from "@/lib/photos";
+import { refreshStatus } from "@/lib/jobs/chatStatus";
 import { descriptionDueAt } from "@/lib/reminders";
 import { cancellationMessage, eventStatusMessage, remindOcMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
 
@@ -70,7 +71,9 @@ export const createSpace: JobHandler = async (job, deps) => {
     event.chat_space_url = space.url;
   }
   const { people, added } = await syncMembers(deps, event);
-  await deps.google.chat.postMessage(event.chat_space_name, welcomeMessage(event, people, eventUrl(deps, event.id)), `welcome-${event.id}`);
+  // The pinned status first, so the hello below can point at it.
+  await refreshStatus(deps, event.id);
+  await deps.google.chat.postMessage(event.chat_space_name, welcomeMessage(event, people), `welcome-${event.id}`);
   return { space: event.chat_space_name, added: added.length };
 };
 
@@ -97,7 +100,8 @@ export const rosterChange: JobHandler = async (job, deps) => {
   const ocs = people.filter((x) => x.kind === "oc" && x.email !== person?.email).map((x) => x.email);
   const text = rosterMessage(p.kind, person?.full_name ?? "Someone", p.role, ocs, eventUrl(deps, event.id), event.title);
   const out: Record<string, boolean> = { posted: false, notified: false };
-  if (event.chat_space_name) {
+  // A dropout needs someone to step in; who took a slot shows in the status message (2026-12-25).
+  if (event.chat_space_name && p.kind === "dropout") {
     await deps.google.chat.postMessage(event.chat_space_name, text, `roster-${p.kind}-${p.assignment_id}`);
     out.posted = true;
   }

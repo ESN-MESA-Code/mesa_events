@@ -509,6 +509,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_chat_status": {
+                  Row: {
+                    "content_hash": string,"event_id": string,"message_name": string,"pinned": boolean,"posted_as": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_hash": string,"event_id": string,"message_name": string,"pinned"?: boolean,"posted_as"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "content_hash"?: string,"event_id"?: string,"message_name"?: string,"pinned"?: boolean,"posted_as"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_chat_status_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_feedback": {
                   Row: {
                     "anonymised_at": string | null,"attendee_key": string | null,"created_at": string,"event_id": string,"id": string,"improve_text": string | null,"participant_id": string | null,"rating": number,"updated_at": string,"verified": boolean
@@ -791,14 +811,14 @@ isOneToOne: false
                   ]
                 },"fake_chat_messages": {
                   Row: {
-                    "created_at": string,"edits": number,"name": string,"space": string,"text": string,"updated_at": string
+                    "card": Json | null,"created_at": string,"edits": number,"name": string,"pinned": boolean,"space": string,"text": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"edits"?: number,"name": string,"space": string,"text": string,"updated_at"?: string
+                    "card"?: Json | null,"created_at"?: string,"edits"?: number,"name": string,"pinned"?: boolean,"space": string,"text": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"edits"?: number,"name"?: string,"space"?: string,"text"?: string,"updated_at"?: string
+                    "card"?: Json | null,"created_at"?: string,"edits"?: number,"name"?: string,"pinned"?: boolean,"space"?: string,"text"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     

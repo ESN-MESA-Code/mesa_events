@@ -23,9 +23,10 @@ export const POSITION_ROLES: AppRole[] = ["events", "comms", "finance", "hr", "b
 
 /**
  * Roles whose members are invited to every event's Chat space, next to its
- * OC and helpers (public.chat_space_roster(), migration 20261107000300).
+ * OC and helpers (public.chat_space_roster(), migration 20261225000100).
+ * Finance joins only while it discusses the event's pricing there.
  */
-export const CHAT_SPACE_ROLES: AppRole[] = ["events", "comms", "finance", "executive", "board"];
+export const CHAT_SPACE_ROLES: AppRole[] = ["events", "comms", "hr", "board"];
 
 export const ROLE_GROUP_ENV: Record<AppRole, string> = {
   events: "GROUP_EVENTS",

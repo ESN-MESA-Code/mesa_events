@@ -2491,3 +2491,26 @@ Asked for: a security review before production, and the public website not publi
 - **Folders already made stay where they are** (the stored folder id decides). The event workspaces use
   the new semester names too; a workspace already made is kept – only its own folder's name (date and
   title) is compared, so the new semester name does not make a second one.
+
+## 2026-12-25 – Chat spaces: fewer people, one pinned status message
+
+- **Who is in a space:** OC and helpers plus the roles `events`, `comms`, `hr`, `board`. Not the
+  executive board (it is the whole group, 35 people) and not Finance – except the Finance member who
+  asks to talk about the pricing: they join when the budget is "discussing" and leave when it is
+  decided, because that conversation happens in the space. Migration `20261225000100`; existing
+  spaces of coming events lose the extra people with the sync it queues.
+- **One status message** (`lib/chatStatus.ts`, job `chat.status_card`, table `event_chat_status`):
+  when, where, OC, helpers, stage, what is next, links to the event's pages. Posted and pinned when
+  the space is made, then edited: triggers on the roster, description, pricing, list, photos, report,
+  cash box and receipts queue the job, and every 15 minutes around the event for the stages that
+  come with the clock. Unchanged content sends nothing (hash). Someone deleted it: a new one.
+  "X took the open slot" is no longer posted; dropouts, reminders, cancellations and the @all posts are.
+- **Text now, a card when switched on.** Google lets only the Chat app itself send and edit cards
+  (as a user it is a Developer Preview), and the app must be in the space. That needs one more
+  delegated scope (`chat.memberships.app`), so `GOOGLE_CHAT_CARDS=on` turns it on after the admin
+  added it; without it the same content is text with links. A message keeps its kind once posted.
+- **Pins** use `spaces.messagePins` with the `chat.spaces` scope we already have. A failed pin does
+  not fail the job; the next update tries again.
+- **Lost line breaks:** Chat reads messages of newly configured apps as standard Markdown, where one
+  line break is a space and `*x*` is italic. Every message now says `markupSyntax:
+  MARKUP_SYNTAX_CHAT`. Items pasted on one line ("a • b") become one line each.

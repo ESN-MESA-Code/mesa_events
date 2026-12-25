@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SPACE_DESCRIPTION_MAX } from "@/lib/google/types";
 import { publishedPost, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
 
 const event = { id: "e1", title: "Pub quiz", starts_at: "2026-11-05T18:00:00Z" };
@@ -14,18 +15,17 @@ describe("Chat texts", () => {
     expect(spaceDisplayName(event)).toBe("Pub quiz · Thu, 5 Nov 2026, 19:00");
   });
 
-  it("puts the date and OC into the description (150 characters max)", () => {
-    expect(spaceDescription(event, people)).toBe("📅 Thu, 5 Nov 2026, 19:00 · OC: Olga Organiser");
-    expect(spaceDescription(event, [])).toContain("OC: open");
-    const long = spaceDescription(event, [{ email: "x", name: "N".repeat(300), kind: "oc" }]);
-    expect(long.length).toBe(150);
+  it("puts the date, OC and helpers into the description (within Chat's limit)", () => {
+    expect(spaceDescription(event, people)).toBe("📅 Thu, 5 Nov 2026, 19:00 · OC: Olga Organiser · Helpers: Hugo Helper, Hana Helper");
+    expect(spaceDescription(event, [])).toContain("OC: open · Helpers: none yet");
+    const long = spaceDescription(event, [{ email: "x", name: "N".repeat(5000), kind: "oc" }]);
+    expect(long.length).toBe(SPACE_DESCRIPTION_MAX);
     expect(long.endsWith("…")).toBe(true);
   });
 
   it("@-mentions OC and helpers in the welcome message, not the teams", () => {
-    const text = welcomeMessage(event, people, "https://e/events/e1");
-    expect(text).toContain("OC: <users/oc@esnmesa.org>");
-    expect(text).toContain("Helpers: <users/h1@esnmesa.org>, <users/h2@esnmesa.org>");
+    const text = welcomeMessage(event, people);
+    expect(text).toMatch(/^👋 <users\/oc@esnmesa\.org> <users\/h1@esnmesa\.org> <users\/h2@esnmesa\.org> This is the space/);
     expect(text).not.toContain("comms@");
     expect(text).toContain("*Pub quiz*");
   });

@@ -76,6 +76,18 @@ SPECS_EXTRA.push({
   delete: [{ name: "member of A's space", make: async (w) => { await admin.from("event_chat_members").upsert({ event_id: w.eventA.id, email: USERS.helper.email }); return { event_id: w.eventA.id, email: USERS.helper.email }; }, allowed: NOBODY }],
 });
 
+const chatStatusOf = async (w: { eventA: { id: string } }) => {
+  await admin.from("event_chat_status").upsert({ event_id: w.eventA.id, message_name: "spaces/X/messages/1", content_hash: "x" });
+  return { event_id: w.eventA.id };
+};
+SPECS_EXTRA.push({
+  table: "event_chat_status",
+  select: [{ name: "A's status message", make: chatStatusOf, allowed: NOBODY }],
+  insert: [{ payload: (w) => ({ event_id: w.eventB.id, message_name: "spaces/X/messages/2", content_hash: "x" }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string }) }],
+  update: [{ name: "A's status message", make: chatStatusOf, patch: () => ({ pinned: true }), allowed: NOBODY }],
+  delete: [{ name: "A's status message", make: chatStatusOf, allowed: NOBODY }],
+});
+
 const STAFF_A: Role[] = [...TEAM, "oc", "helper"];
 async function descriptionOf(eventId: string, published = false): Promise<Match> {
   await admin.from("descriptions").upsert({ event_id: eventId, fields: { title: "RLS" }, ...(published ? { status: "published", published_at: new Date().toISOString() } : { status: "draft", published_at: null }) });

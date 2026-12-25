@@ -149,7 +149,7 @@ describe("seed:staging", () => {
 
   it("has an outbox (Chat spaces, messages, direct messages) and a natural activity log", async () => {
     const messages = await rows(admin.from("fake_chat_messages").select("space, text").or("space.like.spaces/DEMO%,space.like.dm:%.demo@esnmesa.org"));
-    expect(messages.some((m) => m.text.includes("Welcome to the space"))).toBe(true);
+    expect(messages.some((m) => m.text.includes("This is the space for"))).toBe(true);
     expect(messages.some((m) => m.text.includes("<users/all>"))).toBe(true);
     expect(messages.some((m) => m.space.startsWith("dm:"))).toBe(true);
     const log = await rows(admin.from("activity_log").select("actor_email, at").in("event_id", eventIds));

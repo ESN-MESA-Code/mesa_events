@@ -715,7 +715,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
     const ev = { id: b.id, title: b.title, starts_at: b.startsAt };
     spaces.push({ name, display_name: spaceDisplayName(ev), description: spaceDescription(ev, people), guidelines: spaceGuidelines(ev, people, eventUrl(b.id)), request_id: `create-space-${b.id}`, created_at: iso(created) });
     for (const p of [...people, ...teamPeople()]) if (!members.some((m) => m.space === name && m.email === p.email)) members.push({ space: name, email: p.email, added_at: iso(created) });
-    msg(name, `welcome-${b.id}`, welcomeMessage(ev, peopleOf({ ...b, helpers: b.assignments.filter((a) => a.role === "helper" && a.source !== "replacement").map((a) => a.who) }), eventUrl(b.id)), created);
+    msg(name, `welcome-${b.id}`, welcomeMessage(ev, peopleOf({ ...b, helpers: b.assignments.filter((a) => a.role === "helper" && a.source !== "replacement").map((a) => a.who) })), created);
     doneJob("chat.create_space", `chat.create_space:${b.id}`, b.id, created - 60_000);
     for (const a of b.assignments.filter((x) => x.status === "dropped_out")) {
       const when = Date.parse(a.droppedAt!);
@@ -724,7 +724,6 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
     }
     for (const a of b.assignments.filter((x) => x.source === "replacement")) {
       const when = Date.parse(a.at);
-      msg(name, `roster-claim-${a.id}`, rosterMessage("claim", person(a.who).name, a.role, b.oc ? email(b.oc) : null, eventUrl(b.id), b.title), when);
       if (b.oc) msg(`dm:${email(b.oc)}`, `roster-dm-claim-${a.id}`, rosterMessage("claim", person(a.who).name, a.role, email(b.oc), eventUrl(b.id), b.title), when);
     }
     if (b.status === "cancelled") {

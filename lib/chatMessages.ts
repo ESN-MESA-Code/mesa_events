@@ -19,10 +19,10 @@ export function spaceDisplayName(e: SpaceEvent): string {
   return truncate(`${e.title} · ${formatDateTime(e.starts_at)}`, 128);
 }
 
-/** The space description: date and OCs (Chat allows 150 characters, plain text). */
+/** The space description: date, OCs and helpers (plain text; helpers since 2026-12-25). */
 export function spaceDescription(e: SpaceEvent, people: SpacePerson[]): string {
-  const oc = people.filter((p) => p.kind === "oc").map((p) => p.name);
-  return truncate(`📅 ${formatDateTime(e.starts_at)} · OC: ${oc.join(", ") || "open"}`, SPACE_DESCRIPTION_MAX);
+  const names = (kind: SpacePerson["kind"]) => people.filter((p) => p.kind === kind).map((p) => p.name).join(", ");
+  return truncate(`📅 ${formatDateTime(e.starts_at)} · OC: ${names("oc") || "open"} · Helpers: ${names("helper") || "none yet"}`, SPACE_DESCRIPTION_MAX);
 }
 
 /** One or several OCs (round 2026-11-04: an event can have several) as @-mentions, or "". */
@@ -41,16 +41,14 @@ export function spaceGuidelines(e: SpaceEvent, people: SpacePerson[], eventUrl: 
   ].join("\n");
 }
 
-/** The first message in a new space, @-mentioning OC and helpers. */
-export function welcomeMessage(e: SpaceEvent, people: SpacePerson[], eventUrl: string): string {
-  const oc = people.filter((p) => p.kind === "oc");
-  const helpers = people.filter((p) => p.kind === "helper");
-  return [
-    `👋 Welcome to the space for *${e.title}* on ${formatDateTime(e.starts_at)}!`,
-    `OC: ${oc.map((p) => mention(p.email)).join(", ") || "open – claim it on the event page"}`,
-    `Helpers: ${helpers.map((p) => mention(p.email)).join(", ") || "none yet"}`,
-    `Event page: ${eventUrl}`,
-  ].join("\n");
+/**
+ * Says hello to the team once, @-mentioning OC and helpers so they notice the
+ * new space. Who does what, the stage and the links are in the pinned status
+ * message above it (lib/chatStatus.ts, 2026-12-25).
+ */
+export function welcomeMessage(e: SpaceEvent, people: SpacePerson[]): string {
+  const team = [...people.filter((p) => p.kind === "oc"), ...people.filter((p) => p.kind === "helper")];
+  return `👋 ${team.length ? `${team.map((p) => mention(p.email)).join(" ")} ` : ""}This is the space for *${e.title}*. The pinned message always shows who is on the team, what is next and the links.`;
 }
 
 export function rosterMessage(kind: "dropout" | "claim", person: string, role: "oc" | "helper", ocEmail: string | string[] | null, eventUrl: string, title: string): string {

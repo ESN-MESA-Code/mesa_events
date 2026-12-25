@@ -13,6 +13,8 @@ import {
   SPACE_GUIDELINES_MAX,
   type ChatClient,
   type ChatSpace,
+  type PostedAs,
+  type StatusContent,
 } from "@/lib/google/types";
 
 const API = "https://chat.googleapis.com/v1";
@@ -21,6 +23,26 @@ export const CHAT_SCOPES = [
   "https://www.googleapis.com/auth/chat.memberships",
   "https://www.googleapis.com/auth/chat.messages",
 ];
+
+/**
+ * With GOOGLE_CHAT_CARDS=on the status message is a card. Google lets only the
+ * Chat app itself send cards (as a user: Developer Preview only), so the app
+ * joins the space – that needs this scope delegated as well – and posts with
+ * its own token, which needs no delegation.
+ */
+export const APP_MEMBERSHIP_SCOPE = "https://www.googleapis.com/auth/chat.memberships.app";
+export const APP_SCOPE = "https://www.googleapis.com/auth/chat.bot";
+
+/**
+ * Our texts are written in Chat's own markup (*bold*, <url|text>, <users/…>).
+ * Chat apps configured recently read messages as standard Markdown by default,
+ * where a single line break is a space and *x* is italic – the published
+ * descriptions lost their lists that way (production test 2026-12-24). So
+ * every text says which markup it is.
+ */
+const MARKUP = { markupSyntax: "MARKUP_SYNTAX_CHAT" } as const;
+
+const CARD_ID = "event-status";
 
 /** Chat message ids: "client-" + lowercase letters, digits and hyphens, at most 63 characters. */
 export function chatMessageId(key: string): string {
@@ -36,11 +58,15 @@ export class GoogleChatClient implements ChatClient {
   constructor(
     private sa: ServiceAccount,
     private subject: string,
-    private fetchFn: Fetch = fetch
+    private fetchFn: Fetch = fetch,
+    private opts: { cards?: boolean } = {}
   ) {}
 
-  private async call(method: string, path: string, body?: unknown, okStatuses: number[] = []) {
-    const token = await accessToken(this.sa, CHAT_SCOPES, this.subject, this.fetchFn);
+  private async call(method: string, path: string, body?: unknown, okStatuses: number[] = [], auth: "user" | "app" | "membership" = "user") {
+    const token =
+      auth === "app"
+        ? await accessToken(this.sa, [APP_SCOPE], undefined, this.fetchFn)
+        : await accessToken(this.sa, auth === "membership" ? [APP_MEMBERSHIP_SCOPE] : CHAT_SCOPES, this.subject, this.fetchFn);
     const res = await this.fetchFn(`${API}/${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -82,14 +108,37 @@ export class GoogleChatClient implements ChatClient {
 
   async postMessage(space: string, text: string, messageId: string) {
     const id = chatMessageId(messageId);
-    const res = await this.call("POST", `${space}/messages?messageId=${id}`, { text }, [409]);
+    const res = await this.call("POST", `${space}/messages?messageId=${id}`, { text, ...MARKUP }, [409]);
     if (res.status === 409) return { name: `${space}/messages/${id}` };
     const message = (await res.json()) as { name: string };
     return { name: message.name };
   }
 
   async updateMessage(messageName: string, text: string) {
-    await this.call("PATCH", `${messageName}?updateMask=text`, { text });
+    await this.call("PATCH", `${messageName}?updateMask=text`, { text, ...MARKUP });
+  }
+
+  async postStatus(space: string, content: StatusContent, messageId: string): Promise<{ name: string; postedAs: PostedAs }> {
+    if (!this.opts.cards) return { ...(await this.postMessage(space, content.text, messageId)), postedAs: "user" };
+    // 409: the app is in the space already.
+    await this.call("POST", `${space}/members`, { member: { name: "users/app", type: "BOT" } }, [409], "membership");
+    const id = chatMessageId(messageId);
+    const res = await this.call("POST", `${space}/messages?messageId=${id}`, { cardsV2: [{ cardId: CARD_ID, card: content.card }] }, [409], "app");
+    if (res.status === 409) return { name: `${space}/messages/${id}`, postedAs: "app" };
+    return { name: ((await res.json()) as { name: string }).name, postedAs: "app" };
+  }
+
+  async updateStatus(messageName: string, postedAs: PostedAs, content: StatusContent) {
+    const res =
+      postedAs === "app"
+        ? await this.call("PATCH", `${messageName}?updateMask=cardsV2`, { cardsV2: [{ cardId: CARD_ID, card: content.card }] }, [404], "app")
+        : await this.call("PATCH", `${messageName}?updateMask=text`, { text: content.text, ...MARKUP }, [404]);
+    return res.status !== 404;
+  }
+
+  async pinMessage(messageName: string) {
+    // The scope chat.spaces covers pins. 409: pinned already.
+    await this.call("POST", `${messageName.split("/messages/")[0]}/messagePins`, { message: messageName }, [409]);
   }
 
   async notify(email: string, text: string, messageId: string) {

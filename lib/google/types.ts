@@ -14,10 +14,20 @@ export interface ChatSpace {
   url: string;
 }
 
+/** A message that is kept up to date: plain text, and the same as a card (used when the Chat app posts it). */
+export interface StatusContent {
+  text: string;
+  /** Google's Card v2 (header, sections with widgets). */
+  card: Record<string, unknown>;
+}
+
+/** Who wrote a status message – only the author can edit it. */
+export type PostedAs = "user" | "app";
+
 export interface ChatClient {
   /** Creates a space; the same requestId returns the same space (idempotent). */
   createSpace(input: { displayName: string; requestId: string }): Promise<ChatSpace>;
-  /** Space description (at most 150 characters) and guidelines (at most 5,000). */
+  /** Space description (at most 4,096 characters) and guidelines (at most 5,000). */
   updateSpaceDetails(space: string, details: { description: string; guidelines: string }): Promise<void>;
   /** Adding an existing member or removing a missing one is not an error. */
   addMember(space: string, email: string): Promise<void>;
@@ -25,6 +35,12 @@ export interface ChatClient {
   /** Posts a message; the same messageId posts it only once. Returns its resource name. */
   postMessage(space: string, text: string, messageId: string): Promise<{ name: string }>;
   updateMessage(messageName: string, text: string): Promise<void>;
+  /** Posts a space's status message: a card from the Chat app where that is set up, otherwise text from the bot user. */
+  postStatus(space: string, content: StatusContent, messageId: string): Promise<{ name: string; postedAs: PostedAs }>;
+  /** Edits it; false when somebody deleted it (post it again). */
+  updateStatus(messageName: string, postedAs: PostedAs, content: StatusContent): Promise<boolean>;
+  /** Pins a message in its space; one already pinned is not an error. */
+  pinMessage(messageName: string): Promise<void>;
   /** Sends a direct message to a person (notifications); idempotent per messageId. */
   notify(email: string, text: string, messageId: string): Promise<void>;
 }
@@ -76,5 +92,6 @@ export const DRIVE_SHORTCUT_MIME = "application/vnd.google-apps.shortcut";
 export const mention = (email: string) => `<users/${email}>`;
 export const MENTION_ALL = "<users/all>";
 
-export const SPACE_DESCRIPTION_MAX = 150;
+/** Google raised this from 150 (checked 2026-12-25, reference of spaces.spaceDetails). */
+export const SPACE_DESCRIPTION_MAX = 4096;
 export const SPACE_GUIDELINES_MAX = 5000;

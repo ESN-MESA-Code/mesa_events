@@ -93,7 +93,7 @@ export const SCENARIOS: Scenario[] = [
       { left: "Whether the description is published yet", right: "Status, on the event's Overview" },
     ],
     hint: "Conversations go where the team talks; facts about the event are on its page; your own next step is on your own page.",
-    why: "The Chat space has the OC, the helpers and the Events, Comms and Finance teams in one conversation – and MESA posts there too. So nobody has to ask the same thing twice.",
+    why: "The Chat space has the OC, the helpers and the Events, Comms, HR and Board teams in one conversation – and MESA posts there too. So nobody has to ask the same thing twice.",
     learn: "my-team",
   },
   {

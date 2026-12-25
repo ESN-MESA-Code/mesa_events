@@ -330,7 +330,7 @@ export const MISSIONS: Mission[] = [
       "Drop out the right way when you can't make it",
     ],
     concepts: [
-      { term: "Event team", text: "The OC and helpers of one event. In its Chat space the Events, Comms and Finance teams and the executive board are there too." },
+      { term: "Event team", text: "The OC and helpers of one event. In its Chat space the Events, Comms, HR and Board teams are there too." },
       { term: "Chat space", text: "A Google Chat space per event, created when the month's roster is confirmed. Members are added and removed by MESA." },
       { term: "Next step", text: "One line on My events and Home that says what you need to do next for each event." },
       { term: "Attendance list", text: "Participants sign in on their phones from a QR code; the OC signs the list off with a headcount. It counts for ESN's funding." },

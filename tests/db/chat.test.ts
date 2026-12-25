@@ -20,7 +20,7 @@ async function space(eventId: string) {
   const [{ data: s }, { data: members }, { data: messages }] = await Promise.all([
     admin.from("fake_chat_spaces").select("*").eq("name", name).single(),
     admin.from("fake_chat_members").select("email").eq("space", name).order("email"),
-    admin.from("fake_chat_messages").select("name, text, edits").eq("space", name).order("created_at"),
+    admin.from("fake_chat_messages").select("name, text, edits, pinned, card").eq("space", name).order("created_at"),
   ]);
   // The staging demo's team members (seed:staging on the local stack) are invited too: only the test accounts count here.
   return { event: ev!, space: s!, members: members!.map((m) => m.email).filter((e) => !e.endsWith(".demo@esnmesa.org")), messages: messages! };
@@ -43,7 +43,7 @@ describe("Chat spaces and roster changes", () => {
     await admin.from("planning_cycles").delete().eq("id", cycleId);
   });
 
-  it("confirming the roster creates the space, invites OC, helpers, Events, Comms, Finance, executives and the Board, and welcomes them", async () => {
+  it("confirming the roster creates the space, invites OC, helpers, Events, Comms, HR and the Board, pins the status and welcomes them", async () => {
     expect((await (await as(USERS.events)).rpc("confirm_allocation", { cycle: cycleId })).error).toBeNull();
     const { data: job } = await admin.from("jobs").select("status").eq("idempotency_key", `chat.create_space:${eventId}`).single();
     expect(job!.status).toBe("pending");
@@ -52,24 +52,26 @@ describe("Chat spaces and roster changes", () => {
     expect(summary.failed).toBe(0);
     const s = await space(eventId);
     expect(s.event.chat_space_url).toMatch(/^https:\/\/chat\.google\.com\/room\//);
-    expect(s.members).toEqual(["board@esnmesa.org", "comms@esnmesa.org", "events@esnmesa.org", "executive@esnmesa.org", "finance@esnmesa.org", "helper@esnmesa.org", "oc@esnmesa.org", "treasurer@esnmesa.org", "vp@esnmesa.org"]);
-    // HR, IT and newbies are not invited.
-    expect(s.members).not.toContain("hr@esnmesa.org");
-    expect(s.members).not.toContain("admin@esnmesa.org");
+    expect(s.members).toEqual(["board@esnmesa.org", "comms@esnmesa.org", "events@esnmesa.org", "helper@esnmesa.org", "hr@esnmesa.org", "oc@esnmesa.org", "vp@esnmesa.org"]);
+    // Finance, the rest of the executive board, IT and newbies are not invited (2026-12-25).
+    for (const who of ["finance", "treasurer", "executive", "admin"]) expect(s.members).not.toContain(`${who}@esnmesa.org`);
     expect(s.space.display_name).toMatch(/^Karaoke night · /);
-    expect(s.space.description).toMatch(/^📅 .* · OC: Olga Organiser$/);
-    expect(s.space.description.length).toBeLessThanOrEqual(150);
-    expect(s.messages).toHaveLength(1);
-    expect(s.messages[0].text).toContain("OC: <users/oc@esnmesa.org>");
-    expect(s.messages[0].text).toContain("Helpers: <users/helper@esnmesa.org>");
-    expect(s.messages[0].text).toContain(`https://events.example/events/${eventId}`);
+    expect(s.space.description).toMatch(/^📅 .* · OC: Olga Organiser · Helpers: Hugo Helper$/);
+    expect(s.messages).toHaveLength(2);
+    const [status, welcome] = s.messages;
+    expect(status).toMatchObject({ pinned: true, edits: 0 });
+    expect(status.text).toContain("👤 *OC:* Olga Organiser\n🙋 *Helpers:* Hugo Helper\n🚦 *Stage:* Roster confirmed (2 of 6)");
+    expect(status.text).toContain(`<https://events.example/events/${eventId}|Open event>`);
+    expect(JSON.stringify(status.card)).toContain(`https://events.example/events/${eventId}/hand-in`);
+    expect(welcome.text).toContain("<users/oc@esnmesa.org> <users/helper@esnmesa.org>");
   });
 
   it("creating again changes nothing (idempotent)", async () => {
     await admin.from("jobs").update({ status: "pending", run_after: new Date(Date.now() - 60_000).toISOString() }).eq("idempotency_key", `chat.create_space:${eventId}`);
     await runJobs();
     const s = await space(eventId);
-    expect(s.messages).toHaveLength(1);
+    expect(s.messages).toHaveLength(2);
+    expect(s.messages[0].edits).toBe(0);
     const { count } = await admin.from("fake_chat_spaces").select("name", { count: "exact", head: true }).eq("request_id", `mesa-event-${eventId}`);
     expect(count).toBe(1);
   });
@@ -123,7 +125,14 @@ describe("Chat spaces and roster changes", () => {
     await runJobs();
     const s = await space(eventId);
     expect(s.members).toContain("member@esnmesa.org");
-    expect(s.messages.at(-1)!.text).toBe("✅ Mia Member took the open helper slot of *Karaoke night*. <users/oc@esnmesa.org>");
+    // No message of its own: the pinned status and the description name them, the OC gets a direct message.
+    expect(s.messages.some((m) => m.text.includes("took the open"))).toBe(false);
+    expect(s.messages[0]).toMatchObject({ pinned: true });
+    expect(s.messages[0].text).toContain("🙋 *Helpers:* Mia Member");
+    expect(s.messages[0].edits).toBeGreaterThan(0);
+    expect(s.space.description).toContain("Helpers: Mia Member");
+    const { data: dm } = await admin.from("fake_chat_messages").select("text").eq("space", "dm:oc@esnmesa.org");
+    expect(dm!.map((m) => m.text)).toContain("✅ Mia Member took the open helper slot of *Karaoke night*. <users/oc@esnmesa.org>");
     const { data: a } = await admin.from("assignments").select("source").eq("event_id", eventId).eq("profile_id", USERS.member.id).single();
     expect(a!.source).toBe("replacement");
   });
@@ -135,7 +144,7 @@ describe("Chat spaces and roster changes", () => {
     expect((await (await as(USERS.volunteer1)).rpc("is_event_oc", { event: eventId })).data).toBe(true);
     await runJobs();
     const s = await space(eventId);
-    expect(s.members).toEqual(["board@esnmesa.org", "comms@esnmesa.org", "events@esnmesa.org", "executive@esnmesa.org", "finance@esnmesa.org", "member@esnmesa.org", "treasurer@esnmesa.org", "volunteer1@esnmesa.org", "vp@esnmesa.org"]);
+    expect(s.members).toEqual(["board@esnmesa.org", "comms@esnmesa.org", "events@esnmesa.org", "hr@esnmesa.org", "member@esnmesa.org", "volunteer1@esnmesa.org", "vp@esnmesa.org"]);
     expect(s.space.description).toContain("OC: Vera Volunteer");
   });
 
@@ -148,8 +157,14 @@ describe("Chat spaces and roster changes", () => {
     expect((await space(eventId)).members).not.toContain("volunteer2@esnmesa.org");
   });
 
-  it("a new Finance, executive or Board member is added to upcoming spaces", async () => {
-    for (const role of ["finance", "executive", "board"] as const) {
+  it("a new HR or Board member is added to upcoming spaces, Finance and executives are not", async () => {
+    for (const role of ["finance", "executive", "admin"] as const) {
+      await admin.from("role_members").insert({ email: "volunteer2@esnmesa.org", role, source: "manual" });
+      await runJobs();
+      expect((await space(eventId)).members).not.toContain("volunteer2@esnmesa.org");
+      await admin.from("role_members").delete().eq("email", "volunteer2@esnmesa.org").eq("role", role);
+    }
+    for (const role of ["hr", "board"] as const) {
       await admin.from("role_members").insert({ email: "volunteer2@esnmesa.org", role, source: "manual" });
       await runJobs();
       expect((await space(eventId)).members).toContain("volunteer2@esnmesa.org");
@@ -157,6 +172,40 @@ describe("Chat spaces and roster changes", () => {
       await runJobs();
       expect((await space(eventId)).members).not.toContain("volunteer2@esnmesa.org");
     }
+  });
+
+  it("whoever from Finance wants to talk about the pricing joins for as long as it takes", async () => {
+    await admin.from("event_budgets").upsert({ event_id: eventId, status: "submitted" });
+    await admin.from("event_budgets").update({ status: "discussing", reviewed_by: USERS.finance.email }).eq("event_id", eventId);
+    await runJobs();
+    let s = await space(eventId);
+    expect(s.members).toContain("finance@esnmesa.org");
+    expect(s.members).not.toContain("treasurer@esnmesa.org");
+    await admin.from("event_budgets").update({ status: "approved" }).eq("event_id", eventId);
+    await runJobs();
+    s = await space(eventId);
+    expect(s.members).not.toContain("finance@esnmesa.org");
+  });
+
+  it("the status message is edited as the event moves on, and comes back when someone deletes it", async () => {
+    const pinned = async () => (await space(eventId)).messages.find((m) => m.pinned)!;
+    const before = (await space(eventId)).messages.length;
+    await admin.from("descriptions").upsert({ event_id: eventId, status: "published", published_at: new Date().toISOString() });
+    await runJobs();
+    let now = await pinned();
+    expect(now.text).toContain("Description published (3 of 6)");
+    expect((await space(eventId)).messages).toHaveLength(before);
+    // The quarter-hourly look changes nothing when nothing changed.
+    const n = now.edits;
+    await admin.from("events").update({ helpers_needed: 1 }).eq("id", eventId);
+    await runJobs();
+    expect((await pinned()).edits).toBe(n);
+    await admin.from("fake_chat_messages").delete().eq("name", now.name);
+    await admin.from("events").update({ location: "Import Export" }).eq("id", eventId);
+    await runJobs();
+    now = await pinned();
+    expect(now.text).toContain("📍 Import Export");
+    expect(now.edits).toBe(0);
   });
 
   it("only Events creates a space by hand", async () => {

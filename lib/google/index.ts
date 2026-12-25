@@ -39,6 +39,9 @@ class NotConfigured implements ChatClient, DriveClient {
   removeMember = async () => this.fail();
   postMessage = async () => this.fail();
   updateMessage = async () => this.fail();
+  postStatus = async () => this.fail();
+  updateStatus = async () => this.fail();
+  pinMessage = async () => this.fail();
   notify = async () => this.fail();
   ensureFolder = async () => this.fail();
   countFiles = async () => this.fail();
@@ -66,7 +69,7 @@ export function googleClients(admin: SupabaseClient<Database>, env: Record<strin
   return {
     mode: "real",
     directory: new GoogleDirectoryClient(sa, env.GOOGLE_ADMIN_SUBJECT || undefined),
-    chat: env.GOOGLE_CHAT_SUBJECT ? new GoogleChatClient(sa, env.GOOGLE_CHAT_SUBJECT) : new NotConfigured("Google Chat (GOOGLE_CHAT_SUBJECT)"),
+    chat: env.GOOGLE_CHAT_SUBJECT ? new GoogleChatClient(sa, env.GOOGLE_CHAT_SUBJECT, fetch, { cards: env.GOOGLE_CHAT_CARDS === "on" }) : new NotConfigured("Google Chat (GOOGLE_CHAT_SUBJECT)"),
     drive: env.DRIVE_PHOTOS_FOLDER_ID
       ? new GoogleDriveClient(sa, env.DRIVE_PHOTOS_FOLDER_ID, env.GOOGLE_DRIVE_SUBJECT || undefined)
       : new NotConfigured("Google Drive (DRIVE_PHOTOS_FOLDER_ID)"),

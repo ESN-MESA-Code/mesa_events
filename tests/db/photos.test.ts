@@ -22,7 +22,8 @@ const schedule = async () => {
 };
 const folderOf = async (eventId: string) =>
   (await admin.from("event_photo_folders").select("*").eq("event_id", eventId).maybeSingle()).data;
-const messagesIn = async (space: string) => (await admin.from("fake_chat_messages").select("name, text").eq("space", space)).data ?? [];
+/** Without the space's status message (tests/db/chat.test.ts). */
+const messagesIn = async (space: string) => (await admin.from("fake_chat_messages").select("name, text").eq("space", space).eq("pinned", false)).data ?? [];
 const space = () => `spaces/FAKEPHOTO${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
 let now: { id: string; title: string; starts_at: string; space: string };

@@ -5,10 +5,10 @@
 //             the jobs can be inspected (tests, /admin).
 // Both behave like the real clients: idempotent creates and posts.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile } from "@/lib/google/types";
+import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type PostedAs, type StatusContent } from "@/lib/google/types";
 import { chatMessageId } from "@/lib/google/chat";
 import { driveFolderUrl } from "@/lib/photos";
-import type { Database } from "@/types/database";
+import type { Database, Json } from "@/types/database";
 
 type Admin = SupabaseClient<Database>;
 
@@ -19,7 +19,7 @@ const newSpaceName = () => `spaces/FAKE${crypto.randomUUID().replace(/-/g, "").s
 
 export class MemoryChatClient implements ChatClient {
   spaces = new Map<string, { displayName: string; description: string; guidelines: string; requestId: string; members: Set<string> }>();
-  messages = new Map<string, { space: string; text: string; edits: number }>();
+  messages = new Map<string, { space: string; text: string; edits: number; pinned?: boolean }>();
   /** Fails the next n calls (retry tests). */
   failNext = 0;
 
@@ -72,6 +72,21 @@ export class MemoryChatClient implements ChatClient {
     if (!m) throw new Error(`Fake Chat: no message ${messageName}`);
     m.text = text;
     m.edits++;
+  }
+
+  async postStatus(space: string, content: StatusContent, messageId: string) {
+    return { ...(await this.postMessage(space, content.text, messageId)), postedAs: "user" as const };
+  }
+
+  async updateStatus(messageName: string, _postedAs: PostedAs, content: StatusContent) {
+    if (!this.messages.has(messageName)) return false;
+    await this.updateMessage(messageName, content.text);
+    return true;
+  }
+
+  async pinMessage(messageName: string) {
+    this.maybeFail();
+    this.messages.get(messageName)!.pinned = true;
   }
 
   async notify(email: string, text: string, messageId: string) {
@@ -250,6 +265,24 @@ export class DbChatClient implements ChatClient {
         .update({ text, edits: msg.edits + 1, updated_at: new Date().toISOString() })
         .eq("name", messageName)
     );
+  }
+
+  async postStatus(space: string, content: StatusContent, messageId: string) {
+    const { name } = await this.postMessage(space, content.text, messageId);
+    check(await this.db.from("fake_chat_messages").update({ card: content.card as Json }).eq("name", name));
+    return { name, postedAs: "user" as const };
+  }
+
+  async updateStatus(messageName: string, _postedAs: PostedAs, content: StatusContent) {
+    const msg = check(await this.db.from("fake_chat_messages").select("name").eq("name", messageName).maybeSingle());
+    if (!msg) return false;
+    await this.updateMessage(messageName, content.text);
+    check(await this.db.from("fake_chat_messages").update({ card: content.card as Json }).eq("name", messageName));
+    return true;
+  }
+
+  async pinMessage(messageName: string) {
+    check(await this.db.from("fake_chat_messages").update({ pinned: true }).eq("name", messageName));
   }
 
   async notify(email: string, text: string, messageId: string) {

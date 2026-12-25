@@ -3,6 +3,7 @@
 import { roleGroups, type AppRole } from "@/lib/roles";
 import type { JobHandler } from "@/lib/jobs/runner";
 import { cancellation, createSpace, eventStatusChange, remindOc, rosterChange, syncSpaceMembers } from "@/lib/jobs/chat";
+import { statusCard } from "@/lib/jobs/chatStatus";
 import { publishDescription } from "@/lib/jobs/descriptions";
 import { countPhotos, ensureFolder, photoReminder } from "@/lib/jobs/photos";
 import { esnUploaded } from "@/lib/jobs/esn";
@@ -34,6 +35,7 @@ export const HANDLERS: Record<string, JobHandler> = {
   "system.noop": noop,
   "chat.create_space": createSpace,
   "chat.sync_members": syncSpaceMembers,
+  "chat.status_card": statusCard,
   "chat.roster_message": rosterChange,
   "chat.event_status": eventStatusChange,
   "chat.publish_description": publishDescription,

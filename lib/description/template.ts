@@ -175,13 +175,13 @@ export function paragraph(s: unknown): string {
     .join("\n\n");
 }
 
-/** One bullet per line; strips bullets/numbering people type themselves. */
+/** One bullet per line; strips bullets/numbering people type themselves, and splits "good things • good mood" pasted as one line. */
 export function bullets(s: unknown): string[] {
   return String(s ?? "")
-    .split(/\r?\n/)
+    .split(/\r?\n|\s+[•→]\s+/)
     .map((l) =>
       l
-        .replace(/^\s*(?:[-*•·–—]|\d+[.)])\s*/, "")
+        .replace(/^\s*(?:[-*•·–—→]|\d+[.)])\s*/, "")
         .replace(/\s+/g, " ")
         .trim()
     )

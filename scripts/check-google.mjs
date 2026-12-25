@@ -172,7 +172,7 @@ else {
 section(`Google Chat (acting as ${env.GOOGLE_CHAT_SUBJECT || "?"})`);
 if (!env.GOOGLE_CHAT_SUBJECT) bad("GOOGLE_CHAT_SUBJECT not set (the bot user, e.g. events-bot@esnmesa.org)");
 else {
-  const chat = new GoogleChatClient(sa, env.GOOGLE_CHAT_SUBJECT);
+  const chat = new GoogleChatClient(sa, env.GOOGLE_CHAT_SUBJECT, fetch, { cards: env.GOOGLE_CHAT_CARDS === "on" });
   try {
     await accessToken(sa, CHAT_SCOPES, env.GOOGLE_CHAT_SUBJECT);
     ok("token with the three Chat scopes");
@@ -187,6 +187,16 @@ else {
     const msg = await chat.postMessage(space.name, "Check message from npm run check:google.", `check-${stamp}`);
     await chat.updateMessage(msg.name, "Check message from npm run check:google – edited.");
     ok("message posted and edited");
+    const status = await chat.postStatus(
+      space.name,
+      {
+        text: "📌 *Status message check*\n→ this line stands alone\n→ and so does this one\n<https://events.esnmesa.org|A link>",
+        card: { header: { title: "Status message check" }, sections: [{ widgets: [{ textParagraph: { text: "A card from the Chat app." } }] }] },
+      },
+      `check-status-${stamp}`
+    );
+    await chat.pinMessage(status.name);
+    ok(`status message posted as ${status.postedAs === "app" ? "a card by the Chat app" : "text by the bot user"} and pinned – look in the space whether the line breaks are there`);
     console.log("      Delete the space in Chat afterwards (⋮ → Delete) – the app is not allowed to delete spaces.");
   } catch (e) {
     bad("Chat", e);

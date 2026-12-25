@@ -32,10 +32,11 @@ export function parseOutboxKind(raw: string | string[] | undefined): OutboxKind 
 
 /**
  * Chat markup as people read it: `<users/email>` mentions become "@Name"
- * (or the address when the person is unknown), `<users/all>` becomes "@all".
+ * (or the address when the person is unknown), `<users/all>` becomes "@all",
+ * and a link `<https://…|Open event>` its label.
  */
 export function readableChatText(text: string, names: ReadonlyMap<string, string> = new Map()): string {
-  return text.replace(/<users\/([^>]+)>/g, (_, who: string) => {
+  return text.replace(/<https?:\/\/[^|>]+\|([^>]+)>/g, "$1").replace(/<users\/([^>]+)>/g, (_, who: string) => {
     if (who === "all") return "@all";
     return `@${names.get(who.toLowerCase()) ?? who}`;
   });
