@@ -2546,3 +2546,25 @@ Asked for: a security review before production, and the public website not publi
   (only when searching, below the volunteers). They count as `assignments.source = 'manual'`, which
   the board now names: "Added by the Events team". No new source value: it is the same act as adding
   a volunteer by hand. Running the allocation again replaces hand-made changes, as before.
+
+## 2026-12-26 – Google Calendar sync, and a public calendar feed
+
+- **A calendar "MESA Events" per member, in their own account** (migration `20261226000200`,
+  `lib/jobs/googleCalendar.ts`), not one shared calendar: a member's own duties differ from
+  person to person, and board meetings are not for everybody. Same content as the iCal link had
+  (`private.member_calendar_items()` serves both).
+- **Told apart by Google's calendar labels** (named colours: I'm the OC, I'm helping, ESN event, Office
+  hour, Internal); own duties also start with "OC:" / "Helper:" and mark the time as busy.
+- **Scope `calendar.app.created` instead of `calendar`:** it reaches only calendars the app
+  created, so nobody at MESA can read members' private calendars through the service account.
+- **One job per change** (`calendar.sync_item`, a minute later, so a roster being adjusted is one
+  job), over all members, sending only what differs (`google_calendar_entries`). A member whose
+  calendar fails gets a job of their own; every night all calendars are looked over.
+- **On for everyone, off per member** on the Calendar page (deletes the calendar). Deleting it in
+  Google counts as off. Someone who lost access keeps the calendar as it is.
+- **Behind `GOOGLE_CALENDAR_SYNC`**, because the scope has to be delegated first. The same switch
+  retires the personal iCal link (page, action, `/api/calendar/<token>` answers 410). Once it has
+  run on production, `lib/calendarFeed.ts`, that route, `CalendarSubscribe` and `calendar_feeds`
+  can be deleted. Never tried against the real Google Calendar yet: `npm run check:google` does.
+- **Website:** `/calendar.ics` has all public events (past ones stay, cancelled ones say so),
+  linked on the events page. While the website is behind its password, calendar apps cannot fetch it.

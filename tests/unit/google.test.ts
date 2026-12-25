@@ -7,6 +7,7 @@ import { GoogleChatClient, chatMessageId } from "@/lib/google/chat";
 import { GoogleDriveClient } from "@/lib/google/drive";
 import { accessToken, clearTokenCache, serviceAccountFromEnv, signedAssertion } from "@/lib/google/serviceAccount";
 import { googleClients, googleMode } from "@/lib/google";
+import { CalendarGoneError, GoogleCalendarClient, NoCalendarAccountError } from "@/lib/google/calendar";
 import { MemoryChatClient, MemoryDriveClient } from "@/lib/google/fakes";
 
 const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -303,6 +304,40 @@ describe("Drive API", () => {
   it("reports Drive errors", async () => {
     const { fetch } = fetchReturning(json({ access_token: "t" }), json({ error: "denied" }, 403));
     await expect(new GoogleDriveClient(sa, "root", undefined, fetch).countFiles("folder1")).rejects.toThrow(/Drive search failed \(403\)/);
+  });
+});
+
+describe("Calendar API", () => {
+  const body = { summary: "Quiz" } as never;
+
+  it("creates the member's calendar with its labels, as the member, with the narrow scope", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ id: "cal1" }));
+    const id = await new GoogleCalendarClient(sa, fetch).createCalendar("mia@esnmesa.org", { summary: "MESA Events", description: "d", labels: [{ id: "l1", name: "ESN event", color: "#039be5" }] });
+    expect(id).toBe("cal1");
+    const [token, create] = calls(fn);
+    const claims = JSON.parse(Buffer.from(new URLSearchParams(String(token.init.body)).get("assertion")!.split(".")[1], "base64url").toString());
+    expect(claims).toMatchObject({ sub: "mia@esnmesa.org", scope: "https://www.googleapis.com/auth/calendar.app.created" });
+    expect(JSON.parse(String(create.init.body))).toMatchObject({ summary: "MESA Events", labelProperties: { eventLabels: [{ id: "l1", name: "ESN event", backgroundColor: "#039be5" }] } });
+  });
+
+  it("replaces an entry, or creates it with our id", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({}, 404), json({ id: "ev1" }));
+    await new GoogleCalendarClient(sa, fetch).putEntry("mia@esnmesa.org", "c@group", "ev1", body);
+    const [, put, post] = calls(fn);
+    expect([put.init.method, put.url]).toEqual(["PUT", "https://www.googleapis.com/calendar/v3/calendars/c%40group/events/ev1?eventLabelVersion=1"]);
+    expect(post.init.method).toBe("POST");
+    expect(JSON.parse(String(post.init.body))).toEqual({ id: "ev1", summary: "Quiz" });
+  });
+
+  it("tells a deleted calendar and a missing account from other errors", async () => {
+    const gone = fetchReturning(json({ access_token: "t" }), json({}, 404), json({}, 404));
+    await expect(new GoogleCalendarClient(sa, gone.fetch).putEntry("mia@esnmesa.org", "c", "ev1", body)).rejects.toBeInstanceOf(CalendarGoneError);
+    const suspended = fetchReturning(json({ error: "invalid_grant" }, 400));
+    await expect(new GoogleCalendarClient(sa, suspended.fetch).deleteEntry("left@esnmesa.org", "c", "ev1")).rejects.toBeInstanceOf(NoCalendarAccountError);
+    const setup = fetchReturning(json({ error: "unauthorized_client" }, 401));
+    await expect(new GoogleCalendarClient(sa, setup.fetch).deleteEntry("new@esnmesa.org", "c", "ev1")).rejects.not.toBeInstanceOf(NoCalendarAccountError);
+    const already = fetchReturning(json({ access_token: "t" }), json({}, 410));
+    await new GoogleCalendarClient(sa, already.fetch).deleteEntry("mia@esnmesa.org", "c", "ev1");
   });
 });
 

@@ -5,7 +5,8 @@
 //             the jobs can be inspected (tests, /admin).
 // Both behave like the real clients: idempotent creates and posts.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type PostedAs, type StatusContent } from "@/lib/google/types";
+import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type CalendarClient, type CalendarEntryBody, type CalendarLabel, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type PostedAs, type StatusContent } from "@/lib/google/types";
+import { CalendarGoneError } from "@/lib/google/calendar";
 import { chatMessageId } from "@/lib/google/chat";
 import { driveFolderUrl } from "@/lib/photos";
 import type { Database, Json } from "@/types/database";
@@ -397,5 +398,29 @@ export class DbDirectoryClient implements DirectoryClient {
 
   async isGroupMember(group: string, email: string) {
     return (await this.groupMemberEmails(group)).includes(email.toLowerCase());
+  }
+}
+
+export class DbCalendarClient implements CalendarClient {
+  constructor(private db: Admin) {}
+
+  async createCalendar(email: string, { summary, labels }: { summary: string; labels: CalendarLabel[] }) {
+    const id = `fake-${crypto.randomUUID()}@group.calendar.google.com`;
+    check(await this.db.from("fake_calendars").insert({ id, email, summary, labels: labels as unknown as NonNullable<Json> }));
+    return id;
+  }
+
+  async deleteCalendar(email: string, calendarId: string) {
+    check(await this.db.from("fake_calendars").delete().eq("id", calendarId).eq("email", email));
+  }
+
+  async putEntry(email: string, calendarId: string, id: string, body: CalendarEntryBody) {
+    if (!check(await this.db.from("fake_calendars").select("id").eq("id", calendarId).eq("email", email).maybeSingle())) throw new CalendarGoneError(`No calendar ${calendarId}`);
+    const before = check(await this.db.from("fake_calendar_events").select("writes").eq("calendar_id", calendarId).eq("id", id).maybeSingle());
+    check(await this.db.from("fake_calendar_events").upsert({ calendar_id: calendarId, id, body: body as unknown as NonNullable<Json>, writes: (before?.writes ?? 0) + 1 }));
+  }
+
+  async deleteEntry(_email: string, calendarId: string, id: string) {
+    check(await this.db.from("fake_calendar_events").delete().eq("calendar_id", calendarId).eq("id", id));
   }
 }

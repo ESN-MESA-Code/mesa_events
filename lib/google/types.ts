@@ -45,6 +45,38 @@ export interface ChatClient {
   notify(email: string, text: string, messageId: string): Promise<void>;
 }
 
+/** A named colour of a calendar; its entries refer to it by id. */
+export interface CalendarLabel {
+  id: string;
+  name: string;
+  /** Hexadecimal, "#039be5". */
+  color: string;
+}
+
+/** The parts of a Google Calendar event the app writes. */
+export interface CalendarEntryBody {
+  summary: string;
+  description: string;
+  location: string;
+  start: { dateTime: string };
+  end: { dateTime: string };
+  eventLabelId: string;
+  transparency: "opaque" | "transparent";
+  status: "confirmed";
+  source: { title: string; url: string };
+}
+
+/** Members' "MESA Events" calendars, each in the member's own account. */
+export interface CalendarClient {
+  createCalendar(email: string, input: { summary: string; description: string; labels: CalendarLabel[] }): Promise<string>;
+  /** Not an error when it is gone already. */
+  deleteCalendar(email: string, calendarId: string): Promise<void>;
+  /** Creates the entry with this id or replaces it. */
+  putEntry(email: string, calendarId: string, id: string, body: CalendarEntryBody): Promise<void>;
+  /** Not an error when it is gone already. */
+  deleteEntry(email: string, calendarId: string, id: string): Promise<void>;
+}
+
 export interface DriveClient {
   /**
    * The folder at `path` below the client's root (the photo drive's

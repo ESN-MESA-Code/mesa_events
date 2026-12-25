@@ -1,13 +1,16 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseFeedSegment, renderFeed } from "@/lib/calendarFeed";
+import { googleCalendarSync } from "@/lib/googleCalendar";
 
 // A member's calendar subscription (iCal): the secret token in the URL
 // stands in for the session calendar apps cannot have (lib/calendarFeed.ts).
+// Retired once the Google Calendar sync is on: then no link works any more.
 export const dynamic = "force-dynamic";
 
 const NOT_FOUND = () => new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
 export async function GET(_request: Request, { params }: { params: Promise<{ token: string }> }) {
+  if (googleCalendarSync()) return new Response("Calendar links are gone: MESA's events are in your Google Calendar.", { status: 410, headers: { "Cache-Control": "no-store" } });
   const token = parseFeedSegment((await params).token);
   if (!token) return NOT_FOUND();
   try {

@@ -145,9 +145,14 @@ be in the thank-you views ("Public", "Members only" or "Hidden"; it starts on "M
 members change this at any time under "Visibility". Their name appears on MESA's public website only with "Public".
 
 **Other things members send:** feedback on the app itself (read by IT, with the page the
-member was on and their positions at the time), a personal calendar link (a secret address
-that only shows the member's own events; it can be renewed, which disables the old one), and
-applications for large events.
+member was on and their positions at the time) and applications for large events.
+
+**Calendar:** the app keeps a calendar "MESA Events" in the member's @esnmesa.org Google
+Calendar ({{processors.login}}) with MESA's events, meetings and office hours and the member's
+part in them. It can only read and change calendars it created itself, not the member's other
+calendars. Members can turn it off on the Calendar page, which deletes that calendar. Until
+this is switched on, members can instead create a personal calendar link: a secret address that
+shows the same entries; it can be renewed, which disables the old one.
 
 **Who sees it:** each team sees what it needs for its work – for example the Events team the
 volunteer answers and the roster, Comms the descriptions, Finance the claims. Everyone on an

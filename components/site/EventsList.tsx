@@ -4,6 +4,7 @@ import { EVENT_FAMILIES } from "@/lib/site/hostRouting";
 import { ymd } from "@/lib/site/format";
 import { monthRange, type MonthEvent } from "@/lib/site/month";
 import { BRIGHT_STYLES } from "@/lib/site/bright";
+import { publicSiteUrl } from "@/lib/site/config";
 import { filterEvents, filterHref, pastOfSemester, type EventsFilter } from "@/lib/site/events";
 import { EVENTS_PAGE } from "@/content/site/pages";
 import { SITE } from "@/content/site/site";
@@ -41,6 +42,8 @@ export function EventsList({ upcoming, past, stats, filter }: { upcoming: SiteEv
     priceCents,
     priceTba,
   }));
+
+  const feed = `${publicSiteUrl().replace(/^https?:/, "webcal:")}/calendar.ics`;
 
   return (
     <>
@@ -90,6 +93,18 @@ export function EventsList({ upcoming, past, stats, filter }: { upcoming: SiteEv
             </nav>
           }
         />
+        <p className="text-[16px] text-quiet" data-testid="subscribe-events">
+          Never miss an event: add all of them to{" "}
+          <a href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed)}`} target="_blank" rel="noopener" className="font-bold text-blue underline underline-offset-4">
+            Google Calendar
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>{" "}
+          or{" "}
+          <a href={feed} className="font-bold text-blue underline underline-offset-4">
+            Apple Calendar / Outlook
+          </a>
+          . Your calendar then updates by itself.
+        </p>
         <p className="text-[16px] text-quiet">
           Tickets for events with registration are sold on{" "}
           <a href={SITE.tickets} target="_blank" rel="noopener" className="font-bold text-blue underline underline-offset-4">

@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { USERS, admin, anonClient, as, clientWithToken, createEvent, deleteEvent, forgedJwt, signedJwt } from "../helpers/local";
 import { runDueJobs } from "@/lib/jobs/runner";
 import { HANDLERS } from "@/lib/jobs/handlers";
-import { MemoryChatClient, MemoryDirectoryClient, MemoryDriveClient } from "@/lib/google/fakes";
+import { MemoryChatClient, MemoryDirectoryClient, DbCalendarClient, MemoryDriveClient } from "@/lib/google/fakes";
 
 describe("sign-up", () => {
   it("rejects accounts that are not esnmesa.org Google Workspace accounts", async () => {
@@ -94,7 +94,7 @@ describe("role sync", () => {
 
   it("the sync job reads the configured groups through the Directory client", async () => {
     const directory = new MemoryDirectoryClient({ "events-team@esnmesa.org": ["events@esnmesa.org", "new.events@esnmesa.org"] });
-    const google = { mode: "fake" as const, chat: new MemoryChatClient(), drive: new MemoryDriveClient(), workspaces: new MemoryDriveClient(), directory };
+    const google = { mode: "fake" as const, chat: new MemoryChatClient(), drive: new MemoryDriveClient(), workspaces: new MemoryDriveClient(), directory, calendar: new DbCalendarClient(admin) };
     const key = `directory.sync_roles.test.${Date.now()}`;
     await admin.rpc("enqueue_job", { job_kind: "directory.sync_roles", job_payload: {}, key });
     await runDueJobs({ admin, google, env: { GROUP_EVENTS: "events-team@esnmesa.org" }, baseUrl: "http://x" }, HANDLERS, { worker: "test" });
@@ -115,7 +115,7 @@ describe("jobs queue", () => {
     await deleteEvent(eventId);
   });
 
-  const google = { mode: "fake" as const, chat: new MemoryChatClient(), drive: new MemoryDriveClient(), workspaces: new MemoryDriveClient(), directory: new MemoryDirectoryClient() };
+  const google = { mode: "fake" as const, chat: new MemoryChatClient(), drive: new MemoryDriveClient(), workspaces: new MemoryDriveClient(), directory: new MemoryDirectoryClient(), calendar: new DbCalendarClient(admin) };
   const deps = { admin, google, env: {}, baseUrl: "http://x" };
 
   it("one job per idempotency key", async () => {

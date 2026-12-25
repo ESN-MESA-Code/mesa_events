@@ -6,7 +6,7 @@ import { actionContext } from "./actionContext";
 import { runDueJobs, type JobDeps } from "@/lib/jobs/runner";
 import { HANDLERS } from "@/lib/jobs/handlers";
 import { googleClients } from "@/lib/google";
-import { MemoryChatClient, MemoryDirectoryClient, MemoryDriveClient } from "@/lib/google/fakes";
+import { MemoryChatClient, MemoryDirectoryClient, DbCalendarClient, MemoryDriveClient } from "@/lib/google/fakes";
 import * as R from "@/lib/actions/roster";
 import * as P from "@/lib/actions/planning";
 import * as D from "@/lib/actions/descriptions";
@@ -224,7 +224,7 @@ describe("job retries with a failing Chat API", () => {
   it("fails, backs off, then succeeds without duplicates", async () => {
     const ev = await createEvent({ title: "Flaky", oc: USERS.oc, starts_at: daysFromNow(30) });
     const chat = new MemoryChatClient();
-    const flaky: JobDeps = { ...deps, google: { mode: "fake", chat, drive: new MemoryDriveClient(), workspaces: new MemoryDriveClient(), directory: new MemoryDirectoryClient() } };
+    const flaky: JobDeps = { ...deps, google: { mode: "fake", chat, drive: new MemoryDriveClient(), workspaces: new MemoryDriveClient(), directory: new MemoryDirectoryClient(), calendar: new DbCalendarClient(admin) } };
     await (await as(USERS.events)).rpc("request_chat_space", { event: ev.id });
 
     chat.failNext = 2; // createSpace succeeds? no: fails on the first call

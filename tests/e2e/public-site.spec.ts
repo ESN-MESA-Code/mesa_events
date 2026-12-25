@@ -84,6 +84,18 @@ test.describe("public website", () => {
     expect(ics.type).toContain("text/calendar");
   });
 
+  test("all events as a calendar to subscribe to, linked on the events page", async ({ page }) => {
+    await page.goto(`${SITE}/events`);
+    await expect(page.getByTestId("subscribe-events").getByRole("link", { name: /Apple Calendar/ })).toHaveAttribute("href", /^webcal:\/\/.+\/calendar\.ics$/);
+    const ics = await page.evaluate(async (url) => {
+      const r = await fetch(url);
+      return { status: r.status, type: r.headers.get("content-type"), text: await r.text() };
+    }, `${SITE}/calendar.ics`);
+    expect(ics.status).toBe(200);
+    expect(ics.type).toContain("text/calendar");
+    expect(ics.text).toContain("X-WR-CALNAME:ESN MESA events");
+  });
+
   test("filters work without JavaScript", async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     await unlockSite(context, SITE);

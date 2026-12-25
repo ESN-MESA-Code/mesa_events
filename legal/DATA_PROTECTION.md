@@ -414,7 +414,8 @@ info@esnmesa.org, named in the privacy notice and Impressum.
 17. **The members' area in the privacy notice** (22 December 2026): section 4 of the notices
     now describes what the app does for members – volunteering, rosters, reliability notes and
     the block list, Google Chat and Drive, claims with bank details, the Sugar Board and
-    visibility, app feedback, calendar links – and section 5 the address lookup (Photon,
+    visibility, app feedback, calendar links, the Google calendar the app keeps for each member
+    (added 26 December 2026) – and section 5 the address lookup (Photon,
     komoot GmbH) and the error reports to IT's Chat space. The board should review them before
     the trial month; sections 2–2.5 of this document do not cover them yet.
 18. **Retention periods** (proposed 22 December 2026, done every night by

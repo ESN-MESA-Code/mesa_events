@@ -37,19 +37,14 @@ export function pastOfSemester(past: SiteEvent[], semesterStart: string | null, 
   return past.filter((e) => new Date(e.startsAt) >= from && new Date(e.startsAt) <= today);
 }
 
-/** An iCalendar file for one event (Add to calendar). */
-export function eventIcs(e: SiteEvent, url: string, now: Date = new Date()): string {
-  const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/[,;]/g, (m) => `\\${m}`);
+const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/[,;]/g, (m) => `\\${m}`);
+
+function vevent(e: SiteEvent, url: string, now: Date): string[] {
   const start = new Date(e.startsAt);
   const end = e.endsAt ? new Date(e.endsAt) : new Date(start.getTime() + 2 * 3_600_000);
   const place = [e.meetingPoint, e.location].filter(Boolean).join(" – ");
-  const lines = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//ESN MESA München//Website//EN",
-    "CALSCALE:GREGORIAN",
-    "METHOD:PUBLISH",
+  return [
     "BEGIN:VEVENT",
     `UID:${e.id}@mesa.esn-germany.de`,
     `DTSTAMP:${stamp(now)}`,
@@ -61,10 +56,27 @@ export function eventIcs(e: SiteEvent, url: string, now: Date = new Date()): str
     `URL:${url}`,
     ...(e.status === "cancelled" ? ["STATUS:CANCELLED"] : []),
     "END:VEVENT",
-    "END:VCALENDAR",
   ];
+}
+
+const vcalendar = (lines: string[]) =>
   // Lines longer than 75 octets are folded (RFC 5545 3.1).
-  return lines.map(fold).join("\r\n") + "\r\n";
+  ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ESN MESA München//Website//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...lines, "END:VCALENDAR"].map(fold).join("\r\n") + "\r\n";
+
+/** An iCalendar file for one event (Add to calendar). */
+export function eventIcs(e: SiteEvent, url: string, now: Date = new Date()): string {
+  return vcalendar(vevent(e, url, now));
+}
+
+/** All public events as a calendar to subscribe to (/calendar.ics, 2026-12-26); a cancelled one says so in its title. */
+export function eventsIcs(events: SiteEvent[], siteUrl: string, now: Date = new Date()): string {
+  return vcalendar([
+    "X-WR-CALNAME:ESN MESA events",
+    "X-WR-TIMEZONE:Europe/Berlin",
+    "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
+    "X-PUBLISHED-TTL:PT1H",
+    ...events.flatMap((e) => vevent(e.status === "cancelled" ? { ...e, title: `Cancelled: ${e.title}` } : e, `${siteUrl}/events/${e.slug}`, now)),
+  ]);
 }
 
 function fold(line: string): string {

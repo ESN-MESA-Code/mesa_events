@@ -789,6 +789,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"fake_calendar_events": {
+                  Row: {
+                    "body": NonNullable<Json>,"calendar_id": string,"id": string,"writes": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": NonNullable<Json>,"calendar_id": string,"id": string,"writes"?: number
+                  }
+                  Update: {
+                    "body"?: NonNullable<Json>,"calendar_id"?: string,"id"?: string,"writes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "fake_calendar_events_calendar_id_fkey"
+      columns: ["calendar_id"]
+isOneToOne: false
+      referencedRelation: "fake_calendars"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"fake_calendars": {
+                  Row: {
+                    "created_at": string,"email": string,"id": string,"labels": NonNullable<Json>,"summary": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string,"id": string,"labels"?: NonNullable<Json>,"summary": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string,"id"?: string,"labels"?: NonNullable<Json>,"summary"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"fake_chat_members": {
                   Row: {
                     "added_at": string,"email": string,"space": string
@@ -898,6 +932,46 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"google_calendar_entries": {
+                  Row: {
+                    "content_hash": string,"profile_id": string,"starts_at": string,"uid": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_hash": string,"profile_id": string,"starts_at": string,"uid": string
+                  }
+                  Update: {
+                    "content_hash"?: string,"profile_id"?: string,"starts_at"?: string,"uid"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "google_calendar_entries_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "google_calendars"
+      referencedColumns: ["profile_id"]
+    }
+                  ]
+                },"google_calendars": {
+                  Row: {
+                    "calendar_id": string | null,"created_at": string,"enabled": boolean,"last_error": string | null,"profile_id": string,"synced_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calendar_id"?: string | null,"created_at"?: string,"enabled"?: boolean,"last_error"?: string | null,"profile_id": string,"synced_at"?: string | null
+                  }
+                  Update: {
+                    "calendar_id"?: string | null,"created_at"?: string,"enabled"?: boolean,"last_error"?: string | null,"profile_id"?: string,"synced_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "google_calendars_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"idea_partners": {
                   Row: {
@@ -1875,8 +1949,14 @@ isOneToOne: false
 "drop_out":
 { Args: { "assignment": string,"reason"?: string }; Returns: undefined
                            },
+"enqueue_google_calendar":
+{ Args: { "member": string,"wait_seconds"?: number }; Returns: undefined
+                           },
 "enqueue_job":
 { Args: { "coalescing"?: boolean,"job_event"?: string,"job_kind": string,"job_payload": Json,"key": string }; Returns: number
+                           },
+"enrol_google_calendars":
+{ Args: { "everyone"?: boolean }; Returns: number
                            },
 "ensure_cash_report":
 { Args: { "box"?: string,"event"?: string,"internal_event"?: string }; Returns: string
@@ -1971,6 +2051,11 @@ isOneToOne: false
 "get_public_event":
 { Args: { "token": string }; Returns: {
               "closed": boolean,"closes_at": string,"event_date": string,"id": string,"opens_at": string,"risk_notice": string,"title": string
+            }[]
+                           },
+"google_calendar_items":
+{ Args: { "item"?: string,"member"?: string }; Returns: {
+              "calendar_id": string,"cancelled": boolean,"description": string,"email": string,"ends_at": string,"kind": string,"location": string,"part": string,"path": string,"profile_id": string,"starts_at": string,"title": string,"uid": string
             }[]
                            },
 "handle_room_request":
@@ -2283,6 +2368,9 @@ isOneToOne: false
                            },
 "set_idea_partners":
 { Args: { "idea": string,"partners": Json }; Returns: undefined
+                           },
+"set_my_google_calendar":
+{ Args: { "turn_on": boolean }; Returns: undefined
                            },
 "set_my_payout_details":
 { Args: { "account_holder"?: string,"iban"?: string,"method": string,"paypal_email"?: string }; Returns: number

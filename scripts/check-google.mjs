@@ -18,7 +18,7 @@
 // environment or from .env.google-check (git-ignored):
 //   GOOGLE_CHAT_SUBJECT, GOOGLE_ADMIN_SUBJECT, GOOGLE_DRIVE_SUBJECT,
 //   DRIVE_PHOTOS_FOLDER_ID, DRIVE_WORKSPACES_FOLDER_ID, BACKUP_DRIVE_FOLDER_ID,
-//   GROUP_EVENTS … GROUP_ADMINS, ALERT_CHAT_WEBHOOK_URL (optional).
+//   GOOGLE_CHAT_CARDS, GOOGLE_CALENDAR_SYNC, GROUP_EVENTS … GROUP_ADMINS, ALERT_CHAT_WEBHOOK_URL (optional).
 // A key, if used, is never printed.
 //
 // What it leaves behind: one Chat space "MESA Events check – delete me" (the
@@ -54,6 +54,8 @@ const jiti = createJiti(import.meta.url, { alias: { "@": root } });
 const { CHAT_SCOPES, GoogleChatClient } = await jiti.import(`${root}/lib/google/chat.ts`);
 const { DRIVE_SCOPES, GoogleDriveClient } = await jiti.import(`${root}/lib/google/drive.ts`);
 const { GROUP_MEMBER_SCOPE, GoogleDirectoryClient } = await jiti.import(`${root}/lib/google/directory.ts`);
+const { CALENDAR_SCOPE, GoogleCalendarClient } = await jiti.import(`${root}/lib/google/calendar.ts`);
+const { CALENDAR_DESCRIPTION, LABELS, calendarEntry, entryId } = await jiti.import(`${root}/lib/googleCalendar.ts`);
 const { DriveBackupStore } = await jiti.import(`${root}/lib/backup/store.ts`);
 const { accessToken, iamSigner } = await jiti.import(`${root}/lib/google/serviceAccount.ts`);
 const { alertWebhook } = await jiti.import(`${root}/lib/alerts.ts`);
@@ -82,7 +84,7 @@ const section = (title) => console.log(`\n${title}`);
 /** What the usual Google errors mean for this setup. */
 function hint(text) {
   if (/unauthorized_client/.test(text))
-    return "Domain-wide delegation is missing or lacks this scope: Admin console → Security → API controls → Domain-wide delegation, the service account's Unique ID with all five scopes (it can take a few minutes).";
+    return "Domain-wide delegation is missing or lacks this scope: Admin console → Security → API controls → Domain-wide delegation, the service account's Unique ID with every scope of docs/DEPLOY.md, section 2a (it can take a few minutes).";
   if (/invalid_grant/.test(text) && /account not found/i.test(text))
     return "Google does not know this service account: it was deleted, or the key belongs to another one.";
   if (/invalid_grant/.test(text) && /email|user/i.test(text))
@@ -207,6 +209,40 @@ else {
       ok(`direct message to ${args.member} (notifications)`);
     } catch (e) {
       bad(`direct message to ${args.member}`, e);
+    }
+  }
+}
+
+// --- 3b. members' Google calendars -------------------------------------------
+
+section("Google Calendar (acting as the member)");
+if (env.GOOGLE_CALENDAR_SYNC !== "on") skip("GOOGLE_CALENDAR_SYNC is not on – members use the iCal link");
+else if (!args.member) skip("no --member: pass --member you@esnmesa.org to test the calendar in your account");
+else {
+  const calendar = new GoogleCalendarClient(sa);
+  let id = null;
+  try {
+    await accessToken(sa, [CALENDAR_SCOPE], args.member);
+    ok("token with the calendar scope");
+    id = await calendar.createCalendar(args.member, { summary: "MESA Events check", description: CALENDAR_DESCRIPTION, labels: Object.values(LABELS) });
+    const uid = "event-00000000-0000-4000-8000-000000000001@mesa";
+    const starts = new Date(Date.now() + 86_400_000).toISOString();
+    const entry = calendarEntry({ uid, kind: "event", part: "oc", title: "Calendar check", starts_at: starts, ends_at: null, location: null, description: null, path: "/calendar", cancelled: false }, "https://events.esnmesa.org");
+    await calendar.putEntry(args.member, id, entryId(uid), entry);
+    await calendar.putEntry(args.member, id, entryId(uid), { ...entry, summary: "Calendar check – edited" });
+    await calendar.deleteEntry(args.member, id, entryId(uid));
+    // Written again after a deletion: an event that comes back must reappear.
+    await calendar.putEntry(args.member, id, entryId(uid), entry);
+    ok("calendar created; entry written, changed, removed and written again");
+  } catch (e) {
+    bad("Google Calendar", e);
+  }
+  if (id) {
+    try {
+      await calendar.deleteCalendar(args.member, id);
+      ok("calendar deleted");
+    } catch (e) {
+      bad(`deleting the calendar "MESA Events check" – delete it by hand`, e);
     }
   }
 }
