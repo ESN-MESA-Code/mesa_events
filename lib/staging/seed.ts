@@ -35,8 +35,8 @@ import {
   type SpacePerson,
 } from "@/lib/chatMessages";
 import { chatMessageId } from "@/lib/google/chat";
-import { FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
-import { driveFolderUrl, photoFolderPath } from "@/lib/photos";
+import { DbDriveClient, FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
+import { PHOTO_AREAS, driveFolderUrl, photoFolderPath } from "@/lib/photos";
 import { NOTICE_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { DEMO_PEOPLE, RETIRED_DEMO_PEOPLE, demoEmail, person, type DemoPerson } from "@/lib/staging/people";
 import { demoPassword } from "@/lib/staging/password";
@@ -838,7 +838,8 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   const semesterIds = new Map<string, string>();
   // The browser key of self check-ins (feedback, 2026-12-13): its own sequence, so the rest of the demo stays as it was.
   const keyRng = new Rng(SEED + 1);
-  const existingSemesters = check(await db.from("fake_drive_folders").select("id, name").eq("parent_id", root), "semester folders");
+  const photoArea = (await new DbDriveClient(db, root).ensureChild(root, PHOTO_AREAS.public)).id;
+  const existingSemesters = check(await db.from("fake_drive_folders").select("id, name").eq("parent_id", photoArea), "semester folders");
   for (const b of built) {
     const s = b.spec;
     const start = Date.parse(b.startsAt);
@@ -868,11 +869,11 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
       }
     }
     if (s.photos !== undefined && b.space) {
-      const [semester, name] = photoFolderPath(berlinDate(b.startsAt), b.title);
+      const [area, semester, name] = photoFolderPath(berlinDate(b.startsAt), b.title, "public");
       if (!semesterIds.has(semester)) {
         const existing = existingSemesters.find((f) => f.name === semester);
         const id = existing?.id ?? `fakefolder-demosem-${rng.hex(10)}`;
-        if (!existing) folders.push({ id, parent_id: root, name: semester, created_at: iso(start - 30 * DAY) });
+        if (!existing) folders.push({ id, parent_id: photoArea, name: semester, created_at: iso(start - 30 * DAY) });
         semesterIds.set(semester, id);
       }
       const id = `${EVENT_FOLDER_PREFIX}${rng.hex(10)}`;
@@ -880,7 +881,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
       const firstPhoto = rng.int(1000, 8000);
       for (let i = 0; i < s.photos; i++) files.push({ id: `${id}-${i + 1}`, folder_id: id, file_name: `IMG_${firstPhoto + i}.jpg`, mime_type: "image/jpeg", size: rng.int(1_800_000, 6_500_000), created_at: iso(start + 16 * HOUR + i * 60_000) });
       const counted = Math.min(now - 30 * 60_000, start + 3 * DAY);
-      photoFolders.push({ event_id: b.id, folder_id: id, folder_url: driveFolderUrl(id), folder_path: `${semester}/${name}`, photo_count: s.photos, counted_at: iso(counted), created_at: iso(start - 6 * HOUR), updated_at: iso(counted) });
+      photoFolders.push({ event_id: b.id, folder_id: id, folder_url: driveFolderUrl(id), folder_path: `${area}/${semester}/${name}`, photo_count: s.photos, counted_at: iso(counted), created_at: iso(start - 6 * HOUR), updated_at: iso(counted) });
       doneJob("drive.ensure_folder", `drive.ensure_folder:${b.id}`, b.id, start - 6 * HOUR);
       const remindAt = Date.parse(berlinInputToIso(`${plusDays(berlinDate(b.endsAt ?? b.startsAt), 1)}T10:00`));
       if (remindAt <= now) {

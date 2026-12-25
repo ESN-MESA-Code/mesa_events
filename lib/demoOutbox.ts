@@ -51,7 +51,7 @@ export function sortOutbox(entries: OutboxEntry[]): OutboxEntry[] {
   return [...entries].sort((a, b) => b.at.localeCompare(a.at) || a.title.localeCompare(b.title));
 }
 
-/** A folder's path from the photo drive's root ("WiSe_26-27 / 2026-11-05 Pub Quiz"). */
+/** A folder's path from the photo drive's root ("Public Events / 2026 WiSe / 2026-11-05 Pub Quiz"). */
 export function folderPath(id: string, folders: ReadonlyMap<string, { name: string; parent: string }>): string {
   const parts: string[] = [];
   let cur = folders.get(id);

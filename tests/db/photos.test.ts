@@ -1,6 +1,6 @@
 // Event photos in Google Drive (brief 2026-10-29, A): pg_cron's scheduler
 // enqueues the folder, the two Chat reminders (once each) and the counts;
-// the jobs create <semester>/<yyyy-MM-dd Title> in the fake Drive and post
+// the jobs create Public Events/<semester>/<yyyy-MM-dd Title> in the fake Drive and post
 // to the fake Chat; "Check again" and the OC's tick, with who may do what.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { USERS, admin, as, createEvent, hoursFromNow } from "../helpers/local";
@@ -57,7 +57,7 @@ afterAll(async () => {
 });
 
 describe("folders and reminders on schedule", () => {
-  it("creates <semester>/<yyyy-MM-dd Title> on the event's day, not before, not for cancelled events", async () => {
+  it("creates Public Events/<semester>/<yyyy-MM-dd Title> on the event's day, not before, not for cancelled events", async () => {
     await schedule();
     const { data: jobs } = await admin.from("jobs").select("idempotency_key").in("event_id", created);
     const keys = (jobs ?? []).map((j) => j.idempotency_key);
@@ -70,12 +70,13 @@ describe("folders and reminders on schedule", () => {
 
     await runJobs();
     const folder = await folderOf(now.id);
-    const [semester, name] = photoFolderPath(berlinDate(now.starts_at), now.title);
+    const [area, semester, name] = photoFolderPath(berlinDate(now.starts_at), now.title, "public");
     expect(name).not.toContain("/");
-    expect(folder).toMatchObject({ folder_path: `${semester}/${name}`, folder_url: `https://drive.google.com/drive/folders/${folder!.folder_id}` });
+    expect(folder).toMatchObject({ folder_path: `${area}/${semester}/${name}`, folder_url: `https://drive.google.com/drive/folders/${folder!.folder_id}` });
     const { data: fake } = await admin.from("fake_drive_folders").select("name, parent_id").eq("id", folder!.folder_id!).single();
-    const { data: parent } = await admin.from("fake_drive_folders").select("name").eq("id", fake!.parent_id).single();
-    expect([parent!.name, fake!.name]).toEqual([semester, name]);
+    const { data: parent } = await admin.from("fake_drive_folders").select("name, parent_id").eq("id", fake!.parent_id).single();
+    const { data: top } = await admin.from("fake_drive_folders").select("name").eq("id", parent!.parent_id).single();
+    expect([top!.name, parent!.name, fake!.name]).toEqual(["Public Events", semester, name]);
   });
 
   it("posts each reminder once in the event's space", async () => {
@@ -86,7 +87,7 @@ describe("folders and reminders on schedule", () => {
     const upload = await messagesIn(yesterday.space);
     expect(upload).toHaveLength(1);
     const folder = await folderOf(yesterday.id);
-    expect(upload[0].text).toContain(`Please upload your pictures and videos here: <${folder!.folder_url}|📁 ${folder!.folder_path!.split("/")[1]}>`);
+    expect(upload[0].text).toContain(`Please upload your pictures and videos here: <${folder!.folder_url}|📁 ${folder!.folder_path!.split("/").at(-1)}>`);
 
     // The scheduler runs every 5 minutes: nothing is posted twice.
     await schedule();

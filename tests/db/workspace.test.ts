@@ -48,14 +48,15 @@ describe("the workspace", () => {
     expect(list.filter((f) => f.app).map((f) => f.name).sort()).toEqual(["Event description", "Event info", "Photos"]);
     const { data: ws } = await admin.from("event_workspaces").select("folder_id, folder_path, info_doc_id").eq("event_id", past).single();
     // In the workspace drive, not the photo drive; the shortcut points at the event's photo folder there.
-    expect(ws!.folder_path).toMatch(/^(SoSe|WiSe)_[\d-]+\/.+ Scavenger Hunt WS$/);
+    expect(ws!.folder_path).toMatch(/^\d{4} (SoSe|WiSe)\/.+ Scavenger Hunt WS$/);
     const { data: semester } = await admin.from("fake_drive_folders").select("parent_id").eq("id", (await admin.from("fake_drive_folders").select("parent_id").eq("id", ws!.folder_id!).single()).data!.parent_id).single();
     expect(semester!.parent_id).toBe(root);
     const { data: photos } = await admin.from("event_photo_folders").select("folder_id, folder_url").eq("event_id", past).single();
     expect(list.find((f) => f.name === "Photos")!.url).toBe(photos!.folder_url);
     const { data: photoParent } = await admin.from("fake_drive_folders").select("parent_id").eq("id", photos!.folder_id!).single();
     const { data: photoSemester } = await admin.from("fake_drive_folders").select("parent_id").eq("id", photoParent!.parent_id).single();
-    expect(photoSemester!.parent_id).toBe(photoRoot);
+    const { data: photoArea } = await admin.from("fake_drive_folders").select("name, parent_id").eq("id", photoSemester!.parent_id).single();
+    expect(photoArea).toEqual({ name: "Public Events", parent_id: photoRoot });
     const { data: info } = await admin.from("fake_drive_files").select("content").eq("id", ws!.info_doc_id!).single();
     expect(info!.content).toContain("Test the route the day before.");
     expect(info!.content).toContain("Walk the route");

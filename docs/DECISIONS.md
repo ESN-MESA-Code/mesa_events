@@ -2479,3 +2479,15 @@ Asked for: a security review before production, and the public website not publi
   impersonates with `generateAccessToken`, which cannot act as a user – hence "Service Account
   Token Creator" for the Vercel principal. A JSON key still works (Docker/VPS). The check script
   signs through the admin's `gcloud` login.
+
+## 2026-12-25 – Photo drive: public and internal events, semesters that sort
+
+- **Path:** `<photo drive>/Public Events/<semester>/<yyyy-MM-dd Title>`, internal events
+  (`audience = members`) under `Internal Events`. `DRIVE_PHOTOS_FOLDER_ID` is now the drive itself,
+  no longer its `Public Events` folder – change the variable together with this release.
+- **Semesters** `2026 SoSe` (April–September) and `2026 WiSe` (October–March, named after the year it
+  starts in) instead of the bot's `SoSe_26` / `WiSe_26-27`: all the same length and in order of time.
+  No category folders; Drive's search finds a type. Network Events and Training stay manual.
+- **Folders already made stay where they are** (the stored folder id decides). The event workspaces use
+  the new semester names too; a workspace already made is kept – only its own folder's name (date and
+  title) is compared, so the new semester name does not make a second one.

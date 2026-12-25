@@ -123,7 +123,7 @@ values are baked in at build time – change one, then deploy again.
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | only without federation (e.g. the Docker/VPS target): a JSON key's private key with `\n` line breaks – Sensitive | instead of the three above |
 | `GOOGLE_ADMIN_SUBJECT` | a Workspace admin the Directory API impersonates | required (role sync) |
 | `GOOGLE_CHAT_SUBJECT` | `events-bot@esnmesa.org` | required (Chat spaces) |
-| `DRIVE_PHOTOS_FOLDER_ID` | root folder of the photo shared drive | required (photos) |
+| `DRIVE_PHOTOS_FOLDER_ID` | the photo shared drive's own id – the app makes `Public Events` and `Internal Events` in it (before 2026-12-25 this was the `Public Events` folder; left like that, the app makes a second `Public Events` inside it) | required (photos) |
 | `DRIVE_WORKSPACES_FOLDER_ID` | root folder of the event-workspaces shared drive | required (Playbook workspaces) |
 | `BACKUP_DRIVE_FOLDER_ID` | backup folder (shared with IT and the Board only) | required (nightly backup) |
 | `ALERT_CHAT_WEBHOOK_URL` | incoming webhook of IT's Google Chat space (Space → Apps & integrations → Webhooks) | recommended (error alerts) |

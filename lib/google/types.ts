@@ -33,7 +33,7 @@ export interface DriveClient {
   /**
    * The folder at `path` below the client's root (the photo drive's
    * DRIVE_PHOTOS_FOLDER_ID, or the workspace drive's DRIVE_WORKSPACES_FOLDER_ID),
-   * e.g. ["WiSe_26-27", "2026-11-02 Pub quiz"]; missing folders are created,
+   * e.g. ["Public Events", "2026 WiSe", "2026-11-02 Pub quiz"]; missing folders are created,
    * existing ones of the same name reused (idempotent).
    */
   ensureFolder(path: string[]): Promise<{ id: string; url: string }>;

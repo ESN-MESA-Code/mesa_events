@@ -1,6 +1,7 @@
 // Event photos in Drive (brief 2026-10-29, A), scheduled by
 // private.schedule_photo_jobs() (pg_cron, every 5 minutes):
-// * drive.ensure_folder – the event's folder <semester>/<yyyy-MM-dd Title>,
+// * drive.ensure_folder – the event's folder
+//   <Public|Internal Events>/<semester>/<yyyy-MM-dd Title>,
 //   created or found by name, stored in event_photo_folders;
 // * drive.count_photos – the number of files in it (coalescing: "Check
 //   again" and the hourly count share one job per event);
@@ -21,17 +22,17 @@ const eventIdOf = (job: Job) => {
 };
 
 async function loadEvent(deps: JobDeps, id: string) {
-  const { data, error } = await deps.admin.from("events").select("id, title, starts_at, status, chat_space_name").eq("id", id).maybeSingle();
+  const { data, error } = await deps.admin.from("events").select("id, title, starts_at, audience, status, chat_space_name").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
   return data;
 }
 
 /** The event's folder: the stored one, or found/created in Drive and stored. */
-export async function ensurePhotoFolder(deps: JobDeps, event: { id: string; title: string; starts_at: string }) {
+export async function ensurePhotoFolder(deps: JobDeps, event: { id: string; title: string; starts_at: string; audience: string }) {
   const { data: row, error } = await deps.admin.from("event_photo_folders").select("folder_id, folder_url, folder_path").eq("event_id", event.id).maybeSingle();
   if (error) throw new Error(error.message);
   if (row?.folder_id && row.folder_url && row.folder_path) return { id: row.folder_id, url: row.folder_url, path: row.folder_path };
-  const path = photoFolderPath(berlinDate(event.starts_at), event.title);
+  const path = photoFolderPath(berlinDate(event.starts_at), event.title, event.audience);
   const folder = await deps.google.drive.ensureFolder(path);
   const { error: e } = await deps.admin
     .from("event_photo_folders")
