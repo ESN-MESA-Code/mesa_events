@@ -148,7 +148,7 @@ test("your first 30 days: optional ticks, mission steps tick themselves", async 
   await page.reload();
   await expect(page.getByTestId("f30-calendar")).toBeChecked();
   await expect(page.getByTestId("journey-day-1")).toContainText("Ticks itself when you earn the badge.");
-  await expect(page.getByTestId("to-fill-in")).toContainText("joining a team");
+  await expect(page.locator("main")).toContainText("These positions are elected");
 });
 
 test("the mission guide: it explains, asks and checks, shows where things are, and the Academy keeps the ticks", async ({ as }) => {
