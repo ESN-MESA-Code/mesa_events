@@ -17,7 +17,7 @@ found here (people who left stayed in the Chat space) was one the fakes could no
 | People who dropped out, were replaced, or no longer belong would have **stayed in the event's Chat space** and read on, while the app recorded them as gone: the address used is not the one Google documents, and its 404 was read as "not a member". Not confirmed against Google. | high | 125ceac | unit google; `check:google` now adds, removes, adds |
 | **A moved event told nobody** (only the pinned message was edited): helpers come on the old day. The space kept the old date in its name; the description kept the old date without a warning. | high | 9a13822 | db chat; e2e phone-and-moves |
 | After the roster nobody could change an event's **time**; the date of a trip or internal event not at all. HR and the Board could not cancel, move or remove their own internal events. | high | 9a13822 | db internalEvents; e2e phone-and-moves |
-| Finance could approve **more than the receipt** says (a comma in the wrong place). | high | "Finance: no approval above the receipt's amount" | db reimbursements |
+| Finance could approve **more than the receipt** says (a comma in the wrong place). | high | 61f72d0 | db reimbursements |
 | **Bad reception at the event:** the attendance form said "This link may be invalid", or "TypeError: Failed to fetch". | high | 4b8da8a | e2e phone-and-moves |
 | Without a connection, any button replaced the page with an error, and typed text was lost. Pages that fail had no error page. | medium | 4b8da8a | e2e phone-and-moves; the error page looked at once by hand |
 | **Every month page of the Events team scrolled sideways on phones** (556 px too wide). | medium | 4b8da8a | e2e phone-and-moves (34 pages at 375 px) |
@@ -94,4 +94,20 @@ The fakes now refuse what Google refuses (`lib/google/rules.ts`), so tests and t
 
 ## 6. Test results
 
-RESULTS
+On 3d75f57, the last commit with code (after it only this report changed):
+
+| Check | Result |
+|---|---|
+| lint, typecheck, `gen:actions --check` | clean |
+| unit | 890 passed |
+| database | 4169 passed |
+| end-to-end (production build) | 141 passed, 1 skipped (the organiser's part of the attendance test on the phone project, on purpose) |
+| bundle | 20 passed |
+| end-to-end (staging build) | 9 passed |
+
+**One test is unreliable:** `tests/db/attendance.test.ts`, "live list (realtime)". It failed in two of the
+complete database runs of this review, one of them while the disk quota for `/tmp` was used up, and passed
+in the others. The cause was not found; the shared realtime container was not restarted. The attendance
+page also fetches every 15 seconds, so the OC's list stays right without it.
+
+The baseline before any change: 880 unit, 4160 database, 135 end-to-end (2 skipped), 20 bundle, 9 staging, no failure.
