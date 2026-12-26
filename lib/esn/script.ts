@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const FILE = path.join(process.cwd(), "tools", "esn-activities", "mesa-esn.user.js");
+const FILE = path.join(/* turbopackIgnore: true */ process.cwd(), "tools", "esn-activities", "mesa-esn.user.js");
 
 export function userscript(baseUrl: string, token?: string): string {
   const base = baseUrl.replace(/\/+$/, "");

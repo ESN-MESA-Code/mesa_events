@@ -8,7 +8,9 @@ import { ImageResponse } from "next/og";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-const file = (p: string) => readFile(join(process.cwd(), p));
+// The files are traced explicitly (outputFileTracingIncludes, next.config.ts); without the comment
+// the dynamic path makes the build trace the whole project into every function.
+const file = (p: string) => readFile(join(/* turbopackIgnore: true */ process.cwd(), p));
 
 async function assets() {
   const [black, regular, logo] = await Promise.all([
