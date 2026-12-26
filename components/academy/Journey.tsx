@@ -32,7 +32,7 @@ export function First30() {
           return (
             <li key={stage.id} className="relative flex gap-4" data-testid={`journey-${stage.id}`}>
               <span
-                className={cn("relative z-10 mt-4 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-4 ring-[var(--background)]", stageDone ? "bg-emerald-600 text-white" : "bg-esn text-white")}
+                className={cn("relative z-10 mt-4 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-4 ring-[var(--background)]", stageDone ? "bg-emerald-700 text-white" : "bg-esn text-white")}
                 aria-hidden="true"
               >
                 {stageDone ? <Check className="h-4.5 w-4.5" /> : stage.when.replace("Week ", "W").replace("Day ", "D")}
@@ -52,7 +52,7 @@ export function First30() {
                     return (
                       <li key={s.id} className="flex items-start gap-3">
                         {m ? (
-                          <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border", done ? "border-emerald-600 bg-emerald-600 text-white" : "border-gray-300")} aria-hidden="true">
+                          <span className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border", done ? "border-emerald-600 bg-emerald-700 text-white" : "border-gray-300")} aria-hidden="true">
                             {done && <Check className="h-3.5 w-3.5" />}
                           </span>
                         ) : (

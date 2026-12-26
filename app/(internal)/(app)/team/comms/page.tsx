@@ -262,7 +262,8 @@ export default async function CommsPage({ searchParams }: { searchParams: Promis
                                 {v.marks.includes("missed") && <Badge tone="gray">missed</Badge>}
                               </div>
                             </div>
-                            <div className="flex shrink-0 flex-wrap items-center gap-2" data-testid="row-action">
+                            {/* A note is long: on a phone it goes below, or the title would be one word wide. */}
+                            <div className={cn("flex shrink-0 flex-wrap items-center gap-2", ["write", "happened", "report"].includes(v.current ?? "") && "max-sm:basis-full")} data-testid="row-action">
                               {v.current === "write" && <span className="text-xs text-gray-500">The OC writes it – reminded automatically</span>}
                               {v.current === "review" && (
                                 <Link href={`/events/${r.event_id}/description?from=comms`} className={buttonVariants({ size: "sm" })}>

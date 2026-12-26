@@ -18,7 +18,7 @@ export const buttonVariants = cva(
         outline: "border border-gray-300 bg-white text-gray-800 shadow-sm hover:border-gray-400 hover:bg-gray-50",
         ghost: "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
         destructive: "bg-red-600 text-white hover:bg-red-700",
-        success: "bg-emerald-600 text-white hover:bg-emerald-700",
+        success: "bg-emerald-700 text-white hover:bg-emerald-800",
         link: "text-esn underline-offset-4 hover:underline",
       },
       size: {
@@ -131,7 +131,8 @@ export function PageHeader({ title, description, children }: { title: string; de
         <h1 className="break-words text-[1.75rem] font-bold leading-tight tracking-tight text-gray-900 sm:text-[1.875rem]">{title}</h1>
         {description && <p className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-gray-500">{description}</p>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {/* Never wider than the page: in Safari a long month list pushed it aside on phones (2026-12-26). */}
+      {children && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
 }

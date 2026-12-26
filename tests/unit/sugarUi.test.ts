@@ -31,6 +31,8 @@ describe("compose help text (spec 'Compose' 7, exact copy)", () => {
       "Shows on Jonas's public board. Members can react. Jonas can hide it anytime. Anonymous public notes wait for Jonas's OK first. Only HR sees the author if it is reported."
     );
     expect(composeHelpText(false, false, "Jonas")).toBe("Only Jonas sees this.");
+    // Nobody picked yet: it said "them's public board" (2026-12-26).
+    expect(composeHelpText(true, false, null)).toBe("Shows on their public board. Members can react. They can hide it anytime.");
     expect(composeHelpText(false, true, "Jonas")).toBe("Only Jonas sees this. Your name is hidden. Only HR sees it if the note is reported.");
   });
 

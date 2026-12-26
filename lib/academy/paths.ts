@@ -122,7 +122,7 @@ export const PATHS: LearningPath[] = [
         title: "On the day",
         steps: [
           "A risky event (a hike)? Write a **Risk notice** in the description (Details) – participants agree to it when they sign in.",
-          "Signing off is yours: the attendance list with the headcount (**Finish & sign off**), and the cash box.",
+          "Signing off is yours: the attendance list with the headcount (**Sign off & close sign-ins**), and the cash box.",
         ],
         recap: [{ mission: "teamwork", part: "event-day" }],
       },

@@ -28,7 +28,7 @@ test("no page of a month, a team or a member scrolls sideways on a phone", async
   } as const;
   for (const [who, paths] of Object.entries(visits)) {
     const page = await as(USERS[who as keyof typeof visits]);
-    await page.setViewportSize({ width: 375, height: 812 });
+    await page.setViewportSize({ width: 360, height: 780 });
     for (const path of paths) {
       await page.goto(path);
       await expect(page.locator("h1").first()).toBeVisible();
@@ -154,4 +154,23 @@ test("without a connection: a button says so and the page stays; the attendance 
   await form.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(form.getByText("has been recorded", { exact: false })).toBeVisible();
   await guest.close();
+});
+
+test("by keyboard: past the bar in one press, and the focus comes back from the idea dialog", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/ideas");
+  await expect(page.locator("h1").first()).toBeVisible();
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to content" });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+
+  const propose = page.locator('a[href="#propose"]').first();
+  await propose.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(propose).toBeFocused();
 });

@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 export const TILE_TONE = {
   default: "bg-esn/5 text-esn-dark",
-  live: "bg-esn-orange/10 text-esn-orange",
+  live: "bg-esn-orange/10 text-[#9A4F06]",
   /** An open slot to claim (Home). */
   open: "bg-sky-50 text-sky-800",
   /** Cancelled or dropped. */
@@ -25,7 +25,7 @@ export function DateTile({ iso, endIso, live, tone = "default", className }: { i
       aria-hidden="true"
       data-testid={span ? "date-tile-span" : undefined}
     >
-      <span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{span && span[2] !== month ? `${month}–${span[2]}` : month}</span>
+      <span className="text-[10px] font-semibold uppercase tracking-wide">{span && span[2] !== month ? `${month}–${span[2]}` : month}</span>
       <span className={cn("font-bold tabular-nums", span ? "text-base" : "text-lg")}>{span ? `${day}–${span[1]}` : day}</span>
       <span className="text-[10px] text-gray-500">{span ? `${weekday}–${span[0]}` : weekday}</span>
     </div>

@@ -84,7 +84,7 @@ export function TabBar({ label, tabs, testId, inset = false }: { label: string; 
           {t.label}
           {t.note && <span className="h-2 w-2 rounded-full bg-esn-orange" title={t.note} aria-label={t.note} />}
         </span>
-        {t.step?.due && <span className={cn("text-[11px] font-normal", t.step.state === "current" ? (t.step.late ? "text-red-700" : "text-gray-700") : "text-gray-400")}>{t.step.due}</span>}
+        {t.step?.due && <span className={cn("text-[11px] font-normal", t.step.state === "current" ? (t.step.late ? "text-red-700" : "text-gray-700") : "text-gray-500")}>{t.step.due}</span>}
       </Link>
     </li>
   );

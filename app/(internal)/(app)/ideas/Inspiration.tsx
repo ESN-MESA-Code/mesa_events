@@ -87,6 +87,8 @@ export function IdeasWorkspace({
     document.documentElement.style.overflow = "";
     // So the next click on a #propose link opens it again.
     if (window.location.hash === "#propose") history.replaceState(null, "", window.location.pathname + window.location.search);
+    // Following the link took the focus away, so the dialog cannot give it back by itself (2026-12-26).
+    if (document.activeElement === document.body) document.querySelector<HTMLElement>('a[href="#propose"]')?.focus({ preventScroll: true });
   };
   useEffect(() => {
     const check = () => window.location.hash === "#propose" && openPanel();

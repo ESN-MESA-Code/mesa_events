@@ -7,7 +7,7 @@
    Primary    #303783  buttons, links, active states
    Secondary  #484CA6  focus rings, hover tints
    Page       #F4F5FA  · Card #FFFFFF · Border #E9EAF0
-   Text       #171B2C  · Muted #697080
+   Text       #171B2C  · Muted #5F6676
    Accent     #F39A3C  badges, highlights (sparingly)
    ESN:       cyan #00AEEF · orange #F47920 · green #7AC143 · magenta #EC008C
 ──────────────────────────────────────────────────────────────────────────── */
@@ -23,7 +23,7 @@
   /* Focus rings: the secondary blue (the cyan was 2.6:1 on white). */
   --color-ring: #484CA6;
   /* A cool grey scale tuned to the page: every gray-* class follows it.
-     200 is the border, 500 the muted text (4.9:1), 900 the main text. */
+     200 is the border, 400 side notes, 500 the muted text (5.8:1), 900 the main text. */
   --color-gray-50: #F7F8FB;
   --color-gray-100: #EFF0F5;
   --color-gray-200: #E9EAF0;
@@ -57,6 +57,15 @@
      widened the page behind it, so every month page scrolled sideways on phones (2026-12-26). */
   .overflow-x-auto {
     position: relative;
+  }
+}
+
+@layer base {
+  /* A link inside a sentence is underlined: its blue alone is too close to the text (2026-12-26). */
+  p > a.text-esn {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
   }
 }
 

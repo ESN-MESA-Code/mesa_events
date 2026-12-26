@@ -167,7 +167,7 @@ export function AttendanceManager({
               data-testid="list-state"
               className={cn(
                 "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                signedOff ? "bg-emerald-50 text-emerald-800" : state === "open" ? "bg-emerald-600 text-white" : state === "upcoming" ? "bg-esn/10 text-esn" : "border border-amber-200 bg-amber-50 text-amber-800"
+                signedOff ? "bg-emerald-50 text-emerald-800" : state === "open" ? "bg-emerald-700 text-white" : state === "upcoming" ? "bg-esn/10 text-esn" : "border border-amber-200 bg-amber-50 text-amber-800"
               )}
             >
               {signedOff ? "✓ Signed off" : state === "open" ? "Open for sign-ins" : state === "upcoming" ? "Not open yet" : "Closed – awaiting sign-off"}

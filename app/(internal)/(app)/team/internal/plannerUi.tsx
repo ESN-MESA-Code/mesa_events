@@ -8,7 +8,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Draggable({ id, data, disabled, children, className }: { id: string; data: Data; disabled: boolean; children: React.ReactNode; className?: string }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data, disabled });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data, disabled, attributes: { role: "group" } }); // a group, not a button: it holds links and buttons
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} className={cn(className, !disabled && "cursor-grab touch-none active:cursor-grabbing", isDragging && "opacity-40")}>
       {children}

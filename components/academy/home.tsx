@@ -105,7 +105,7 @@ function Status({ complete, started, current, number }: { complete: boolean; sta
     <span
       className={cn(
         "relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ring-4 ring-[var(--background)]",
-        complete ? "bg-emerald-600 text-white" : current ? "bg-esn text-white" : started ? "bg-[#FEF3E6] text-[#9A4F06] ring-offset-0" : "bg-white text-gray-500 shadow-sm ring-gray-100"
+        complete ? "bg-emerald-700 text-white" : current ? "bg-esn text-white" : started ? "bg-[#FEF3E6] text-[#9A4F06] ring-offset-0" : "bg-white text-gray-500 shadow-sm ring-gray-100"
       )}
       aria-label={complete ? "Completed" : started ? "In progress" : "Not started"}
       role="img"

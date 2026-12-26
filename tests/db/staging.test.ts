@@ -331,6 +331,9 @@ describe("practice accounts (workshops)", () => {
     const own = await auth.from("events").select("id").eq("id", a.eventId);
     expect(own.error).toBeNull();
     expect(own.data).toHaveLength(1);
+    // Mission 04: an expense not for an event. The clean-up stopped at such an account (2026-12-26).
+    const expense = await auth.rpc("register_general_receipt", { vendor: "Edeka", amount_cents: 640, purchased_on: new Date().toISOString().slice(0, 10), description: "Snacks for the office" });
+    expect(expense.error).toBeNull();
 
     // The clean-up every seed (and "Reset demo data") runs removes both, accounts included.
     await seedStaging(admin, LOCAL_SEED);
