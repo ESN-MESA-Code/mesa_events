@@ -28,7 +28,7 @@ test("Events cancels an event, Comms is shown it, Events reopens it", async ({ p
     const { data: e } = await admin.from("events").select("chat_space_name").eq("id", ev.id).single();
     const { data: msgs } = await admin.from("fake_chat_messages").select("text").eq("space", e!.chat_space_name!).like("text", "🚫%");
     expect(msgs).toHaveLength(1);
-    expect(msgs![0].text).toContain("Reason: Venue closed");
+    expect(msgs![0].text).toContain("Reason: “Venue closed”");
     expect(msgs![0].text).toContain("<users/helper@esnmesa.org>");
 
     // Comms: the description is out, the event is off.
