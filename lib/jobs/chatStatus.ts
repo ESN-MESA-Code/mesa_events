@@ -10,7 +10,8 @@ import { eventStatus } from "@/lib/chatStatus";
 import { eventAddress, formatVenue } from "@/lib/address";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
 
-export async function refreshStatus(deps: JobDeps, eventId: string) {
+/** `deps`: only Chat of the Google clients – the demo seed (lib/staging/seed.ts) uses this too. */
+export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & { google: Pick<JobDeps["google"], "chat"> }, eventId: string) {
   const { admin, google } = deps;
   const { data: event, error } = await admin.from("events").select("*, planning_cycles(description_deadline)").eq("id", eventId).maybeSingle();
   if (error) throw new Error(error.message);

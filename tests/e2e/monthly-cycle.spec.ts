@@ -34,9 +34,9 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
   let cycleUrl = "";
   await test.step("Events builds the month's schedule", async () => {
     await as(USERS.events);
-    await page.goto("/team/events");
+    // The form by its address: without any month yet the page shows it by itself, without the link.
+    await page.goto("/team/events?new=1");
     // A new month opens on its Dates tab, the first step (2026-12-22): the usual days, confirmed.
-    await page.getByRole("link", { name: "+ Plan a new month" }).click();
     await page.locator("#cycle-month").fill(month);
     await page.getByRole("button", { name: "Start planning" }).click();
     await page.waitForURL(/\/team\/events\/cycles\/[0-9a-f-]{36}\/dates$/);
@@ -123,6 +123,9 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await expect(quizCard).toContainText("Added by the Events team");
     await page.getByLabel("Filter volunteers").fill("");
     await quizCard.getByRole("button", { name: /Remove.*Valentin Vice/ }).click();
+    await expect(quizCard.getByRole("button", { name: /Remove.*Valentin Vice/ })).toHaveCount(0);
+    // Still picked for the next slot until put down.
+    await page.keyboard.press("Escape");
     await expect(quizCard).not.toContainText("Valentin Vice");
 
     await page.getByRole("button", { name: "Confirm roster" }).click();

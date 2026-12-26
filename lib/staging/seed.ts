@@ -35,7 +35,8 @@ import {
   type SpacePerson,
 } from "@/lib/chatMessages";
 import { chatMessageId } from "@/lib/google/chat";
-import { DbDriveClient, FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
+import { DbChatClient, DbDriveClient, FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
+import { refreshStatus } from "@/lib/jobs/chatStatus";
 import { PHOTO_AREAS, driveFolderUrl, photoFolderPath } from "@/lib/photos";
 import { NOTICE_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { DEMO_PEOPLE, RETIRED_DEMO_PEOPLE, demoEmail, person, type DemoPerson } from "@/lib/staging/people";
@@ -1182,6 +1183,20 @@ We can’t wait to ${plan.closing}! ✨`;
   await writeActivity(db, { built, cycleRows, ideaRows, descRows, reviews, claims, events, comms: comms[0]!, finance, email, keyOf, eventIds: built.map((b) => b.id), cycleIds: cycleRows.map((c) => c.id), now });
 
   const count = <T,>(rows: T[], key: (r: T) => string) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [key(r)]: (m[key(r)] ?? 0) + 1 }), {});
+  // The pinned status message of every event space (2026-12-25), written by the
+  // app's own job code, last: it reads the lists, photos, reports and claims above.
+  const chat = new DbChatClient(db);
+  for (const b of built) {
+    if (!b.space) continue;
+    await refreshStatus({ admin: db, google: { chat }, baseUrl: opts.baseUrl.replace(/\/+$/, "") }, b.id);
+    const posted = Date.parse(cycleOf(b).confirmed_at!) + 2 * 60_000;
+    const changed = Math.max(posted, Math.min(now, Date.parse(b.endsAt ?? b.startsAt)));
+    check(
+      await db.from("fake_chat_messages").update({ created_at: iso(posted), updated_at: iso(changed) }).eq("name", `${b.space}/messages/${chatMessageId(`status-${b.id}`)}`),
+      "status message dates"
+    );
+  }
+
   const summary: SeedSummary = {
     people: DEMO_PEOPLE.length,
     cycles: Object.fromEntries(cycleRows.map((c) => [c.month, c.status])),

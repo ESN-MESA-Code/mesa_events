@@ -148,10 +148,13 @@ describe("seed:staging", () => {
   });
 
   it("has an outbox (Chat spaces, messages, direct messages) and a natural activity log", async () => {
-    const messages = await rows(admin.from("fake_chat_messages").select("space, text").or("space.like.spaces/DEMO%,space.like.dm:%.demo@esnmesa.org"));
+    const messages = await rows(admin.from("fake_chat_messages").select("space, text, pinned, card").or("space.like.spaces/DEMO%,space.like.dm:%.demo@esnmesa.org"));
     expect(messages.some((m) => m.text.includes("This is the space for"))).toBe(true);
     expect(messages.some((m) => m.text.includes("<users/all>"))).toBe(true);
     expect(messages.some((m) => m.space.startsWith("dm:"))).toBe(true);
+    // Exactly one pinned status message, with its card, in every event space.
+    const spaces = [...new Set(messages.filter((m) => m.space.startsWith("spaces/")).map((m) => m.space))];
+    for (const space of spaces) expect(messages.filter((m) => m.space === space && m.pinned && m.card), space).toHaveLength(1);
     const log = await rows(admin.from("activity_log").select("actor_email, at").in("event_id", eventIds));
     expect(log.length).toBeGreaterThan(200);
     expect(log.every((l) => Date.parse(l.at) <= Date.now() + 1000)).toBe(true);

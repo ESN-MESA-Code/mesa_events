@@ -53,6 +53,11 @@ test.describe("public website", () => {
       for (const href of hrefs) {
         const u = new URL(href);
         if (u.protocol === "mailto:" || u.protocol === "tel:") continue;
+        // The subscribable feed of all public events: only the website's own.
+        if (u.protocol === "webcal:") {
+          expect(href).toBe(`${SITE.replace(/^https?:/, "webcal:")}/calendar.ics`);
+          continue;
+        }
         if (u.origin === SITE) expect(u.pathname, href).toMatch(SITE_PATHS);
         else if (u.origin === APP) expect(APP_LINKS.has(`${u.origin}${u.pathname}`), href).toBe(true);
         else expect(u.protocol, href).toBe("https:");
