@@ -20,7 +20,7 @@ found here (people who left stayed in the Chat space) was one the fakes could no
 | Finance could approve **more than the receipt** says (a comma in the wrong place). | high | "Finance: no approval above the receipt's amount" | db reimbursements |
 | **Bad reception at the event:** the attendance form said "This link may be invalid", or "TypeError: Failed to fetch". | high | 4b8da8a | e2e phone-and-moves |
 | Without a connection, any button replaced the page with an error, and typed text was lost. Pages that fail had no error page. | medium | 4b8da8a | e2e phone-and-moves; the error page looked at once by hand |
-| **Every month page of the Events team scrolled sideways on phones** (556 px too wide). | medium | 4b8da8a | e2e phone-and-moves (33 pages at 375 px) |
+| **Every month page of the Events team scrolled sideways on phones** (556 px too wide). | medium | 4b8da8a | e2e phone-and-moves (34 pages at 375 px) |
 | On phones the Calendar's Subscribe / Google Calendar panel lay under the tab bar: its button could not be pressed. | medium | 5c2527c | e2e phone-and-moves |
 | OCs of trips, specials and internal events were never reminded of the description. | medium | 9a13822 | db remind |
 | A published description somebody deleted in Chat made every later version fail for good. | medium | 9a13822 | db chat; unit google |
@@ -67,7 +67,7 @@ The fakes now refuse what Google refuses (`lib/google/rules.ts`), so tests and t
   the first-start steps. The end-to-end and database tests cover access for all roles.
 - **Journeys driven by hand:** newcomer's first start on a phone; practice account from the access code to
   its event; the roster board's search for someone without an answer; the Google Calendar switch; the first
-  slides (1–6 of 11). The other journeys ran in the end-to-end tests and were otherwise read, not clicked
+  slides (1–6 of 11, on the development server, not staging). The other journeys ran in the end-to-end tests and were otherwise read, not clicked
   through: idea → form → roster, claims, cash box, hand-in, Comms review, budgets, ESN Activities.
 - **Academy:** Mission 01 and 02 read in full, 03 in part; 04 and 05 not. Not every named button compared.
 - **Chat:** every message and both states of the status card rendered on a local page that **imitates**
