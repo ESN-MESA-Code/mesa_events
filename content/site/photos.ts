@@ -21,6 +21,8 @@ export type SitePhoto = {
   consent: string;
   /** Focal point in percent (object-position), default centre */
   focus?: { x: number; y: number };
+  /** A drawing or card: shown whole on the colour field, never cropped. */
+  whole?: boolean;
   /** Colour of the placeholder field and of the VIM overlay on banners */
   tone: SiteTone;
 };
@@ -46,10 +48,11 @@ export const PHOTOS = {
     tone: "blue",
   }),
   esncard: photo({
-    src: "/site/photos/esncard.jpg",
-    alt: "A student holding up a new ESNcard in the ESN MESA office",
+    src: "/site/photos/esncard.webp",
+    alt: "A sample ESNcard: the ESN MESA mascot, a plush Wolpertinger, as the card holder “MESAtinger”, studying at LMU Munich",
     credit: null,
-    consent: PENDING,
+    consent: "None needed – the section's mascot, no people",
+    whole: true,
     tone: "orange",
   }),
   getInvolved: photo({

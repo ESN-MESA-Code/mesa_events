@@ -18,9 +18,18 @@ const SHOW_SLOT_LABELS = process.env.NODE_ENV !== "production";
  * `overlay`: the VIM colour overlay – desaturated photo under the slot's
  * colour (hero and banners). Without the file: a flat field in that colour.
  */
-export async function Photo({ photo, sizes, priority = false, overlay = false, className, credit = true, slotIcon = false, slotTone }: { photo: SitePhoto; sizes: string; priority?: boolean; overlay?: boolean; className?: string; credit?: boolean; slotIcon?: boolean; /** placeholder colour where the photo's own would merge with its surroundings */ slotTone?: SiteTone }) {
+export async function Photo({ photo, sizes, priority = false, overlay = false, className, credit = true, slotIcon = false, slotTone, wholeClassName }: { photo: SitePhoto; sizes: string; priority?: boolean; overlay?: boolean; className?: string; credit?: boolean; slotIcon?: boolean; /** placeholder colour where the photo's own would merge with its surroundings */ slotTone?: SiteTone; /** where a `whole` picture sits, when something covers part of the field */ wholeClassName?: string }) {
   const exists = photoExists(photo.src);
   if (!exists) return <PhotoSlot tone={slotTone ?? photo.tone} label={photo.src.replace("/site/photos/", "")} className={className} icon={slotIcon} />;
+  if (photo.whole) {
+    return (
+      <div className={cn("relative isolate overflow-hidden", TONE_BG[slotTone ?? photo.tone], className)}>
+        <div className={cn("absolute inset-5 sm:inset-6", wholeClassName)}>
+          <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 640px) 700px, 100vw" preload={priority} fetchPriority={priority ? "high" : undefined} className="object-contain" />
+        </div>
+      </div>
+    );
+  }
   const blur = await blurDataUrl(photo.src, photo.tone);
   return (
     <div className={cn("relative isolate overflow-hidden", TONE_BG[photo.tone], className)}>

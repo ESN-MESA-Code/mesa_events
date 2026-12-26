@@ -9,7 +9,7 @@ of the same shape.
 | File | Where | Shape |
 | --- | --- | --- |
 | `hero.jpg` | Home, full-bleed hero (Dark Blue overlay, LCP image) | wide, ≥ 2400 px |
-| `esncard.jpg` | /esncard banner (orange overlay) | 21:9 / 4:3 crop |
+| `esncard.webp` | /esncard banner, Home tile | the sample card, shown whole (`whole: true`) |
 | `get-involved.jpg` | /get-involved banner (green overlay), Home tile | 21:9 / 4:3 crop |
 | `about.jpg` | /about banner (Dark Blue overlay), Home welcome | 21:9, 4:5 crop |
 | `together.jpg` | /together banner (magenta overlay) | 21:9 / 4:3 crop |
@@ -21,8 +21,8 @@ of the same shape.
 `life-1` … `life-4` – the photos of the section's previous website
 (mesa.esn-germany.de, files on ESN Germany's Directus). They are only about
 1200 px wide, so full-width banners are slightly soft on large screens:
-larger originals from the photo drive would be better. Still missing:
-`esncard.jpg` and `office.jpg`.
+larger originals from the photo drive would be better. `esncard` (2026-12-26)
+is the sample card with the mascot. Still missing: `office.jpg`.
 
 Rules:
 

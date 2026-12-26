@@ -13,9 +13,9 @@ export interface HelpContact {
 export const ACADEMY_CONFIG = {
   /**
    * Where members hand in paper receipts (Belege), e.g. "the Finance box in the
-   * ESN office" or "at office hours". null until the Finance team says.
+   * ESN office" or "at office hours".
    */
-  receiptDropOff: null as string | null,
+  receiptDropOff: "bring it to the ESN MESA office" as string | null,
   /** Who to ask, per topic. The verified in-app routes are in HELP_IN_APP. */
   contacts: [
     { topic: "Sign-in problems, bugs, wishes for the app", who: "IT", how: null },
@@ -27,10 +27,10 @@ export const ACADEMY_CONFIG = {
   generalHelp: null as string | null,
   /**
    * How a member gets more involved beyond helping – joining the Events,
-   * Comms, Finance or HR team, or a board role: who to talk to, when. Shown
-   * in "Your first 30 days" (lib/academy/first30.ts). null until the board says.
+   * Comms, Finance or HR team, or a board role. Shown in "Your first 30 days"
+   * (lib/academy/first30.ts).
    */
-  getInvolved: null as string | null,
+  getInvolved: "These positions are elected: you can stand for one at the elections, but you can't join a team by yourself." as string | null,
 };
 
 /** Help that exists in the app itself (verified). */
