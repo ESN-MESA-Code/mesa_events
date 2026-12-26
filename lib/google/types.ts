@@ -90,6 +90,8 @@ export interface DriveClient {
    * existing ones of the same name reused (idempotent).
    */
   ensureFolder(path: string[]): Promise<{ id: string; url: string }>;
+  /** Whether the folder is still there (not deleted, not in the bin). */
+  folderExists(folderId: string): Promise<boolean>;
   /** Files in the folder and its subfolders (not the folders themselves, nothing trashed). */
   countFiles(folderId: string): Promise<number>;
   /** Type and size of a file (a Telegram picture given as a Drive link). */

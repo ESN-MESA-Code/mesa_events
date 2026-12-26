@@ -47,6 +47,7 @@ class NotConfigured implements ChatClient, DriveClient {
   updateStatus = async () => this.fail();
   pinMessage = async () => this.fail();
   notify = async () => this.fail();
+  folderExists = async () => this.fail();
   ensureFolder = async () => this.fail();
   countFiles = async () => this.fail();
   fileInfo = async () => this.fail();

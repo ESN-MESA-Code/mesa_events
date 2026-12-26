@@ -29,7 +29,14 @@ export function CalendarPanel({ label, title, testId, children }: { label: strin
         {label}
       </button>
       {open && (
-        <div role="region" aria-label={title} className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-xl sm:left-auto sm:right-0">
+        // On phones the button is the last thing on the page: the panel belongs to the page there and scrolls
+        // clear of the tab bar. Floating, it lay under the bar with its button out of reach (2026-12-26).
+        <div
+          role="region"
+          aria-label={title}
+          ref={(el) => el?.scrollIntoView({ block: "nearest" })}
+          className="mt-2 scroll-mb-24 space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-xl md:absolute md:right-0 md:z-30 md:w-96"
+        >
           <p className="font-semibold text-gray-900">{title}</p>
           {children}
         </div>

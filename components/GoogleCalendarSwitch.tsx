@@ -39,8 +39,8 @@ export function GoogleCalendarSwitch({ state, syncedAt }: { state: "on" | "waiti
         variant={state === "off" ? "default" : "outline"}
         disabled={pending}
         onClick={async () => {
-          if (state === "off") return run(setMyGoogleCalendar, { on: true });
-          if (await confirm({ title: "Turn off your MESA calendar?", body: "“MESA Events” disappears from your Google Calendar. You can turn it on again any time.", confirmLabel: "Turn off", danger: true })) run(setMyGoogleCalendar, { on: false });
+          if (state === "off") return run(setMyGoogleCalendar, { on: true }, undefined, "Turned on – the calendar appears in Google Calendar in a few minutes.");
+          if (await confirm({ title: "Turn off your MESA calendar?", body: "“MESA Events” disappears from your Google Calendar. You can turn it on again any time.", confirmLabel: "Turn off", danger: true })) run(setMyGoogleCalendar, { on: false }, undefined, "Turned off – it disappears from Google Calendar in a few minutes.");
         }}
       >
         {state === "off" ? "Turn on" : "Turn off"}

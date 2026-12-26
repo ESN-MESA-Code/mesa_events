@@ -147,6 +147,11 @@ export class MemoryDriveClient implements DriveClient {
     return { id, url: driveFolderUrl(id) };
   }
 
+  async folderExists(folderId: string) {
+    this.maybeFail();
+    return this.folders.has(folderId);
+  }
+
   /** A member puts a file into a folder (tests). */
   addFile(folderId: string, name: string) {
     this.files.set(folderId, [...(this.files.get(folderId) ?? []), name]);
@@ -338,6 +343,10 @@ export class DbDriveClient implements DriveClient {
       id = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", id).eq("name", name).single())!.id;
     }
     return { id, url: driveFolderUrl(id) };
+  }
+
+  async folderExists(folderId: string) {
+    return !!check(await this.db.from("fake_drive_folders").select("id").eq("id", folderId).maybeSingle());
   }
 
   async fileInfo(fileId: string) {

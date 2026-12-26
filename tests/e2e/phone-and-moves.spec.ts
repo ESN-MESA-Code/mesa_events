@@ -37,6 +37,19 @@ test("no page of a month, a team or a member scrolls sideways on a phone", async
   }
 });
 
+test("on a phone the calendar panel is not under the tab bar: its button works", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto("/calendar");
+  const panel = page.getByTestId("calendar-subscribe").filter({ visible: true });
+  await panel.getByRole("button", { name: "Subscribe" }).click();
+  await panel.getByRole("button", { name: /Get my calendar link|Make a new link/ }).click({ timeout: 5_000 });
+  await expect(panel.getByTestId("feed-url")).toHaveValue(/\/api\/calendar\/mesa_cal_/);
+  await panel.getByRole("button", { name: "Turn off" }).click({ timeout: 5_000 });
+  await page.getByTestId("confirm-yes").click();
+  await expect(panel.getByTestId("feed-url")).toHaveCount(0);
+});
+
 test("the Events team gives a confirmed event a new time: the team is told, the description says it is out of date", async ({ as, baseURL }) => {
   const ev = made(await createEvent({ title: `Moving quiz ${Date.now()}`, starts_at: daysFromNow(9), oc: USERS.oc, helpers: [USERS.helper] }));
   await admin.from("events").update({ chat_space_name: `spaces/E2E${ev.id.slice(0, 8)}`, chat_space_url: "https://chat.google.com/room/E2E", chat_space_requested_at: new Date().toISOString() }).eq("id", ev.id);

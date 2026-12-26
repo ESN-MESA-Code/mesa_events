@@ -27,12 +27,20 @@ async function loadEvent(deps: JobDeps, id: string) {
   return data;
 }
 
-/** The event's folder: the stored one, or found/created in Drive and stored. */
+/**
+ * The event's folder: the stored one, or found/created in Drive and stored.
+ * A new one (2026-12-26) when somebody deleted it in Drive, and when the event
+ * moved or was renamed while it was still empty: it is made with the workspace,
+ * weeks before the event, and the photos went into a folder with the old date.
+ */
 export async function ensurePhotoFolder(deps: JobDeps, event: { id: string; title: string; starts_at: string; audience: string }) {
   const { data: row, error } = await deps.admin.from("event_photo_folders").select("folder_id, folder_url, folder_path").eq("event_id", event.id).maybeSingle();
   if (error) throw new Error(error.message);
-  if (row?.folder_id && row.folder_url && row.folder_path) return { id: row.folder_id, url: row.folder_url, path: row.folder_path };
   const path = photoFolderPath(berlinDate(event.starts_at), event.title, event.audience);
+  if (row?.folder_id && row.folder_url && row.folder_path && (await deps.google.drive.folderExists(row.folder_id))) {
+    const renamed = row.folder_path.split("/").at(-1) !== path.at(-1);
+    if (!renamed || (await deps.google.drive.countFiles(row.folder_id)) > 0) return { id: row.folder_id, url: row.folder_url, path: row.folder_path };
+  }
   const folder = await deps.google.drive.ensureFolder(path);
   const { error: e } = await deps.admin
     .from("event_photo_folders")
@@ -55,7 +63,14 @@ export const countPhotos: JobHandler = async (job, deps) => {
   if (!row?.folder_id) return { skipped: "no folder yet" };
   const now = new Date().toISOString();
   try {
-    const n = await deps.google.drive.countFiles(row.folder_id);
+    let folderId = row.folder_id;
+    if (!(await deps.google.drive.folderExists(folderId))) {
+      // Deleted in Drive: a new one, so the hand-in's link works again.
+      const event = await loadEvent(deps, eventId);
+      if (!event) return { skipped: "event gone" };
+      folderId = (await ensurePhotoFolder(deps, event)).id;
+    }
+    const n = await deps.google.drive.countFiles(folderId);
     const { error: e } = await deps.admin.from("event_photo_folders").update({ photo_count: n, counted_at: now, count_error: null }).eq("event_id", eventId);
     if (e) throw new Error(e.message);
     return { photos: n };

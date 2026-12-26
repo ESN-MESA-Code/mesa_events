@@ -45,6 +45,10 @@ describe("the website's calendar of all public events", () => {
     expect(ics).toContain("SUMMARY:Cancelled: Hike\r\n");
     expect(ics).toContain("URL:https://mesa.test/events/pub-quiz\r\n");
     expect(ics).toContain("Line one\\nLine two");
+    // The post's markup and a cut in the middle of an emoji do not reach the calendar (2026-12-26).
+    const long = eventsIcs([{ ...e, description: `*PUB QUIZ*\n${"🥨".repeat(700)}` }], "https://mesa.test").replace(/\r\n /g, "");
+    expect(long).toContain("DESCRIPTION:PUB QUIZ\\n🥨");
+    expect(long).toContain("🥨…\\n\\nhttps://");
     expect(ics.split("\r\n").every((l) => Buffer.byteLength(l) <= 75)).toBe(true);
   });
 });

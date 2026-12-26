@@ -35,7 +35,8 @@ async function ensureWorkspace(deps: JobDeps, event: { id: string; title: string
   const path = workspacePath(berlinDate(event.starts_at), event.title);
   // A renamed or moved event gets its folder under the new name (the old one stays in Drive). Only the
   // event's own folder counts – its date says the semester, whose folders were named differently before 2026-12-25.
-  if (row?.folder_id && row.folder_url && row.folder_path?.split("/").at(-1) === path.at(-1)) return { id: row.folder_id, url: row.folder_url };
+  // Deleted in Drive: a new one (2026-12-26).
+  if (row?.folder_id && row.folder_url && row.folder_path?.split("/").at(-1) === path.at(-1) && (await deps.google.workspaces.folderExists(row.folder_id))) return { id: row.folder_id, url: row.folder_url };
   const folder = await deps.google.workspaces.ensureFolder(path);
   check(await deps.admin.from("event_workspaces").upsert({ event_id: event.id, folder_id: folder.id, folder_url: folder.url, folder_path: path.join("/") }, { onConflict: "event_id" }), "store workspace");
   return folder;
