@@ -2,7 +2,7 @@
 // failure or a crash halfway through.
 import { roleGroups, type AppRole } from "@/lib/roles";
 import type { JobHandler } from "@/lib/jobs/runner";
-import { cancellation, createSpace, eventStatusChange, remindOc, rosterChange, syncSpaceMembers } from "@/lib/jobs/chat";
+import { cancellation, createSpace, eventChanged, eventStatusChange, remindOc, rosterChange, syncSpaceMembers } from "@/lib/jobs/chat";
 import { statusCard } from "@/lib/jobs/chatStatus";
 import { publishDescription } from "@/lib/jobs/descriptions";
 import { countPhotos, ensureFolder, photoReminder } from "@/lib/jobs/photos";
@@ -39,6 +39,7 @@ export const HANDLERS: Record<string, JobHandler> = {
   "chat.status_card": statusCard,
   "chat.roster_message": rosterChange,
   "chat.event_status": eventStatusChange,
+  "chat.event_changed": eventChanged,
   "chat.publish_description": publishDescription,
   "drive.ensure_folder": ensureFolder,
   "drive.count_photos": countPhotos,

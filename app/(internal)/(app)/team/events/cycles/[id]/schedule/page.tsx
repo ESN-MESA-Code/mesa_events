@@ -89,6 +89,7 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
               end: e.ends_at ? isoToBerlinInput(e.ends_at) : null,
               movable: Date.parse(e.starts_at) > now && !["cancelled", "completed"].includes(e.status),
               muted: e.status === "cancelled",
+              told: ["confirmed", "understaffed"].includes(e.status),
             }))}
             ideas={ideas.map((i) => ({ id: i.id, title: i.title, date: i.proposed_date, helpers: i.helpers_needed, type: i.type_suggestion }))}
           />

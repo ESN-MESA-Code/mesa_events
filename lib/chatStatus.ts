@@ -5,7 +5,8 @@
 // content. Pure (tests/unit/chatStatus.test.ts).
 import { eventChecklist, nextStep, type ChecklistInput } from "@/lib/checklist";
 import { eventOver } from "@/lib/attendance/window";
-import { berlinDate, eventTimeRange, formatDate, formatDateTime } from "@/lib/dates";
+import { berlinDate, eventDays, eventTimeRange, formatDate, formatDateTime } from "@/lib/dates";
+import { bold, link, plain } from "@/lib/chatMarkup";
 import type { StatusContent } from "@/lib/google/types";
 
 export const STAGES = ["Planning", "Roster confirmed", "Description published", "Event day", "Hand-in", "Done"] as const;
@@ -40,8 +41,6 @@ export interface StatusEvent {
   helpers: string[];
 }
 
-/** User text inside Chat's markup: "<" would start a link or a mention. */
-const plain = (s: string) => s.replace(/\s+/g, " ").replace(/[<>]/g, "").trim();
 /** User text inside a card (a subset of HTML). */
 const html = (s: string) => s.replace(/\s+/g, " ").trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -52,8 +51,10 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
   const stageLine = stage === "Cancelled" ? stage : `${stage} (${n + 1} of ${STAGES.length})`;
   const step = nextStep(i, "oc");
   // While the event runs "sign off the list" is not next yet, but it is where the OC works.
-  const next = stage === "Cancelled" ? null : `${step.label}${step.due ? ` – due ${formatDateTime(step.due)}` : ""}`;
-  const when = `${formatDate(e.startsAt)}, ${eventTimeRange(e.startsAt, e.endsAt)}`;
+  // Done says it all: no "Next: Hand-in complete" under it.
+  const next = stage === "Cancelled" || stage === "Done" ? null : `${step.label}${step.due ? ` – due ${formatDateTime(step.due)}` : ""}`;
+  // A trip says both days in full, not "Thu, 19 Nov 2026, Thu 08:00 – Sat 19:00".
+  const when = e.endsAt && eventDays(e.startsAt, e.endsAt) > 1 ? `${formatDateTime(e.startsAt)} – ${formatDateTime(e.endsAt)}` : `${formatDate(e.startsAt)}, ${eventTimeRange(e.startsAt, e.endsAt)}`;
   const helpers = `${e.helpers.map(plain).join(", ") || "none yet"}${i.helpers < i.helpersNeeded && !over && stage !== "Cancelled" ? ` (${i.helpers} of ${i.helpersNeeded})` : ""}`;
   const ocs = e.ocs.map(plain).join(", ") || "open";
   const photos = i.photos && over ? `${i.photos} in the folder` : null;
@@ -77,10 +78,10 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
   ];
 
   const text = [
-    `📌 *${plain(e.title)}*`,
+    `📌 ${bold(e.title)}`,
     ...facts.map((f) => (["When", "Where", "Meeting point"].includes(f.label) ? `${f.emoji} ${plain(f.text)}` : `${f.emoji} *${f.label}:* ${plain(f.text)}`)),
     "",
-    links.map((l) => `<${l.url}|${l.label}>`).join("  ·  "),
+    links.map((l) => link(l.url, l.label)).join("  ·  "),
   ].join("\n");
 
   const card = {
@@ -90,5 +91,5 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
       { widgets: [{ buttonList: { buttons: links.map((l) => ({ text: l.label, onClick: { openLink: { url: l.url } } })) } }] },
     ],
   };
-  return { text, card };
+  return { text, card, fallback: `📌 ${plain(e.title)} – ${stageLine}` };
 }

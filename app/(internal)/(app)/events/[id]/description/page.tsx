@@ -124,6 +124,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
         place={{ location: event.location ?? "", address: hasAddress(eventAddress(event)) ? eventAddress(event) : null, meeting: eventMeeting(event), canSaveEvent: isOc || isEvents }}
         budgetStatus={budget?.status ?? null}
         initialStage={stage}
+        startsAt={event.starts_at}
         riskLocked={((summary as { signins?: number } | null)?.signins ?? 0) > 0}
         pricing={{
           budget,

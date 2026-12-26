@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { eventStage, eventStatus, type StatusEvent } from "@/lib/chatStatus";
+import { checkCard } from "@/lib/google/rules";
 import type { ChecklistInput } from "@/lib/checklist";
 
 const at = (iso: string) => Date.parse(iso);
@@ -61,6 +62,14 @@ describe("the status message", () => {
     const s = eventStatus({ ...event, title: "Quiz <users/all>", place: "A & B <b>" }, input());
     expect(s.text).not.toContain("<users/all>");
     expect(JSON.stringify(s.card)).toContain("A &amp; B &lt;b&gt;");
+  });
+  it("a trip says both days; done says no next step; the card is one Google takes (2026-12-26)", () => {
+    const trip = { ...event, endsAt: "2026-11-07T18:00:00Z" };
+    expect(eventStatus(trip, input()).text).toContain("🗓️ Thu, 5 Nov 2026, 19:00 – Sat, 7 Nov 2026, 19:00");
+    const done = eventStatus(event, input({ now: at("2026-11-07T10:00:00Z"), listSignedOff: true, photosIn: true, reportIn: true }));
+    expect(done.text).toContain("✅ *Stage:* Done (6 of 6)");
+    expect(done.text).not.toContain("Next:");
+    for (const s of [done, eventStatus(trip, input({ status: "cancelled" })), eventStatus({ ...event, place: "", ocs: [], helpers: [] }, input())]) expect(() => checkCard(s)).not.toThrow();
   });
   it("the card has the same buttons as plain links", () => {
     const card = eventStatus({ ...event, photosUrl: "https://drive/x" }, input()).card as { sections: { widgets: { buttonList?: { buttons: { text: string; onClick: { openLink: { url: string } } }[] } }[] }[] };

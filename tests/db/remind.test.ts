@@ -71,6 +71,22 @@ describe("automatic reminders to the OC", () => {
     expect(await jobs(ahead)).toHaveLength(1);
   });
 
+  it("a trip or internal event with its own deadline and no month is reminded too (2026-12-26)", async () => {
+    const own = await createEvent({ title: "Remind trip", type: "weekend_trip", starts_at: new Date(Date.parse(today) + 20 * DAY).toISOString(), oc: USERS.oc });
+    try {
+      const due = new Date(Date.parse(today) + 10 * DAY);
+      await admin.from("events").update({ description_deadline: due.toISOString() }).eq("id", own.id);
+      await send(noon(new Date(due.getTime() - 5 * DAY).toISOString()));
+      expect(await jobs(own.id)).toHaveLength(0);
+      await send(noon(new Date(due.getTime() - 2 * DAY).toISOString()));
+      expect((await jobs(own.id)).map((j) => j.payload)).toEqual([{ event_id: own.id, about: "description" }]);
+    } finally {
+      // The days sent above lie ahead: they reminded of the past event's hand-in as well.
+      await admin.from("jobs").delete().in("event_id", [own.id, past]);
+      await admin.from("events").delete().eq("id", own.id);
+    }
+  });
+
   it("the hand-in: names what is missing, in a direct message without a space", async () => {
     await send(today);
     expect((await jobs(past)).map((j) => j.payload)).toEqual([{ event_id: past, about: "handin" }]);
@@ -78,7 +94,7 @@ describe("automatic reminders to the OC", () => {
     const { data: dm } = await admin.from("fake_chat_messages").select("text").eq("space", `dm:${USERS.oc.email}`).like("text", "%Remind past%");
     expect(dm).toHaveLength(1);
     expect(dm![0].text).toContain("the hand-in of *Remind past* is still missing the signed-off attendance list, the photos and the event report");
-    expect(dm![0].text).toContain(`http://mesa.test/events/${past}/hand-in`);
+    expect(dm![0].text).toContain(`<http://mesa.test/events/${past}/hand-in|Open the hand-in>`);
   });
 
   it("follows the admin's setting: 0 days switches a reminder off; nonsense is refused", async () => {

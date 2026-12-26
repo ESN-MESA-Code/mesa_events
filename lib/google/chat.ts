@@ -43,6 +43,7 @@ export const APP_SCOPE = "https://www.googleapis.com/auth/chat.bot";
 const MARKUP = { markupSyntax: "MARKUP_SYNTAX_CHAT" } as const;
 
 const CARD_ID = "event-status";
+const SPACE_NAME_MAX = 128;
 
 /** Chat message ids: "client-" + lowercase letters, digits and hyphens, at most 63 characters. */
 export function chatMessageId(key: string): string {
@@ -79,12 +80,17 @@ export class GoogleChatClient implements ChatClient {
   }
 
   async createSpace({ displayName, requestId }: { displayName: string; requestId: string }): Promise<ChatSpace> {
-    const res = await this.call("POST", `spaces?requestId=${encodeURIComponent(requestId)}`, {
-      spaceType: "SPACE",
-      displayName: truncate(displayName, 128),
-    });
+    const create = (name: string, ok: number[] = []) => this.call("POST", `spaces?requestId=${encodeURIComponent(requestId)}`, { spaceType: "SPACE", displayName: name }, ok);
+    let res = await create(truncate(displayName, SPACE_NAME_MAX), [409]);
+    // ALREADY_EXISTS: another space has this name (the same event planned again at the same time) – told apart by a short ending.
+    if (res.status === 409) res = await create(`${truncate(displayName, SPACE_NAME_MAX - 7)} (${requestId.slice(-4)})`);
     const space = (await res.json()) as { name: string; spaceUri?: string };
     return { name: space.name, url: space.spaceUri ?? `https://mail.google.com/chat/u/0/#chat/space/${space.name.split("/")[1]}` };
+  }
+
+  async renameSpace(space: string, displayName: string) {
+    // 409: another space has this name; the old name stays, the description and the messages say the new date.
+    await this.call("PATCH", `${space}?updateMask=displayName`, { displayName: truncate(displayName, SPACE_NAME_MAX) }, [409]);
   }
 
   async updateSpaceDetails(space: string, details: { description: string; guidelines: string }) {
@@ -116,7 +122,7 @@ export class GoogleChatClient implements ChatClient {
   }
 
   async updateMessage(messageName: string, text: string) {
-    await this.call("PATCH", `${messageName}?updateMask=text`, { text, ...MARKUP });
+    return (await this.call("PATCH", `${messageName}?updateMask=text`, { text, ...MARKUP }, [404])).status !== 404;
   }
 
   async postStatus(space: string, content: StatusContent, messageId: string): Promise<{ name: string; postedAs: PostedAs }> {
@@ -124,17 +130,14 @@ export class GoogleChatClient implements ChatClient {
     // 409: the app is in the space already.
     await this.call("POST", `${space}/members`, { member: { name: "users/app", type: "BOT" } }, [409], "membership");
     const id = chatMessageId(messageId);
-    const res = await this.call("POST", `${space}/messages?messageId=${id}`, { cardsV2: [{ cardId: CARD_ID, card: content.card }] }, [409], "app");
+    const res = await this.call("POST", `${space}/messages?messageId=${id}`, { fallbackText: content.fallback, cardsV2: [{ cardId: CARD_ID, card: content.card }] }, [409], "app");
     if (res.status === 409) return { name: `${space}/messages/${id}`, postedAs: "app" };
     return { name: ((await res.json()) as { name: string }).name, postedAs: "app" };
   }
 
   async updateStatus(messageName: string, postedAs: PostedAs, content: StatusContent) {
-    const res =
-      postedAs === "app"
-        ? await this.call("PATCH", `${messageName}?updateMask=cardsV2`, { cardsV2: [{ cardId: CARD_ID, card: content.card }] }, [404], "app")
-        : await this.call("PATCH", `${messageName}?updateMask=text`, { text: content.text, ...MARKUP }, [404]);
-    return res.status !== 404;
+    if (postedAs === "user") return this.updateMessage(messageName, content.text);
+    return (await this.call("PATCH", `${messageName}?updateMask=cardsV2`, { cardsV2: [{ cardId: CARD_ID, card: content.card }] }, [404], "app")).status !== 404;
   }
 
   async pinMessage(messageName: string) {

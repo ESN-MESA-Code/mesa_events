@@ -132,7 +132,7 @@ describe("Chat spaces and roster changes", () => {
     expect(s.messages[0].edits).toBeGreaterThan(0);
     expect(s.space.description).toContain("Helpers: Mia Member");
     const { data: dm } = await admin.from("fake_chat_messages").select("text").eq("space", "dm:oc@esnmesa.org");
-    expect(dm!.map((m) => m.text)).toContain("✅ Mia Member took the open helper slot of *Karaoke night*. <users/oc@esnmesa.org>");
+    expect(dm!.map((m) => m.text)).toContain(`✅ Mia Member took the open helper slot of *Karaoke night*. <https://events.example/events/${eventId}|Open event>`);
     const { data: a } = await admin.from("assignments").select("source").eq("event_id", eventId).eq("profile_id", USERS.member.id).single();
     expect(a!.source).toBe("replacement");
   });
@@ -340,7 +340,7 @@ describe("cancelling and reopening (review 2026-10-29 A2)", () => {
     const { data: messages } = await admin.from("fake_chat_messages").select("text").eq("space", (await ev()).chat_space_name!).like("text", "🚫%");
     expect(messages).toHaveLength(1);
     expect(messages![0].text).toContain("*Rooftop cinema*");
-    expect(messages![0].text).toContain("is cancelled. Reason: Storm warning");
+    expect(messages![0].text).toContain("is cancelled. Reason: “Storm warning”");
     expect(messages![0].text).toContain("stay valid");
     expect(messages![0].text).toContain("<users/oc@esnmesa.org>");
     expect(messages![0].text).toContain("<users/helper@esnmesa.org>");
@@ -399,6 +399,110 @@ describe("cancelling and reopening (review 2026-10-29 A2)", () => {
       }
     } finally {
       await admin.from("events").delete().eq("id", e.id);
+    }
+  });
+});
+
+describe("an event that moves takes its team along (2026-12-26)", () => {
+  let cycleId: string;
+  let eventId: string;
+  let month: string;
+  const key = () => `chat.event_changed:${eventId}`;
+  const job = async () => (await admin.from("jobs").select("status, run_after, payload, result").eq("idempotency_key", key()).maybeSingle()).data;
+  /** Its two minutes are over. */
+  const due = () => admin.from("jobs").update({ run_after: new Date(Date.now() - 60_000).toISOString() }).eq("idempotency_key", key());
+  const changes = async () => (await space(eventId)).messages.filter((m) => m.text.startsWith("⏰"));
+
+  beforeAll(async () => {
+    const cycle = await createCycle({ status: "confirmed" });
+    cycleId = cycle.id;
+    month = cycle.month.slice(0, 7);
+    eventId = (await createEvent({ title: "Lantern walk", cycle_id: cycleId, oc: USERS.oc, helpers: [USERS.helper], helpers_needed: 1, starts_at: `${month}-10T18:00:00Z` })).id;
+    await (await as(USERS.events)).rpc("request_chat_space", { event: eventId });
+    await runJobs();
+  });
+  afterAll(async () => {
+    await admin.from("events").delete().eq("id", eventId);
+    await admin.from("planning_cycles").delete().eq("id", cycleId);
+  });
+
+  it("dropped on the wrong day and put back: nobody is told", async () => {
+    const ctx = await actionContext(USERS.events);
+    expect((await P.updateEvent(ctx, { id: eventId, starts_at: `${month}-11T19:00` })).ok).toBe(true);
+    expect(await job()).toMatchObject({ status: "pending" });
+    expect(Date.parse((await job())!.run_after)).toBeGreaterThan(Date.now() + 60_000);
+    await admin.from("events").update({ starts_at: `${month}-10T18:00:00Z` }).eq("id", eventId);
+    await due();
+    expect((await runJobs()).failed).toBe(0);
+    expect(await changes()).toEqual([]);
+  });
+
+  it("two changes in a row are one message with the first date and the last; the space follows; the OC fixes the description", async () => {
+    await admin.from("descriptions").upsert({ event_id: eventId, status: "draft", fields: { title: "Lantern walk", dateIso: `${month}-10`, time: "19:00" } });
+    await admin.from("events").update({ starts_at: `${month}-12T18:00:00Z` }).eq("id", eventId);
+    await admin.from("events").update({ starts_at: `${month}-14T17:00:00Z`, title: "Lantern walk 2" }).eq("id", eventId);
+    await due();
+    expect((await runJobs()).failed).toBe(0);
+    const [message, ...more] = await changes();
+    expect(more).toEqual([]);
+    expect(message.text).toMatch(new RegExp(`Now \\*\\w{3}, 14 .* \\(was \\w{3}, 10 `));
+    expect(message.text).toContain("<users/oc@esnmesa.org> please change the date in the <https://events.example/events/");
+    expect(message.text).toContain("<users/helper@esnmesa.org>");
+    const s = await space(eventId);
+    expect(s.space.display_name).toMatch(/^Lantern walk 2 · \w{3}, 14 /);
+    expect(s.space.description).toMatch(/^📅 \w{3}, 14 /);
+    // Again: the same message, not a second one.
+    await admin.from("jobs").update({ status: "pending", run_after: new Date(Date.now() - 60_000).toISOString() }).eq("idempotency_key", key());
+    await runJobs();
+    expect(await changes()).toHaveLength(1);
+  });
+
+  it("a place is news only once the description is out", async () => {
+    await admin.from("events").update({ location: "Olympiapark" }).eq("id", eventId);
+    await due();
+    await runJobs();
+    expect(await changes()).toHaveLength(1);
+    await admin.from("descriptions").update({ status: "published", published_at: new Date().toISOString() }).eq("event_id", eventId);
+    await admin.from("events").update({ location: "Westpark" }).eq("id", eventId);
+    await due();
+    await runJobs();
+    expect((await changes()).at(-1)!.text).toContain("📍 Now *Westpark* (was Olympiapark)");
+  });
+
+  it("nothing for an event that is cancelled or has no space", async () => {
+    const other = await createEvent({ title: "No space yet", starts_at: daysFromNow(9) });
+    await admin.from("events").update({ starts_at: daysFromNow(10) }).eq("id", other.id);
+    expect((await admin.from("jobs").select("id").eq("idempotency_key", `chat.event_changed:${other.id}`)).data).toEqual([]);
+    await admin.from("events").delete().eq("id", other.id);
+  });
+});
+
+describe("a published description somebody deleted in Chat (2026-12-26)", () => {
+  it("is posted again with the next version instead of failing for good", async () => {
+    const ev = await createEvent({ title: "Deleted post", oc: USERS.oc, helpers_needed: 0, starts_at: daysFromNow(11) });
+    try {
+      await (await as(USERS.events)).rpc("request_chat_space", { event: ev.id });
+      await runJobs();
+      const publish = async (text: string) => {
+        await admin.from("descriptions").upsert({ event_id: ev.id, status: "approved", approved_text: text });
+        await admin.from("jobs").delete().eq("idempotency_key", `chat.publish_description:${ev.id}`);
+        await admin.from("jobs").insert({ kind: "chat.publish_description", payload: { event_id: ev.id }, idempotency_key: `chat.publish_description:${ev.id}`, event_id: ev.id });
+        return runJobs();
+      };
+      const posts = async () => (await space(ev.id)).messages.filter((m) => m.text.startsWith("Version"));
+      await publish("Version 1");
+      const [first] = await posts();
+      await publish("Version 2");
+      expect(await posts()).toMatchObject([{ name: first.name, text: "Version 2\n\n<users/all>", edits: 1 }]);
+      await admin.from("fake_chat_messages").delete().eq("name", first.name);
+      expect((await publish("Version 3")).failed).toBe(0);
+      const [again, ...more] = await posts();
+      expect(more).toEqual([]);
+      expect(again.text).toContain("Version 3");
+      expect(again.name).not.toBe(first.name);
+      expect((await admin.from("descriptions").select("published_message_name").eq("event_id", ev.id).single()).data!.published_message_name).toBe(again.name);
+    } finally {
+      await admin.from("events").delete().eq("id", ev.id);
     }
   });
 });

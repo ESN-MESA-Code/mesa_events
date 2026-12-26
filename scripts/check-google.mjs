@@ -203,6 +203,7 @@ else {
       space.name,
       {
         text: "📌 *Status message check*\n→ this line stands alone\n→ and so does this one\n<https://events.esnmesa.org|A link>",
+        fallback: "Status message check",
         card: { header: { title: "Status message check" }, sections: [{ widgets: [{ textParagraph: { text: "A card from the Chat app." } }] }] },
       },
       `check-status-${stamp}`

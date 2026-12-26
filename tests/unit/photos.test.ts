@@ -48,7 +48,7 @@ describe("reminders in the event's space", () => {
     const folder = { url: "https://drive.google.com/drive/folders/f1", name: "2026-11-02 Pub quiz" };
     const text = photoUploadMessage("Pub quiz", folder, "https://events.test/events/1/hand-in#event-report");
     expect(text).toContain("<users/all> 📤 Thanks for making *Pub quiz* happen! Please upload your pictures and videos here: <https://drive.google.com/drive/folders/f1|📁 2026-11-02 Pub quiz>");
-    expect(text).toContain("*event report* (for ESN Activities): https://events.test/events/1/hand-in#event-report");
+    expect(text).toContain("fill in the short <https://events.test/events/1/hand-in#event-report|event report> (for ESN Activities).");
     expect(photoUploadMessage("Pub quiz", folder, null)).not.toContain("event report");
   });
 });

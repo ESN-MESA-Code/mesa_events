@@ -37,6 +37,7 @@ class NotConfigured implements ChatClient, DriveClient {
     throw new Error(`${this.what} is not configured`);
   }
   createSpace = async () => this.fail();
+  renameSpace = async () => this.fail();
   updateSpaceDetails = async () => this.fail();
   addMember = async () => this.fail();
   removeMember = async () => this.fail();

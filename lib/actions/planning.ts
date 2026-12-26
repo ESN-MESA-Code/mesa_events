@@ -1,7 +1,7 @@
 // Planning cycle actions: ideas, month schedule, volunteer form, allocation,
 // roster adjustments, confirmation.
 import { z } from "zod";
-import { dbError, defineAction, PAGES, forbidden, notFound, requireEventOc, requireRole, uuid, ActionError, type ActionContext, type Member } from "@/lib/actions/core";
+import { dbError, defineAction, PAGES, forbidden, notFound, plansMembersOnly, requireEventOc, requireEventPlanner, requireRole, uuid, ActionError, type ActionContext, type Member } from "@/lib/actions/core";
 import { allocate, type AllocationChoice, type AllocationPerson, type Rank } from "@/lib/allocation";
 import { berlinInputToIso, monthLabel, monthOf } from "@/lib/dates";
 import { EVENT_TYPES } from "@/lib/labels";
@@ -235,7 +235,9 @@ export const updateEvent = defineAction(
             meeting_time: m?.time ?? null,
           }),
     };
-    if (!hasRole(ctx.viewer.roles, "events")) {
+    if (rest.starts_at && rest.ends_at && rest.ends_at < rest.starts_at) throw new ActionError("failed", "The end is before the start.");
+    // HR and the Board plan their internal events as the Events team plans the others (private.plans_event()).
+    if (!hasRole(ctx.viewer.roles, "events") && !(await plansMembersOnly(ctx, id))) {
       await requireEventOc(ctx, id);
       if (patch.title !== undefined || patch.type !== undefined || patch.helpers_needed !== undefined || patch.category_id !== undefined || patch.format_id !== undefined) {
         throw forbidden("Only the Events team changes the title, type, category, format and number of helpers.");
@@ -248,16 +250,16 @@ export const updateEvent = defineAction(
     dbError(error);
     if (!count) throw notFound();
   },
-  { revalidate: [PAGES.event, PAGES.eventsTeam, PAGES.calendar, PAGES.me, PAGES.home] }
+  { revalidate: [PAGES.event, PAGES.eventsTeam, PAGES.internalEvents, PAGES.calendar, PAGES.me, PAGES.home] }
 );
 
-/** Removes a draft event from the month plan (it is dropped, not deleted). */
+/** Removes a draft event from the month plan, or an event of its own track before its team is complete (it is dropped, not deleted). */
 export const dropEvent = defineAction(z.object({ id: uuid }), async (ctx, { id }) => {
-  requireRole(ctx, "events");
+  await requireEventPlanner(ctx, id);
   const { error, count } = await ctx.supabase.from("events").update({ status: "dropped" }, { count: "exact" }).eq("id", id).in("status", ["draft", "scheduled"]);
   dbError(error);
   if (!count) throw notFound("Only planned events can be removed here.");
-}, { revalidate: [PAGES.eventsTeam, PAGES.calendar, PAGES.home] });
+}, { revalidate: [PAGES.eventsTeam, PAGES.internalEvents, PAGES.volunteer, PAGES.calendar, PAGES.home] });
 
 /** The Events team marks an event as big (round 2026-11-10): Comms advertises it weeks ahead. */
 export const setEventBig = defineAction(z.object({ event_id: uuid, big: z.boolean() }), async (ctx, i) => {

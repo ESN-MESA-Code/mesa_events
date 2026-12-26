@@ -57,6 +57,12 @@ export async function plansMembersOnly(ctx: ActionContext, eventId: string): Pro
   return data?.audience === "members";
 }
 
+/** Throws unless the member plans the event: the Events team, HR and the Board for internal events (private.plans_event()). */
+export async function requireEventPlanner(ctx: ActionContext, eventId: string): Promise<void> {
+  if (hasRole(ctx.viewer!.roles, "events") || (await plansMembersOnly(ctx, eventId))) return;
+  throw forbidden("Only the Events team can do this (HR and the Board for internal events).");
+}
+
 /** Throws unless the member is OC or helper of the event (or has `orRole`). */
 export async function requireEventStaff(ctx: ActionContext, eventId: string, orRole: AppRole | null = "events") {
   if (orRole && hasRole(ctx.viewer!.roles, orRole)) return;

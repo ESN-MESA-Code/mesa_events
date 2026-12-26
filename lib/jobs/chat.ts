@@ -6,7 +6,11 @@ import type { Job, JobDeps, JobHandler } from "@/lib/jobs/runner";
 import { photosIn } from "@/lib/photos";
 import { refreshStatus } from "@/lib/jobs/chatStatus";
 import { descriptionDueAt } from "@/lib/reminders";
-import { cancellationMessage, eventStatusMessage, remindOcMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
+import { eventAddress, formatVenue } from "@/lib/address";
+import { eventMeeting, meetingLine } from "@/lib/meeting";
+import { eventDateMismatch } from "@/lib/description/prefill";
+import { coerceFields } from "@/lib/description/template";
+import { cancellationMessage, eventChangedMessage, eventStatusMessage, remindOcMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
 
 const eventIdOf = (job: Job) => {
   const id = (job.payload as { event_id?: string }).event_id;
@@ -98,16 +102,16 @@ export const rosterChange: JobHandler = async (job, deps) => {
     deps.admin.from("app_settings").select("value").eq("key", "chat_notifications").maybeSingle(),
   ]);
   const ocs = people.filter((x) => x.kind === "oc" && x.email !== person?.email).map((x) => x.email);
-  const text = rosterMessage(p.kind, person?.full_name ?? "Someone", p.role, ocs, eventUrl(deps, event.id), event.title);
+  const text = (tell: string[] | null) => rosterMessage(p.kind, person?.full_name ?? "Someone", p.role, tell, eventUrl(deps, event.id), event.title);
   const out: Record<string, boolean> = { posted: false, notified: false };
   // A dropout needs someone to step in; who took a slot shows in the status message (2026-12-25).
   if (event.chat_space_name && p.kind === "dropout") {
-    await deps.google.chat.postMessage(event.chat_space_name, text, `roster-${p.kind}-${p.assignment_id}`);
+    await deps.google.chat.postMessage(event.chat_space_name, text(ocs), `roster-${p.kind}-${p.assignment_id}`);
     out.posted = true;
   }
   if (ocs.length && setting?.value !== false) {
     // Every OC (several per event since 2026-11-04); the first keeps the old message id.
-    for (const [i, email] of ocs.entries()) await deps.google.chat.notify(email, text, `roster-dm-${p.kind}-${p.assignment_id}${i ? `-${email}` : ""}`);
+    for (const [i, email] of ocs.entries()) await deps.google.chat.notify(email, text(null), `roster-dm-${p.kind}-${p.assignment_id}${i ? `-${email}` : ""}`);
     out.notified = true;
   }
   return out;
@@ -136,6 +140,40 @@ export const eventStatusChange: JobHandler = async (job, deps) => {
   const staff = people.filter((x) => x.kind !== "team");
   for (const person of staff) await deps.google.chat.notify(person.email, text, `${id}-${person.email}`);
   return { posted: false, notified: staff.length };
+};
+
+type Facts = Parameters<typeof eventAddress>[0] & Parameters<typeof eventMeeting>[0] & { starts_at: string; location: string | null };
+const factsOf = (e: Facts) => ({ startsAt: e.starts_at, place: formatVenue(e.location, eventAddress(e)), meeting: meetingLine(eventMeeting(e)) });
+
+/**
+ * The event moved, was renamed, or its place changed (2026-12-26,
+ * private.chat_event_changed()): the space's name and description follow, and
+ * the team is told – of a new date always, of a new place once the
+ * description is out (before that it is still being decided). `was`: the
+ * event before the first of several changes in a row.
+ */
+export const eventChanged: JobHandler = async (job, deps) => {
+  const p = job.payload as { event_id: string; was: Facts };
+  const { data: event, error } = await deps.admin.from("events").select("*, descriptions(fields, published_at)").eq("id", p.event_id).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!event?.chat_space_name) return { skipped: "no space" };
+  if (!["confirmed", "understaffed"].includes(event.status)) return { skipped: "event not running" };
+  const people = await roster(deps, event.id);
+  await deps.google.chat.renameSpace(event.chat_space_name, spaceDisplayName(event));
+  await deps.google.chat.updateSpaceDetails(event.chat_space_name, {
+    description: spaceDescription(event, people),
+    guidelines: spaceGuidelines(event, people, eventUrl(deps, event.id)),
+  });
+  const description = event.descriptions as unknown as { fields: unknown; published_at: string | null } | null;
+  const now = factsOf(event);
+  const before = factsOf(p.was);
+  const was = description?.published_at ? before : { ...now, startsAt: before.startsAt };
+  const moved = Date.parse(was.startsAt) !== Date.parse(now.startsAt);
+  const text = eventChangedMessage(event.title, was, now, people, eventUrl(deps, event.id), moved && !!description && !!eventDateMismatch(coerceFields(description.fields), event.starts_at));
+  if (!text) return { renamed: true, posted: false };
+  const id = `changed-${createHash("sha256").update(`${event.id}${JSON.stringify([was, now])}`).digest("hex").slice(0, 32)}`;
+  await deps.google.chat.postMessage(event.chat_space_name, text, id);
+  return { posted: true };
 };
 
 /**

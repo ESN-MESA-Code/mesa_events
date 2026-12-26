@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { link, plain, quote } from "@/lib/chatMarkup";
 import { SPACE_DESCRIPTION_MAX } from "@/lib/google/types";
-import { publishedPost, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
+import { checkCard, checkMessage } from "@/lib/google/rules";
+import { budgetReviewMessage, cancellationMessage, eventChangedMessage, eventStatusMessage, publishedPost, remindOcMessage, roomRequestMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
 
 const event = { id: "e1", title: "Pub quiz", starts_at: "2026-11-05T18:00:00Z" };
 const people: SpacePerson[] = [
@@ -36,12 +38,90 @@ describe("Chat texts", () => {
 
   it("announces dropouts with the claim link and tells the OC", () => {
     expect(rosterMessage("dropout", "Hugo Helper", "helper", "oc@esnmesa.org", "https://e/events/e1", "Pub quiz")).toBe(
-      "⚠️ Hugo Helper dropped out as helper of *Pub quiz*. The helper slot is open – anyone can claim it on the event page: https://e/events/e1 <users/oc@esnmesa.org>"
+      "⚠️ Hugo Helper dropped out as helper of *Pub quiz*. The helper slot is open – anyone can claim it on the <https://e/events/e1|event page>. <users/oc@esnmesa.org>"
     );
-    expect(rosterMessage("claim", "Mia Member", "oc", null, "u", "Pub quiz")).toBe("✅ Mia Member took the open OC slot of *Pub quiz*.");
+    expect(rosterMessage("claim", "Mia Member", "oc", null, "https://e/1", "Pub quiz")).toBe("✅ Mia Member took the open OC slot of *Pub quiz*. <https://e/1|Open event>");
   });
 
   it("publishes descriptions with @all", () => {
     expect(publishedPost("Hello")).toBe("Hello\n\n<users/all>");
+  });
+});
+
+describe("typed text in Chat's markup (2026-12-26)", () => {
+  it("cannot end the bold, start a link or mention everybody", () => {
+    expect(plain("Quiz <3 *special*\n night")).toBe("Quiz ‹3 ∗special∗ night");
+    expect(quote("Storm\n<users/all> <https://evil.example|here>")).toBe("“Storm\n‹users/all› ‹https://evil.example|here›”");
+    expect(link("https://e/1", "A | B > C")).toBe("<https://e/1|A / B › C>");
+    const evil = "Quiz* <users/all>";
+    const e = { ...event, title: evil };
+    for (const text of [
+      rosterMessage("dropout", evil, "helper", null, "https://e", evil),
+      eventStatusMessage("cancelled", e, people, "https://e", evil),
+      cancellationMessage("requested", e, { oc: evil, ocEmail: null, events: ["events@esnmesa.org"] }, evil, "https://e"),
+      budgetReviewMessage("declined", evil, null, evil, "https://e", null),
+      roomRequestMessage("requested", { title: evil, when: "today", people: 3, size: "small", requirements: evil, room: "", note: "" }, null, "https://e"),
+      remindOcMessage("description", evil, null, "https://e", null),
+    ]) {
+      expect(text).not.toContain("<users/all>");
+      expect(() => checkMessage(text)).not.toThrow();
+    }
+  });
+});
+
+describe("an event that changed (2026-12-26)", () => {
+  const was = { startsAt: "2026-11-05T18:00:00Z", place: "Shamrock", meeting: "" };
+  it("says the new and the old date, and asks the OC to change the description", () => {
+    expect(eventChangedMessage("Pub quiz", was, { ...was, startsAt: "2026-11-06T18:30:00Z" }, people, "https://e/events/e1", true)).toBe(
+      [
+        "⏰ *Pub quiz* has changed:",
+        "🗓️ Now *Fri, 6 Nov 2026, 19:30* (was Thu, 5 Nov 2026, 19:00)",
+        "✍️ <users/oc@esnmesa.org> please change the date in the <https://e/events/e1/description|description> too.",
+        "Can't make it any more? Drop out on the <https://e/events/e1|event page>. <users/oc@esnmesa.org> <users/h1@esnmesa.org> <users/h2@esnmesa.org>",
+      ].join("\n")
+    );
+  });
+  it("names a new place and meeting point, and says nothing when nothing changed", () => {
+    const text = eventChangedMessage("Pub quiz", was, { ...was, place: "Import Export", meeting: "Hauptbahnhof at 18:30" }, [], "https://e", false)!;
+    expect(text).toContain("📍 Now *Import Export* (was Shamrock)\n🤝 *Hauptbahnhof at 18:30*");
+    expect(text).not.toContain("description");
+    expect(eventChangedMessage("Pub quiz", was, was, people, "https://e", false)).toBeNull();
+  });
+});
+
+describe("Finance wants to talk about the budget", () => {
+  const text = (inSpace: boolean) => budgetReviewMessage("discussing", "Prague", "oc@esnmesa.org", "Is the bus\nworth it?", "https://e", "finance@esnmesa.org", inSpace);
+  it("here in the space; without one, the OC is told whom to write to (2026-12-26)", () => {
+    expect(text(true)).toContain("let's talk here with <users/finance@esnmesa.org>: “Is the bus\nworth it?”");
+    expect(text(false)).toContain("please write to <users/finance@esnmesa.org>:");
+    expect(text(false)).not.toContain("here");
+  });
+});
+
+describe("reminders", () => {
+  const deadline = "2026-10-20T21:59:00Z";
+  const text = (now: string) => remindOcMessage("description", "Pub quiz", "oc@esnmesa.org", "https://e/events/e1", deadline, [], false, Date.parse(now));
+  it("before the deadline: when it is due; after it: that it is late, not that it will be", () => {
+    expect(text("2026-10-18T10:00:00Z")).toBe(
+      "✍️ <users/oc@esnmesa.org> A reminder: please write the description of *Pub quiz* – due Tue, 20 Oct 2026, 23:59, after that it is late and the Events team decides whether the event still runs. <https://e/events/e1/description|Open the description>"
+    );
+    expect(text("2026-10-22T10:00:00Z")).toContain("it was due Tue, 20 Oct 2026, 23:59. It is late now");
+  });
+});
+
+describe("what the fakes refuse, as Google does (lib/google/rules.ts)", () => {
+  const card = (widget: object) => ({ fallback: "x", card: { header: { title: "Quiz" }, sections: [{ widgets: [widget] }] } });
+  it("messages", () => {
+    expect(() => checkMessage("")).toThrow("empty");
+    expect(() => checkMessage("ü".repeat(16_001))).toThrow("32,000 bytes");
+    expect(() => checkMessage("Hi <users/Olga Organiser>")).toThrow("mention");
+    expect(() => checkMessage("Hi", "client-Übung")).toThrow("message id");
+  });
+  it("cards", () => {
+    expect(() => checkCard(card({ decoratedText: { text: "ok", startIcon: { materialIcon: { name: "event" } } } }))).not.toThrow();
+    expect(() => checkCard(card({ decoratedText: { text: "" } }))).toThrow("needs text");
+    expect(() => checkCard(card({ buttonList: { buttons: [{ text: "Open", onClick: { openLink: { url: "/events/1" } } }] } }))).toThrow("web address");
+    expect(() => checkCard(card({ table: {} }))).toThrow('widget "table"');
+    expect(() => checkCard({ fallback: "x", card: { header: { title: "" }, sections: [] } })).toThrow("title");
   });
 });

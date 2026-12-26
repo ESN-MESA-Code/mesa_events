@@ -12,7 +12,7 @@ import { enrolCalendars, syncCalendarItem, syncMemberCalendar } from "@/lib/jobs
 import type { JobDeps } from "@/lib/jobs/runner";
 
 const deps: JobDeps = { admin, google: googleClients(admin, { GOOGLE_MODE: "fake" }), env: { GOOGLE_CALENDAR_SYNC: "on" }, baseUrl: "https://events.example" };
-const PEOPLE = [USERS.oc, USERS.member, USERS.executive];
+const PEOPLE = [USERS.oc, USERS.member, USERS.executive, USERS.comms];
 let event: { id: string };
 let board: string;
 
@@ -58,6 +58,9 @@ describe("a member's calendar", () => {
     expect(await entry(USERS.member)).toMatchObject({ summary: "Calendar sync quiz", eventLabelId: LABELS.event.id, transparency: "transparent" });
     expect(await entry(USERS.member, `internal-${board}@mesa`)).toBeNull();
     expect(await entry(USERS.executive, `internal-${board}@mesa`)).toMatchObject({ eventLabelId: LABELS.internal.id });
+    // Every position sees board meetings in the app (sees_board_meetings()), so in the calendar too (2026-12-26).
+    expect((await (await as(USERS.comms)).rpc("sees_board_meetings")).data).toBe(true);
+    expect(await entry(USERS.comms, `internal-${board}@mesa`)).toMatchObject({ eventLabelId: LABELS.internal.id });
     // Again: nothing is sent, no second calendar.
     expect(await syncMember(USERS.oc)).toEqual({ sent: 0 });
     expect((await calendarOf(USERS.oc))!.calendar_id).toBe(cal!.calendar_id);
@@ -70,7 +73,7 @@ describe("a member's calendar", () => {
     const later = daysFromNow(8);
     await admin.from("events").update({ starts_at: later }).eq("id", event.id);
     expect(await queued(key)).toEqual({ status: "pending" });
-    expect(await syncEvent()).toEqual({ sent: 3, failed: 0 });
+    expect(await syncEvent()).toEqual({ sent: 4, failed: 0 });
     expect(await entry(USERS.member)).toMatchObject({ start: { dateTime: later } });
 
     await admin.from("jobs").delete().eq("idempotency_key", key);
@@ -100,7 +103,7 @@ describe("a member's calendar", () => {
       if (email === USERS.oc.email) throw new Error("503");
       return real.putEntry(email, ...rest);
     };
-    expect(await syncEvent({ ...deps, google: { ...deps.google, calendar: flaky } })).toEqual({ sent: 2, failed: 1 });
+    expect(await syncEvent({ ...deps, google: { ...deps.google, calendar: flaky } })).toEqual({ sent: 3, failed: 1 });
     expect(await queued(`calendar.sync_member:${USERS.oc.id}`)).toEqual({ status: "pending" });
     await syncMember(USERS.oc);
     expect(await entry(USERS.oc)).toMatchObject({ summary: "OC: Calendar sync quiz 2" });

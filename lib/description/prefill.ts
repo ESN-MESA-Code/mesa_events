@@ -3,7 +3,7 @@
 // (TBA while not fixed), and the ESN activity type of its category (round
 // 2026-11-01).
 import { berlinDate, berlinTime } from "@/lib/dates";
-import { applyEsnDefaults, emptyFields, esnType, type DescriptionFields } from "@/lib/description/template";
+import { applyEsnDefaults, emptyFields, esnType, normalizeTime, type DescriptionFields } from "@/lib/description/template";
 import { eventAddress, formatVenue } from "@/lib/address";
 import { eventMeeting, meetingPlace } from "@/lib/meeting";
 
@@ -21,4 +21,16 @@ export function prefillFromEvent(ev: { title: string; starts_at: string; locatio
     price: ev.price_cents === null ? "TBA" : ev.price_cents === 0 ? "free" : (ev.price_cents / 100).toFixed(2),
   };
   return categoryEsnType && esnType(categoryEsnType) ? applyEsnDefaults({ ...fields, esnType: categoryEsnType }, "") : fields;
+}
+
+/**
+ * The event's date and time when the post says something else (the event moved
+ * after it was written, 2026-12-26); null when they agree. A time "TBA" is not
+ * a mismatch; of a range only the start counts.
+ */
+export function eventDateMismatch(post: Pick<DescriptionFields, "dateIso" | "time">, startsAt: string): { dateIso: string; time: string } | null {
+  const event = { dateIso: berlinDate(startsAt), time: berlinTime(startsAt) };
+  const time = normalizeTime(post.time).value;
+  const same = post.dateIso === event.dateIso && (!time || time === "TBA" || time.slice(0, 5) === event.time);
+  return same ? null : event;
 }

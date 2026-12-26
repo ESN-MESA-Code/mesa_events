@@ -30,8 +30,10 @@ export const budgetReview: JobHandler = async (job, deps) => {
   ]);
   if (error) throw new Error(error.message);
   if (!event || !budget) return { skipped: "gone" };
+  // Decided differently (or sent again) since: the newer job tells the newer news, with its own remarks.
+  if (p.decision !== "checked" && budget.status !== p.decision) return { skipped: "changed since" };
   const ocs = await ocsOf(deps, event.id);
-  const text = budgetReviewMessage(p.decision, event.title, ocs, budget.remarks, `${deps.baseUrl}/events/${event.id}#budget`, budget.reviewed_by ?? "Finance");
+  const text = budgetReviewMessage(p.decision, event.title, ocs, budget.remarks, `${deps.baseUrl}/events/${event.id}#budget`, budget.reviewed_by, !!event.chat_space_name);
   return { posted: await toEvent(deps, event, ocs, text, `budget-${p.decision}-${job.id}`) };
 };
 

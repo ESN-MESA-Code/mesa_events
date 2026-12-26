@@ -194,13 +194,15 @@ revoke all on function private.refresh_chat_status() from public, anon, authenti
 select cron.schedule('refresh-chat-status', '*/15 * * * *', $$select private.refresh_chat_status()$$);
 
 -- Spaces that already exist: the people who no longer belong leave, and the status message comes.
+-- In a quarter of an hour: until the deploy is through, the jobs run in the previous app, which does not
+-- know the status message and cannot remove people from a space (fixed 2026-12-26, lib/google/chat.ts).
 do $$
 declare
   ev uuid;
 begin
   for ev in select id from public.events where chat_space_name is not null and starts_at > now() loop
-    perform private.enqueue_job('chat.sync_members', jsonb_build_object('event_id', ev), 'chat.sync_members:' || ev, ev, true);
-    perform private.enqueue_chat_status(ev);
+    perform private.enqueue_job('chat.sync_members', jsonb_build_object('event_id', ev), 'chat.sync_members:' || ev, ev, true, interval '15 minutes');
+    perform private.enqueue_job('chat.status_card', jsonb_build_object('event_id', ev), 'chat.status_card:' || ev, ev, true, interval '15 minutes');
   end loop;
 end;
 $$;

@@ -221,6 +221,22 @@ describe("Chat API", () => {
     expect(calls(fn)[3].url).toBe("https://chat.googleapis.com/v1/spaces/AAA/members/gone%40esnmesa.org");
   });
 
+  it("a space whose name is taken gets one of its own; a rename that is taken is not an error (2026-12-26)", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({}, 409), json({ name: "spaces/BBB", spaceUri: "https://chat.google.com/room/BBB" }), json({}, 409));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch);
+    expect((await chat.createSpace({ displayName: "Pub Quiz", requestId: "mesa-event-12ab" })).name).toBe("spaces/BBB");
+    expect(JSON.parse(String(calls(fn)[2].init.body)).displayName).toBe("Pub Quiz (12ab)");
+    await chat.renameSpace("spaces/BBB", "Pub Quiz · Fri");
+    expect(calls(fn)[3].url).toBe("https://chat.googleapis.com/v1/spaces/BBB?updateMask=displayName");
+  });
+
+  it("an edit says when the message was deleted in Chat", async () => {
+    const { fetch } = fetchReturning(json({ access_token: "t" }), json({}), json({}, 404));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch);
+    expect(await chat.updateMessage("spaces/A/messages/1", "x")).toBe(true);
+    expect(await chat.updateMessage("spaces/A/messages/1", "x")).toBe(false);
+  });
+
   it("truncates the space description to Chat's 4,096 characters", async () => {
     const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({}));
     await new GoogleChatClient(sa, "bot@esnmesa.org", fetch).updateSpaceDetails("spaces/AAA", { description: "d".repeat(5000), guidelines: "g" });
@@ -243,7 +259,7 @@ describe("Chat API", () => {
   it("posts the status as text from the bot user, pins it, and says when it was deleted", async () => {
     const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ name: "spaces/A/messages/client-status-1" }), json({}, 409), json({}, 404));
     const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch);
-    const content = { text: "📌 *Quiz*", card: { header: { title: "Quiz" } } };
+    const content = { text: "📌 *Quiz*", card: { header: { title: "Quiz" } }, fallback: "📌 Quiz" };
     expect(await chat.postStatus("spaces/A", content, "status-1")).toEqual({ name: "spaces/A/messages/client-status-1", postedAs: "user" });
     await chat.pinMessage("spaces/A/messages/client-status-1"); // pinned already: fine
     expect(await chat.updateStatus("spaces/A/messages/client-status-1", "user", content)).toBe(false);
@@ -255,7 +271,7 @@ describe("Chat API", () => {
   it("with cards on, the Chat app joins the space and posts and edits the card itself", async () => {
     const { fn, fetch } = fetchReturning(json({ access_token: "member" }), json({}, 409), json({ access_token: "app" }), json({ name: "spaces/A/messages/client-status-1" }), json({}));
     const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch, { cards: true });
-    const content = { text: "📌 *Quiz*", card: { header: { title: "Quiz" } } };
+    const content = { text: "📌 *Quiz*", card: { header: { title: "Quiz" } }, fallback: "📌 Quiz" };
     expect(await chat.postStatus("spaces/A", content, "status-1")).toEqual({ name: "spaces/A/messages/client-status-1", postedAs: "app" });
     expect(await chat.updateStatus("spaces/A/messages/client-status-1", "app", content)).toBe(true);
     const [, join, appToken, post, patch] = calls(fn);
@@ -265,7 +281,7 @@ describe("Chat API", () => {
     expect(claims).toMatchObject({ scope: "https://www.googleapis.com/auth/chat.bot" });
     expect(claims.sub).toBeUndefined();
     expect((post.init.headers as Record<string, string>).Authorization).toBe("Bearer app");
-    expect(JSON.parse(String(post.init.body))).toEqual({ cardsV2: [{ cardId: "event-status", card: content.card }] });
+    expect(JSON.parse(String(post.init.body))).toEqual({ fallbackText: "📌 Quiz", cardsV2: [{ cardId: "event-status", card: content.card }] });
     expect(patch.url).toBe("https://chat.googleapis.com/v1/spaces/A/messages/client-status-1?updateMask=cardsV2");
   });
 

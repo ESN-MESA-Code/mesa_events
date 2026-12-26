@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/clientAction";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { supabase } from "@/lib/supabase/client";
 import {
@@ -27,6 +28,8 @@ import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, 
 import { describeError, useAction } from "@/components/ActionButton";
 import { reviewDescription, saveDescription, submitDescription } from "@/app/actions/descriptions";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/dates";
+import { eventDateMismatch } from "@/lib/description/prefill";
 import { DueLabel } from "@/components/status";
 import { AlertCircle, ArrowRight, Calculator, CalendarClock, Check, CheckCircle2, FileText, LayoutList, Lightbulb, Loader2, MessageSquareWarning, PencilLine, Search, Send, Sparkles, Users } from "lucide-react";
 import { RoomRequests } from "@/components/rooms/RoomRequests";
@@ -96,6 +99,8 @@ interface Props {
   budgetStatus?: BudgetStatus | null;
   /** University rooms requested from HR, and whether this viewer may ask for one. */
   rooms?: { list: RoomRequest[]; canRequest: boolean; defaultStart: string; defaultEnd: string; defaultPeople: number | null };
+  /** When the event starts (ISO): the post says so when its date is another one (the event moved). */
+  startsAt: string;
   /** People signed in already: the risk notice they agreed to cannot change (guard_risk_notice). */
   riskLocked?: boolean;
   /** The stage to open with (`?stage=pricing` from the overview's "Change the pricing"); unknown names are ignored. */
@@ -106,7 +111,7 @@ interface Props {
   pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null; big?: boolean; trip?: boolean };
 }
 
-export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, riskLocked = false, initialStage, pricing, deadline = null }: Props) {
+export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, riskLocked = false, startsAt, initialStage, pricing, deadline = null }: Props) {
   const [fields, setFields] = useState(initial.fields);
   const [status, setStatus] = useState<Status>(initial.status);
   // "new": no description yet – the fields are prefilled from the event and
@@ -144,7 +149,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
     const patch = Object.fromEntries(keys.map((k) => [k, fieldsRef.current[k]]));
     setSaveState("saving");
     startSave(async () => {
-      const r = await saveDescription({ event_id: eventId, patch });
+      const r = await callAction(() => saveDescription({ event_id: eventId, patch }));
       if (!r.ok) {
         keys.forEach((k) => dirty.current.add(k));
         setSaveState("error");
@@ -297,6 +302,8 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   const savedBudget = pricing?.budget ?? null;
   const pricingPost = savedBudget && savedBudget.priceCents !== null ? postPriceFields(savedBudget.priceCents, savedBudget.esncardPriceCents) : null;
   const pricingLine = pricingPost ? (formatPrice(pricingPost.price, "", pricingPost.esncardPrice).value ?? "") : "";
+  // The event moved after the post was written (2026-12-26).
+  const eventDate = fields.dateIso ? eventDateMismatch(fields, startsAt) : null;
   const pricingDiffers = !!pricingPost && postPriceLine !== pricingLine;
 
   // What changed since Comms asked for changes (usability review #17).
@@ -888,6 +895,22 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                     </Field>
                     {text("time", "Time", { hint: "19:30, 7pm, 19:30–22:00 or TBA" })}
                   </div>
+                  {eventDate && (
+                    <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status" data-testid="date-mismatch">
+                      The event is on <strong>{formatDateTime(startsAt)}</strong> – the post says something else.{" "}
+                      <button
+                        type="button"
+                        className="font-semibold underline"
+                        onClick={() => {
+                          change("dateIso", eventDate.dateIso);
+                          change("time", eventDate.time);
+                        }}
+                      >
+                        Use the event&apos;s date in the post
+                      </button>
+                      {(status === "submitted" || status === "approved" || status === "published") && " (it then needs Comms' review again)"}
+                    </div>
+                  )}
                   <Field
                     label="How many participants?"
                     htmlFor="f-capacity"

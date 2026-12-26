@@ -19,6 +19,8 @@ export interface StatusContent {
   text: string;
   /** Google's Card v2 (header, sections with widgets). */
   card: Record<string, unknown>;
+  /** What a phone's notification says for the card. */
+  fallback: string;
 }
 
 /** Who wrote a status message – only the author can edit it. */
@@ -27,6 +29,8 @@ export type PostedAs = "user" | "app";
 export interface ChatClient {
   /** Creates a space; the same requestId returns the same space (idempotent). */
   createSpace(input: { displayName: string; requestId: string }): Promise<ChatSpace>;
+  /** A new name, after the event moved or was renamed. */
+  renameSpace(space: string, displayName: string): Promise<void>;
   /** Space description (at most 4,096 characters) and guidelines (at most 5,000). */
   updateSpaceDetails(space: string, details: { description: string; guidelines: string }): Promise<void>;
   /** Adding an existing member or removing a missing one is not an error. */
@@ -34,7 +38,8 @@ export interface ChatClient {
   removeMember(space: string, email: string): Promise<void>;
   /** Posts a message; the same messageId posts it only once. Returns its resource name. */
   postMessage(space: string, text: string, messageId: string): Promise<{ name: string }>;
-  updateMessage(messageName: string, text: string): Promise<void>;
+  /** Edits a message; false when somebody deleted it (post it again). */
+  updateMessage(messageName: string, text: string): Promise<boolean>;
   /** Posts a space's status message: a card from the Chat app where that is set up, otherwise text from the bot user. */
   postStatus(space: string, content: StatusContent, messageId: string): Promise<{ name: string; postedAs: PostedAs }>;
   /** Edits it; false when somebody deleted it (post it again). */
