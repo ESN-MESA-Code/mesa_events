@@ -24,7 +24,7 @@ export const BEFORE_THE_WORKSHOP = [
   "Try the demo sign-in once, in a private window on the practice site: Events team, OC (organiser), Finance team. Then press “Get my practice account” once yourself, to see what the room will see. The access code opens the shared roles too: say it in the room, don't put it on a slide, and change it afterwards.",
   "More than 60 people? That is the most practice accounts at a time – the rest watch with a neighbour.",
   "No teams: everyone works on their own phone. Whoever is stuck raises a hand, or opens the mission in MESA Academy (every step, with screenshots). With 30–40 people, a second person walking around helps – anyone who has done the Academy beforehand.",
-  "Know where paper receipts are handed in (Quick Reference → To fill in) – the question comes in Mission 04.",
+  "Paper receipts are handed in at the ESN MESA office (also in the Quick Reference) – the question comes in Mission 04.",
   "Optional: print this kit (the mission cards only for the read-only version).",
 ];
 
