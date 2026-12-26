@@ -37,7 +37,7 @@ export function MonthGrid({ month, today, entries, moreHref }: { month: string; 
             if (!inMonth)
               return (
                 <div key={day} aria-hidden="true" className="min-h-28 rounded-md border border-gray-100 bg-gray-50/50 p-1.5">
-                  <span className="text-xs tabular-nums text-gray-300">{Number(day.slice(8))}</span>
+                  <span className="text-xs tabular-nums text-gray-400">{Number(day.slice(8))}</span>
                 </div>
               );
             const all = byDay.get(day) ?? [];

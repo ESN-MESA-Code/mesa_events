@@ -28,8 +28,8 @@
   --color-gray-100: #EFF0F5;
   --color-gray-200: #E9EAF0;
   --color-gray-300: #D6D8E1;
-  --color-gray-400: #8A90A0;
-  --color-gray-500: #697080;
+  --color-gray-400: #6B7282; /* readable as small text: 4.5:1 on white and gray-50 (2026-12-26) */
+  --color-gray-500: #5F6676;
   --color-gray-600: #555B6B;
   --color-gray-700: #3E4353;
   --color-gray-800: #282C3D;

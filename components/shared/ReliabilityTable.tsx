@@ -78,7 +78,7 @@ export function ReliabilityTable({ rows, canEdit, detailHref }: { rows: Reliabil
                     {x.score !== null && <span className="ml-2 tabular-nums text-gray-700">{x.score}%</span>}
                   </td>
                   {COUNTS.map((c) => (
-                    <td key={c.key} className={cn("px-3 py-2 text-right tabular-nums", r[c.key] ? (c.key === "events_done" || c.key === "excused" ? "text-gray-900" : "font-semibold text-red-700") : "text-gray-300")}>
+                    <td key={c.key} className={cn("px-3 py-2 text-right tabular-nums", r[c.key] ? (c.key === "events_done" || c.key === "excused" ? "text-gray-900" : "font-semibold text-red-700") : "text-gray-400")}>
                       {r[c.key]}
                     </td>
                   ))}

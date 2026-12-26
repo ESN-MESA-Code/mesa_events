@@ -137,7 +137,7 @@ export function AttendanceTable({ rows, period }: { rows: AttendanceRow[]; perio
                   </td>
                   <td className="px-3 py-2 text-right font-semibold tabular-nums">{r.signins}</td>
                   {COLUMNS.map((c, i) => (
-                    <td key={`${c.q}-${c.a}`} className={cn("px-2 py-2 text-right tabular-nums", (i === 0 || COLUMNS[i - 1].group !== c.group) && "border-l border-gray-100", !count(r, c.q, c.a) && "text-gray-300")}>
+                    <td key={`${c.q}-${c.a}`} className={cn("px-2 py-2 text-right tabular-nums", (i === 0 || COLUMNS[i - 1].group !== c.group) && "border-l border-gray-100", !count(r, c.q, c.a) && "text-gray-400")}>
                       {count(r, c.q, c.a)}
                     </td>
                   ))}

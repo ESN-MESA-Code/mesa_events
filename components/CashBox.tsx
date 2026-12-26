@@ -114,7 +114,7 @@ function CountForm({
           disabled={disabled}
           onChange={(e) => setCounts((c) => ({ ...c, [String(d)]: e.target.value.replace(/\D/g, "").slice(0, 6) }))}
         />
-        <span className={cn("ml-auto hidden text-xs tabular-nums sm:inline", n > 0 ? "text-gray-600" : "text-gray-300")}>{formatCents(n * d)}</span>
+        <span className={cn("ml-auto hidden text-xs tabular-nums sm:inline", n > 0 ? "text-gray-600" : "text-gray-400")}>{formatCents(n * d)}</span>
       </label>
     );
   };

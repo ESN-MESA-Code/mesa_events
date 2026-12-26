@@ -25,7 +25,7 @@ const ACCENT: Record<LaneId, string> = {
 
 const missionOf = (id?: string) => MISSIONS.find((m) => m.id === id);
 
-function StepCard({ step, selected, dim, big, onSelect }: { step: FlowStep; selected: boolean; dim: boolean; big: boolean; onSelect: (s: FlowStep) => void }) {
+function StepCard({ step, selected, dim, big, now = false, onSelect }: { step: FlowStep; selected: boolean; dim: boolean; big: boolean; now?: boolean; onSelect: (s: FlowStep) => void }) {
   const m = missionOf(step.mission);
   return (
     <button
@@ -41,8 +41,8 @@ function StepCard({ step, selected, dim, big, onSelect }: { step: FlowStep; sele
         dim && "opacity-25"
       )}
     >
-      <span className={cn("block font-semibold leading-snug text-gray-900", big ? "text-lg" : "text-[13px]")}>{step.title}</span>
-      {m && <span className={cn("mt-1 inline-block rounded bg-esn/10 px-1.5 py-0.5 font-medium text-esn", big ? "text-sm" : "text-[11px]")}>Mission {m.number}</span>}
+      <span className={cn("block font-semibold leading-snug text-gray-900", now ? "text-[28px]" : big ? "text-base" : "text-[13px]")}>{step.title}</span>
+      {m && <span className={cn("mt-1 inline-block rounded bg-esn/10 px-1.5 py-0.5 font-medium text-esn", now ? "text-xl" : big ? "text-sm" : "text-[11px]")}>Mission {m.number}</span>}
     </button>
   );
 }
@@ -83,13 +83,17 @@ export function BigPicture({ variant = "page", reveal = null }: { variant?: "pag
   const [selected, setSelected] = useState<FlowStep | null>(null);
   const big = variant === "screen";
   const dimPhase = (i: number) => reveal !== null && i > reveal;
+  // On the projector the phase being told is wide and large, the others stay as the overview
+  // around it: with six equal columns nobody at the back could read a word (2026-12-26).
+  const isNow = (i: number) => big && reveal === i;
+  const phaseCols = PHASES.map((_, i) => (isNow(i) ? "minmax(0, 3.2fr)" : "minmax(0, 1fr)")).join(" ");
   const toggle = (s: FlowStep) => setSelected((cur) => (cur?.id === s.id ? null : s));
 
   return (
     <div className="space-y-4" data-testid="big-picture">
       {/* Laptop and projector: teams × phases. */}
       <div className={cn(big ? "block" : "hidden lg:block")}>
-        <div role="table" aria-label="One month of events: who does what, when" className="grid gap-1.5" style={{ gridTemplateColumns: `${big ? "11rem" : "9.5rem"} repeat(${PHASES.length}, minmax(0, 1fr))` }}>
+        <div role="table" aria-label="One month of events: who does what, when" className="grid gap-1.5" style={{ gridTemplateColumns: `${big ? "11rem" : "9.5rem"} ${phaseCols}` }}>
           <div role="row" className="contents">
             <div role="columnheader">
               <span className="sr-only">Team</span>
@@ -104,8 +108,8 @@ export function BigPicture({ variant = "page", reveal = null }: { variant?: "pag
                   dimPhase(i) && "opacity-25"
                 )}
               >
-                <span className={cn("block font-bold leading-tight", big ? "text-lg" : "text-sm")}>{p.name}</span>
-                <span className={cn("block", big ? "text-sm" : "text-xs")}>{p.when}</span>
+                <span className={cn("block font-bold leading-tight", isNow(i) ? "text-[32px]" : big ? "text-base" : "text-sm")}>{p.name}</span>
+                <span className={cn("block", isNow(i) ? "text-2xl" : big ? "text-sm" : "text-xs")}>{p.when}</span>
               </div>
             ))}
           </div>
@@ -120,14 +124,14 @@ export function BigPicture({ variant = "page", reveal = null }: { variant?: "pag
               {PHASES.map((p, i) => (
                 <div role="cell" key={p.id} className="flex min-h-[3.25rem] flex-col justify-center gap-1.5 rounded-lg border border-dashed border-gray-200 p-1">
                   {stepsIn(l.id, p.id).map((s) => (
-                    <StepCard key={s.id} step={s} selected={selected?.id === s.id} dim={dimPhase(i)} big={big} onSelect={toggle} />
+                    <StepCard key={s.id} step={s} selected={selected?.id === s.id} dim={dimPhase(i)} big={big} now={isNow(i)} onSelect={toggle} />
                   ))}
                 </div>
               ))}
             </div>
           ))}
         </div>
-        <div className={cn("mt-2 grid gap-1.5 text-center font-semibold", big ? "text-base" : "text-xs")} style={{ gridTemplateColumns: `${big ? "11rem" : "9.5rem"} 4fr 2fr` }} aria-hidden="true">
+        <div className={cn("mt-2 grid gap-1.5 text-center font-semibold", big ? "text-base" : "text-xs")} style={{ gridTemplateColumns: `${big ? "11rem" : "9.5rem"} ${[0, 1].map((half) => PHASES.reduce((n, p, i) => n + ((p.month === "before") === (half === 0) ? (isNow(i) ? 3.2 : 1) : 0), 0) + "fr").join(" ")}` }} aria-hidden="true">
           <span />
           <span className="rounded-full bg-esn/10 py-1 text-esn">The month before: planning</span>
           <span className="rounded-full bg-[#F39A3C]/15 py-1 text-[#7A3E05]">The event month</span>

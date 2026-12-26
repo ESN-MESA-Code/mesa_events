@@ -13,7 +13,7 @@ export interface ReminderDays {
   handinMax: number;
 }
 
-export const REMINDER_DEFAULTS: ReminderDays = { descriptionDaysBefore: 3, descriptionEveryDays: 1, handinDaysAfter: 1, handinEveryDays: 3, handinMax: 3 };
+export const REMINDER_DEFAULTS: ReminderDays = { descriptionDaysBefore: 3, descriptionEveryDays: 1, handinDaysAfter: 2, handinEveryDays: 3, handinMax: 3 };
 
 const whole = (v: unknown, fallback: number) => (typeof v === "number" && Number.isInteger(v) ? v : fallback);
 
