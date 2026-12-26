@@ -2608,3 +2608,5 @@ Asked for: a security review before production, and the public website not publi
 - **`20261225000100` was edited before its first release:** the sync of existing spaces now waits 15
   minutes, because until the deploy is through the previous app runs the jobs, and it forgets people
   without removing them from the space.
+- **Finance cannot approve more than the receipt** (`20261226000400`): a comma in the wrong place went
+  through. Below the suggestion, and above it up to the receipt, stays Finance's call.
