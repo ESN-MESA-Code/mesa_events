@@ -217,6 +217,8 @@ describe("Chat API", () => {
     expect(await chat.postMessage("spaces/AAA", "Hi", "welcome:1")).toEqual({ name: "spaces/AAA/messages/client-welcome-1" });
     await chat.removeMember("spaces/AAA", "gone@esnmesa.org");
     expect(calls(fn).slice(1).map((c) => c.init.method)).toEqual(["POST", "POST", "DELETE"]);
+    // spaces/{space}/members/{email}: "users/…" in there is an unknown member, and the 404 hid it (2026-12-26).
+    expect(calls(fn)[3].url).toBe("https://chat.googleapis.com/v1/spaces/AAA/members/gone%40esnmesa.org");
   });
 
   it("truncates the space description to Chat's 4,096 characters", async () => {

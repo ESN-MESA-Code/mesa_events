@@ -183,8 +183,18 @@ else {
     await chat.updateSpaceDetails(space.name, { description: "Test space of npm run check:google", guidelines: "Delete this space." });
     ok("description and guidelines set");
     if (args.member) {
+      const isMember = async () => {
+        const token = await accessToken(sa, CHAT_SCOPES, env.GOOGLE_CHAT_SUBJECT);
+        const res = await fetch(`https://chat.googleapis.com/v1/${space.name}/members/${encodeURIComponent(args.member)}`, { headers: { Authorization: `Bearer ${token}` } });
+        return res.ok;
+      };
       await chat.addMember(space.name, args.member);
-      ok(`${args.member} added`);
+      if (!(await isMember())) throw new Error(`${args.member} was added but is not in the space`);
+      // Taken out again, and really gone: someone who drops out must not go on reading the space (2026-12-26).
+      await chat.removeMember(space.name, args.member);
+      if (await isMember()) throw new Error(`${args.member} was removed but is still in the space`);
+      await chat.addMember(space.name, args.member);
+      ok(`${args.member} added, removed and added again`);
     } else skip("no --member: nobody added (pass --member you@esnmesa.org to test adding people)");
     const msg = await chat.postMessage(space.name, "Check message from npm run check:google.", `check-${stamp}`);
     await chat.updateMessage(msg.name, "Check message from npm run check:google – edited.");

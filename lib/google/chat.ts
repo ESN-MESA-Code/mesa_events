@@ -102,8 +102,9 @@ export class GoogleChatClient implements ChatClient {
   }
 
   async removeMember(space: string, email: string) {
-    // With user authentication the member may be named by email; 404: not a member.
-    await this.call("DELETE", `${space}/members/${encodeURIComponent(`users/${email}`)}`, undefined, [404]);
+    // The email itself is the alias (reference of spaces.members.delete, checked 2026-12-26). With "users/" in front
+    // Google finds nobody, and the 404 below reads as "not a member": people who left stayed in the space. 404: not a member.
+    await this.call("DELETE", `${space}/members/${encodeURIComponent(email)}`, undefined, [404]);
   }
 
   async postMessage(space: string, text: string, messageId: string) {
