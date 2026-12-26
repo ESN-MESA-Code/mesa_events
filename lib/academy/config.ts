@@ -18,10 +18,10 @@ export const ACADEMY_CONFIG = {
   receiptDropOff: "bring it to the ESN MESA office" as string | null,
   /** Who to ask, per topic. The verified in-app routes are in HELP_IN_APP. */
   contacts: [
-    { topic: "Sign-in problems, bugs, wishes for the app", who: "IT", how: null },
-    { topic: "Volunteer form and roster", who: "Events team", how: null },
-    { topic: "Money and paper receipts", who: "Finance", how: null },
-    { topic: "Office hours, Stammtisch, internal events", who: "HR", how: null },
+    { topic: "Sign-in problems, bugs, wishes for the app", who: "IT", how: "it@esnmesa.org" },
+    { topic: "Volunteer form and roster", who: "Events team", how: "event@esnmesa.org" },
+    { topic: "Money and paper receipts", who: "Finance", how: "finance@esnmesa.org" },
+    { topic: "Office hours, Stammtisch, internal events", who: "HR", how: "hr@esnmesa.org" },
   ] as HelpContact[],
   /** A general help space or e-mail for MESA questions, if the team wants one. */
   generalHelp: null as string | null,

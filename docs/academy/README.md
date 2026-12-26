@@ -98,7 +98,7 @@ Everything only you can know is in **`lib/academy/config.ts`** and shows as an o
 **“To fill in: …”** box until set (in the Academy, the guide and the workshop kit):
 
 - `receiptDropOff` – where members hand in paper receipts (set 2026-12-26: the office).
-- `contacts` – who to ask and how (Chat space, e-mail), per topic: app, roster, money, internal events.
+- `contacts` – who to ask and how (Chat space, e-mail), per topic: app, roster, money, internal events (set 2026-12-26: the teams' mailboxes).
 - `generalHelp` – optional general help address.
 - `getInvolved` – how a member joins a team (set 2026-12-26: the positions are elected). Shown on
   *Your first 30 days*.
