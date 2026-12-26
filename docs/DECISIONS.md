@@ -2584,3 +2584,27 @@ Asked for: a security review before production, and the public website not publi
 - **The workshop uses practice accounts**, not Google accounts, which staging does not have. The room
   needs the access code for that, and the same code opens the shared roles, so it is said aloud and
   changed afterwards. The first slide's QR code leads to `/staging` on the practice site.
+
+## 2026-12-26 – Final review before production (docs/REVIEW-2026-12-26-final-sweep.md)
+
+- **A moved event tells its team** (job `chat.event_changed`, migration `20261226000300`), although the
+  status message replaced most news on 2026-12-25: that message is only edited, which notifies nobody,
+  and a helper who comes on the old day is worse than one more message. A new date always; a new place
+  or meeting point only once the description is out (before that it is still being decided). Two
+  minutes later and as one message, so a wrong drop can be put back. The space is renamed; a name
+  somebody gave it by hand is overwritten then.
+- **"Change date or time" on the event page** for whoever plans the event (Events; HR and the Board
+  for internal events). An event of a month stays in its month, as before. HR and the Board also cancel,
+  reopen and remove their internal events in the app; the database allowed it since 2026-12-21.
+- **The description is not changed by itself when the event moves:** it was reviewed as it is. The
+  editor shows the mismatch with a button, as it does for price and venue.
+- **Chat texts:** links have words, what members typed goes through `lib/chatMarkup.ts` (look-alikes for
+  `<`, `>` and `*`), quotes are “…” instead of `>` lines. Direct messages no longer mention the person
+  they go to.
+- **The Google fakes refuse what Google refuses** (`lib/google/rules.ts`): sizes, message and entry ids,
+  mentions, links, card widgets. They do not know everything – `npm run check:google` stays the proof.
+- **Drive folders:** one deleted by hand is made again; a photo folder of an event that moved is made
+  under the new date while the old one is empty (the empty one stays in Drive).
+- **`20261225000100` was edited before its first release:** the sync of existing spaces now waits 15
+  minutes, because until the deploy is through the previous app runs the jobs, and it forgets people
+  without removing them from the space.

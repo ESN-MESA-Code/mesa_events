@@ -456,6 +456,7 @@ export const MISSIONS: Mission[] = [
           "On the event's page, next to your name: **Drop out** → optional reason → **Drop out as helper** (or OC).",
           "Only the OC and the Events team see the reason. Please no health details – “can't make it” is enough.",
           "Your place becomes an **open slot** that every member sees; the OC is told. Help find a replacement in the Chat space.",
+          "The other way round: if the event gets a new date, MESA tells the team in the Chat space, so you can check whether you still can.",
           "For office hours and Stammtisch: **Drop out** on Volunteer → Office hours & Stammtisch, up to 48 hours before.",
         ],
         practice: {

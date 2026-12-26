@@ -70,6 +70,8 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   const slot = (slots ?? []).find((s) => s.event_id === id);
   const hasOc = active.some((a) => a.role === "oc");
   const helpers = active.filter((a) => a.role === "helper").length;
+  // Until the month's roster is confirmed a member sees only themselves on it (roster_published()): "0/2 helpers" was wrong.
+  const rosterHidden = !isTeam && !!cycle && cycle.status !== "confirmed";
   const lastRequest = (requests ?? [])[0] ?? null;
   const openRequest = lastRequest && !lastRequest.decision ? lastRequest : null;
   const requester = openRequest ? ((roster ?? []).find((a) => (a.profiles as { email: string } | null)?.email === openRequest.requested_by)?.profiles as { full_name: string } | null)?.full_name ?? openRequest.requested_by : null;
@@ -302,12 +304,16 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
             icon={Users}
             testId="team-panel"
             aside={
+              rosterHidden ? (
+                <span className="text-sm text-gray-500">Roster not confirmed yet</span>
+              ) : (
               <span className={cn("text-sm tabular-nums", helpers >= event.helpers_needed ? "text-emerald-700" : "text-gray-600")}>
                 <span className="font-semibold">
                   {helpers}/{event.helpers_needed}
                 </span>{" "}
                 helpers
               </span>
+              )
             }
           >
             {!roster?.length && <EmptyState>The roster is not published yet.</EmptyState>}
