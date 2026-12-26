@@ -51,7 +51,7 @@ test("a list that is not open yet, or closed, takes no sign-ins", async ({ page 
   await page.goto(`/event/${done.token}`);
   await expect(page.getByRole("heading", { name: "Sign-ins are closed" })).toBeVisible();
   await page.goto(`/event/${"0".repeat(32)}`);
-  await expect(page.getByText("Event not found.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Event not found" })).toBeVisible();
 });
 
 test("the OC sees the name live and signs the list off; kiosk records under their email", async ({ page, context, baseURL, browser }, info) => {

@@ -4,6 +4,7 @@
 // card on wide screens. Continue saves the sliders and completes the step;
 // Skip completes it with the defaults (Members only – nothing public without an active
 // choice, 2026-12-22). Both go on to the next first-start step.
+import { callAction } from "@/lib/clientAction";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { completeOnboarding } from "@/app/actions/visibility";
@@ -20,7 +21,7 @@ export function VisibilityStep({ firstName, initial }: { firstName: string; init
   function finish(save: boolean) {
     setError(null);
     startTransition(async () => {
-      const r = await completeOnboarding(save ? values : {});
+      const r = await callAction(() => completeOnboarding(save ? values : {}));
       if (!r.ok) return setError(describeError(r));
       // The page knows what comes next: Academy or app, or on to where they were going.
       router.refresh();

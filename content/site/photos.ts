@@ -57,6 +57,7 @@ export const PHOTOS = {
     alt: "Four ESN MESA volunteers with litter pickers and full rubbish bags at a river clean-up",
     credit: null,
     consent: OLD_SITE,
+    focus: { x: 50, y: 22 }, // wide screens cut the heads off
     tone: "green",
   }),
   about: photo({

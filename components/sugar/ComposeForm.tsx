@@ -5,6 +5,7 @@
 // Signature with the help text of the spec, Send sugar → "Sugar sent" and
 // back to where the member came from. The same form is a page (phones,
 // deep links) and a 560 px dialog over the current page (ComposeModal).
+import { callAction } from "@/lib/clientAction";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Send } from "lucide-react";
@@ -82,15 +83,17 @@ export function ComposeForm({
       return;
     }
     startTransition(async () => {
-      const r = await sendSugar({
-        to,
-        message: text,
-        isPublic,
-        anonymous,
-        eventId,
-        drawingSvg: drawing.svg,
-        drawingAlt: drawing.svg && alt.trim() ? alt.trim() : null,
-      });
+      const r = await callAction(() =>
+        sendSugar({
+          to,
+          message: text,
+          isPublic,
+          anonymous,
+          eventId,
+          drawingSvg: drawing.svg,
+          drawingAlt: drawing.svg && alt.trim() ? alt.trim() : null,
+        })
+      );
       if (!r.ok) {
         setError(friendlySendError(describeError(r) ?? "Sending did not work.", recipient ? name : null));
         return;

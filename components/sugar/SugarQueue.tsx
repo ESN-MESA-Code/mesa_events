@@ -3,6 +3,7 @@
 // The Board/HR queue's rows: reported notes (author revealed, reasons,
 // Keep / Remove) and participant notes waiting for approval (Approve /
 // Decline). Cards on phones, a table from 1024 px.
+import { callAction } from "@/lib/clientAction";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CircleCheck } from "lucide-react";
@@ -43,7 +44,7 @@ function Actions({ item, onDone }: { item: SugarQueueItem; onDone: (id: string) 
   const router = useRouter();
   const run = (fn: () => Promise<ActionResult<unknown>>, message: string) =>
     startTransition(async () => {
-      const r = await fn();
+      const r = await callAction(fn);
       if (!r.ok) return toast(describeError(r) ?? "That did not work.", { tone: "error" });
       toast(message);
       onDone(item.id);

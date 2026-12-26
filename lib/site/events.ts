@@ -40,6 +40,12 @@ export function pastOfSemester(past: SiteEvent[], semesterStart: string | null, 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/[,;]/g, (m) => `\\${m}`);
 
+/** The post's text for a calendar entry: Chat's *bold* lines without their asterisks, cut between characters. */
+function entryText(description: string): string {
+  const text = [...description.replace(/^\*(.+)\*$/gm, "$1")];
+  return text.length > 600 ? `${text.slice(0, 600).join("").trimEnd()}…` : text.join("");
+}
+
 function vevent(e: SiteEvent, url: string, now: Date): string[] {
   const start = new Date(e.startsAt);
   const end = e.endsAt ? new Date(e.endsAt) : new Date(start.getTime() + 2 * 3_600_000);
@@ -52,7 +58,7 @@ function vevent(e: SiteEvent, url: string, now: Date): string[] {
     `DTEND:${stamp(end)}`,
     `SUMMARY:${esc(e.title)}`,
     ...(place ? [`LOCATION:${esc(place)}`] : []),
-    `DESCRIPTION:${esc(`${e.description ? `${e.description.slice(0, 600)}\n\n` : ""}${url}`)}`,
+    `DESCRIPTION:${esc(`${e.description ? `${entryText(e.description)}\n\n` : ""}${url}`)}`,
     `URL:${url}`,
     ...(e.status === "cancelled" ? ["STATUS:CANCELLED"] : []),
     "END:VEVENT",

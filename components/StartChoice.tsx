@@ -3,6 +3,7 @@
 // The last first-start step (2026-12-26): learn the app in the MESA Academy,
 // or go straight to it. Asked once; the answer is remembered on the profile
 // (choose_first_start()). The Academy stays in the menu for everyone.
+import { callAction } from "@/lib/clientAction";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, GraduationCap, LayoutDashboard } from "lucide-react";
@@ -19,7 +20,7 @@ export function StartChoice({ next, firstName }: { next: string; firstName: stri
   function choose(choice: "academy" | "app") {
     setError(null);
     startTransition(async () => {
-      const r = await chooseFirstStart({ choice });
+      const r = await callAction(() => chooseFirstStart({ choice }));
       if (!r.ok) return setError(describeError(r));
       router.replace(choice === "academy" ? "/academy" : next);
       router.refresh();

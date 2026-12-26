@@ -133,7 +133,7 @@ export function CycleNav({
                       {s && <span className="sr-only">{STEP_SR[s.state]}: </span>}
                       {p.label}
                     </span>
-                    {s?.due && <span className={cn("whitespace-nowrap text-[11px]", isLate ? "font-medium text-red-700" : s.state === "current" ? "text-gray-700" : "text-gray-400")}>{s.due}</span>}
+                    {s?.due && <span className={cn("text-[11px] max-sm:whitespace-nowrap", isLate ? "font-medium text-red-700" : s.state === "current" ? "text-gray-700" : "text-gray-400")}>{s.due}</span>}
                   </span>
                 </Link>
                 {i < pages.length - 1 && <span aria-hidden="true" className={cn("mx-0.5 h-px w-3 shrink-0", s?.state === "done" ? "bg-emerald-300" : "bg-gray-200")} />}

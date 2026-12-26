@@ -6,6 +6,7 @@
 // date; a soft tint that cycles and means nothing. The overflow menu:
 // Report (with a reason), Hide from my board (recipient), Delete (author,
 // 24 hours). The database decides what may be done (can_* flags).
+import { callAction } from "@/lib/clientAction";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, EllipsisVertical, Lock, X } from "lucide-react";
@@ -241,7 +242,7 @@ function NoteMenu({ note, onRemoved }: { note: SugarNote; onRemoved?: (id: strin
 
   function run(action: (input: unknown) => Promise<ActionResult<unknown>>, message: string) {
     startTransition(async () => {
-      const r = await action({ noteId: note.id });
+      const r = await callAction(() => action({ noteId: note.id }));
       if (!r.ok) toast(describeError(r) ?? "That did not work.", { tone: "error" });
       else done(message);
     });
@@ -303,7 +304,7 @@ function NoteMenu({ note, onRemoved }: { note: SugarNote; onRemoved?: (id: strin
           onSubmit={(reason) =>
             new Promise<string | null>((resolve) =>
               startTransition(async () => {
-                const r = await reportSugar({ noteId: note.id, reason });
+                const r = await callAction(() => reportSugar({ noteId: note.id, reason }));
                 if (!r.ok) return resolve(describeError(r) ?? "Reporting did not work.");
                 resolve(null);
                 done("Thanks for telling us. Board and HR will have a look.");

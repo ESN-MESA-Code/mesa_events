@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/clientAction";
 import { useEffect, useState } from "react";
 import { QrCode } from "@/components/QrCode";
 import { checkinCode } from "@/app/actions/internal";
@@ -16,7 +17,7 @@ export function CheckinScreen({ eventId, title, base }: { eventId: string; title
     let timer: number;
     let alive = true;
     const load = async () => {
-      const r = await checkinCode({ internal_event_id: eventId });
+      const r = await callAction(() => checkinCode({ internal_event_id: eventId }));
       if (!alive) return;
       if (!r.ok) {
         setError(describeError(r));

@@ -176,7 +176,7 @@ export function AttendanceManager({
             <p className="text-sm text-gray-600">{hero.text}</p>
           </div>
           {canFinish && state === "open" && !finishCard && (
-            <Button size="sm" variant="outline" onClick={() => setSigningOff(true)}>
+            <Button size="sm" variant="outline" className="max-sm:w-full" onClick={() => setSigningOff(true)}>
               Sign off now
             </Button>
           )}

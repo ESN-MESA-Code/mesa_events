@@ -8,6 +8,8 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
+  /** For its label. */
+  id?: string;
   name?: string;
   className?: string;
   placeholder?: string;
@@ -22,6 +24,7 @@ export default function CountryCombobox({
   value,
   onChange,
   onBlur,
+  id,
   name,
   className,
   placeholder,
@@ -60,6 +63,7 @@ export default function CountryCombobox({
   return (
     <div className="relative">
       <input
+        id={id}
         name={name}
         type="text"
         value={text}
@@ -70,6 +74,7 @@ export default function CountryCombobox({
         role="combobox"
         aria-expanded={open}
         aria-controls={listId}
+        aria-activedescendant={open && options[active] ? `${listId}-${options[active].code}` : undefined}
         aria-autocomplete="list"
         className={className}
         onFocus={() => setOpen(true)}
@@ -111,6 +116,7 @@ export default function CountryCombobox({
           {options.map((country, i) => (
             <li
               key={country.code}
+              id={`${listId}-${country.code}`}
               role="option"
               aria-selected={i === active}
               // preventDefault keeps focus in the input so the tap isn't lost to blur.
