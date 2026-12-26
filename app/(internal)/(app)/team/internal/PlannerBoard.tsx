@@ -249,7 +249,7 @@ export function PlannerBoard({
                       <span
                         className={cn(
                           "inline-flex size-5 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums",
-                          day === today ? "bg-esn text-white" : past ? "text-gray-300" : "text-gray-500"
+                          day === today ? "bg-esn text-white" : past ? "text-gray-400" : "text-gray-500"
                         )}
                       >
                         {Number(day.slice(8))}

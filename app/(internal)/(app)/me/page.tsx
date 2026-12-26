@@ -105,7 +105,7 @@ function LaneHeader({ id, title, count, hint, tone }: { id: string; title: strin
     <div className="flex flex-wrap items-baseline gap-x-2 px-1.5 pt-0.5">
       <h2 id={id} className="flex items-center gap-1.5 text-sm font-bold text-gray-900">
         {title}
-        <span className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums", tone === "today" ? "bg-esn-orange text-white" : count ? "bg-esn text-white" : "bg-gray-300 text-gray-600")}>{count}</span>
+        <span className={cn("inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums", tone === "today" ? "bg-esn-orange text-gray-950" : count ? "bg-esn text-white" : "bg-gray-300 text-gray-600")}>{count}</span>
       </h2>
       {hint && <span className="text-xs text-gray-500">{hint}</span>}
     </div>

@@ -16,7 +16,7 @@ const CHOSEN: Record<Rating, string> = {
   2: "bg-amber-300 text-gray-900 border-amber-300",
   3: "bg-[#A9A6F5] text-gray-900 border-[#A9A6F5]",
   4: "bg-esn-accent text-gray-900 border-esn-accent",
-  5: "bg-esn-magenta text-white border-esn-magenta",
+  5: "bg-[#D6007F] text-white border-esn-magenta",
 };
 
 export function FaceScale({ value, onChange, label, disabled }: { value: Rating | null; onChange: (rating: Rating) => void; label: string; disabled?: boolean }) {

@@ -36,10 +36,12 @@ export function possessive(name: string): string {
 }
 
 /** The help text under Visibility and Signature (exact copy of the spec, "Compose" 7). */
-export function composeHelpText(isPublic: boolean, anonymous: boolean, name: string): string {
+export function composeHelpText(isPublic: boolean, anonymous: boolean, recipient: string | null): string {
+  const name = recipient ?? "the person or team you pick";
   if (isPublic) {
-    const base = `Shows on ${possessive(name)} public board. Members can react. ${name} can hide it anytime.`;
-    return anonymous ? `${base} Anonymous public notes wait for ${possessive(name)} OK first. Only HR sees the author if it is reported.` : base;
+    const theirs = recipient ? possessive(recipient) : "their";
+    const base = `Shows on ${theirs} public board. Members can react. ${recipient ?? "They"} can hide it anytime.`;
+    return anonymous ? `${base} Anonymous public notes wait for ${theirs} OK first. Only HR sees the author if it is reported.` : base;
   }
   return anonymous ? `Only ${name} sees this. Your name is hidden. Only HR sees it if the note is reported.` : `Only ${name} sees this.`;
 }

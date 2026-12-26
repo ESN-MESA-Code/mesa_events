@@ -38,7 +38,7 @@ type DragData = { kind: "event"; event: CalendarEvent } | { kind: "idea"; idea: 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function Draggable({ id, data, disabled, children, className }: { id: string; data: DragData; disabled: boolean; children: React.ReactNode; className?: string }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data, disabled });
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data, disabled, attributes: { role: "group" } }); // a group, not a button: it holds links and buttons
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} className={cn(className, !disabled && "cursor-grab active:cursor-grabbing touch-none", isDragging && "opacity-40")}>
       {children}

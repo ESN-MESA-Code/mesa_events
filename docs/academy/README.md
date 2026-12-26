@@ -97,10 +97,10 @@ to another mission later goes into that list too.
 Everything only you can know is in **`lib/academy/config.ts`** and shows as an orange
 **“To fill in: …”** box until set (in the Academy, the guide and the workshop kit):
 
-- `receiptDropOff` – where members hand in paper receipts (e.g. “the Finance box in the office”).
-- `contacts` – who to ask and how (Chat space, e-mail), per topic: app, roster, money, internal events.
+- `receiptDropOff` – where members hand in paper receipts (set 2026-12-26: the office).
+- `contacts` – who to ask and how (Chat space, e-mail), per topic: app, roster, money, internal events (set 2026-12-26: the teams' mailboxes).
 - `generalHelp` – optional general help address.
-- `getInvolved` – how a member joins a team (Events, Comms, Finance, HR): who to talk to. Shown on
+- `getInvolved` – how a member joins a team (set 2026-12-26: the positions are elected). Shown on
   *Your first 30 days*.
 
 The QR code and the address on the guide come from `APP_BASE_URL`; when it is a local address the

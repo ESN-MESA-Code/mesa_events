@@ -212,7 +212,7 @@ export function ComposeForm({
             ]}
           />
           <p id={helpId} className="min-h-9 text-xs leading-snug text-gray-500" aria-live="polite" data-testid="compose-help">
-            {composeHelpText(isPublic, anonymous, name)}
+            {composeHelpText(isPublic, anonymous, recipient ? name : null)}
           </p>
         </div>
 
@@ -233,7 +233,7 @@ export function ComposeForm({
         <button
           type="submit"
           disabled={pending}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-esn-magenta px-4 py-4 text-base font-semibold text-white shadow-sm hover:bg-[#C70077] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#D6007F] px-4 py-4 text-base font-semibold text-white shadow-sm hover:bg-[#B8006D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 disabled:opacity-60"
           data-testid="send-sugar"
         >
           <Send className="h-[18px] w-[18px]" aria-hidden="true" />

@@ -1366,6 +1366,10 @@ export async function removeStagingData(db: Db, domain = "esnmesa.org"): Promise
     check(await db.from("activity_log").delete().in("cycle_id", cycles), "old cycle log");
     check(await db.from("planning_cycles").delete().in("id", cycles), "old cycles");
   }
+  // Expenses not for an event: everybody registers one in the workshop's Mission 04, and an
+  // account with a receipt cannot be removed – the next seed stopped there (2026-12-26).
+  check(await db.from("reimbursements").delete().in("claimant_id", demoIds), "old expenses");
+  check(await db.from("receipts").delete().in("claimant_id", demoIds), "old expense receipts");
   // Payout batches left without claims (as the test cleanup does).
   const batches = check(await db.from("payout_batches").select("id, reimbursements(id)"), "batches");
   const empty = batches.filter((b) => !(b.reimbursements as unknown[] | null)?.length).map((b) => b.id);

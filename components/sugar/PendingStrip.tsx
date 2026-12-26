@@ -27,7 +27,7 @@ export function PendingStrip({ notes: initial, viewerId, now }: { notes: SugarNo
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 id="pending-title" className="flex items-center gap-2 text-lg font-bold tracking-tight text-gray-900">
           Waiting for your OK
-          <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-esn-magenta px-1.5 text-xs font-bold tabular-nums text-white">{notes.length}</span>
+          <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-[#D6007F] px-1.5 text-xs font-bold tabular-nums text-white">{notes.length}</span>
         </h2>
         <span className="text-sm text-gray-500">Anonymous notes and notes from participants go up once you say yes.</span>
       </div>

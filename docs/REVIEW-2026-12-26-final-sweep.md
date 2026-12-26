@@ -1,5 +1,10 @@
 # Final review before production – 2026-12-26
 
+> **Later the same day** (branch `chore/before-start`): the grey text, the month slide, the hand-in reminder
+> and the unreliable live-list test below are fixed. The pages and Academy missions listed as not looked at
+> were: 92 pages each in Chrome, Firefox and WebKit (Safari's engine), and the workshop was played through on
+> a local staging build. The ESNcard page has its picture. Real phones, real Google and real Chat are still open.
+
 Branch `review/final-sweep`, from `feat/before-production` (086f3fc). Local only: nothing was pushed,
 deployed, or tried against real Google. Decisions: `docs/DECISIONS.md`, "Final review before production".
 

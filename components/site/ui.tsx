@@ -101,7 +101,7 @@ export function PageHero({ title, lead, colour = "blue", eyebrow, photo, compact
   }
   return (
     <header>
-      <Photo photo={photo} priority sizes="100vw" className="h-[42svh] min-h-[260px] w-full sm:h-[48svh] lg:h-[min(58svh,560px)]" />
+      <Photo photo={photo} priority sizes="100vw" className="h-[42svh] min-h-[260px] w-full sm:h-[48svh] lg:h-[min(58svh,560px)]" wholeClassName="bottom-20 sm:bottom-30 lg:bottom-38" />
       <div className="site-container relative -mt-16 sm:-mt-24 lg:-mt-32">
         <div className="relative flex max-w-[820px] flex-col gap-4 rounded-tr-[28px] bg-paper pr-6 before:absolute before:right-full before:top-0 before:h-full before:w-[50vw] before:bg-paper pt-7 sm:gap-5 sm:pr-10 sm:pt-9 lg:pr-14 lg:pt-11">
           <span aria-hidden="true" className="h-2 w-16 rounded-full" style={{ background: t.glow }} />

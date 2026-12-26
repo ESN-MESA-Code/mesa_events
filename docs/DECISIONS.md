@@ -2610,3 +2610,18 @@ Asked for: a security review before production, and the public website not publi
   without removing them from the space.
 - **Finance cannot approve more than the receipt** (`20261226000400`): a comma in the wrong place went
   through. Below the suggestion, and above it up to the receipt, stays Finance's call.
+
+## 2026-12-26 – Before the start: releases, contrast, the workshop run
+
+- **A release reuses the checks of `main`** (pull request #6): a tag on a commit whose checks passed goes
+  straight to the approval, and the server bundle leaves out docs and tests (smaller uploads).
+- **Grey text got darker by its tokens** (`gray-400` #6B7282, `gray-500` #5F6676), not page by page: small
+  text now reaches 4.5:1 everywhere. The ESN colours stay; text on them changed (dark on orange, a darker
+  magenta under white). Links inside a sentence are underlined.
+- **The first hand-in reminder comes two days after the event** (`20261226000500`): after one day it
+  arrived together with the request for photos. Changed only where the setting was still the default.
+- **The workshop's month slide is its own layout** (`PhaseSlide`): the phase being told in large type. The
+  grid stays on the Academy page, where people read it up close.
+- **The live-list spec waits up to 100 seconds:** the local realtime server sets its replication up again
+  after idling and every ten minutes. In the app the page asks again every 15 seconds anyway.
+- **"Skip to content"** also in the member app: the bar is a dozen stops for keyboards.

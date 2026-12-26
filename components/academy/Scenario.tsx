@@ -155,7 +155,7 @@ function ChoiceBody({ sc, solved, onAnswer }: Body<"choice">) {
                 onAnswer({ ok: !!c.correct, text: c.feedback });
               }}
             />
-            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", isPicked ? (c.correct ? "border-emerald-600 bg-emerald-600 text-white" : "border-red-500 bg-red-500 text-white") : "border-gray-300")} aria-hidden="true">
+            <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", isPicked ? (c.correct ? "border-emerald-600 bg-emerald-700 text-white" : "border-red-500 bg-red-500 text-white") : "border-gray-300")} aria-hidden="true">
               {isPicked && (c.correct ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />)}
             </span>
             {c.text}
@@ -314,7 +314,7 @@ function HotspotBody({ sc, shot, solved, onAnswer }: Body<"hotspot"> & { shot: S
               aria-pressed={isPicked}
               data-testid={`hotspot-${m.n}`}
             >
-              <span className={cn("absolute left-0 top-0 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-bold text-white shadow-md ring-2 ring-white", ok ? "bg-emerald-600" : isPicked ? "bg-[#D97A16]" : "bg-esn")} aria-hidden="true">
+              <span className={cn("absolute left-0 top-0 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-bold text-white shadow-md ring-2 ring-white", ok ? "bg-emerald-700" : isPicked ? "bg-[#D97A16]" : "bg-esn")} aria-hidden="true">
                 {m.n}
               </span>
             </button>

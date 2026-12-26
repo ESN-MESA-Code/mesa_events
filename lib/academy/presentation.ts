@@ -40,7 +40,7 @@ export const STAGES: Stage[] = [
     title: "Welcome",
     minutes: 0,
     screen: { headline: "Operation MESA", lines: ["Open the practice site on your phone, type the access code and get your practice account.", "Everyone on their own phone – no teams."] },
-    tasks: ["Type the access code, then your first name → Get my practice account.", "Accept the confidentiality rules – every member's first step.", "Where do you want to start? → Go straight to the app."],
+    tasks: ["Type the access code, then your first name → Get my practice account.", "Accept the confidentiality rules – every member's first step.", "How visible do you want to be? → Skip. Where do you want to start? → Go straight to the app."],
     say: [
       "While people come in: help everyone get a practice account. Say the access code out loud – it isn't on the slide. Phones work; a laptop helps for the description in Mission 03.",
       "No Google account needed: the practice account is a made-up member with an event of their own next month.",
@@ -94,7 +94,7 @@ export const STAGES: Stage[] = [
     minutes: 7,
     mission: "events",
     screen: { headline: "From Idea to Team", lines: ["Every event starts as an idea – and needs a team."] },
-    tasks: ["Ideas → Propose an idea: a title and a one-line pitch.", "Calendar → ESN events: open an event and find when, where, how much.", "Volunteer → ESN events: rank at least two events, say how many you can do, submit."],
+    tasks: ["Ideas → Propose an idea: a title, a one-line pitch and a date.", "Calendar → ESN events: open an event and find when, where, how much.", "Volunteer → ESN events: rank at least two events, say how many you can do, submit."],
     say: [
       "It starts with an idea: pitch one in a line – what it is, why internationals would love it. The Events team builds the month from these.",
       "The month is on the Calendar: open an event – when, where, how much, who.",
@@ -153,10 +153,10 @@ export const STAGES: Stage[] = [
       steps: [
         "My events → Language Café (today) → Attendance → “Show QR full screen”. Wait until the room has signed in; show Participants.",
         "Cash → “End and count the box” → count → “Confirm the end count” → “Close and sign off”.",
-        "Attendance → “Finish & sign off” → the headcount → “Sign off & close”.",
+        "Attendance → the headcount (“Sign off now” opens the box if the café is still on) → “Sign off & close sign-ins” → “Sign off & close”.",
         "Feedback → “Copy message”: show the link and let the room rate the event; then the ratings and the thank-yous waiting for your OK.",
-        "Hand-in → Photos: “No photos taken…”; Report: write “What went well?” together with the room → “Save the report”. Show the bar filling up.",
-        "Playbook → Debrief for the next team: ask the room for one tip for “What should the next team do differently?” → “Save the playbook”.",
+        "Hand-in → Photos: “No photos taken…”; Report: write “What went well?” together with the room, and ask for one tip for “What should the next team do differently?” → “Save the report”. Show the bar filling up.",
+        "Playbook: show the debrief with the room's tip – that is what the next team reads first.",
       ],
     },
   },
@@ -170,14 +170,14 @@ export const STAGES: Stage[] = [
     say: [
       "You bought snacks for €6.40. Expenses → Expense not for an event → register it.",
       "After an event, the same goes on the event's Hand-in tab – that's where most claims start.",
-      "I'm Finance now: “Paper receipt received”, then “Approve”. In real life: no photos – the paper receipt goes to Finance.",
+      "I'm Finance now: “Receipt in”, then “Approve”. In real life: no photos – the paper receipt goes to Finance.",
     ],
     hints: ["“Pay me by”: Decide later is fine today.", "The steps: Registered → Paper receipt received → Checked → Paid."],
     play: {
       as: "Finance team",
       steps: [
         "Team → Finance → Claims.",
-        "“Paper receipt received” on two or three claims.",
+        "“Receipt in” on two or three claims.",
         "“Approve” one – the room sees the step move in Expenses.",
         "Cash boxes: “Mark checked” on the Language Café's box – the last step of the cash box.",
       ],

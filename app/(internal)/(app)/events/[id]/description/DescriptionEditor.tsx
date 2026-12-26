@@ -1066,7 +1066,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
         data-testid="preview-column"
       >
         <Card className={cn(!reviewing && !allOnOnePage && "xl:flex xl:min-h-0 xl:flex-1 xl:flex-col")}>
-          <CardContent className={cn("pt-4 sm:pt-5", !reviewing && !allOnOnePage && "xl:min-h-0 xl:flex-1 xl:overflow-y-auto")} data-testid="preview-scroll">
+          <CardContent className={cn("pt-4 sm:pt-5", !reviewing && !allOnOnePage && "xl:min-h-0 xl:flex-1 xl:overflow-y-auto")} data-testid="preview-scroll" tabIndex={!reviewing && !allOnOnePage ? 0 : undefined} role="region" aria-label="Preview of the post">
             {/* The post as it will appear (2026-12-21: without the sender's avatar beside it, so the text gets the width). */}
             <p className="mb-1.5 text-xs font-semibold text-gray-700" aria-hidden="true">
               ESN MESA <span className="font-normal text-gray-400">· preview of the post in the event&apos;s Chat space</span>

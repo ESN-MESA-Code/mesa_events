@@ -242,12 +242,12 @@ export function SlotCard({
     <li className="group relative flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-gray-50 sm:px-6">
       <span
         className="flex w-12 shrink-0 flex-col items-center rounded-xl py-1.5 leading-tight"
-        style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, white)`, color: `color-mix(in srgb, ${color} 70%, #171B2C)` }}
+        style={{ backgroundColor: `color-mix(in srgb, ${color} 12%, white)`, color: `color-mix(in srgb, ${color} 45%, #171B2C)` }}
         aria-hidden="true"
       >
         <span className="text-[10px] font-bold uppercase tracking-wide">{month}</span>
         <span className="text-lg font-bold tabular-nums">{day}</span>
-        <span className="text-[10px] font-medium opacity-80">{weekday}</span>
+        <span className="text-[10px] font-medium">{weekday}</span>
       </span>
       <span className="min-w-0 flex-1">
         {/* The title's link covers the row (one link per row for screen readers; the button repeats it visually). */}

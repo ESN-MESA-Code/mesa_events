@@ -90,7 +90,7 @@ export function LatestSugarCard({ notes, viewerId }: { notes: SugarNote[]; viewe
       {notes.length === 0 ? (
         <div className="py-3">
           <p className="text-[15px] text-gray-900">No sugar yet. Be the first to thank someone who made a difference.</p>
-          <Link href="/sugar/new" className="mt-3 inline-flex items-center gap-1.5 rounded-2xl bg-esn-magenta px-4 py-2 text-sm font-semibold text-white hover:bg-[#C70077]">
+          <Link href="/sugar/new" className="mt-3 inline-flex items-center gap-1.5 rounded-2xl bg-[#D6007F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#B8006D]">
             <Plus className="h-4 w-4" aria-hidden="true" />
             Thank someone
           </Link>

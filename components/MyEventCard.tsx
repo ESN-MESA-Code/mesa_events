@@ -112,7 +112,7 @@ function When({ iso, role, live, off, time, children }: { iso: string; role: "oc
   return (
     <p className="flex items-center gap-x-1 truncate whitespace-nowrap text-xs font-medium tabular-nums text-gray-600">
       {live ? (
-        <span className="rounded bg-esn-orange px-1.5 py-0.5 text-[11px] leading-none font-bold uppercase tracking-wide text-white">Now</span>
+        <span className="rounded bg-esn-orange px-1.5 py-0.5 text-[11px] leading-none font-bold uppercase tracking-wide text-gray-950">Now</span>
       ) : (
         <span className={cn("font-semibold", off ? "text-gray-500" : "text-gray-900")}>{formatShortDate(iso)}</span>
       )}

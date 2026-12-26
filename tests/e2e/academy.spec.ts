@@ -148,7 +148,7 @@ test("your first 30 days: optional ticks, mission steps tick themselves", async 
   await page.reload();
   await expect(page.getByTestId("f30-calendar")).toBeChecked();
   await expect(page.getByTestId("journey-day-1")).toContainText("Ticks itself when you earn the badge.");
-  await expect(page.getByTestId("to-fill-in")).toContainText("joining a team");
+  await expect(page.locator("main")).toContainText("These positions are elected");
 });
 
 test("the mission guide: it explains, asks and checks, shows where things are, and the Academy keeps the ticks", async ({ as }) => {
@@ -308,13 +308,17 @@ test("presentation mode: the slides window follows the presenter view, and the o
   await expect(slides.getByTestId("challenge")).toHaveCount(0);
 });
 
-test("the Quick Reference has three pages, a QR code and marked placeholders", async ({ as }) => {
+test("the Quick Reference has three pages, a QR code and nothing left to fill in", async ({ as }) => {
   const page = await as(USERS.member);
   await page.goto("/academy/guide");
   for (const n of [1, 2, 3]) await expect(page.getByTestId(`guide-page-${n}`)).toBeVisible();
   await expect(page.getByTestId("guide-qr").locator("svg")).toBeVisible();
-  // Nothing the ESN team still has to fill in passes for real information.
-  await expect(page.getByTestId("to-fill-in").first()).toContainText("To fill in");
+  // The team's own details are filled in (lib/academy/config.ts, 2026-12-26): no orange box is left.
+  await expect(page.getByTestId("guide-page-3")).toContainText("it@esnmesa.org");
+  await expect(page.getByTestId("to-fill-in")).toHaveCount(0);
+  await page.goto("/academy/first-30-days");
+  await expect(page.getByRole("heading", { name: "Want to do more?" })).toBeVisible();
+  await expect(page.getByTestId("to-fill-in")).toHaveCount(0);
 });
 
 test.describe("phone width (375 px)", () => {

@@ -341,19 +341,33 @@ describe("live list (realtime)", () => {
     }
     const { signedJwt } = await import("../helpers/local");
     const fresh = (u: SeedUser) => clientWithToken(signedJwt({ sub: u.id, email: u.email }));
-    const oc = await listen(await fresh(USERS.oc));
-    const member = await listen(await fresh(USERS.member));
-    // Visitors have no SELECT privilege on participants at all: realtime
-    // refuses the subscription (stricter than RLS alone).
-    const visitor = await listen(anonClient()).catch((err: Error) => {
-      expect(err.message).toMatch(/invalid column for filter/);
-      return [] as Record<string, unknown>[];
-    });
-    // Realtime can miss a change made right after the subscription reports
-    // "ok" (its replication is still catching up): sign in again, under a new
-    // name, until the OC hears one – at most four tries.
-    for (let attempt = 1; attempt <= 4 && oc.length === 0; attempt++) {
-      expect((await signIn(anonClient(), id, { first_name: `Live${attempt}` })).error).toBeNull();
+    let [oc, member, visitor]: Record<string, unknown>[][] = [[], [], []];
+    // Until the OC hears a sign-in, sign in again under a new name, for up to 100 seconds.
+    // Realtime reports "ok" before its replication runs. After idling, and by itself ten
+    // minutes after it connected ("Rebalancing Postgres Changes"), the server sets its
+    // replication up again; Postgres needs a moment without open transactions for that,
+    // which took 42 s beside the other specs (server log, 2026-12-26). Who listened before
+    // a reconnect may hear nothing more, so every second try everybody listens anew.
+    const until = Date.now() + 100_000;
+    for (let attempt = 0; Date.now() < until && oc.length === 0; attempt++) {
+      if (attempt % 2 === 0) {
+        await Promise.all(clients.splice(0).map((c) => c.removeAllChannels()));
+        try {
+          oc = await listen(await fresh(USERS.oc));
+          member = await listen(await fresh(USERS.member));
+        } catch (err) {
+          if (Date.now() > until - 10_000) throw err;
+          await new Promise((r) => setTimeout(r, 3000));
+          continue;
+        }
+        // Visitors have no SELECT privilege on participants at all: realtime
+        // refuses the subscription (stricter than RLS alone).
+        visitor = await listen(anonClient()).catch((err: Error) => {
+          expect(err.message).toMatch(/invalid column for filter/);
+          return [] as Record<string, unknown>[];
+        });
+      }
+      expect((await signIn(anonClient(), id, { first_name: `Live${attempt + 1}` })).error).toBeNull();
       await expect.poll(() => oc.length, { timeout: 6_000 }).toBeGreaterThan(0).catch(() => undefined);
     }
     expect(oc.length).toBeGreaterThan(0);
@@ -363,7 +377,7 @@ describe("live list (realtime)", () => {
     expect(member).toEqual([]);
     expect(visitor).toEqual([]);
     await Promise.all(clients.map((c) => c.removeAllChannels()));
-  });
+  }, 150_000);
 });
 
 describe("retention", () => {

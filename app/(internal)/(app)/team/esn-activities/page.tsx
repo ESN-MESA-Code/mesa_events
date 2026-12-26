@@ -137,7 +137,7 @@ export default async function EsnActivitiesPage({ searchParams }: { searchParams
             <ol className="list-decimal space-y-1.5 pl-5">
               <li>
                 Install{" "}
-                <a href="https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener noreferrer" className="text-esn hover:underline">
+                <a href="https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener noreferrer" className="text-esn underline underline-offset-2">
                   Tampermonkey
                 </a>{" "}
                 in Chrome.
@@ -162,7 +162,7 @@ export default async function EsnActivitiesPage({ searchParams }: { searchParams
             <ol className="list-decimal space-y-1.5 pl-5">
               <li>
                 Log in on{" "}
-                <a href="https://activities.esn.org" target="_blank" rel="noopener noreferrer" className="text-esn hover:underline">
+                <a href="https://activities.esn.org" target="_blank" rel="noopener noreferrer" className="text-esn underline underline-offset-2">
                   activities.esn.org
                 </a>{" "}
                 (ESN account) in the same Chrome.

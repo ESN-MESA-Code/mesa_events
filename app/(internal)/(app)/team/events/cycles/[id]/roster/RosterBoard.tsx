@@ -283,7 +283,7 @@ export function RosterBoard({
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
         {/* ── Volunteers ─────────────────────────────────────────── */}
         <aside className="flex h-fit flex-col rounded-2xl border border-gray-200 bg-white shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
           <div className="space-y-2 border-b border-gray-100 p-4">
@@ -367,7 +367,7 @@ export function RosterBoard({
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3" data-testid="roster-board">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3" data-testid="roster-board">
             {shownEvents.map((ev) => (
               <EventCard key={ev.id} ev={ev} />
             ))}

@@ -30,9 +30,17 @@ const nextConfig: NextConfig = {
   // Files read from disk at runtime must be in the standalone bundle: pages
   // rendered on request read their legal texts from legal/*.md, the ESN
   // Activities page the browser script from tools/esn-activities/.
+  // Never ship the repo's own documents and tests with the server code: the legal pages read
+  // legal/*.md at runtime, and without this the build traces every Markdown file into each
+  // function, so every deploy uploads them again (Vercel's daily upload limit, 2026-12-24).
+  outputFileTracingExcludes: {
+    "/**": ["./docs/**", "./design/**", "./tests/**", "./supabase/**", "./scripts/**", "./*.md", "./components/**/*.md"],
+  },
   outputFileTracingIncludes: {
     "/**": ["./legal/*.md", "./tools/esn-activities/*.js"],
     // The website's Open Graph images (lib/site/og.tsx) and its photo slots (content/site/photos.ts).
+    // The Wrapped share image (app/(internal)/(app)/wrapped/image/route.tsx) reads the Lato woff files.
+    "/wrapped/**": ["./node_modules/@fontsource/lato/files/lato-latin-*-normal.woff"],
     "/site/**": ["./node_modules/@fontsource/lato/files/lato-latin-{400,900}-normal.woff", "./public/esn-mesa-logo.png", "./public/site/photos/**"],
   },
   experimental: {

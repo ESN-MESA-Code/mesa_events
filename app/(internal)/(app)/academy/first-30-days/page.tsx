@@ -22,8 +22,8 @@ export default function First30Page() {
         <h2 id="involved-title" className="font-bold text-gray-900">
           Want to do more?
         </h2>
-        <p className="mt-1 text-sm text-gray-700">Beyond helping, you can run an event as OC – propose your own idea, or say “OC” in the volunteer form – or join one of the teams: Events, Comms, Finance, HR. How to join a team:</p>
-        <p className="mt-2 text-sm text-gray-800">{ACADEMY_CONFIG.getInvolved ?? <ToFillIn what="who to talk to about joining a team" />}</p>
+        <p className="mt-1 text-sm text-gray-700">Beyond helping, you can run an event as OC – propose your own idea, or say “OC” in the volunteer form. And there are the teams that run MESA: Events, Comms, Finance, HR and the Board.</p>
+        <p className="mt-2 text-sm text-gray-800">{ACADEMY_CONFIG.getInvolved ?? <ToFillIn what="how someone joins a team" />}</p>
       </section>
     </div>
   );

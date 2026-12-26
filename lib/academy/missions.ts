@@ -479,7 +479,7 @@ export const MISSIONS: Mission[] = [
           "Event → **Attendance**: show the **Attendance QR code** (**Show QR full screen**). Participants scan it and sign in on their phones: name, nationality, university, exchange programme, ESNcard – **for our funding**.",
           "No phone? **Sign in on this device** opens the form on your phone and clears it after each person. **Participants** lists who's in; Finance sees only the counts, not the names.",
           "Selling ESNcards or drinks? Event → **Cash**: **Start the cash box** → **1 · Count the box at the start** → **2 · Running** (cards sold, what was sold) → **3 · Count the box at the end** → **4 · Check and sign off**. The OC signs it off; Finance checks it.",
-          "Event over? The OC presses **Finish & sign off**, enters **How many people did you count at the event?** and confirms **Sign off & close**. Otherwise the list closes 24 hours after the start.",
+          "Event over? The OC enters **How many people did you count at the event?** and presses **Sign off & close sign-ins** (before the planned end, **Sign off now** opens that box). Otherwise the list closes 24 hours after the start.",
         ],
         shot: "attendance",
         shotAlt: "cash",

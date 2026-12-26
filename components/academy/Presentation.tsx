@@ -4,12 +4,12 @@
 // slides for the projector and the facilitator's presenter view. The two
 // windows on the facilitator's laptop share the position through the
 // browser's storage – no server, nothing to break between workshops.
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Expand, Gift, MonitorPlay, RotateCcw, Sparkles, Timer, UserCog, X } from "lucide-react";
 import { figtree } from "@/components/fonts";
-import { BigPicture } from "@/components/academy/BigPicture";
+import { PhaseSlide } from "@/components/academy/BigPicture";
 import { PHASES } from "@/lib/academy/bigPicture";
 import { STAGES, TOTAL_MINUTES, missionNumber, move, stageAt, type Position } from "@/lib/academy/presentation";
 import { SURPRISE_CHALLENGES } from "@/lib/academy/workshop";
@@ -129,31 +129,6 @@ function StageClock({ show, className }: { show: Show; className?: string }) {
 
 // ── The slide ───────────────────────────────────────────────────────────
 
-/** Shrinks its content to fit the box (never grows it): the big picture on any projector. */
-function Fit({ children }: { children: React.ReactNode }) {
-  const box = useRef<HTMLDivElement>(null);
-  const inner = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const b = box.current;
-    const c = inner.current;
-    if (!b || !c) return;
-    const fit = () => setScale(Math.min(1, b.clientWidth / c.scrollWidth, b.clientHeight / c.scrollHeight));
-    const ro = new ResizeObserver(fit);
-    ro.observe(b);
-    ro.observe(c);
-    fit();
-    return () => ro.disconnect();
-  }, []);
-  return (
-    <div ref={box} className="relative h-full w-full overflow-hidden">
-      <div ref={inner} className="absolute left-1/2 top-0 w-[1400px] origin-top" style={{ transform: `translateX(-50%) scale(${scale})` }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export interface SlideLinks {
   /** Where the room signs in (the site this runs on). */
   siteUrl: string;
@@ -253,10 +228,8 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
         {stage.key === "flow" && (
           <div className="mt-[1.5cqw] flex min-h-0 flex-1 flex-col">
             <h1 className="text-[3.2cqw] font-extrabold">{stage.screen.headline}</h1>
-            <div className="mt-[1.5cqw] min-h-0 flex-1 overflow-hidden rounded-[1cqw] bg-white p-[1.5cqw] text-gray-900">
-              <Fit>
-                <BigPicture variant="screen" reveal={show.step} />
-              </Fit>
+            <div className="mt-[1.5cqw] flex min-h-0 flex-1 flex-col">
+              <PhaseSlide step={show.step} />
             </div>
           </div>
         )}

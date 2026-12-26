@@ -44,6 +44,10 @@ export default async function AppLayout({ children, modal }: { children: React.R
 
   return (
     <>
+      {/* Keyboard users pass the bar's dozen links with one press (2026-12-26). */}
+      <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:font-semibold focus:text-esn focus:shadow-lg">
+        Skip to content
+      </a>
       {/* One bar (shell redesign 2026-11-04): brand, the navigation on wide screens, the profile. Phones get the tab bar at the bottom.
           Slimmer since 2026-12-20: a smaller mark without "Events", so it no longer outweighs the navigation. */}
       <header className="bg-esn text-white shadow-sm">
@@ -68,7 +72,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
           </div>
         </div>
       </header>
-      <main className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8">{children}</main>
+      <main id="content" tabIndex={-1} className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8 focus:outline-none">{children}</main>
       {/* MESA Academy: the current task while a member practises in the app (browser-only, renders nothing otherwise). */}
       <MissionBar />
       {appreciation && modal}

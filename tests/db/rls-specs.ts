@@ -208,7 +208,12 @@ async function profilePayout(): Promise<Match> {
   return { profile_id: USERS.member.id };
 }
 const preapprovalOf = (eventId: string) => insertRow("preapprovals", { event_id: eventId, requester_id: USERS.helper.id, description: "RLS", estimated_cents: 100 });
-const batch = () => insertRow("payout_batches", { month: `${3000 + Math.floor(Math.random() * 6000)}-${String(1 + Math.floor(Math.random() * 12)).padStart(2, "0")}-01` });
+// A month of its own for every batch, counted up: random ones met twice in about one run of fifty (2026-12-26).
+let batches = 0;
+const batch = () => {
+  const n = batches++;
+  return insertRow("payout_batches", { month: `${3000 + Math.floor(n / 12)}-${String(1 + (n % 12)).padStart(2, "0")}-01` });
+};
 const folderOf = async (eventId: string): Promise<Match> => {
   await admin.from("event_photo_folders").upsert({ event_id: eventId, folder_id: "rls-folder", folder_url: "https://drive.google.com/drive/folders/rls-folder", folder_path: "x/y", photo_count: 2 });
   return { event_id: eventId };

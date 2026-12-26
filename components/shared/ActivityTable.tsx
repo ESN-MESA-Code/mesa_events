@@ -176,10 +176,10 @@ export function ActivityTable({ rows, semester, rule }: { rows: ActivityRow[]; s
                     </span>
                   </td>
                   <td className="px-3 py-2 text-xs" data-testid="membership">
-                    {r.newbie ? <Membership row={r} rule={rule} /> : <span className="text-gray-300">–</span>}
+                    {r.newbie ? <Membership row={r} rule={rule} /> : <span className="text-gray-400">–</span>}
                   </td>
                   {ACTIVITY_COLUMNS.map((c) => (
-                    <td key={c.key} className={cn("px-3 py-2 text-right tabular-nums", r[c.key] ? "font-medium text-gray-900" : "text-gray-300")}>
+                    <td key={c.key} className={cn("px-3 py-2 text-right tabular-nums", r[c.key] ? "font-medium text-gray-900" : "text-gray-400")}>
                       {r[c.key]}
                     </td>
                   ))}

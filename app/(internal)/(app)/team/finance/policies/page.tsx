@@ -40,7 +40,7 @@ export default async function PoliciesPage() {
                 in force from {formatDate(`${p.effective_from}T12:00:00Z`)} · by {p.created_by}
               </span>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
+            <CardContent className="overflow-x-auto" tabIndex={0} role="region" aria-label="The rules as a table">
               {p.notes && <p className="text-sm text-gray-600 mb-2">{p.notes}</p>}
               <table className="w-full text-sm" data-testid={`policy-v${p.version}`}>
                 <thead>

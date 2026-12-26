@@ -56,7 +56,7 @@ components (a menu link and a link in Home's orientation card), and no existing 
   the demo sign-in's roles (*Events team*, *Finance team*), checked in the code.
 - **Event day and hand-in** (Mission 03, OC and Helper paths, workshop part 2), checked against
   the code and three new screenshots of the demo OC's running Language Café (Attendance, Cash,
-  Hand-in): QR sign-in and *Sign in on this device*, *Finish & sign off* with the headcount (else
+  Hand-in): QR sign-in and *Sign in on this device*, *Sign off & close sign-ins* with the headcount (else
   the list closes 24 h after the start), the cash box's five steps and *Mark checked* by Finance,
   the hand-in steps, the event report's fields, *Copy message* and ratings from 3
   responses on the Feedback tab.
