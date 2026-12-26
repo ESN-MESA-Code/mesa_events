@@ -3,6 +3,7 @@
 // "Waiting for your OK" (spec "Boards", "Moderation"): anonymous public
 // notes to the member or their teams, and participant notes of events they
 // were OC of, with Approve / Decline. A strip above the board's notes.
+import { callAction } from "@/lib/clientAction";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { approveSugar, declineSugar } from "@/app/actions/sugar";
@@ -54,7 +55,7 @@ function Decide({ noteId, onDone }: { noteId: string; onDone: (id: string) => vo
   const router = useRouter();
   const run = (action: typeof approveSugar, message: string) =>
     startTransition(async () => {
-      const r = await action({ noteId });
+      const r = await callAction(() => action({ noteId }));
       if (!r.ok) return toast(describeError(r) ?? "That did not work.", { tone: "error" });
       toast(message);
       onDone(noteId);

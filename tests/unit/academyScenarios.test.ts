@@ -95,3 +95,23 @@ describe("role paths", () => {
     for (const r of recaps) expect(MISSIONS.find((m) => m.id === r.mission)?.workflows.map((w) => w.id), `${r.mission}#${r.part}`).toContain(r.part);
   });
 });
+
+describe("the order of an event's life", () => {
+  it("runs from the idea to the thank-you", () => {
+    const parts = MISSIONS.flatMap((m) => m.workflows.map((w) => `${m.id}#${w.id}`));
+    const life = ["events#idea", "events#browse", "events#form", "events#claim", "teamwork#description", "teamwork#event-day", "teamwork#hand-in", "money#register", "money#follow", "community#sugar", "community#feedback"];
+    expect(life.map((p) => parts.indexOf(p))).toEqual(life.map((p) => parts.indexOf(p)).sort((a, b) => a - b));
+    for (const p of life) expect(parts, p).toContain(p);
+  });
+
+  it("the big picture links to parts that exist", async () => {
+    const { LIFECYCLE } = await import("../../lib/academy/bigPicture");
+    for (const s of LIFECYCLE) if (s.learn?.part) expect(MISSIONS.find((m) => m.id === s.learn!.mission)?.workflows.map((w) => w.id), s.id).toContain(s.learn.part);
+  });
+
+  it("a badge from before the new parts stays", () => {
+    const events = MISSIONS.find((m) => m.id === "events")!;
+    const { tasks, checks } = missionItems(events);
+    expect(earnedBadges({ done: [...tasks, ...checks].filter((id) => !id.startsWith("events:idea:")) })).toEqual(["events"]);
+  });
+});

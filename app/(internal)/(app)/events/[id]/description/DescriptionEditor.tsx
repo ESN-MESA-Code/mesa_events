@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/clientAction";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
 import { supabase } from "@/lib/supabase/client";
 import {
@@ -27,6 +28,8 @@ import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, Field, 
 import { describeError, useAction } from "@/components/ActionButton";
 import { reviewDescription, saveDescription, submitDescription } from "@/app/actions/descriptions";
 import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/dates";
+import { eventDateMismatch } from "@/lib/description/prefill";
 import { DueLabel } from "@/components/status";
 import { AlertCircle, ArrowRight, Calculator, CalendarClock, Check, CheckCircle2, FileText, LayoutList, Lightbulb, Loader2, MessageSquareWarning, PencilLine, Search, Send, Sparkles, Users } from "lucide-react";
 import { RoomRequests } from "@/components/rooms/RoomRequests";
@@ -35,6 +38,7 @@ import { updateEvent } from "@/app/actions/planning";
 import { BUDGET_STATUS, postPriceFields, type BudgetStatus, type EventBudget, type RoomRequest } from "@/lib/eventPlanning";
 import type { EventAddress } from "@/lib/address";
 import type { EventMeeting } from "@/lib/meeting";
+import { RiskNotice } from "@/components/attendance/RiskNotice";
 import { VenueFields } from "./VenueFields";
 import { SortingBar, type Sorting } from "./SortingBar";
 import type { Category } from "@/lib/formats";
@@ -95,6 +99,10 @@ interface Props {
   budgetStatus?: BudgetStatus | null;
   /** University rooms requested from HR, and whether this viewer may ask for one. */
   rooms?: { list: RoomRequest[]; canRequest: boolean; defaultStart: string; defaultEnd: string; defaultPeople: number | null };
+  /** When the event starts (ISO): the post says so when its date is another one (the event moved). */
+  startsAt: string;
+  /** People signed in already: the risk notice they agreed to cannot change (guard_risk_notice). */
+  riskLocked?: boolean;
   /** The stage to open with (`?stage=pricing` from the overview's "Change the pricing"); unknown names are ignored. */
   initialStage?: string;
   /** The pricing sent to Finance (the event's budget) and the participants – the event's capacity (round 2026-12-20). */
@@ -103,7 +111,7 @@ interface Props {
   pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null; big?: boolean; trip?: boolean };
 }
 
-export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, initialStage, pricing, deadline = null }: Props) {
+export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, riskLocked = false, startsAt, initialStage, pricing, deadline = null }: Props) {
   const [fields, setFields] = useState(initial.fields);
   const [status, setStatus] = useState<Status>(initial.status);
   // "new": no description yet – the fields are prefilled from the event and
@@ -141,7 +149,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
     const patch = Object.fromEntries(keys.map((k) => [k, fieldsRef.current[k]]));
     setSaveState("saving");
     startSave(async () => {
-      const r = await saveDescription({ event_id: eventId, patch });
+      const r = await callAction(() => saveDescription({ event_id: eventId, patch }));
       if (!r.ok) {
         keys.forEach((k) => dirty.current.add(k));
         setSaveState("error");
@@ -278,7 +286,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
       }))
     )
       return;
-    const next = fromTemplate(t, fieldsRef.current);
+    const next = fromTemplate(t, fieldsRef.current, riskLocked);
     prefillPending.current = false;
     setFields(next);
     (Object.keys(next) as Array<keyof DescriptionFields>).forEach((k) => dirty.current.add(k));
@@ -294,6 +302,8 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   const savedBudget = pricing?.budget ?? null;
   const pricingPost = savedBudget && savedBudget.priceCents !== null ? postPriceFields(savedBudget.priceCents, savedBudget.esncardPriceCents) : null;
   const pricingLine = pricingPost ? (formatPrice(pricingPost.price, "", pricingPost.esncardPrice).value ?? "") : "";
+  // The event moved after the post was written (2026-12-26).
+  const eventDate = fields.dateIso ? eventDateMismatch(fields, startsAt) : null;
   const pricingDiffers = !!pricingPost && postPriceLine !== pricingLine;
 
   // What changed since Comms asked for changes (usability review #17).
@@ -772,7 +782,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           {allOnOnePage ? "All stages" : `Step ${stageIndex + 1} of ${STAGES.length}`}, {stagesDone} of {STAGES.length} complete
         </p>
         <div className="flex items-center gap-2 xl:flex-col xl:items-stretch xl:gap-1">
-        <ol className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] xl:flex-col xl:overflow-visible [&::-webkit-scrollbar]:hidden">
+        <ol className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] sm:flex-wrap sm:overflow-visible xl:flex-col xl:flex-nowrap [&::-webkit-scrollbar]:hidden">
           {STAGES.map((s, i) => {
             const errs = s === "handoff" ? 0 : validation.errors[s].length;
             const done = s === "handoff" ? status === "approved" || status === "published" : errs === 0;
@@ -885,6 +895,22 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                     </Field>
                     {text("time", "Time", { hint: "19:30, 7pm, 19:30–22:00 or TBA" })}
                   </div>
+                  {eventDate && (
+                    <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status" data-testid="date-mismatch">
+                      The event is on <strong>{formatDateTime(startsAt)}</strong> – the post says something else.{" "}
+                      <button
+                        type="button"
+                        className="font-semibold underline"
+                        onClick={() => {
+                          change("dateIso", eventDate.dateIso);
+                          change("time", eventDate.time);
+                        }}
+                      >
+                        Use the event&apos;s date in the post
+                      </button>
+                      {(status === "submitted" || status === "approved" || status === "published") && " (it then needs Comms' review again)"}
+                    </div>
+                  )}
                   <Field
                     label="How many participants?"
                     htmlFor="f-capacity"
@@ -975,6 +1001,28 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                     <input type="checkbox" checked={fields.weather} onChange={(e) => change("weather", e.target.checked)} /> Add the weather note (outdoor events)
                   </label>
                   {text("closing", "Closing: “We can’t wait to …”", { placeholder: "see you there!" })}
+                  <div className="border-t border-gray-100 pt-3">
+                    <Field
+                      label="Risk notice (optional, e.g. for hikes and sports)"
+                      htmlFor="f-riskNotice"
+                      hint={
+                        riskLocked
+                          ? "People have signed in and agreed to this text – it can no longer change."
+                          : "Not in the post: participants read it and agree to it when they sign in at the event. Fixed once the first person signed in."
+                      }
+                    >
+                      <Textarea
+                        id="f-riskNotice"
+                        rows={3}
+                        maxLength={CONFIG.MAX_RISK_NOTICE}
+                        value={fields.riskNotice}
+                        disabled={riskLocked}
+                        placeholder="Mountain hike, 4 hours, steep paths. Bring hiking boots."
+                        onChange={(e) => change("riskNotice", e.target.value)}
+                        onBlur={flush}
+                      />
+                    </Field>
+                  </div>
                 </>
               )}
               {validation.errors[step].length > 0 && (
@@ -1024,6 +1072,14 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
               ESN MESA <span className="font-normal text-gray-400">· preview of the post in the event&apos;s Chat space</span>
             </p>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm leading-relaxed break-words text-gray-800 [&_a]:text-esn [&_a]:underline" data-testid="preview" dangerouslySetInnerHTML={{ __html: rendered.html }} />
+            {fields.riskNotice.trim() && (
+              <div className="mt-3">
+                <p className="mb-1.5 text-xs font-semibold text-gray-700" aria-hidden="true">
+                  Attendance form <span className="font-normal text-gray-400">· shown when participants sign in</span>
+                </p>
+                <RiskNotice text={fields.riskNotice} />
+              </div>
+            )}
           </CardContent>
         </Card>
 

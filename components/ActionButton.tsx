@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/clientAction";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
@@ -29,7 +30,7 @@ export function useAction() {
   function run<T>(action: ServerAction<T>, input: unknown, onDone?: (data: T) => void, done?: DoneMessage<T>) {
     setError(null);
     startTransition(async () => {
-      const r = await action(input);
+      const r = await callAction(() => action(input));
       if (!r.ok) {
         setError(describeError(r));
         return;

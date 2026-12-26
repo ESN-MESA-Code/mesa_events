@@ -21,7 +21,7 @@ export interface IcalItem {
 }
 
 /** Events without an end last two hours in the calendar. */
-const DEFAULT_LENGTH_MS = 2 * 3_600_000;
+export const DEFAULT_LENGTH_MS = 2 * 3_600_000;
 
 /** Escapes a TEXT value: backslash, semicolon, comma and line breaks. */
 export function icsEscape(text: string): string {

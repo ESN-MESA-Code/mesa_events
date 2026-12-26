@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { CalendarPlus } from "lucide-react";
-import { Button, Input, buttonVariants } from "@/components/ui";
+import { useState } from "react";
+import { CalendarPanel } from "@/components/CalendarPanel";
+import { Button, Input } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { createCalendarFeed, revokeCalendarFeed } from "@/app/actions/calendar";
 
@@ -13,43 +13,16 @@ const webcalUrl = (url: string) => url.replace(/^https?:\/\//, "webcal://");
  * Subscribe in Google Calendar, Apple Calendar or Outlook (round 2026-10-30):
  * a personal secret link, shown once (only its hash is stored); a new link
  * stops the old one. A button in the Calendar’s top row that opens a panel
- * (round 2026-11-03 (2)) instead of a card under the calendar.
+ * (round 2026-11-03 (2)) instead of a card under the calendar. Replaced by
+ * GoogleCalendarSwitch once the Google Calendar sync is on (2026-12-26).
  */
 export function CalendarSubscribe({ feed }: { feed: { since: string; lastUsed: string | null } | null }) {
   const { run, pending, error, confirm } = useAction();
   const [url, setUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const google = url ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl(url))}` : null;
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  // Close on outside clicks and Escape – not while a confirm dialog is up (it sits outside the panel).
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node) && !(e.target as Element).closest?.("[role=dialog],[role=alertdialog]")) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
   return (
-    <div ref={ref} className="relative" data-testid="calendar-subscribe">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className={buttonVariants({ variant: "outline", size: "sm" })}
-      >
-        <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-        Subscribe
-      </button>
-      {open && (
-        <div role="region" aria-label="Subscribe to the calendar" className="absolute left-0 z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] sm:left-auto sm:right-0 space-y-3 rounded-xl border border-gray-200 bg-white p-4 text-sm shadow-xl">
-          <p className="font-semibold text-gray-900">Subscribe to the calendar</p>
+    <CalendarPanel label="Subscribe" title="Subscribe to the calendar" testId="calendar-subscribe">
           <p className="text-gray-600">
             All scheduled MESA events and the internal events, meetings and office hours you can see, in your own calendar app – it updates by itself. Your link is personal: don&apos;t share it.
           </p>
@@ -107,8 +80,6 @@ export function CalendarSubscribe({ feed }: { feed: { since: string; lastUsed: s
             )}
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
-        </div>
-      )}
-    </div>
+    </CalendarPanel>
   );
 }

@@ -159,6 +159,9 @@ export interface SlideLinks {
   siteUrl: string;
   academyUrl: string;
   academyQr: string;
+  /** Where the room signs in: the practice accounts on staging. */
+  joinUrl: string;
+  joinQr: string;
 }
 
 function Qr({ svg, url, size }: { svg: string; url: string; size: string }) {
@@ -201,7 +204,7 @@ function SlideBrand({ size, product }: { size: number; product?: string }) {
 export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
   const stage = stageAt(show.stage);
   const n = missionNumber(stage.mission);
-  const host = links.siteUrl.replace(/^https?:\/\//, "");
+  const host = links.joinUrl.replace(/^https?:\/\//, "");
   return (
     <div className="@container relative h-full w-full overflow-hidden bg-gradient-to-br from-esn via-esn to-esn-secondary text-white" data-testid="slide" data-stage={stage.key}>
       <div className="relative flex h-full flex-col p-[3cqw]">
@@ -222,12 +225,12 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
                 <li>
                   1. Open <span className="font-bold">{host}</span> – or scan the code
                 </li>
-                <li>2. Sign in with your ESN Google account</li>
+                <li>2. Type the access code, then “Get my practice account”</li>
                 <li>3. Keep MESA open – the tasks come on the big screen</li>
               </ol>
             </div>
             <div className="justify-self-center">
-              <Qr svg={links.academyQr} url={links.academyUrl} size="22cqw" />
+              <Qr svg={links.joinQr} url={links.joinUrl} size="22cqw" />
             </div>
           </div>
         )}

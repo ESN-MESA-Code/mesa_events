@@ -4,6 +4,7 @@
 // sparkle as icons, toggled with an optimistic count, aria-pressed and the
 // name "Heart, 9". Who reacted: a list on hover (mouse) or long-press
 // (touch), loaded once per note. Authors see the counts only.
+import { callAction } from "@/lib/clientAction";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Heart, Laugh, PartyPopper, SmilePlus, Sparkles, type LucideIcon } from "lucide-react";
 import { toggleSugarReaction } from "@/app/actions/sugar";
@@ -116,7 +117,7 @@ export function Reactions({
     setPopped((p) => ({ kind, n: (p?.n ?? 0) + 1, up: !state.mine.includes(kind) }));
     cache.current = null;
     startTransition(async () => {
-      const r = await toggleSugarReaction({ noteId, kind });
+      const r = await callAction(() => toggleSugarReaction({ noteId, kind }));
       if (!r.ok) {
         setState(before);
         toast(r.message, { tone: "error" });

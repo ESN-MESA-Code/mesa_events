@@ -129,13 +129,17 @@ export async function seedAppreciationStaging(db: Db, o: { rng: Random; now: num
   let onboarded = 0;
   for (const p of DEMO_PEOPLE) {
     const done = !p.newcomer && !NOT_ONBOARDED.includes(p.key);
+    // Whoever has not chosen yet is on "Members only", as real new members are: nothing is preselected for public.
+    const level = done ? "public" : "members";
     if (done) onboarded++;
     check(
       await db
         .from("profiles")
         .update({
-          visibility_quilt: "public", visibility_constellation: "public", visibility_screens: "public", ...LEVELS[p.key],
+          visibility_quilt: level, visibility_constellation: level, visibility_screens: level, ...LEVELS[p.key],
           onboarding_completed_at: done ? iso(now - rng.int(3, 60) * DAY) : null,
+          // Who has not been through the first start is asked "Academy or app" as well.
+          first_start: done ? "app" : null,
         })
         .eq("id", p.id),
       "visibility"

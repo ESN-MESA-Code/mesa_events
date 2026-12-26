@@ -3,7 +3,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
-import { hasRole, isTeam } from "@/lib/roles";
+import { hasRole, isInternalPlanner, isTeam } from "@/lib/roles";
 
 /**
  * The event if the signed-in member may see it (RLS decides), else 404 –
@@ -29,6 +29,8 @@ export const loadEventForPage = cache(async (id: string) => {
     isOc: mine?.role === "oc",
     isStaff: !!mine,
     isEvents,
+    /** Plans this event: the Events team, HR and the Board for internal events (private.plans_event()). */
+    isPlanner: isEvents || (event.audience === "members" && isInternalPlanner(viewer.roles)),
     isTeam: isTeam(viewer.roles),
     canManage: isEvents || mine?.role === "oc",
   };

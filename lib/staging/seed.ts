@@ -35,8 +35,9 @@ import {
   type SpacePerson,
 } from "@/lib/chatMessages";
 import { chatMessageId } from "@/lib/google/chat";
-import { FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
-import { driveFolderUrl, photoFolderPath } from "@/lib/photos";
+import { DbChatClient, DbDriveClient, FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
+import { refreshStatus } from "@/lib/jobs/chatStatus";
+import { PHOTO_AREAS, driveFolderUrl, photoFolderPath } from "@/lib/photos";
 import { NOTICE_VERSION, TERMS_VERSION } from "@/lib/legal";
 import { DEMO_PEOPLE, RETIRED_DEMO_PEOPLE, demoEmail, person, type DemoPerson } from "@/lib/staging/people";
 import { demoPassword } from "@/lib/staging/password";
@@ -715,7 +716,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
     const ev = { id: b.id, title: b.title, starts_at: b.startsAt };
     spaces.push({ name, display_name: spaceDisplayName(ev), description: spaceDescription(ev, people), guidelines: spaceGuidelines(ev, people, eventUrl(b.id)), request_id: `create-space-${b.id}`, created_at: iso(created) });
     for (const p of [...people, ...teamPeople()]) if (!members.some((m) => m.space === name && m.email === p.email)) members.push({ space: name, email: p.email, added_at: iso(created) });
-    msg(name, `welcome-${b.id}`, welcomeMessage(ev, peopleOf({ ...b, helpers: b.assignments.filter((a) => a.role === "helper" && a.source !== "replacement").map((a) => a.who) }), eventUrl(b.id)), created);
+    msg(name, `welcome-${b.id}`, welcomeMessage(ev, peopleOf({ ...b, helpers: b.assignments.filter((a) => a.role === "helper" && a.source !== "replacement").map((a) => a.who) })), created);
     doneJob("chat.create_space", `chat.create_space:${b.id}`, b.id, created - 60_000);
     for (const a of b.assignments.filter((x) => x.status === "dropped_out")) {
       const when = Date.parse(a.droppedAt!);
@@ -724,7 +725,6 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
     }
     for (const a of b.assignments.filter((x) => x.source === "replacement")) {
       const when = Date.parse(a.at);
-      msg(name, `roster-claim-${a.id}`, rosterMessage("claim", person(a.who).name, a.role, b.oc ? email(b.oc) : null, eventUrl(b.id), b.title), when);
       if (b.oc) msg(`dm:${email(b.oc)}`, `roster-dm-claim-${a.id}`, rosterMessage("claim", person(a.who).name, a.role, email(b.oc), eventUrl(b.id), b.title), when);
     }
     if (b.status === "cancelled") {
@@ -838,7 +838,8 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   const semesterIds = new Map<string, string>();
   // The browser key of self check-ins (feedback, 2026-12-13): its own sequence, so the rest of the demo stays as it was.
   const keyRng = new Rng(SEED + 1);
-  const existingSemesters = check(await db.from("fake_drive_folders").select("id, name").eq("parent_id", root), "semester folders");
+  const photoArea = (await new DbDriveClient(db, root).ensureChild(root, PHOTO_AREAS.public)).id;
+  const existingSemesters = check(await db.from("fake_drive_folders").select("id, name").eq("parent_id", photoArea), "semester folders");
   for (const b of built) {
     const s = b.spec;
     const start = Date.parse(b.startsAt);
@@ -868,11 +869,11 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
       }
     }
     if (s.photos !== undefined && b.space) {
-      const [semester, name] = photoFolderPath(berlinDate(b.startsAt), b.title);
+      const [area, semester, name] = photoFolderPath(berlinDate(b.startsAt), b.title, "public");
       if (!semesterIds.has(semester)) {
         const existing = existingSemesters.find((f) => f.name === semester);
         const id = existing?.id ?? `fakefolder-demosem-${rng.hex(10)}`;
-        if (!existing) folders.push({ id, parent_id: root, name: semester, created_at: iso(start - 30 * DAY) });
+        if (!existing) folders.push({ id, parent_id: photoArea, name: semester, created_at: iso(start - 30 * DAY) });
         semesterIds.set(semester, id);
       }
       const id = `${EVENT_FOLDER_PREFIX}${rng.hex(10)}`;
@@ -880,7 +881,7 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
       const firstPhoto = rng.int(1000, 8000);
       for (let i = 0; i < s.photos; i++) files.push({ id: `${id}-${i + 1}`, folder_id: id, file_name: `IMG_${firstPhoto + i}.jpg`, mime_type: "image/jpeg", size: rng.int(1_800_000, 6_500_000), created_at: iso(start + 16 * HOUR + i * 60_000) });
       const counted = Math.min(now - 30 * 60_000, start + 3 * DAY);
-      photoFolders.push({ event_id: b.id, folder_id: id, folder_url: driveFolderUrl(id), folder_path: `${semester}/${name}`, photo_count: s.photos, counted_at: iso(counted), created_at: iso(start - 6 * HOUR), updated_at: iso(counted) });
+      photoFolders.push({ event_id: b.id, folder_id: id, folder_url: driveFolderUrl(id), folder_path: `${area}/${semester}/${name}`, photo_count: s.photos, counted_at: iso(counted), created_at: iso(start - 6 * HOUR), updated_at: iso(counted) });
       doneJob("drive.ensure_folder", `drive.ensure_folder:${b.id}`, b.id, start - 6 * HOUR);
       const remindAt = Date.parse(berlinInputToIso(`${plusDays(berlinDate(b.endsAt ?? b.startsAt), 1)}T10:00`));
       if (remindAt <= now) {
@@ -1182,6 +1183,20 @@ We can’t wait to ${plan.closing}! ✨`;
   await writeActivity(db, { built, cycleRows, ideaRows, descRows, reviews, claims, events, comms: comms[0]!, finance, email, keyOf, eventIds: built.map((b) => b.id), cycleIds: cycleRows.map((c) => c.id), now });
 
   const count = <T,>(rows: T[], key: (r: T) => string) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [key(r)]: (m[key(r)] ?? 0) + 1 }), {});
+  // The pinned status message of every event space (2026-12-25), written by the
+  // app's own job code, last: it reads the lists, photos, reports and claims above.
+  const chat = new DbChatClient(db);
+  for (const b of built) {
+    if (!b.space) continue;
+    await refreshStatus({ admin: db, google: { chat }, baseUrl: opts.baseUrl.replace(/\/+$/, "") }, b.id);
+    const posted = Date.parse(cycleOf(b).confirmed_at!) + 2 * 60_000;
+    const changed = Math.max(posted, Math.min(now, Date.parse(b.endsAt ?? b.startsAt)));
+    check(
+      await db.from("fake_chat_messages").update({ created_at: iso(posted), updated_at: iso(changed) }).eq("name", `${b.space}/messages/${chatMessageId(`status-${b.id}`)}`),
+      "status message dates"
+    );
+  }
+
   const summary: SeedSummary = {
     people: DEMO_PEOPLE.length,
     cycles: Object.fromEntries(cycleRows.map((c) => [c.month, c.status])),

@@ -35,7 +35,7 @@ export default async function DemoOutboxPage({ searchParams }: { searchParams: P
   const [spaces, members, messages, folders, files, people] = await Promise.all([
     admin.from("fake_chat_spaces").select("name, display_name, description, created_at").order("created_at", { ascending: false }).limit(LIMIT),
     admin.from("fake_chat_members").select("space"),
-    admin.from("fake_chat_messages").select("name, space, text, edits, created_at, updated_at").order("updated_at", { ascending: false }).limit(LIMIT),
+    admin.from("fake_chat_messages").select("name, space, text, edits, pinned, created_at, updated_at").order("updated_at", { ascending: false }).limit(LIMIT),
     admin.from("fake_drive_folders").select("id, name, parent_id, created_at").order("created_at", { ascending: false }).limit(500),
     admin.from("fake_drive_files").select("folder_id"),
     admin.from("profiles").select("email, full_name"),
@@ -58,7 +58,7 @@ export default async function DemoOutboxPage({ searchParams }: { searchParams: P
       where: to ? `To ${names.get(to.toLowerCase()) ?? to}` : (spaceNames.get(m.space) ?? m.space),
       title: to ? "Direct message from the bot" : "Message in the event's space",
       body: readableChatText(m.text, names),
-      meta: m.edits > 0 ? [`edited ${m.edits}×`, `first sent ${formatDateTime(m.created_at)}`] : [],
+      meta: [...(m.pinned ? ["📌 pinned"] : []), ...(m.edits > 0 ? [`edited ${m.edits}×`, `first sent ${formatDateTime(m.created_at)}`] : [])],
     });
   }
   for (const s of spaces.data ?? []) {
@@ -71,11 +71,10 @@ export default async function DemoOutboxPage({ searchParams }: { searchParams: P
       meta: [plural(memberCount.get(s.name) ?? 0, "member")],
     });
   }
-  // Event folders: the ones that are not just a semester folder.
+  // Event folders: not the areas ("Public Events") and semesters ("2026 WiSe") around them.
   const parents = new Set((folders.data ?? []).map((f) => f.parent_id));
   for (const f of folders.data ?? []) {
-    const isSemester = /^(SoSe|WiSe)_/.test(f.name) && parents.has(f.id);
-    if (isSemester) continue;
+    if (parents.has(f.id) && /^(\d{4} (SoSe|WiSe)|(Public|Internal) Events)$/.test(f.name)) continue;
     entries.push({
       kind: "folder",
       at: f.created_at,

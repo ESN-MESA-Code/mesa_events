@@ -35,7 +35,7 @@ export function AcademyNav() {
     );
   return (
     <nav aria-label="MESA Academy" className="relative -mx-3 mb-6 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden" data-academy-nav>
-      <ul className="flex w-max items-center gap-1 rounded-xl bg-white p-1 shadow-card ring-1 ring-gray-200 xl:w-auto">
+      <ul className="flex w-max items-center gap-1 rounded-xl bg-white p-1 shadow-card ring-1 ring-gray-200 sm:w-auto sm:flex-wrap">
         <li className="mr-1 hidden items-center gap-1.5 pl-2 pr-1 text-sm font-bold text-esn 2xl:flex" aria-hidden="true">
           <Sparkles className="h-4 w-4 text-[#F39A3C]" />
           MESA Academy
@@ -170,7 +170,7 @@ export function MissionNav({ current }: { current: MissionId }) {
   return (
     <nav aria-label="Missions" data-no-print>
       {/* Phones and tablets: a row of numbered chips. */}
-      <ol className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+      <ol className="relative -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible lg:hidden [&::-webkit-scrollbar]:hidden">
         {o.per.map((q) => (
           <li key={q.mission.id} className="shrink-0">
             <Link

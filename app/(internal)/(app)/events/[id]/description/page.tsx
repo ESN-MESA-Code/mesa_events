@@ -9,6 +9,7 @@ import { hasRole } from "@/lib/roles";
 import { EmptyState } from "@/components/ui";
 import { Panel } from "@/components/Panel";
 import { FileText } from "lucide-react";
+import { RiskNotice } from "@/components/attendance/RiskNotice";
 import { DescriptionEditor } from "./DescriptionEditor";
 import { eventAddress, hasAddress } from "@/lib/address";
 import { eventMeeting } from "@/lib/meeting";
@@ -38,7 +39,10 @@ export default async function DescriptionPage({ params, searchParams }: { params
       <Panel title="Description" icon={FileText} description={isStaff || isTeam ? "The OC writes it; Comms reviews and publishes it." : undefined} className="max-w-3xl">
           {isStaff || isTeam ? (
             fields ? (
-              <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed break-words [&_a]:text-esn [&_a]:underline" dangerouslySetInnerHTML={{ __html: renderDescription(fields).html }} />
+              <div className="space-y-3">
+                <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm leading-relaxed break-words [&_a]:text-esn [&_a]:underline" dangerouslySetInnerHTML={{ __html: renderDescription(fields).html }} />
+                {fields.riskNotice.trim() && <RiskNotice text={fields.riskNotice} />}
+              </div>
             ) : (
               <EmptyState>The OC has not started the description yet.</EmptyState>
             )
@@ -51,7 +55,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
     );
   }
 
-  const [{ data: reviews }, { data: published }, { categories, formats }, { count: runs }] = await Promise.all([
+  const [{ data: reviews }, { data: published }, { categories, formats }, { count: runs }, { data: list }, { data: summary }] = await Promise.all([
     supabase.from("reviews").select("id, reviewer, decision, comment, created_at").eq("event_id", id).order("created_at", { ascending: false }),
     supabase
       .from("descriptions")
@@ -70,6 +74,9 @@ export default async function DescriptionPage({ params, searchParams }: { params
           .lte("starts_at", new Date(nowMs()).toISOString())
           .not("status", "in", "(dropped,cancelled)")
       : Promise.resolve({ count: 0 }),
+    // A notice written on the attendance list before 2026-12-25, for an event without a description yet.
+    supabase.from("attendance_lists").select("risk_notice").eq("event_id", id).maybeSingle(),
+    supabase.rpc("event_summary", { event: id }),
   ]);
   // Finance's budget decision and the university rooms from HR (round 2026-12-19).
   const [budget, rooms] = await Promise.all([loadBudget(supabase, id), loadRooms(supabase, id)]);
@@ -100,7 +107,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
         deadline={descriptionDeadline ? { iso: descriptionDeadline, now: nowMs() } : null}
         viewer={{ name: viewer.name, email: viewer.email }}
         initial={{
-          fields: description ? coerceFields(description.fields) : prefillFromEvent(event, category?.esn_type),
+          fields: description ? coerceFields(description.fields) : { ...prefillFromEvent(event, category?.esn_type), riskNotice: list?.risk_notice ?? "" },
           exists: !!description,
           version: description?.version ?? 0,
           status: description?.status ?? "draft",
@@ -117,6 +124,8 @@ export default async function DescriptionPage({ params, searchParams }: { params
         place={{ location: event.location ?? "", address: hasAddress(eventAddress(event)) ? eventAddress(event) : null, meeting: eventMeeting(event), canSaveEvent: isOc || isEvents }}
         budgetStatus={budget?.status ?? null}
         initialStage={stage}
+        startsAt={event.starts_at}
+        riskLocked={((summary as { signins?: number } | null)?.signins ?? 0) > 0}
         pricing={{
           budget,
           // A weekend trip or special event: the Events team may write the budget before it has an OC (round 2026-12-20).

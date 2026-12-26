@@ -169,9 +169,16 @@ sich jederzeit unter „Sichtbarkeit“ ändern. Auf der öffentlichen Website v
 „Öffentlich“.
 
 **Was Mitglieder sonst senden:** Rückmeldungen zur App selbst (liest die IT, mit der Seite, auf
-der das Mitglied war, und seinen damaligen Positionen), einen persönlichen Kalenderlink (eine
-geheime Adresse, die nur die eigenen Veranstaltungen zeigt; er lässt sich erneuern, der alte
-gilt dann nicht mehr) und Bewerbungen für große Veranstaltungen.
+der das Mitglied war, und seinen damaligen Positionen) und Bewerbungen für große
+Veranstaltungen.
+
+**Kalender:** Die App führt im @esnmesa.org-Google-Kalender des Mitglieds
+({{processors.login}}) einen Kalender „MESA Events“ mit den Veranstaltungen, Treffen und
+Sprechstunden von MESA und der eigenen Aufgabe dabei. Sie kann nur Kalender lesen und ändern,
+die sie selbst angelegt hat, nicht die übrigen Kalender des Mitglieds. Mitglieder können das auf
+der Kalenderseite ausschalten; der Kalender wird dann gelöscht. Bis das eingeschaltet ist, können
+Mitglieder stattdessen einen persönlichen Kalenderlink erstellen: eine geheime Adresse, die
+dieselben Einträge zeigt; er lässt sich erneuern, der alte gilt dann nicht mehr.
 
 **Wer es sieht:** Jedes Team sieht, was es für seine Arbeit braucht – zum Beispiel das
 Events-Team die Antworten im Helferformular und die Einteilung, Comms die Beschreibungen, das

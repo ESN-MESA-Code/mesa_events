@@ -1,8 +1,9 @@
 "use client";
 
-// Page tabs (event tabs, cycle pages). They scroll sideways on narrow
-// screens with a fade at the edge that has more, instead of being cut off
-// or showing a stray vertical scrollbar (usability review #23). Tabs can
+// Page tabs (event tabs, cycle pages). On phones they scroll sideways with a
+// fade at the edge that has more (usability review #23); from 640 px up they
+// wrap onto a second line instead – with a mouse, tabs past the edge of a
+// hidden scrollbar were simply gone (2026-12-24). Tabs can
 // carry a step's status – the cycle pages are its steps, so the tabs are the
 // stepper too (round 2026-11-03).
 import { useEffect, useRef, useState } from "react";
@@ -90,10 +91,10 @@ export function TabBar({ label, tabs, testId, inset = false }: { label: string; 
 
   return (
     <nav aria-label={label} className={cn("relative", inset ? "px-2 sm:px-3" : "border-b border-gray-200")} data-testid={testId}>
-      <ul ref={ref} className={cn("relative flex overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:gap-1 [&::-webkit-scrollbar]:hidden", grouped && "items-stretch")}>
+      <ul ref={ref} className={cn("relative flex overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:flex-wrap sm:gap-1 sm:overflow-visible [&::-webkit-scrollbar]:hidden", grouped && "items-stretch")}>
         {runs.map((run, i) => {
           const sep = i > 0 && grouped && (
-            <li key={`sep-${i}`} aria-hidden="true" className="mx-1 flex shrink-0 items-center sm:mx-2 sm:flex-1 sm:justify-center">
+            <li key={`sep-${i}`} aria-hidden="true" className="mx-1 flex shrink-0 items-center sm:max-lg:hidden lg:mx-2 lg:flex-1 lg:justify-center">
               <span className="h-6 w-px bg-gray-200" />
             </li>
           );

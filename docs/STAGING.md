@@ -201,7 +201,8 @@ On `/staging`, after the access code, **Get my practice account** creates a new 
 (`practice-07.demo@<domain>`, named after the first name typed in, else "Workshop guest 07") with an
 event of their own next month (`lib/staging/practice.ts`): they are its OC, two demo helpers are on
 the roster, the description is still to write. Like every new member they first accept the
-confidentiality rules and pass the welcome step. Pressing the button again on the same device goes
+confidentiality rules, pass the welcome step and choose where to start (Academy or app; "Go straight
+to the app" opens their event). Pressing the button again on the same device goes
 back to that event instead of creating a second account.
 
 - At most 60 practice accounts at a time; then the page asks for a reset.

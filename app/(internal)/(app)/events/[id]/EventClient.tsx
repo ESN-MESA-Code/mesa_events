@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input } from "@/components/ui";
+import { Button, Field, Input } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { cancelEvent, decideCancellation, dropOut, requestCancellation } from "@/app/actions/roster";
+import { updateEvent } from "@/app/actions/planning";
 import { CANCEL_CONSEQUENCES } from "@/lib/labels";
+import { berlinInputToIso, formatDateTime } from "@/lib/dates";
 
 export function DropOutButton({ assignmentId, role, title }: { assignmentId: string; role: "oc" | "helper"; title: string }) {
   const { run, pending, error } = useAction();
@@ -71,6 +73,78 @@ export function CancelEventForm({ eventId, title, when }: { eventId: string; tit
         </Button>
       </div>
       {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
+    </form>
+  );
+}
+
+/**
+ * The event's planners give it a new date or time (2026-12-26): after the
+ * roster was confirmed only dragging it to another day was left, and nothing
+ * for the time. `month`: a planned month's event stays in its month.
+ */
+export function MoveEventForm({ eventId, title, starts, ends, month, told }: { eventId: string; title: string; starts: string; ends: string; month: string | null; told: boolean }) {
+  const { run, pending, error, setError, confirm } = useAction();
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState({ starts, ends });
+  if (!open) {
+    return (
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          setV({ starts, ends });
+          setOpen(true);
+        }}
+      >
+        Change date or time…
+      </Button>
+    );
+  }
+  const consequences = told ? "The team is told in the Chat space, and calendars follow." : "Calendars follow by themselves.";
+  return (
+    <form
+      className="space-y-3"
+      data-testid="move-event-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!v.starts) return setError("When does it start?");
+        if (v.ends && v.ends <= v.starts) return setError("The end must be after the start.");
+        if (v.starts === starts && v.ends === ends) return setOpen(false);
+        if (!(await confirm({ title: `Move ${title} to ${formatDateTime(berlinInputToIso(v.starts))}?`, body: consequences, confirmLabel: "Move it" }))) return;
+        run(updateEvent, { id: eventId, starts_at: v.starts, ends_at: v.ends || null }, () => setOpen(false), told ? "Moved – the team is told in the Chat space in a few minutes." : "Moved.");
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Starts" htmlFor="move-starts">
+          <Input
+            id="move-starts"
+            type="datetime-local"
+            value={v.starts}
+            onChange={(e) => {
+              const next = e.target.value;
+              // The end moves along, so a day trip stays a day trip.
+              const shift = next && v.starts && v.ends ? Date.parse(`${next}Z`) - Date.parse(`${v.starts}Z`) : 0;
+              setV({ starts: next, ends: shift ? new Date(Date.parse(`${v.ends}Z`) + shift).toISOString().slice(0, 16) : v.ends });
+            }}
+          />
+        </Field>
+        <Field label="Ends (optional)" htmlFor="move-ends">
+          <Input id="move-ends" type="datetime-local" value={v.ends} onChange={(e) => setV({ ...v, ends: e.target.value })} />
+        </Field>
+      </div>
+      <p className="text-xs text-gray-500">
+        {consequences}
+        {month && ` It stays in ${month}, the month it was planned for.`}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={pending}>
+          {pending ? "Moving…" : "Move it"}
+        </Button>
+        <Button size="sm" type="button" variant="ghost" onClick={() => setOpen(false)}>
+          Back
+        </Button>
+      </div>
+      {error && <span role="alert" className="block text-xs text-red-600">{error}</span>}
     </form>
   );
 }

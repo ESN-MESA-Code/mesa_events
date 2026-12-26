@@ -1,5 +1,6 @@
 // MESA Academy's presentational pieces (server-safe): rich text, the
 // annotated screenshots, the practice-mode labels, placeholders.
+import { useId } from "react";
 import { FlaskConical, Hand, Search, PencilLine } from "lucide-react";
 import shots from "@/lib/academy/shots.json";
 import { ShotZoom } from "./ShotZoom";
@@ -39,10 +40,11 @@ export function ModeBadge({ mode, className }: { mode: PracticeMode; className?:
  * nothing depends on seeing the picture or its colours.
  */
 export function AnnotatedShot({ shot, caption, className, priority }: { shot: ShotKey; caption?: string; className?: string; priority?: boolean }) {
+  // One mission shows the same picture twice.
+  const legendId = useId();
   const s = shots[shot];
   if (!s) return null;
   const mobile = s.viewport === "mobile";
-  const legendId = `shot-${shot}-legend`;
   return (
     <figure className={cn("min-w-0", mobile && "mx-auto w-full max-w-[300px]", className)} data-testid={`shot-${shot}`}>
       <div className={cn("relative overflow-hidden border border-gray-200 bg-white shadow-card", mobile ? "rounded-[1.75rem] border-[6px] border-gray-900" : "rounded-xl")}>

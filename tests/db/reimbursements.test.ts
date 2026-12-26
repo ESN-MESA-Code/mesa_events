@@ -146,6 +146,10 @@ describe("Finance: Beleg, check, batch, payout", () => {
     expect(receipt!.receipts).toMatchObject({ beleg_received_by: USERS.finance.email });
 
     // Finance overrides the suggestion. No monthly batch any more (round 2026-12-20).
+    // A comma in the wrong place: never more than the receipt (2026-12-26).
+    const { data: claim } = await admin.from("reimbursements").select("receipts(amount_cents)").eq("id", id).single();
+    const paid = (claim!.receipts as unknown as { amount_cents: number }).amount_cents;
+    expect(await H.checkReimbursement(await actionContext(USERS.finance), { claim_id: id, approved_cents: paid + 1 })).toMatchObject({ ok: false, message: "That is more than the receipt says – check the amount" });
     expect((await H.checkReimbursement(await actionContext(USERS.finance), { claim_id: id, approved_cents: 1500, note: "Tip not refunded" })).ok).toBe(true);
     const { data: checked } = await admin.from("reimbursements").select("status, approved_cents, batch_id, checked_by").eq("id", id).single();
     expect(checked).toMatchObject({ status: "checked", approved_cents: 1500, checked_by: USERS.finance.email, batch_id: null });

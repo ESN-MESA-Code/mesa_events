@@ -62,7 +62,7 @@ test("scenarios: a wrong answer explains and links to the part; a right one says
   const sc = page.getByTestId("scenario-sc-cant-make-it");
   await sc.getByTestId("scenario-choice").filter({ hasText: "one helper less" }).click();
   await expect(sc.getByTestId("scenario-feedback")).toContainText("Not quite");
-  await sc.getByRole("link", { name: /Read it again: Part 6 – When you can.t make it/ }).click();
+  await sc.getByRole("link", { name: /Read it again: Part 4 – When you can.t make it/ }).click();
   await expect(page).toHaveURL(/#drop-out$/);
   await sc.getByTestId("scenario-choice").filter({ hasText: "Drop out on the event page" }).click();
   await expect(sc.getByTestId("scenario-feedback")).toContainText("Why it matters");
@@ -101,6 +101,15 @@ test("the mission's sections show where you are and what's done", async ({ as })
   await nav.getByTestId("section-link-checks").click();
   await expect(page).toHaveURL(/#checks$/);
   await expect(nav.getByTestId("section-link-checks")).toHaveAttribute("aria-current", "location");
+});
+
+test("the idea part moved to Mission 02 and kept its ticks", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/academy/glossary");
+  await page.evaluate(() => localStorage.setItem("mesa-academy-v1", JSON.stringify({ done: ["community:idea:pitch"], earned: [] })));
+  await page.goto("/academy/events");
+  await expect(page.getByTestId("mission-sections").getByTestId("section-link-idea")).toContainText("1/3");
+  await expect(page.getByTestId("workflow-idea").getByTestId("part-status")).toHaveText("1 of 3 done");
 });
 
 test("badges earned before the scenarios stay earned", async ({ as }) => {
@@ -290,7 +299,7 @@ test("presentation mode: the slides window follows the presenter view, and the o
   await expect(stage).toHaveAttribute("data-stage", "brief");
   await slides.keyboard.press("ArrowRight"); // a clicker on the projector window
   await expect(page.getByTestId("slide")).toHaveAttribute("data-stage", "flow");
-  await page.getByRole("button", { name: /Mission 02 – Event Explorer/ }).click();
+  await page.getByRole("button", { name: /Mission 02 – From Idea to Team/ }).click();
   await expect(stage).toHaveAttribute("data-stage", "m2");
   await expect(page.getByTestId("play")).toContainText("Run allocation");
   await page.getByRole("button", { name: "Show" }).first().click();

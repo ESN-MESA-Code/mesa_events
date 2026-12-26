@@ -2,13 +2,15 @@
 // failure or a crash halfway through.
 import { roleGroups, type AppRole } from "@/lib/roles";
 import type { JobHandler } from "@/lib/jobs/runner";
-import { cancellation, createSpace, eventStatusChange, remindOc, rosterChange, syncSpaceMembers } from "@/lib/jobs/chat";
+import { cancellation, createSpace, eventChanged, eventStatusChange, remindOc, rosterChange, syncSpaceMembers } from "@/lib/jobs/chat";
+import { statusCard } from "@/lib/jobs/chatStatus";
 import { publishDescription } from "@/lib/jobs/descriptions";
 import { countPhotos, ensureFolder, photoReminder } from "@/lib/jobs/photos";
 import { esnUploaded } from "@/lib/jobs/esn";
 import { channelPublished } from "@/lib/jobs/publishing";
 import { participantNotes, sugarDigest, thankNudge, wrappedReady } from "@/lib/jobs/appreciation";
 import { budgetReview, roomRequest } from "@/lib/jobs/orgNotes";
+import { enrolCalendars, syncCalendarItem, syncMemberCalendar } from "@/lib/jobs/googleCalendar";
 import { backupExport } from "@/lib/backup/job";
 import { copyMaterial, syncWorkspace } from "@/lib/jobs/workspace";
 
@@ -34,8 +36,10 @@ export const HANDLERS: Record<string, JobHandler> = {
   "system.noop": noop,
   "chat.create_space": createSpace,
   "chat.sync_members": syncSpaceMembers,
+  "chat.status_card": statusCard,
   "chat.roster_message": rosterChange,
   "chat.event_status": eventStatusChange,
+  "chat.event_changed": eventChanged,
   "chat.publish_description": publishDescription,
   "drive.ensure_folder": ensureFolder,
   "drive.count_photos": countPhotos,
@@ -56,4 +60,8 @@ export const HANDLERS: Record<string, JobHandler> = {
   // The event's workspace in Drive (2026-12-21).
   "drive.sync_workspace": syncWorkspace,
   "drive.copy_material": copyMaterial,
+  // Members' Google calendars (2026-12-26).
+  "calendar.enrol": enrolCalendars,
+  "calendar.sync_member": syncMemberCalendar,
+  "calendar.sync_item": syncCalendarItem,
 };

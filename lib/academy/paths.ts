@@ -107,11 +107,9 @@ export const PATHS: LearningPath[] = [
         steps: [
           "Event → **Description**. Start from a previous event or an empty description; it **saves as you type**.",
           "Stages: **Basics**, **Introduction**, **Programme**, **Details**, **ESN Activities**, **Pricing**. The **Preview** shows the post as it will appear in the Chat space; the whole text must stay under 4,096 characters.",
-          "There's one description deadline per month for every event – Home and My events show it.",
-          "**Submit for Comms review**. Comms approves or asks for changes with a comment; you'll see their answer on the same page.",
-          "Approved descriptions are posted to the event's Chat space (@all) by themselves – once Finance has approved the pricing.",
         ],
         practice: { mode: "studio", studio: "description", text: "Write a description in the description studio – it uses MESA's own template and checks." },
+        recap: [{ mission: "teamwork", part: "description" }],
       },
       {
         title: "Pricing and budget",
@@ -123,7 +121,7 @@ export const PATHS: LearningPath[] = [
       {
         title: "On the day",
         steps: [
-          "A risky event (a hike)? Add a **Risk notice** on the Attendance tab – participants see it when they sign in.",
+          "A risky event (a hike)? Write a **Risk notice** in the description (Details) – participants agree to it when they sign in.",
           "Signing off is yours: the attendance list with the headcount (**Finish & sign off**), and the cash box.",
         ],
         recap: [{ mission: "teamwork", part: "event-day" }],

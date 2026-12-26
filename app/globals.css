@@ -52,6 +52,23 @@
   --foreground: #171b2c;
 }
 
+@layer base {
+  /* What scrolls sideways contains its screen-reader words (sr-only is absolute): without this they
+     widened the page behind it, so every month page scrolled sideways on phones (2026-12-26). */
+  .overflow-x-auto {
+    position: relative;
+  }
+}
+
+/* Safari on iPhones zooms into a field smaller than 16 px and stays zoomed (2026-12-26). */
+@media (max-width: 639px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 /* Calm, consistent motion for interactive elements. */
 @layer base {
   a,

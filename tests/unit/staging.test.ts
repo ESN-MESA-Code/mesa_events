@@ -176,6 +176,7 @@ describe("demo outbox", () => {
   it("shows mentions as names", () => {
     const names = new Map([["anna.demo@esnmesa.org", "Anna Kowalska"]]);
     expect(readableChatText("Hi <users/anna.demo@esnmesa.org> and <users/x@esnmesa.org>! <users/all>", names)).toBe("Hi @Anna Kowalska and @x@esnmesa.org! @all");
+    expect(readableChatText("<https://e.example/events/1|Open event>  ·  <https://e.example/events/1/hand-in|Hand in>")).toBe("Open event  ·  Hand in");
   });
   it("knows direct messages", () => {
     expect(dmRecipient("dm:anna.demo@esnmesa.org")).toBe("anna.demo@esnmesa.org");

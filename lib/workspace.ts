@@ -7,7 +7,7 @@
 // folder path; lib/jobs/workspace.ts writes them.
 import { formatCents, formatDateTime } from "@/lib/dates";
 import { escapeHtml } from "@/lib/description/template";
-import { photoFolderPath } from "@/lib/photos";
+import { photoFolderName, semesterFolderName } from "@/lib/photos";
 import { hasFacts, leadLabel, prepDueDate, VERDICTS, type Debrief, type Playbook, type PlaybookFacts } from "@/lib/playbook";
 
 export const DESCRIPTION_DOC = "Event description";
@@ -17,9 +17,9 @@ export const PHOTOS_LINK = "Photos";
 /** What the app puts into the folder: the Docs it writes (read-only) and the photo shortcut. */
 export const APP_DOCS = [DESCRIPTION_DOC, INFO_DOC, PHOTOS_LINK];
 
-/** ["WiSe_26-27", "2026-12-21 Board Game Night"] below the workspace drive's root, named as the photo folders. */
+/** ["2026 WiSe", "2026-12-21 Board Game Night"] below the workspace drive's root, named as the photo folders. */
 export function workspacePath(dateIso: string, title: string): string[] {
-  return [...photoFolderPath(dateIso, title)];
+  return [semesterFolderName(dateIso), photoFolderName(dateIso, title)];
 }
 
 export interface WorkspaceFile {

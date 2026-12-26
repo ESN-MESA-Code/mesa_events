@@ -11,6 +11,9 @@ export default function AttendancePage({ texts }: { texts: FormTexts }) {
   const { token } = useParams<{ token: string }>();
   const [event, setEvent] = useState<PublicEvent | null>(null);
   const [loading, setLoading] = useState(true);
+  // No answer (bad reception at the venue) is not "this link is wrong" (2026-12-26).
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     async function fetchEvent() {
@@ -19,10 +22,11 @@ export default function AttendancePage({ texts }: { texts: FormTexts }) {
       const { data, error } = await supabase.rpc("get_public_event", { token });
       const found = (data as PublicEvent[] | null)?.[0];
       if (!error && found) setEvent(found);
+      setFailed(!!error);
       setLoading(false);
     }
     fetchEvent();
-  }, [token]);
+  }, [token, attempt]);
 
   if (loading) {
     return (
@@ -34,10 +38,24 @@ export default function AttendancePage({ texts }: { texts: FormTexts }) {
 
   if (!event) {
     return (
-      <main className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-red-500 font-medium">Event not found.</p>
-          <p className="text-gray-400 text-sm mt-1">This link may be invalid or expired.</p>
+      <main className="flex min-h-screen items-center justify-center px-4">
+        <div className="w-full max-w-sm rounded-xl border border-gray-200 bg-white p-8 text-center shadow-sm" role="alert">
+          <h1 className="text-xl font-bold text-gray-900">{failed ? "No connection" : "Event not found"}</h1>
+          <p className="mt-2 text-sm text-gray-600">
+            {failed ? "The form could not be loaded. Check your internet connection and try again." : "This link may be incomplete or too old. Scan the QR code at the event again, or ask the organisers."}
+          </p>
+          {failed && (
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setAttempt((n) => n + 1);
+              }}
+              className="mt-4 w-full rounded-md bg-esn px-3 py-2 text-sm font-medium text-white hover:bg-esn-dark"
+            >
+              Try again
+            </button>
+          )}
         </div>
       </main>
     );

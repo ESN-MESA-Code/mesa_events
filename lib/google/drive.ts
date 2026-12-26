@@ -154,6 +154,13 @@ export class GoogleDriveClient implements DriveClient {
     return { id, url: driveFolderUrl(id) };
   }
 
+  async folderExists(folderId: string) {
+    const res = await this.fetchFn(`${API}/files/${encodeURIComponent(folderId)}?fields=trashed&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${await this.token()}` } });
+    if (res.status === 404) return false;
+    if (!res.ok) throw new Error(`Drive folder not readable (${res.status}): ${await res.text()}`);
+    return ((await res.json()) as { trashed?: boolean }).trashed !== true;
+  }
+
   async fileInfo(fileId: string) {
     const res = await this.fetchFn(`${API}/files/${encodeURIComponent(fileId)}?fields=mimeType,size,name&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${await this.token()}` } });
     if (!res.ok) throw new Error(`Drive file not readable (${res.status})`);

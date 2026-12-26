@@ -2,6 +2,7 @@
 
 // The profile's visibility sliders: each change is saved (shortly after the
 // slider settles) with a "Saved" message; a failed save puts it back.
+import { callAction } from "@/lib/clientAction";
 import { useEffect, useRef, useState } from "react";
 import { setMyVisibility } from "@/app/actions/visibility";
 import { describeError } from "@/components/ActionButton";
@@ -27,7 +28,7 @@ export function ProfileVisibility({ initial, name }: { initial: VisibilityValues
       setting,
       setTimeout(async () => {
         if (saved.current[setting] === level) return;
-        const r = await setMyVisibility({ [setting]: level });
+        const r = await callAction(() => setMyVisibility({ [setting]: level }));
         if (r.ok) {
           saved.current = { ...saved.current, [setting]: level };
           toast("Saved");

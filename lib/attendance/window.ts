@@ -25,6 +25,14 @@ export function listState(
   return now < signinsOpenAt(event.event_date).getTime() ? "upcoming" : "open";
 }
 
+/** An event without an end counts as over this long after its start. */
+export const DEFAULT_LENGTH_MS = 4 * 60 * 60 * 1000;
+
+/** The event is over: its end has passed. */
+export function eventOver(startsAt: string, endsAt: string | null | undefined, now = Date.now()): boolean {
+  return now >= (endsAt ? Date.parse(endsAt) : Date.parse(startsAt) + DEFAULT_LENGTH_MS);
+}
+
 /** "Thursday, 05 November 2026 at 17:00" in Berlin. */
 export function formatDateTime(date: Date | string): string {
   return formatLongDateTime(new Date(date).toISOString());

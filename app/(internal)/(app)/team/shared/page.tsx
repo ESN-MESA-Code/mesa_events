@@ -58,7 +58,7 @@ export default async function TeamDashboard({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader title="Team dashboard" description="Shared by the executive board: members and newbies, reliability, and attendance numbers for funding." />
-      <nav aria-label="Team dashboard" className="-mt-2 mb-5 flex gap-1 overflow-x-auto border-b border-gray-200">
+      <nav aria-label="Team dashboard" className="-mt-2 mb-5 flex gap-1 overflow-x-auto border-b border-gray-200 sm:flex-wrap sm:overflow-visible">
         {TABS.map((t) => (
           <Link
             key={t.key}

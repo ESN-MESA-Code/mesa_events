@@ -72,7 +72,7 @@ export function HandInSteps({ steps, initial, children }: { steps: StepTab[]; in
             <div className={cn("h-full rounded-full transition-[width] duration-500", done === counted.length ? "bg-emerald-500" : "bg-esn")} style={{ width: `${pct}%` }} />
           </div>
           <nav aria-label="Hand-in steps" className="relative -mx-1 mt-4 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="handin-steps">
-            <ol className="flex gap-2 sm:grid sm:auto-cols-fr sm:grid-flow-col">
+            <ol className="flex gap-2 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
               {steps.map((st) => {
                 const on = st.id === selected;
                 return (

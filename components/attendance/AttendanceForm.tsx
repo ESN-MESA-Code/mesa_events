@@ -261,7 +261,10 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
         setStep("save");
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "An error occurred. Please try again.");
+      // Without a code the answer never came from the database: bad reception, common at events (2026-12-26:
+      // it said "TypeError: Failed to fetch"). What they typed stays.
+      const refused = !!(err as { code?: string } | null)?.code;
+      setError(refused && err instanceof Error ? err.message : "That did not go through, so you are not on the list yet. Check your internet connection and tap “Sign in” again – or ask the organisers to sign you in on their device.");
     } finally {
       setSubmitting(false);
     }
@@ -411,12 +414,14 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
             {/* Name */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="f-first_name" className="block text-sm font-medium text-gray-700 mb-1">
                   First name <span className="text-red-500">*</span>
                 </label>
                 <input
                   {...register("first_name")}
+                  id="f-first_name"
                   type="text"
+                  aria-invalid={!!errors.first_name}
                   // Kiosk: the browser must not remember (and suggest) earlier participants.
                   autoComplete={isKiosk ? "off" : "given-name"}
                   className={inputClass}
@@ -426,12 +431,14 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="f-last_name" className="block text-sm font-medium text-gray-700 mb-1">
                   Last name <span className="text-red-500">*</span>
                 </label>
                 <input
                   {...register("last_name")}
+                  id="f-last_name"
                   type="text"
+                  aria-invalid={!!errors.last_name}
                   autoComplete={isKiosk ? "off" : "family-name"}
                   className={inputClass}
                 />
@@ -452,12 +459,13 @@ export default function AttendanceForm({ event, texts, kiosk }: Props) {
 
               {/* Nationality – type to search, validated against the list */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nationality *</label>
+                <label htmlFor="f-nationality" className="block text-sm font-medium text-gray-700 mb-1">Nationality *</label>
                 <Controller
                   name="nationality"
                   control={control}
                   render={({ field }) => (
                     <CountryCombobox
+                      id="f-nationality"
                       name={field.name}
                       value={field.value ?? ""}
                       onChange={field.onChange}

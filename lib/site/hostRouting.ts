@@ -105,7 +105,7 @@ export function sitePathFor(pathname: string, search: URLSearchParams = new URLS
     return `${SITE_PREFIX}/events`;
   }
   if (EVENT_PAGE.test(path) || EVENT_ICS.test(path)) return SITE_PREFIX + path;
-  if (path === "/robots.txt" || path === "/sitemap.xml") return SITE_PREFIX + path;
+  if (path === "/robots.txt" || path === "/sitemap.xml" || path === "/calendar.ics") return SITE_PREFIX + path;
   const page = path.slice(1);
   if ((SITE_PAGES as readonly string[]).includes(page)) return `${SITE_PREFIX}/${page}`;
   return null;

@@ -133,7 +133,7 @@ async function removeOrphans(db) {
   for (const part of chunks(orphanDms)) check(await db.from("fake_chat_messages").delete().in("name", part), "orphan direct messages");
 
   // Event folders ("2026-11-02 Pub quiz") no event points to, then empty semester folders.
-  // Photo folders and event workspaces (2026-12-21: "<semester>/<date Title>" in their own drive).
+  // Photo folders and event workspaces (2026-12-21: "<semester>/<date Title>" in their own drive). "Public Events" and "Internal Events" stay.
   const used = new Set([
     ...check(await db.from("event_photo_folders").select("folder_id").not("folder_id", "is", null), "used folders").map((f) => f.folder_id),
     ...check(await db.from("event_workspaces").select("folder_id").not("folder_id", "is", null), "workspace folders").map((f) => f.folder_id),
@@ -142,7 +142,7 @@ async function removeOrphans(db) {
   const orphanFolders = folders.filter((f) => /^\d{4}-\d{2}-\d{2} /.test(f.name) && !used.has(f.id)).map((f) => f.id);
   for (const part of chunks(orphanFolders)) check(await db.from("fake_drive_folders").delete().in("id", part), "orphan folders");
   const parents = new Set(folders.filter((f) => !orphanFolders.includes(f.id)).map((f) => f.parent_id));
-  const emptySemesters = folders.filter((f) => /^(SoSe|WiSe)_/.test(f.name) && !parents.has(f.id)).map((f) => f.id);
+  const emptySemesters = folders.filter((f) => /^\d{4} (SoSe|WiSe)$|^(SoSe|WiSe)_/.test(f.name) && !parents.has(f.id)).map((f) => f.id);
   for (const part of chunks(emptySemesters)) check(await db.from("fake_drive_folders").delete().in("id", part), "empty semester folders");
 
   return orphanJobs.length + orphanSpaces.length + orphanDms.length + orphanFolders.length;

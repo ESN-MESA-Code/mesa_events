@@ -3,7 +3,11 @@
 // website, in the funding counts or claimable; Finance approves their
 // pricing like any event's; "Run it again" copies one to a new date.
 import { afterAll, describe, expect, it } from "vitest";
-import { USERS, admin, as, daysFromNow } from "../helpers/local";
+import { USERS, admin, as, createEvent, daysFromNow } from "../helpers/local";
+import { actionContext } from "./actionContext";
+import * as P from "@/lib/actions/planning";
+import * as R from "@/lib/actions/roster";
+import { isoToBerlinInput } from "@/lib/dates";
 
 const made: string[] = [];
 afterAll(async () => {
@@ -110,5 +114,28 @@ describe("internal events as events", () => {
     await admin.from("events").update({ status: "confirmed" }).eq("id", id);
     await admin.from("descriptions").upsert({ event_id: id, status: "approved", fields: {}, approved_text: "Party!", version: 1 });
     expect((await admin.from("site_events").select("id").eq("id", id)).data).toEqual([]);
+  });
+
+  it("HR and the Board move, cancel, reopen and remove their internal events in the app – not ESN events (2026-12-26)", async () => {
+    const hr = await actionContext(USERS.hr);
+    const board = await actionContext(USERS.board);
+    const id = await internalEvent();
+    const move = (event: string) => ({ id: event, starts_at: isoToBerlinInput(daysFromNow(42)), ends_at: isoToBerlinInput(daysFromNow(42.2)) });
+    expect(await P.updateEvent(hr, move(id))).toMatchObject({ ok: true });
+    expect(await P.updateEvent(hr, { ...move(id), ends_at: isoToBerlinInput(daysFromNow(41)) })).toMatchObject({ ok: false, message: "The end is before the start." });
+    await admin.from("events").update({ status: "confirmed" }).eq("id", id);
+    expect(await R.cancelEvent(hr, { event_id: id, reason: "No room" })).toMatchObject({ ok: true });
+    expect(await R.reopenEvent(board, { event_id: id })).toMatchObject({ ok: true });
+    // Confirmed: cancelled, not removed. A draft is removed.
+    expect(await P.dropEvent(hr, { id })).toMatchObject({ ok: false });
+    const draft = await internalEvent(USERS.board);
+    expect(await P.dropEvent(await actionContext(USERS.member), { id: draft })).toMatchObject({ ok: false, error: "forbidden" });
+    expect(await P.dropEvent(board, { id: draft })).toMatchObject({ ok: true });
+
+    const esn = await createEvent({ title: "ESN event, not HR's", starts_at: daysFromNow(20) });
+    made.push(esn.id);
+    for (const result of [await P.updateEvent(hr, move(esn.id)), await R.cancelEvent(hr, { event_id: esn.id }), await P.dropEvent(hr, { id: esn.id })]) {
+      expect(result).toMatchObject({ ok: false, error: "forbidden" });
+    }
   });
 });

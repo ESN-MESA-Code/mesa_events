@@ -32,18 +32,21 @@ export interface MissionProgress {
   minutesLeft: number;
 }
 
+/** Parts added after badges were stored (2026-12-26). */
+const ADDED_SINCE = ["events:idea:", "teamwork:description"];
+
 /**
  * The badges earned. Progress saved before badges were stored (before the
  * scenarios came, 2026-12-21) has none: there a mission counts as earned if
  * its tasks and checks were all done – what earned the badge back then – so
- * nobody loses a badge to the new scenarios.
+ * nobody loses a badge to the new scenarios – nor to the parts added since.
  */
 export function earnedBadges(state: AcademyState): MissionId[] {
   if (state.earned) return state.earned;
   const done = new Set(state.done);
   return MISSIONS.filter((m) => {
     const { tasks, checks } = missionItems(m);
-    return [...tasks, ...checks].every((id) => done.has(id));
+    return [...tasks, ...checks].filter((id) => !ADDED_SINCE.some((a) => id.startsWith(a))).every((id) => done.has(id));
   }).map((m) => m.id);
 }
 

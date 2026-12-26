@@ -1,17 +1,17 @@
-// Photo folder names as the description bot made them (its test cases in
-// test/harness.js) and the "photos handed in" rule.
+// Photo folder names (round 2026-12-25: public and internal events, semesters
+// that sort by time) and the "photos handed in" rule.
 import { describe, expect, it } from "vitest";
 import { driveFolderUrl, photoFolderName, photoFolderPath, photosIn, semesterFolderName, semesterOf } from "@/lib/photos";
 import { photoStartMessage, photoUploadMessage } from "@/lib/chatMessages";
 
 describe("semesters", () => {
-  it("names the semester folders like the bot", () => {
-    expect(semesterFolderName("2026-04-01")).toBe("SoSe_26");
-    expect(semesterFolderName("2026-03-31")).toBe("WiSe_25-26");
-    expect(semesterFolderName("2026-09-30")).toBe("SoSe_26");
-    expect(semesterFolderName("2026-10-01")).toBe("WiSe_26-27");
-    expect(semesterFolderName("2026-12-31")).toBe("WiSe_26-27");
-    expect(semesterFolderName("2000-01-15")).toBe("WiSe_99-00");
+  it("names the semester folders after the year they start in, all the same length", () => {
+    expect(semesterFolderName("2026-04-01")).toBe("2026 SoSe");
+    expect(semesterFolderName("2026-03-31")).toBe("2025 WiSe");
+    expect(semesterFolderName("2026-09-30")).toBe("2026 SoSe");
+    expect(semesterFolderName("2026-10-01")).toBe("2026 WiSe");
+    expect(semesterFolderName("2026-12-31")).toBe("2026 WiSe");
+    expect(semesterFolderName("2000-01-15")).toBe("1999 WiSe");
   });
 
   it("names the Sheet's semester tabs like the bot (semesterOf_)", () => {
@@ -22,8 +22,9 @@ describe("semesters", () => {
 });
 
 describe("event folders", () => {
-  it("is <yyyy-MM-dd Title> inside the semester, slashes replaced", () => {
-    expect(photoFolderPath("2026-11-02", "Pub quiz")).toEqual(["WiSe_26-27", "2026-11-02 Pub quiz"]);
+  it("is <yyyy-MM-dd Title> inside the semester, public and internal events apart, slashes replaced", () => {
+    expect(photoFolderPath("2026-11-02", "Pub quiz", "public")).toEqual(["Public Events", "2026 WiSe", "2026-11-02 Pub quiz"]);
+    expect(photoFolderPath("2027-01-18", "Volunteer party", "members")).toEqual(["Internal Events", "2026 WiSe", "2027-01-18 Volunteer party"]);
     expect(photoFolderName("2026-05-01", "  Hike / Tegernsee\\Day  ")).toBe("2026-05-01 Hike - Tegernsee-Day");
     expect(driveFolderUrl("abc")).toBe("https://drive.google.com/drive/folders/abc");
   });
@@ -47,7 +48,7 @@ describe("reminders in the event's space", () => {
     const folder = { url: "https://drive.google.com/drive/folders/f1", name: "2026-11-02 Pub quiz" };
     const text = photoUploadMessage("Pub quiz", folder, "https://events.test/events/1/hand-in#event-report");
     expect(text).toContain("<users/all> 📤 Thanks for making *Pub quiz* happen! Please upload your pictures and videos here: <https://drive.google.com/drive/folders/f1|📁 2026-11-02 Pub quiz>");
-    expect(text).toContain("*event report* (for ESN Activities): https://events.test/events/1/hand-in#event-report");
+    expect(text).toContain("fill in the short <https://events.test/events/1/hand-in#event-report|event report> (for ESN Activities).");
     expect(photoUploadMessage("Pub quiz", folder, null)).not.toContain("event report");
   });
 });

@@ -2479,3 +2479,134 @@ Asked for: a security review before production, and the public website not publi
   impersonates with `generateAccessToken`, which cannot act as a user – hence "Service Account
   Token Creator" for the Vercel principal. A JSON key still works (Docker/VPS). The check script
   signs through the admin's `gcloud` login.
+
+## 2026-12-25 – Photo drive: public and internal events, semesters that sort
+
+- **Path:** `<photo drive>/Public Events/<semester>/<yyyy-MM-dd Title>`, internal events
+  (`audience = members`) under `Internal Events`. `DRIVE_PHOTOS_FOLDER_ID` is now the drive itself,
+  no longer its `Public Events` folder – change the variable together with this release.
+- **Semesters** `2026 SoSe` (April–September) and `2026 WiSe` (October–March, named after the year it
+  starts in) instead of the bot's `SoSe_26` / `WiSe_26-27`: all the same length and in order of time.
+  No category folders; Drive's search finds a type. Network Events and Training stay manual.
+- **Folders already made stay where they are** (the stored folder id decides). The event workspaces use
+  the new semester names too; a workspace already made is kept – only its own folder's name (date and
+  title) is compared, so the new semester name does not make a second one.
+
+## 2026-12-25 – Chat spaces: fewer people, one pinned status message
+
+- **Who is in a space:** OC and helpers plus the roles `events`, `comms`, `hr`, `board`. Not the
+  executive board (it is the whole group, 35 people) and not Finance – except the Finance member who
+  asks to talk about the pricing: they join when the budget is "discussing" and leave when it is
+  decided, because that conversation happens in the space. Migration `20261225000100`; existing
+  spaces of coming events lose the extra people with the sync it queues.
+- **One status message** (`lib/chatStatus.ts`, job `chat.status_card`, table `event_chat_status`):
+  when, where, OC, helpers, stage, what is next, links to the event's pages. Posted and pinned when
+  the space is made, then edited: triggers on the roster, description, pricing, list, photos, report,
+  cash box and receipts queue the job, and every 15 minutes around the event for the stages that
+  come with the clock. Unchanged content sends nothing (hash). Someone deleted it: a new one.
+  "X took the open slot" is no longer posted; dropouts, reminders, cancellations and the @all posts are.
+- **Text now, a card when switched on.** Google lets only the Chat app itself send and edit cards
+  (as a user it is a Developer Preview), and the app must be in the space. That needs one more
+  delegated scope (`chat.memberships.app`), so `GOOGLE_CHAT_CARDS=on` turns it on after the admin
+  added it; without it the same content is text with links. A message keeps its kind once posted.
+- **Pins** use `spaces.messagePins` with the `chat.spaces` scope we already have. A failed pin does
+  not fail the job; the next update tries again.
+- **Lost line breaks:** Chat reads messages of newly configured apps as standard Markdown, where one
+  line break is a space and `*x*` is italic. Every message now says `markupSyntax:
+  MARKUP_SYNTAX_CHAT`. Items pasted on one line ("a • b") become one line each.
+
+## 2026-12-26 – Attendance page and menus at mid widths
+
+- **QR code as inline SVG** (`lib/qr.ts`, `components/QrCode.tsx`), rendered with the page. It was
+  painted on a `<canvas>` after loading; on production neither the card nor the full screen showed
+  it, and the promise's error was swallowed. The cause on production was never seen (local and
+  staging draw it), so the step that could fail is gone, and a code that cannot be made says so.
+  The internal check-in screen uses the same component.
+- **Sign-off:** once sign-ins are closed or the event is over (its end, or four hours after the start
+  without one) the headcount and button are a card right under the list's state, on phones too.
+  While the event runs there is only "Sign off now".
+- **Risk notice in the description** (field `riskNotice`, stage Details; migration `20261225000200`).
+  It is not in the Chat post: participants read and accept it on the attendance form, and the post
+  has its own "Important information". Changing it needs a new Comms review like the rest.
+  `attendance_lists.risk_notice` stays as the text in force, set only by the description: the
+  approved version's, or what the OC wrote while nothing was approved yet (better than no notice).
+  Fixed once someone signed in. Helpers can no longer change it – the OC, Events and Comms can.
+- **Menus inside cards wrap from 640 px up** (event tabs, description stages, hand-in steps, month
+  steps, Academy, team pages). They scrolled behind a hidden scrollbar, which on a laptop window is
+  the same as missing. Phones keep swiping. `tests/e2e/mid-width.spec.ts` measures 640–1279 px.
+
+## 2026-12-26 – First sign-in, and placing people who did not answer the form
+
+- **Academy or app:** the last first-start step (`/welcome`, after the confidentiality rules and the
+  visibility step) asks once where to start; `profiles.first_start` keeps the first answer (migration
+  `20261226000100`). "Go straight to the app" goes where the member was heading, e.g. a link to the
+  volunteer form. Members who already used the app are not asked. The step also comes with the
+  appreciation features off.
+- **Roster board:** the two search fields also find members who did not answer the month's form
+  (only when searching, below the volunteers). They count as `assignments.source = 'manual'`, which
+  the board now names: "Added by the Events team". No new source value: it is the same act as adding
+  a volunteer by hand. Running the allocation again replaces hand-made changes, as before.
+
+## 2026-12-26 – Google Calendar sync, and a public calendar feed
+
+- **A calendar "MESA Events" per member, in their own account** (migration `20261226000200`,
+  `lib/jobs/googleCalendar.ts`), not one shared calendar: a member's own duties differ from
+  person to person, and board meetings are not for everybody. Same content as the iCal link had
+  (`private.member_calendar_items()` serves both).
+- **Told apart by Google's calendar labels** (named colours: I'm the OC, I'm helping, ESN event, Office
+  hour, Internal); own duties also start with "OC:" / "Helper:" and mark the time as busy.
+- **Scope `calendar.app.created` instead of `calendar`:** it reaches only calendars the app
+  created, so nobody at MESA can read members' private calendars through the service account.
+- **One job per change** (`calendar.sync_item`, a minute later, so a roster being adjusted is one
+  job), over all members, sending only what differs (`google_calendar_entries`). A member whose
+  calendar fails gets a job of their own; every night all calendars are looked over.
+- **On for everyone, off per member** on the Calendar page (deletes the calendar). Deleting it in
+  Google counts as off. Someone who lost access keeps the calendar as it is.
+- **Behind `GOOGLE_CALENDAR_SYNC`**, because the scope has to be delegated first. The same switch
+  retires the personal iCal link (page, action, `/api/calendar/<token>` answers 410). Once it has
+  run on production, `lib/calendarFeed.ts`, that route, `CalendarSubscribe` and `calendar_feeds`
+  can be deleted. Never tried against the real Google Calendar yet: `npm run check:google` does.
+- **Website:** `/calendar.ics` has all public events (past ones stay, cancelled ones say so),
+  linked on the events page. While the website is behind its password, calendar apps cannot fetch it.
+
+## 2026-12-26 – The Academy and the workshop follow an event's life
+
+- **Five missions stay, their content moves:** idea, month, volunteer form and roster are Mission 02
+  ("From Idea to Team"); team, description (new part), event day, hand-in and Playbook are 03; money
+  04; thank-you and feedback 05. More missions would have meant new badges and new ids for the same
+  content. `docs/academy/README.md` has the table.
+- **Nobody loses progress:** mission ids are unchanged, ticks of the moved idea part are carried over
+  when read, and earned badges stay. A finished Mission 03 shows the description as something new.
+- **Playbook last in 03**, although it is also read before an event: the debrief is where it comes
+  from. The Organizer path starts with it.
+- **Calendar texts are neutral** ("the Calendar page says how"), because the personal link and the
+  Google Calendar switch replace each other (`GOOGLE_CALENDAR_SYNC`).
+- **The workshop uses practice accounts**, not Google accounts, which staging does not have. The room
+  needs the access code for that, and the same code opens the shared roles, so it is said aloud and
+  changed afterwards. The first slide's QR code leads to `/staging` on the practice site.
+
+## 2026-12-26 – Final review before production (docs/REVIEW-2026-12-26-final-sweep.md)
+
+- **A moved event tells its team** (job `chat.event_changed`, migration `20261226000300`), although the
+  status message replaced most news on 2026-12-25: that message is only edited, which notifies nobody,
+  and a helper who comes on the old day is worse than one more message. A new date always; a new place
+  or meeting point only once the description is out (before that it is still being decided). Two
+  minutes later and as one message, so a wrong drop can be put back. The space is renamed; a name
+  somebody gave it by hand is overwritten then.
+- **"Change date or time" on the event page** for whoever plans the event (Events; HR and the Board
+  for internal events). An event of a month stays in its month, as before. HR and the Board also cancel,
+  reopen and remove their internal events in the app; the database allowed it since 2026-12-21.
+- **The description is not changed by itself when the event moves:** it was reviewed as it is. The
+  editor shows the mismatch with a button, as it does for price and venue.
+- **Chat texts:** links have words, what members typed goes through `lib/chatMarkup.ts` (look-alikes for
+  `<`, `>` and `*`), quotes are “…” instead of `>` lines. Direct messages no longer mention the person
+  they go to.
+- **The Google fakes refuse what Google refuses** (`lib/google/rules.ts`): sizes, message and entry ids,
+  mentions, links, card widgets. They do not know everything – `npm run check:google` stays the proof.
+- **Drive folders:** one deleted by hand is made again; a photo folder of an event that moved is made
+  under the new date while the old one is empty (the empty one stays in Drive).
+- **`20261225000100` was edited before its first release:** the sync of existing spaces now waits 15
+  minutes, because until the deploy is through the previous app runs the jobs, and it forgets people
+  without removing them from the space.
+- **Finance cannot approve more than the receipt** (`20261226000400`): a comma in the wrong place went
+  through. Below the suggestion, and above it up to the receipt, stays Finance's call.

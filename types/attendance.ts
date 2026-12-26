@@ -5,9 +5,11 @@ export interface Event {
   title: string;
   /** When the event starts (events.starts_at) */
   event_date: string;
+  /** When it ends (events.ends_at), if known: from then on the sign-off comes first */
+  ends_at?: string | null;
   /** The QR code's key to the public form */
   public_token: string;
-  /** Shown to participants above the terms; fixed once someone signed in */
+  /** From the description; shown to participants above the terms, fixed once someone signed in */
   risk_notice: string | null;
   /** When the OC signed the list off; closes it for sign-ins */
   signed_off_at: string | null;

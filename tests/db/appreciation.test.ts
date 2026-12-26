@@ -155,6 +155,20 @@ describe("visibility settings", () => {
   });
 });
 
+describe("Academy or app at the first sign-in (2026-12-26)", () => {
+  it("is asked once: the first answer stays, only for members, only the two answers", async () => {
+    await admin.from("profiles").update({ first_start: null }).eq("id", USERS.member.id);
+    const member = await as(USERS.member);
+    expect(await ok<Json>(member, "my_context")).toMatchObject({ first_start: null });
+    expect((await call(member, "choose_first_start", { choice: "elsewhere" })).error).not.toBeNull();
+    expect(await ok(member, "choose_first_start", { choice: "academy" })).toBe("academy");
+    expect(await ok(member, "choose_first_start", { choice: "app" })).toBe("academy");
+    expect(await ok<Json>(member, "my_context")).toMatchObject({ first_start: "academy" });
+    expect((await call(anonClient(), "choose_first_start", { choice: "app" })).error).not.toBeNull();
+    await admin.from("profiles").update({ first_start: "app" }).eq("id", USERS.member.id);
+  });
+});
+
 describe("event slugs and the public escape hatch", () => {
   it("every event has a slug from its title and Berlin date; a twin gets -2", async () => {
     expect(event.slug).toMatch(/^appreciation-lake-trip-\d{4}-\d{2}-\d{2}$/);

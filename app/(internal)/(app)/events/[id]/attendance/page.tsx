@@ -42,6 +42,7 @@ export default async function AttendanceTabPage({ params }: { params: Promise<{ 
     id,
     title: event.title,
     event_date: event.starts_at,
+    ends_at: event.ends_at,
     public_token: list.public_token,
     risk_notice: list.risk_notice,
     signed_off_at: list.signed_off_at,
@@ -66,6 +67,7 @@ export default async function AttendanceTabPage({ params }: { params: Promise<{ 
           canOrganise={isStaff || isEvents}
           ocEmail={ocEmail}
           isExecutive={isBoard(viewer.roles)}
+          canEditDescription={isOc || isEvents}
           attendanceUrl={`${base}/event/${list.public_token}`}
       />
     </div>

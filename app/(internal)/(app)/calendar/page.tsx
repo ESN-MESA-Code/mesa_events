@@ -10,6 +10,8 @@ import { CATEGORY_ORDER, CATEGORY_STYLE } from "@/lib/calendarStyle";
 import { buttonVariants, Card, CardContent, PageHeader } from "@/components/ui";
 import { MonthSelector } from "@/components/MonthSelector";
 import { CalendarSubscribe } from "@/components/CalendarSubscribe";
+import { GoogleCalendarSwitch } from "@/components/GoogleCalendarSwitch";
+import { googleCalendarSync } from "@/lib/googleCalendar";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { cycleTimeline, milestones } from "@/lib/timeline";
@@ -43,7 +45,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const defaultMonth = Number(berlinDate(new Date(now).toISOString()).slice(8)) >= 25 ? addMonths(thisMonth, 1) : thisMonth;
   const month = parseMonthParam(sp.month) ?? defaultMonth;
 
-  const [{ data: events }, { data: internals }, { data: mine }, { data: mineInternal }, { data: slots }, { data: monthsRows }, { data: feed }, days] = await Promise.all([
+  const sync = googleCalendarSync();
+  const [{ data: events }, { data: internals }, { data: mine }, { data: mineInternal }, { data: slots }, { data: monthsRows }, { data: feed }, { data: google }, days] = await Promise.all([
     show === "internal"
       ? Promise.resolve({ data: [] })
       : supabase
@@ -65,7 +68,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     supabase.from("internal_event_people").select("internal_event_id, role").eq("profile_id", viewer.id),
     supabase.rpc("open_slots"),
     supabase.from("planning_cycles").select("month").order("month"),
-    supabase.from("calendar_feeds").select("created_at, last_used_at").eq("profile_id", viewer.id).maybeSingle(),
+    sync ? Promise.resolve({ data: null }) : supabase.from("calendar_feeds").select("created_at, last_used_at").eq("profile_id", viewer.id).maybeSingle(),
+    sync ? supabase.from("google_calendars").select("enabled, calendar_id, synced_at").eq("profile_id", viewer.id).maybeSingle() : Promise.resolve({ data: null }),
     loadTimelineDays(supabase),
   ]);
 
@@ -176,7 +180,11 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       active ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
     );
   const empty = show === "mine" ? `You're not part of anything in ${monthLabel(month)}.` : `Nothing in ${monthLabel(month)}.`;
-  const subscribe = <CalendarSubscribe feed={feed ? { since: formatDate(feed.created_at), lastUsed: feed.last_used_at ? formatDateTime(feed.last_used_at) : null } : null} />;
+  const subscribe = sync ? (
+    <GoogleCalendarSwitch state={google && !google.enabled ? "off" : google?.calendar_id ? "on" : "waiting"} syncedAt={google?.synced_at ? formatDateTime(google.synced_at) : null} />
+  ) : (
+    <CalendarSubscribe feed={feed ? { since: formatDate(feed.created_at), lastUsed: feed.last_used_at ? formatDateTime(feed.last_used_at) : null } : null} />
+  );
 
   return (
     <>

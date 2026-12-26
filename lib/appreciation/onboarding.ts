@@ -1,6 +1,7 @@
-// The first-start visibility step (spec "First start (onboarding)"): the
+// The first-start steps: how visible to be (spec "First start (onboarding)",
+// with the appreciation features on), then Academy or app (2026-12-26). The
 // member area (app/(internal)/(app)/layout.tsx) sends members who have not
-// seen it to /welcome?next=<where they were going>; /welcome lives outside
+// been through them to /welcome?next=<where they were going>; /welcome lives outside
 // the member area, so the gate cannot loop, and /login, /confidentiality and
 // /api are never behind it. Pure (tests/unit/onboarding.test.ts).
 
@@ -22,7 +23,12 @@ export function welcomeHref(path: string | null | undefined): string {
   return next === "/" ? WELCOME_PATH : `${WELCOME_PATH}?next=${encodeURIComponent(next)}`;
 }
 
-/** Whether the member area must show the step first. */
+/** Whether the visibility step is still to come. */
 export function needsOnboarding(enabled: boolean, visibility: { onboardingCompletedAt: string | null } | null): boolean {
   return enabled && !!visibility && !visibility.onboardingCompletedAt;
+}
+
+/** The first-start step to show at /welcome, or null when the member is through. */
+export function firstStartStep(enabled: boolean, visibility: { onboardingCompletedAt: string | null } | null, startChosen: boolean): "visibility" | "start" | null {
+  return needsOnboarding(enabled, visibility) ? "visibility" : startChosen ? null : "start";
 }

@@ -11,16 +11,16 @@ import { volunteerForms } from "@/lib/eventStatus";
 import { ROLE_LABELS } from "@/lib/roles";
 import { appreciationEnabled } from "@/lib/features";
 import { loadMyVisibility } from "@/lib/appreciation/visibility";
-import { needsOnboarding, welcomeHref } from "@/lib/appreciation/onboarding";
+import { firstStartStep, welcomeHref } from "@/lib/appreciation/onboarding";
 import { loadSugarUnread } from "@/lib/sugar/load";
 import { MissionBar } from "@/components/academy/MissionBar";
 
 // The member area. proxy.ts already sent signed-out visitors to /login and
-// members who have not accepted the rules to /confidentiality. With the
-// appreciation features on, members who have not seen the visibility step
-// see it first (/welcome, outside this layout – it cannot loop), the Sugar
-// item carries the unread count; sugar is given on the Sugar page, and the
-// @modal slot shows /sugar/new as a dialog over the current page.
+// members who have not accepted the rules to /confidentiality. New members see
+// the first-start steps first (/welcome, outside this layout – it cannot
+// loop). With the appreciation features on, the Sugar item carries the unread
+// count; sugar is given on the Sugar page, and the @modal slot shows
+// /sugar/new as a dialog over the current page.
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
   const viewer = await getViewer();
   if (!viewer) redirect("/login");
@@ -32,7 +32,7 @@ export default async function AppLayout({ children, modal }: { children: React.R
     supabase ? loadMyVisibility(supabase).catch(() => null) : null,
     supabase ? loadSugarUnread(supabase).catch(() => ({ unread: 0, pending: 0 })) : null,
   ]);
-  if (needsOnboarding(appreciation, visibility)) redirect(welcomeHref((await headers()).get("x-pathname")));
+  if (firstStartStep(appreciation, visibility, viewer.startChosen)) redirect(welcomeHref((await headers()).get("x-pathname")));
   const nav = navItems(viewer.roles, { open: forms.length > 0, submitted: forms.every((f) => f.submittedAt) }, unread);
 
   const initials = viewer.name

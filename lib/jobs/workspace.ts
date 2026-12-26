@@ -33,8 +33,10 @@ const check = <T>(r: { data: T; error: { message: string } | null }, what: strin
 async function ensureWorkspace(deps: JobDeps, event: { id: string; title: string; starts_at: string }) {
   const row = check(await deps.admin.from("event_workspaces").select("folder_id, folder_url, folder_path").eq("event_id", event.id).maybeSingle(), "workspace");
   const path = workspacePath(berlinDate(event.starts_at), event.title);
-  // A renamed or moved event gets its folder under the new name (the old one stays in Drive).
-  if (row?.folder_id && row.folder_url && row.folder_path === path.join("/")) return { id: row.folder_id, url: row.folder_url };
+  // A renamed or moved event gets its folder under the new name (the old one stays in Drive). Only the
+  // event's own folder counts – its date says the semester, whose folders were named differently before 2026-12-25.
+  // Deleted in Drive: a new one (2026-12-26).
+  if (row?.folder_id && row.folder_url && row.folder_path?.split("/").at(-1) === path.at(-1) && (await deps.google.workspaces.folderExists(row.folder_id))) return { id: row.folder_id, url: row.folder_url };
   const folder = await deps.google.workspaces.ensureFolder(path);
   check(await deps.admin.from("event_workspaces").upsert({ event_id: event.id, folder_id: folder.id, folder_url: folder.url, folder_path: path.join("/") }, { onConflict: "event_id" }), "store workspace");
   return folder;
@@ -48,7 +50,7 @@ const isAppFile = (f: { name: string; folder: boolean; mimeType: string }) =>
  * folder made first if the photo job has not yet. Best effort: without the
  * photo drive the workspace is still made (the next sync tries again).
  */
-async function linkPhotos(deps: JobDeps, event: { id: string; title: string; starts_at: string }, folderId: string): Promise<string | null> {
+async function linkPhotos(deps: JobDeps, event: { id: string; title: string; starts_at: string; audience: string }, folderId: string): Promise<string | null> {
   try {
     const photos = await ensurePhotoFolder(deps, event);
     await deps.google.workspaces.ensureShortcut(folderId, PHOTOS_LINK, photos.id);

@@ -3,7 +3,7 @@
 // Events team decides – round 2026-11-03) and reopening, Chat spaces on
 // request.
 import { z } from "zod";
-import { dbError, defineAction, PAGES, forbidden, notFound, requireEventOc, requireRole, uuid } from "@/lib/actions/core";
+import { dbError, defineAction, PAGES, forbidden, notFound, requireEventOc, requireEventPlanner, requireRole, uuid } from "@/lib/actions/core";
 
 export const dropOut = defineAction(z.object({ assignment_id: uuid, reason: z.string().trim().max(500).optional() }), async (ctx, i) => {
   const { error } = await ctx.supabase.rpc("drop_out", { assignment: i.assignment_id, reason: i.reason ?? undefined });
@@ -29,11 +29,11 @@ export const decideUnderstaffed = defineAction(z.object({ event_id: uuid, decisi
   dbError((await ctx.supabase.rpc("decide_understaffed", { event: i.event_id, decision: i.decision })).error);
 }, { revalidate: [PAGES.event, PAGES.calendar, PAGES.me, PAGES.home, PAGES.eventsTeam, PAGES.comms] });
 
-/** The Events team cancels a running event; the team and the Chat space are told (cancel_event()). */
+/** The Events team (HR and the Board: their internal events) cancels a running event; the team and the Chat space are told (cancel_event()). */
 export const cancelEvent = defineAction(z.object({ event_id: uuid, reason: z.string().trim().max(300).optional() }), async (ctx, i) => {
-  requireRole(ctx, "events");
+  await requireEventPlanner(ctx, i.event_id);
   dbError((await ctx.supabase.rpc("cancel_event", { event: i.event_id, reason: i.reason || undefined })).error);
-}, { revalidate: [PAGES.event, PAGES.calendar, PAGES.me, PAGES.home, PAGES.eventsTeam, PAGES.comms] });
+}, { revalidate: [PAGES.event, PAGES.calendar, PAGES.me, PAGES.home, PAGES.eventsTeam, PAGES.internalEvents, PAGES.comms] });
 
 /** The OC asks the Events team to cancel, with a reason; the Events team is mentioned in Chat (request_cancellation()). */
 export const requestCancellation = defineAction(z.object({ event_id: uuid, reason: z.string().trim().min(1, "Say why the event should be cancelled.").max(300) }), async (ctx, i) => {
@@ -54,11 +54,11 @@ export const decideCancellation = defineAction(
 
 /** The Events team reopens a cancelled event: back to the status its staffing gives. */
 export const reopenEvent = defineAction(z.object({ event_id: uuid }), async (ctx, i) => {
-  requireRole(ctx, "events");
+  await requireEventPlanner(ctx, i.event_id);
   const { data, error } = await ctx.supabase.rpc("reopen_event", { event: i.event_id });
   dbError(error);
   return { status: data as string };
-}, { revalidate: [PAGES.event, PAGES.calendar, PAGES.me, PAGES.home, PAGES.eventsTeam, PAGES.comms] });
+}, { revalidate: [PAGES.event, PAGES.calendar, PAGES.me, PAGES.home, PAGES.eventsTeam, PAGES.internalEvents, PAGES.comms] });
 
 export const requestChatSpace = defineAction(z.object({ event_id: uuid }), async (ctx, i) => {
   requireRole(ctx, "events");

@@ -8,6 +8,7 @@ import { useAction } from "@/components/ActionButton";
 import { acceptIdea, updateEvent } from "@/app/actions/planning";
 import type { EventType } from "@/lib/labels";
 import { calendarWeeks, moveToDay } from "@/lib/month";
+import { berlinInputToIso, formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 export interface CalendarEvent {
@@ -20,6 +21,8 @@ export interface CalendarEvent {
   /** Can be moved (not started, not cancelled). */
   movable: boolean;
   muted?: boolean;
+  /** Its team knows the date already: moving it asks first and is told in Chat (2026-12-26). */
+  told?: boolean;
 }
 
 export interface CalendarIdea {
@@ -80,7 +83,7 @@ export function ScheduleCalendar({
   canAddIdeas: boolean;
 }) {
   const cycleId = useParams<{ id: string }>().id;
-  const { run, pending, error } = useAction();
+  const { run, pending, error, confirm } = useAction();
   const [active, setActive] = useState<DragData | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor));
   const weeks = calendarWeeks(month);
@@ -90,7 +93,7 @@ export function ScheduleCalendar({
     setActive((e.active.data.current as DragData) ?? null);
   }
 
-  function onDragEnd(e: DragEndEvent) {
+  async function onDragEnd(e: DragEndEvent) {
     setActive(null);
     const data = e.active.data.current as DragData | undefined;
     const target = e.over?.id ? String(e.over.id) : null;
@@ -99,7 +102,11 @@ export function ScheduleCalendar({
     if (data.kind === "event") {
       if (data.event.start.slice(0, 10) === day) return;
       const moved = moveToDay(data.event.start, data.event.end, day);
-      run(updateEvent, { id: data.event.id, starts_at: moved.start, ends_at: moved.end });
+      if (data.event.told) {
+        const to = formatDateTime(berlinInputToIso(moved.start));
+        if (!(await confirm({ title: `Move ${data.event.title} to ${to}?`, body: "Its team is told in the Chat space, and calendars follow.", confirmLabel: "Move it" }))) return;
+      }
+      run(updateEvent, { id: data.event.id, starts_at: moved.start, ends_at: moved.end }, undefined, data.event.told ? "Moved – the team is told in the Chat space in a few minutes." : null);
     } else {
       run(acceptIdea, { idea_id: data.idea.id, cycle_id: cycleId, type: data.idea.type ?? "standard", starts_at: `${day}T19:00`, helpers_needed: data.idea.helpers });
     }

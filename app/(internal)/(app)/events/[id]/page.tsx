@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { loadEventForPage } from "@/lib/events";
-import { formatCents, formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
+import { formatCents, formatDateTime, formatShortDate, isoToBerlinInput, monthLabel, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
-import { BookOpenCheck, FolderOpen, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
+import { BookOpenCheck, CalendarClock, FolderOpen, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, buttonVariants } from "@/components/ui";
 import { isMembersOnly, onBigTrack, onOwnTrack } from "@/lib/bigEvents";
@@ -12,7 +12,7 @@ import { Panel } from "@/components/Panel";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "@/components/ActionButton";
 import { claimSlot, decideUnderstaffed, reopenEvent, requestChatSpace } from "@/app/actions/roster";
-import { CancelEventForm, CancellationDecision, DropOutButton, RequestCancellationForm } from "./EventClient";
+import { CancelEventForm, CancellationDecision, DropOutButton, MoveEventForm, RequestCancellationForm } from "./EventClient";
 import { CANCEL_CONSEQUENCES } from "@/lib/labels";
 import { isAre, plural } from "@/lib/plural";
 import { eventAddress, formatVenue } from "@/lib/address";
@@ -38,7 +38,7 @@ export const metadata: Metadata = { title: "Event" };
 
 export default async function EventOverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { event, supabase, viewer, isOc, isEvents, canManage, isStaff, isTeam, descriptionDeadline } = await loadEventForPage(id);
+  const { event, cycle, supabase, viewer, isOc, isEvents, isPlanner, canManage, isStaff, isTeam, descriptionDeadline } = await loadEventForPage(id);
 
   // After the start the OC (or the Events team) reports who was missing (2026-11-07).
   const [{ data: roster }, { data: slots }, { data: log }, { data: reasons }, { data: published }, { data: requests }] = await Promise.all([
@@ -70,11 +70,13 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   const slot = (slots ?? []).find((s) => s.event_id === id);
   const hasOc = active.some((a) => a.role === "oc");
   const helpers = active.filter((a) => a.role === "helper").length;
+  // Until the month's roster is confirmed a member sees only themselves on it (roster_published()): "0/2 helpers" was wrong.
+  const rosterHidden = !isTeam && !!cycle && cycle.status !== "confirmed";
   const lastRequest = (requests ?? [])[0] ?? null;
   const openRequest = lastRequest && !lastRequest.decision ? lastRequest : null;
   const requester = openRequest ? ((roster ?? []).find((a) => (a.profiles as { email: string } | null)?.email === openRequest.requested_by)?.profiles as { full_name: string } | null)?.full_name ?? openRequest.requested_by : null;
   // The OC asks instead of cancelling; the Events team cancels directly.
-  const mayAsk = isOc && !isEvents && !openRequest && ["confirmed", "understaffed"].includes(event.status);
+  const mayAsk = isOc && !isPlanner && !openRequest && ["confirmed", "understaffed"].includes(event.status);
   const upcoming = Date.parse(event.starts_at) > nowMs();
   // What a confirm dialog names (usability review #8).
   const when = formatDateTime(event.starts_at);
@@ -150,7 +152,10 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
     ];
   }
   const rightSide = !!statusGroups || mayCover;
-  const mayCancel = (isEvents && upcoming && ["confirmed", "understaffed"].includes(event.status)) || (mayAsk && upcoming && event.status === "confirmed");
+  // The schedule (a month still being planned) edits its events itself.
+  const told = ["confirmed", "understaffed"].includes(event.status);
+  const mayMove = isPlanner && upcoming && (told || (onOwnTrack(event) && ["draft", "scheduled"].includes(event.status)));
+  const mayCancel = (isPlanner && upcoming && ["confirmed", "understaffed"].includes(event.status)) || (mayAsk && upcoming && event.status === "confirmed");
   return (
     <div className="space-y-6">
         {/* A weekend trip or special event on its own track (round 2026-12-20): the Events team staffs it on Big events. */}
@@ -268,7 +273,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
             title="This event is cancelled."
             data-testid="cancelled-banner"
             actions={
-              isEvents &&
+              isPlanner &&
               upcoming && (
                 <ActionButton
                   action={reopenEvent}
@@ -284,7 +289,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
           >
             <p>
               {event.cancelled_at ? `Cancelled ${formatShortDate(event.cancelled_at)}` : "Cancelled"}
-              {event.cancel_reason ? ` – ${event.cancel_reason}` : ""}. The team and the Chat space were told; receipts already registered stay valid.
+              {event.cancel_reason ? ` – ${event.cancel_reason.replace(/[.\s]+$/, "")}` : ""}. The team and the Chat space were told; receipts already registered stay valid.
             </p>
           </Callout>
         )}
@@ -299,12 +304,16 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
             icon={Users}
             testId="team-panel"
             aside={
+              rosterHidden ? (
+                <span className="text-sm text-gray-500">Roster not confirmed yet</span>
+              ) : (
               <span className={cn("text-sm tabular-nums", helpers >= event.helpers_needed ? "text-emerald-700" : "text-gray-600")}>
                 <span className="font-semibold">
                   {helpers}/{event.helpers_needed}
                 </span>{" "}
                 helpers
               </span>
+              )
             }
           >
             {!roster?.length && <EmptyState>The roster is not published yet.</EmptyState>}
@@ -400,15 +409,32 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
           )}
           </Panel>
 
+          {mayMove && (
+            <section aria-label="New date or time?" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm sm:px-5 [&>form]:basis-full" data-testid="move-event">
+              <CalendarClock className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+              <p className="min-w-[12rem] flex-1 text-sm">
+                <span className="font-semibold text-gray-900">New date or time?</span> <span className="text-gray-500">{when}</span>
+              </p>
+              <MoveEventForm
+                key={`${event.starts_at}${event.ends_at}`}
+                eventId={id}
+                title={event.title}
+                starts={isoToBerlinInput(event.starts_at)}
+                ends={event.ends_at ? isoToBerlinInput(event.ends_at) : ""}
+                month={cycle ? monthLabel(cycle.month) : null}
+                told={!!event.chat_space_url && told}
+              />
+            </section>
+          )}
           {/* Cancelling, in a box of its own under the team (round 2026-12-20; a quiet line before). */}
           {mayCancel && (
             <section aria-label="Can't take place?" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm sm:px-5 [&>form]:basis-full" data-testid="event-actions">
               <CalendarX2 className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
               <p className="min-w-[12rem] flex-1 text-sm">
                 <span className="font-semibold text-gray-900">Can&apos;t take place?</span>{" "}
-                <span className="text-gray-500">{isEvents ? "The team and the Chat space are told." : "It stays on until the Events team decides."}</span>
+                <span className="text-gray-500">{isPlanner ? "The team and the Chat space are told." : "It stays on until the Events team decides."}</span>
               </p>
-              {isEvents ? <CancelEventForm eventId={id} title={event.title} when={when} /> : <RequestCancellationForm eventId={id} title={event.title} when={when} />}
+              {isPlanner ? <CancelEventForm eventId={id} title={event.title} when={when} /> : <RequestCancellationForm eventId={id} title={event.title} when={when} />}
             </section>
           )}
           {(activity.length > 0 || (rawLog && (log ?? []).length > 0)) && (

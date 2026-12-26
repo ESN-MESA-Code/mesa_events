@@ -53,6 +53,11 @@ test.describe("public website", () => {
       for (const href of hrefs) {
         const u = new URL(href);
         if (u.protocol === "mailto:" || u.protocol === "tel:") continue;
+        // The subscribable feed of all public events: only the website's own.
+        if (u.protocol === "webcal:") {
+          expect(href).toBe(`${SITE.replace(/^https?:/, "webcal:")}/calendar.ics`);
+          continue;
+        }
         if (u.origin === SITE) expect(u.pathname, href).toMatch(SITE_PATHS);
         else if (u.origin === APP) expect(APP_LINKS.has(`${u.origin}${u.pathname}`), href).toBe(true);
         else expect(u.protocol, href).toBe("https:");
@@ -82,6 +87,18 @@ test.describe("public website", () => {
     }, `${eventUrl}/calendar.ics`);
     expect(ics.status).toBe(200);
     expect(ics.type).toContain("text/calendar");
+  });
+
+  test("all events as a calendar to subscribe to, linked on the events page", async ({ page }) => {
+    await page.goto(`${SITE}/events`);
+    await expect(page.getByTestId("subscribe-events").getByRole("link", { name: /Apple Calendar/ })).toHaveAttribute("href", /^webcal:\/\/.+\/calendar\.ics$/);
+    const ics = await page.evaluate(async (url) => {
+      const r = await fetch(url);
+      return { status: r.status, type: r.headers.get("content-type"), text: await r.text() };
+    }, `${SITE}/calendar.ics`);
+    expect(ics.status).toBe(200);
+    expect(ics.type).toContain("text/calendar");
+    expect(ics.text).toContain("X-WR-CALNAME:ESN MESA events");
   });
 
   test("filters work without JavaScript", async ({ browser }) => {

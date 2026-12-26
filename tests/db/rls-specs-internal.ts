@@ -53,6 +53,16 @@ async function feedOf(): Promise<Match> {
   return { profile_id: USERS.member.id };
 }
 
+async function googleCalendarOf(): Promise<Match> {
+  await admin.from("google_calendars").upsert({ profile_id: USERS.member.id, enabled: false });
+  return { profile_id: USERS.member.id };
+}
+async function googleEntryOf(): Promise<Match> {
+  await googleCalendarOf();
+  await admin.from("google_calendar_entries").upsert({ profile_id: USERS.member.id, uid: "rls", content_hash: "x", starts_at: new Date().toISOString() });
+  return { profile_id: USERS.member.id, uid: "rls" };
+}
+
 export const SPECS_INTERNAL: Spec[] = [
   {
     table: "event_categories",
@@ -151,6 +161,21 @@ export const SPECS_INTERNAL: Spec[] = [
     update: [{ name: "member's feed", make: () => feedOf(), patch: () => ({ token_hash: "2".repeat(64) }), allowed: NOBODY }],
     delete: [{ name: "member's feed", make: () => feedOf(), allowed: NOBODY }],
   },
+  {
+    // Switched only through set_my_google_calendar() (2026-12-26).
+    table: "google_calendars",
+    select: [{ name: "member's calendar", make: () => googleCalendarOf(), allowed: ["member"] }],
+    insert: [{ payload: (_w, role) => ({ profile_id: userOf(role).id }), allowed: NOBODY, match: (p) => ({ profile_id: p.profile_id as string }) }],
+    update: [{ name: "member's calendar", make: () => googleCalendarOf(), patch: () => ({ enabled: true }), allowed: NOBODY }],
+    delete: [{ name: "member's calendar", make: () => googleCalendarOf(), allowed: NOBODY }],
+  },
+  {
+    table: "google_calendar_entries",
+    select: [{ name: "an entry", make: () => googleEntryOf(), allowed: NOBODY }],
+    insert: [{ payload: (_w, role) => ({ profile_id: userOf(role).id, uid: "rls-new", content_hash: "x", starts_at: new Date().toISOString() }), allowed: NOBODY, match: (p) => ({ profile_id: p.profile_id as string, uid: "rls-new" }) }],
+    update: [{ name: "an entry", make: () => googleEntryOf(), patch: () => ({ content_hash: "y" }), allowed: NOBODY }],
+    delete: [{ name: "an entry", make: () => googleEntryOf(), allowed: NOBODY }],
+  },
 ];
 
 export async function cleanupInternal(w: World) {
@@ -164,5 +189,6 @@ export async function cleanupInternal(w: World) {
     await admin.from("internal_events").delete().in("id", ids);
   }
   await admin.from("calendar_feeds").delete().eq("token_prefix", "mesa_cal_RLS");
+  await admin.from("google_calendars").delete().eq("profile_id", USERS.member.id);
   await admin.from("cash_boxes").delete().like("name", "RLS box %");
 }

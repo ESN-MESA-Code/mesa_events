@@ -111,6 +111,9 @@ describe("normalisers (README table of the bot)", () => {
 
   it("bullets drop typed markers; paragraphs join wrapped lines", () => {
     expect(bullets("- a\n* b\n• c\n1. d\n2) e\n\n  f  ")).toEqual(["a", "b", "c", "d", "e", "f"]);
+    // Several pasted on one line (production test 2026-12-24).
+    expect(bullets("good things • good mood")).toEqual(["good things", "good mood"]);
+    expect(bullets("→ have fun → more fun")).toEqual(["have fun", "more fun"]);
     expect(paragraph("one\ntwo\n\nthree")).toBe("one two\n\nthree");
     expect(countSentences("One. Two! Three?")).toBe(3);
   });

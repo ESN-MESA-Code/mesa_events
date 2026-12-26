@@ -46,7 +46,7 @@ export function PlannerTabs({
       <PageHeader title="Internal planning" description={description}>
         {readOnly && <Badge data-testid="read-only">Read-only</Badge>}
       </PageHeader>
-      <nav aria-label="Internal planning" className="-mt-2 mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200">
+      <nav aria-label="Internal planning" className="-mt-2 mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-gray-200 sm:flex-wrap sm:overflow-visible">
         {tabs.map((t) => (
           <Link
             key={t.key}

@@ -14,6 +14,7 @@ test("banner at phone width", async ({ page }) => {
   if (page.url().includes("/welcome")) {
     await expect(page.getByTestId("staging-banner")).toBeVisible();
     await page.getByTestId("onboarding-continue").click();
+    await page.getByTestId("start-app").click();
   }
   await expect(page).toHaveURL(/\/$/);
   const banner = page.getByTestId("staging-banner");

@@ -34,7 +34,8 @@ describe("revalidation", () => {
     // −1 on 2026-12-21: setTripBudget (the approved budget's lines replace trip budgets).
     // +2 on 2026-12-21: setSitePassword, setSiteProtection (the website's password).
     // +2 on 2026-12-22: sendTestAlert (error alerts to IT), setCycleDates (each month's own dates).
-    expect(actions.length).toBe(72);
+    // -1 on 2026-12-25: setRiskNotice (the risk notice is a field of the description).
+    expect(actions.length).toBe(71);
   });
 
   it("autosave revalidates nothing", () => {

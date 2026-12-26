@@ -7,6 +7,7 @@ import { GoogleChatClient, chatMessageId } from "@/lib/google/chat";
 import { GoogleDriveClient } from "@/lib/google/drive";
 import { accessToken, clearTokenCache, serviceAccountFromEnv, signedAssertion } from "@/lib/google/serviceAccount";
 import { googleClients, googleMode } from "@/lib/google";
+import { CalendarGoneError, GoogleCalendarClient, NoCalendarAccountError } from "@/lib/google/calendar";
 import { MemoryChatClient, MemoryDriveClient } from "@/lib/google/fakes";
 
 const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -216,14 +217,72 @@ describe("Chat API", () => {
     expect(await chat.postMessage("spaces/AAA", "Hi", "welcome:1")).toEqual({ name: "spaces/AAA/messages/client-welcome-1" });
     await chat.removeMember("spaces/AAA", "gone@esnmesa.org");
     expect(calls(fn).slice(1).map((c) => c.init.method)).toEqual(["POST", "POST", "DELETE"]);
+    // spaces/{space}/members/{email}: "users/…" in there is an unknown member, and the 404 hid it (2026-12-26).
+    expect(calls(fn)[3].url).toBe("https://chat.googleapis.com/v1/spaces/AAA/members/gone%40esnmesa.org");
   });
 
-  it("truncates the space description to Chat's 150 characters", async () => {
+  it("a space whose name is taken gets one of its own; a rename that is taken is not an error (2026-12-26)", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({}, 409), json({ name: "spaces/BBB", spaceUri: "https://chat.google.com/room/BBB" }), json({}, 409));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch);
+    expect((await chat.createSpace({ displayName: "Pub Quiz", requestId: "mesa-event-12ab" })).name).toBe("spaces/BBB");
+    expect(JSON.parse(String(calls(fn)[2].init.body)).displayName).toBe("Pub Quiz (12ab)");
+    await chat.renameSpace("spaces/BBB", "Pub Quiz · Fri");
+    expect(calls(fn)[3].url).toBe("https://chat.googleapis.com/v1/spaces/BBB?updateMask=displayName");
+  });
+
+  it("an edit says when the message was deleted in Chat", async () => {
+    const { fetch } = fetchReturning(json({ access_token: "t" }), json({}), json({}, 404));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch);
+    expect(await chat.updateMessage("spaces/A/messages/1", "x")).toBe(true);
+    expect(await chat.updateMessage("spaces/A/messages/1", "x")).toBe(false);
+  });
+
+  it("truncates the space description to Chat's 4,096 characters", async () => {
     const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({}));
-    await new GoogleChatClient(sa, "bot@esnmesa.org", fetch).updateSpaceDetails("spaces/AAA", { description: "d".repeat(300), guidelines: "g" });
+    await new GoogleChatClient(sa, "bot@esnmesa.org", fetch).updateSpaceDetails("spaces/AAA", { description: "d".repeat(5000), guidelines: "g" });
     const body = JSON.parse(String(calls(fn)[1].init.body));
-    expect(body.spaceDetails.description).toHaveLength(150);
+    expect(body.spaceDetails.description).toHaveLength(4096);
     expect(calls(fn)[1].url).toBe("https://chat.googleapis.com/v1/spaces/AAA?updateMask=spaceDetails");
+  });
+
+  it("sends every text as Chat's own markup, so single line breaks and *bold* stay (2026-12-24)", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ name: "spaces/A/messages/1" }), json({}));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch);
+    await chat.postMessage("spaces/A", "*Plan*\n→ one\n→ two", "p");
+    await chat.updateMessage("spaces/A/messages/1", "*Plan*\n→ three");
+    const [, post, patch] = calls(fn);
+    expect(JSON.parse(String(post.init.body))).toEqual({ text: "*Plan*\n→ one\n→ two", markupSyntax: "MARKUP_SYNTAX_CHAT" });
+    expect(patch.url).toBe("https://chat.googleapis.com/v1/spaces/A/messages/1?updateMask=text");
+    expect(JSON.parse(String(patch.init.body))).toEqual({ text: "*Plan*\n→ three", markupSyntax: "MARKUP_SYNTAX_CHAT" });
+  });
+
+  it("posts the status as text from the bot user, pins it, and says when it was deleted", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ name: "spaces/A/messages/client-status-1" }), json({}, 409), json({}, 404));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch);
+    const content = { text: "📌 *Quiz*", card: { header: { title: "Quiz" } }, fallback: "📌 Quiz" };
+    expect(await chat.postStatus("spaces/A", content, "status-1")).toEqual({ name: "spaces/A/messages/client-status-1", postedAs: "user" });
+    await chat.pinMessage("spaces/A/messages/client-status-1"); // pinned already: fine
+    expect(await chat.updateStatus("spaces/A/messages/client-status-1", "user", content)).toBe(false);
+    const pin = calls(fn)[2];
+    expect(pin.url).toBe("https://chat.googleapis.com/v1/spaces/A/messagePins");
+    expect(JSON.parse(String(pin.init.body))).toEqual({ message: "spaces/A/messages/client-status-1" });
+  });
+
+  it("with cards on, the Chat app joins the space and posts and edits the card itself", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "member" }), json({}, 409), json({ access_token: "app" }), json({ name: "spaces/A/messages/client-status-1" }), json({}));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch, { cards: true });
+    const content = { text: "📌 *Quiz*", card: { header: { title: "Quiz" } }, fallback: "📌 Quiz" };
+    expect(await chat.postStatus("spaces/A", content, "status-1")).toEqual({ name: "spaces/A/messages/client-status-1", postedAs: "app" });
+    expect(await chat.updateStatus("spaces/A/messages/client-status-1", "app", content)).toBe(true);
+    const [, join, appToken, post, patch] = calls(fn);
+    expect(JSON.parse(String(join.init.body))).toEqual({ member: { name: "users/app", type: "BOT" } });
+    // The app's own token: nobody is impersonated.
+    const claims = JSON.parse(Buffer.from(new URLSearchParams(String(appToken.init.body)).get("assertion")!.split(".")[1], "base64url").toString());
+    expect(claims).toMatchObject({ scope: "https://www.googleapis.com/auth/chat.bot" });
+    expect(claims.sub).toBeUndefined();
+    expect((post.init.headers as Record<string, string>).Authorization).toBe("Bearer app");
+    expect(JSON.parse(String(post.init.body))).toEqual({ fallbackText: "📌 Quiz", cardsV2: [{ cardId: "event-status", card: content.card }] });
+    expect(patch.url).toBe("https://chat.googleapis.com/v1/spaces/A/messages/client-status-1?updateMask=cardsV2");
   });
 
   it("fails on other errors (the job is retried)", async () => {
@@ -263,6 +322,40 @@ describe("Drive API", () => {
   it("reports Drive errors", async () => {
     const { fetch } = fetchReturning(json({ access_token: "t" }), json({ error: "denied" }, 403));
     await expect(new GoogleDriveClient(sa, "root", undefined, fetch).countFiles("folder1")).rejects.toThrow(/Drive search failed \(403\)/);
+  });
+});
+
+describe("Calendar API", () => {
+  const body = { summary: "Quiz" } as never;
+
+  it("creates the member's calendar with its labels, as the member, with the narrow scope", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ id: "cal1" }));
+    const id = await new GoogleCalendarClient(sa, fetch).createCalendar("mia@esnmesa.org", { summary: "MESA Events", description: "d", labels: [{ id: "l1", name: "ESN event", color: "#039be5" }] });
+    expect(id).toBe("cal1");
+    const [token, create] = calls(fn);
+    const claims = JSON.parse(Buffer.from(new URLSearchParams(String(token.init.body)).get("assertion")!.split(".")[1], "base64url").toString());
+    expect(claims).toMatchObject({ sub: "mia@esnmesa.org", scope: "https://www.googleapis.com/auth/calendar.app.created" });
+    expect(JSON.parse(String(create.init.body))).toMatchObject({ summary: "MESA Events", labelProperties: { eventLabels: [{ id: "l1", name: "ESN event", backgroundColor: "#039be5" }] } });
+  });
+
+  it("replaces an entry, or creates it with our id", async () => {
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({}, 404), json({ id: "ev1" }));
+    await new GoogleCalendarClient(sa, fetch).putEntry("mia@esnmesa.org", "c@group", "ev1", body);
+    const [, put, post] = calls(fn);
+    expect([put.init.method, put.url]).toEqual(["PUT", "https://www.googleapis.com/calendar/v3/calendars/c%40group/events/ev1?eventLabelVersion=1"]);
+    expect(post.init.method).toBe("POST");
+    expect(JSON.parse(String(post.init.body))).toEqual({ id: "ev1", summary: "Quiz" });
+  });
+
+  it("tells a deleted calendar and a missing account from other errors", async () => {
+    const gone = fetchReturning(json({ access_token: "t" }), json({}, 404), json({}, 404));
+    await expect(new GoogleCalendarClient(sa, gone.fetch).putEntry("mia@esnmesa.org", "c", "ev1", body)).rejects.toBeInstanceOf(CalendarGoneError);
+    const suspended = fetchReturning(json({ error: "invalid_grant" }, 400));
+    await expect(new GoogleCalendarClient(sa, suspended.fetch).deleteEntry("left@esnmesa.org", "c", "ev1")).rejects.toBeInstanceOf(NoCalendarAccountError);
+    const setup = fetchReturning(json({ error: "unauthorized_client" }, 401));
+    await expect(new GoogleCalendarClient(sa, setup.fetch).deleteEntry("new@esnmesa.org", "c", "ev1")).rejects.not.toBeInstanceOf(NoCalendarAccountError);
+    const already = fetchReturning(json({ access_token: "t" }), json({}, 410));
+    await new GoogleCalendarClient(sa, already.fetch).deleteEntry("mia@esnmesa.org", "c", "ev1");
   });
 });
 

@@ -75,7 +75,7 @@ export default async function GuidePage() {
             <li>
               Open <b>{base.replace(/^https?:\/\//, "")}</b> → <b>Sign in with Google</b> with your <b>@esnmesa.org</b> account.
             </li>
-            <li>First time: accept the <b>Confidentiality</b> rules, then choose how visible your thank-you notes are (changeable under your initials → Profile &amp; visibility).</li>
+            <li>First time: accept the <b>Confidentiality</b> rules, then choose how visible your thank-you notes are (changeable under your initials → Profile &amp; visibility), and where to start: the Academy or the app.</li>
             <li>Phone: add a shortcut to your home screen.</li>
           </ol>
         </Box>
@@ -99,7 +99,7 @@ export default async function GuidePage() {
             </li>
             <li>Turn on Google Chat notifications on your phone.</li>
             <li>
-              <b>Calendar → Subscribe</b>: your events in your own calendar (a personal link – don’t share it).
+              <b>Calendar</b>: also shows how your events get into your own calendar.
             </li>
           </ul>
         </Box>

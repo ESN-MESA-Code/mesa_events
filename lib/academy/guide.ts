@@ -62,13 +62,18 @@ export const GUIDE: Record<string, Guide> = {
     ),
   },
   "basecamp:news:chat": { tell: "MESA writes to you in Google Chat: in your events' Chat spaces, and as direct messages – reminders, or a thank-you someone wrote you." },
-  "basecamp:news:subscribe": { tell: "The calendar link is personal: don't share it. If you did, revoke it under Calendar → Subscribe and make a new one." },
+  "basecamp:news:subscribe": { tell: "If MESA gives you a calendar link there, it is personal: don't share it." },
 
   // Mission 02
+  "events:idea:inspire": { tell: "Get inspired lists earlier events – you can propose one again." },
+  "events:idea:pitch": {
+    ask: words("Your pitch – what, why, rough costs:", "A good pitch answers: what is it, why would internationals love it, what does it roughly cost? You become the OC of your idea by default."),
+  },
+  "events:idea:propose": { tell: "It shows under Your ideas as Waiting for Events – you can withdraw it until then." },
   "events:browse:filter": {
     ask: choice(
       "Which filter shows only the events and duties you're on?",
-      ["Mine", "Right – and subscribe, so they land in your phone's calendar."],
+      ["Mine", "Right – the same ones are on My events."],
       ["ESN events", "That's every ESN event. Mine shows only yours."],
       ["Internal", "That's internal events. Mine shows only yours."],
     ),
@@ -157,6 +162,26 @@ export const GUIDE: Record<string, Guide> = {
   "teamwork:responsibilities:roles": {
     ask: words("OC and helper – one sentence each:", "OC: owns the event – details, description, attendance list, hand-in. Helper: helps on the day, for example with check-in, and registers own receipts."),
   },
+  "teamwork:description:draft": { tell: "The studio runs MESA's own checks – the real Description tab shows the same ones before you submit." },
+  "teamwork:description:read": {
+    ask: choice(
+      "Who approves what?",
+      ["Comms the text, Finance the price", "Right – with both, MESA posts it to the event's Chat space."],
+      ["The Events team approves both", "The Events team plans the month. The text is Comms', the price Finance's."],
+      ["The OC approves their own text", "The OC writes it; Comms reviews it, and Finance approves the price."],
+    ),
+  },
+  "teamwork:drop-out:dropout-where": {
+    ask: choice(
+      "Who sees the reason you give when you drop out?",
+      ["Only the OC and the Events team", "Right – and no health details: “can't make it” is enough."],
+      ["Everyone on the event's team", "Only the OC and the Events team see it."],
+      ["Every member", "Only the OC and the Events team see it."],
+    ),
+  },
+  "teamwork:drop-out:dropout-msg": {
+    ask: words("Your message for the Chat space:", "For example: “Sorry, I can't make it on Thursday – my place is open in MESA, can anyone take it?” Early, short, no health details."),
+  },
   "teamwork:event-day:attendance-tab": {
     ask: choice(
       "What does Finance see of the attendance list?",
@@ -208,17 +233,6 @@ export const GUIDE: Record<string, Guide> = {
       "What should the next team do differently? – concrete tips: what to book earlier, what to change, what to skip. No participant names.",
     ),
   },
-  "teamwork:drop-out:dropout-where": {
-    ask: choice(
-      "Who sees the reason you give when you drop out?",
-      ["Only the OC and the Events team", "Right – and no health details: “can't make it” is enough."],
-      ["Everyone on the event's team", "Only the OC and the Events team see it."],
-      ["Every member", "Only the OC and the Events team see it."],
-    ),
-  },
-  "teamwork:drop-out:dropout-msg": {
-    ask: words("Your message for the Chat space:", "For example: “Sorry, I can't make it on Thursday – my place is open in MESA, can anyone take it?” Early, short, no health details."),
-  },
 
   // Mission 04
   "money:rules:calc": {
@@ -250,11 +264,6 @@ export const GUIDE: Record<string, Guide> = {
     ask: words("Your note – a draft, nothing is sent:", "Specific beats general: say what they did and what it changed – not “thanks for everything”."),
   },
   "community:sugar:send": { tell: "Anonymous public notes wait for the recipient's OK before they show." },
-  "community:idea:inspire": { tell: "Get inspired lists earlier events – you can propose one again." },
-  "community:idea:pitch": {
-    ask: words("Your pitch – what, why, rough costs:", "A good pitch answers: what is it, why would internationals love it, what does it roughly cost? You become the OC of your idea by default."),
-  },
-  "community:idea:propose": { tell: "It shows under Your ideas as Waiting for Events – you can withdraw it until then." },
   "community:feedback:fb": {
     spot: '[data-testid="app-feedback-button"]',
     ask: choice(

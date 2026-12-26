@@ -58,7 +58,10 @@ test("the demo outbox shows what would have been sent", async ({ page }) => {
   await page.getByTestId("staging-banner").getByRole("link", { name: "Demo outbox" }).click();
   await expect(page.getByRole("heading", { name: "Demo outbox" })).toBeVisible();
   const outbox = page.getByTestId("outbox");
-  await expect(outbox).toContainText("Welcome to the space for");
+  // The hello, and the pinned status message it points to (2026-12-25).
+  await page.getByRole("link", { name: /^Chat messages/ }).click();
+  await expect(outbox).toContainText("The pinned message always shows who is on the team");
+  await expect(outbox).toContainText("📌 pinned");
   await page.getByRole("link", { name: /^Direct messages/ }).click();
   await expect(outbox).toContainText("dropped out");
   await page.getByRole("link", { name: /^Drive folders/ }).click();
@@ -115,6 +118,7 @@ test("a practice account: own event as OC after the first-start steps, and back 
   await page.getByRole("button", { name: /accept/i }).first().click();
   await expect(page).toHaveURL(/\/welcome\?next=%2Fevents%2F/);
   await page.getByTestId("onboarding-continue").click();
+  await page.getByTestId("start-app").click();
   await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}/);
   const eventUrl = page.url();
   await expect(page.getByTestId("viewer-name")).toHaveText("Ana (practice)");

@@ -13,28 +13,30 @@ export const EQUIPMENT: Array<{ what: string; how: string }> = [
     what: "One projector, as an extended screen (not mirrored)",
     how: "Two windows on it, each in full screen: the slides, and a private window with the demo sign-in. Slides most of the time; when a stage says “You play …”, bring the private window to the front (Alt+Tab, on a Mac Cmd+Tab) and click through MESA there. Then back to the slides.",
   },
-  { what: "Everyone in the room", how: "A charged phone or laptop, signed in to the practice site with their ESN Google account. Wi-Fi for all." },
+  { what: "Everyone in the room", how: "A charged phone or laptop, on the practice site with a practice account of their own (access code → Get my practice account). No Google account needed. Wi-Fi for all." },
   { what: "Optional, on paper", how: "This kit as a backup script. The mission cards are for the read-only version below – on the practice site the room follows the tasks on the slides." },
 ];
 
 export const ONE_SCREEN = "Only one screen (laptop mirrored to the projector)? Skip the presenter view: show the slides and the app on the one screen, and run from the printed script.";
 
 export const BEFORE_THE_WORKSHOP = [
-  "Invite people: “Bring a charged phone and sign in to the practice site before you come” – with its address. Signing in is the step that eats the most time.",
-  "Try the demo sign-in once, in a private window on the practice site: Events team, OC (organiser), Finance team. The access code is for presenters only – never on a slide.",
+  "Invite people: “Bring a charged phone.” Nothing to install or sign up for: everyone gets a practice account at the start, with the access code you say in the room.",
+  "Try the demo sign-in once, in a private window on the practice site: Events team, OC (organiser), Finance team. Then press “Get my practice account” once yourself, to see what the room will see. The access code opens the shared roles too: say it in the room, don't put it on a slide, and change it afterwards.",
+  "More than 60 people? That is the most practice accounts at a time – the rest watch with a neighbour.",
   "No teams: everyone works on their own phone. Whoever is stuck raises a hand, or opens the mission in MESA Academy (every step, with screenshots). With 30–40 people, a second person walking around helps – anyone who has done the Academy beforehand.",
   "Know where paper receipts are handed in (Quick Reference → To fill in) – the question comes in Mission 04.",
   "Optional: print this kit (the mission cards only for the read-only version).",
 ];
 
 export const ON_THE_DAY = [
-  "A few hours before: on the practice site, Admin → Demo data → Reset demo data. A fresh month with its volunteer form open is ready, and Chloe's Language Café is happening – its attendance list stays open for 24 hours from its start, so don't reset the day before.",
-  "Laptop: open the presenter view, press “Open the slides”, move that window to the projector and press F for full screen. The QR code on the first slide leads to the site you present from.",
+  "A few hours before: on the practice site, Admin → Demo data → Reset demo data. A fresh month with its volunteer form open is ready, and Chloe's Language Café is happening – its attendance list stays open for 24 hours from its start, so don't reset the day before. The reset also removes the practice accounts of earlier workshops.",
+  "Laptop: open the presenter view, press “Open the slides”, move that window to the projector and press F for full screen. The QR code on the first slide leads to the practice accounts, if you present from the practice site.",
   "Projector, second window: a private window on the practice site with the demo sign-in, ready for Missions 02–04 and the event day.",
 ];
 
 export const AFTERWARDS = [
-  "Admin → Demo data → Reset demo data, so the next workshop starts fresh.",
+  "Admin → Demo data → Reset demo data, so the next workshop starts fresh and the practice accounts are gone.",
+  "Change the access code (STAGING_ACCESS_CODE, IT) – the room knows it now.",
   "Send the room's “still unclear” answers with the Feedback button – the best input for MESA and this Academy.",
 ];
 
@@ -92,5 +94,6 @@ export const RUNNING_LATE = [
   "Skip the surprise challenges.",
   "Mission 01: only the three places news reaches you.",
   "Event day: you click through the cash box and the hand-in while you explain; the room only signs in and gives feedback.",
-  "Mission 05: the sugar note only – ideas are in the Academy.",
+  "Mission 02: skip the idea – you show the Ideas page while the room fills in the form.",
+  "Mission 03: open the Description tab together instead of writing in it.",
 ];

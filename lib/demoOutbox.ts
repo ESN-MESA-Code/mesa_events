@@ -32,10 +32,11 @@ export function parseOutboxKind(raw: string | string[] | undefined): OutboxKind 
 
 /**
  * Chat markup as people read it: `<users/email>` mentions become "@Name"
- * (or the address when the person is unknown), `<users/all>` becomes "@all".
+ * (or the address when the person is unknown), `<users/all>` becomes "@all",
+ * and a link `<https://…|Open event>` its label.
  */
 export function readableChatText(text: string, names: ReadonlyMap<string, string> = new Map()): string {
-  return text.replace(/<users\/([^>]+)>/g, (_, who: string) => {
+  return text.replace(/<https?:\/\/[^|>]+\|([^>]+)>/g, "$1").replace(/<users\/([^>]+)>/g, (_, who: string) => {
     if (who === "all") return "@all";
     return `@${names.get(who.toLowerCase()) ?? who}`;
   });
@@ -51,7 +52,7 @@ export function sortOutbox(entries: OutboxEntry[]): OutboxEntry[] {
   return [...entries].sort((a, b) => b.at.localeCompare(a.at) || a.title.localeCompare(b.title));
 }
 
-/** A folder's path from the photo drive's root ("WiSe_26-27 / 2026-11-05 Pub Quiz"). */
+/** A folder's path from the photo drive's root ("Public Events / 2026 WiSe / 2026-11-05 Pub Quiz"). */
 export function folderPath(id: string, folders: ReadonlyMap<string, { name: string; parent: string }>): string {
   const parts: string[] = [];
   let cur = folders.get(id);

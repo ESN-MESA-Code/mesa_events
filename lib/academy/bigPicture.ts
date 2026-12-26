@@ -68,7 +68,7 @@ export const STEPS: FlowStep[] = [
     title: "Propose an idea",
     detail: "Any member pitches an event for next month – what it is, why internationals would love it, rough costs. You become its OC by default.",
     where: "Ideas → Propose an idea",
-    mission: "community",
+    mission: "events",
   },
   {
     id: "schedule",
@@ -119,6 +119,7 @@ export const STEPS: FlowStep[] = [
     title: "Write the description & set the price",
     detail: "The OC writes the post with MESA's template, sets the pricing (price, ESNcard price, expected return) for Finance, and submits the text for Comms review.",
     where: "Event → Description",
+    mission: "teamwork",
   },
   {
     id: "review",
@@ -263,7 +264,7 @@ export const LIFECYCLE: Stage[] = [
     what: "A member proposes an event for next month – what it is, why internationals would love it, rough costs – and becomes its OC by default. The Events team accepts, merges or says “Not this time”.",
     teams: ["members", "events"],
     where: "Ideas → Propose an idea",
-    learn: { mission: "community", part: "idea", label: "Propose an event idea" },
+    learn: { mission: "events", part: "idea", label: "Propose an event idea" },
   },
   {
     id: "planning",
@@ -272,6 +273,7 @@ export const LIFECYCLE: Stage[] = [
     what: "The Events team builds the month's schedule from the ideas and sets each event's type. Trips and big events are planned on their own, often months ahead.",
     teams: ["events"],
     where: "Team → Events → the month",
+    learn: { mission: "events", part: "browse", label: "The month takes shape: find events" },
   },
   {
     id: "volunteers",
@@ -289,7 +291,7 @@ export const LIFECYCLE: Stage[] = [
     what: "The team forms and its Chat space opens. The OC reads the Playbook of earlier runs, writes the description and sets the price; Comms reviews it, Finance approves the price. Then it's posted to the Chat space and Comms advertises it.",
     teams: ["staff", "comms", "finance"],
     where: "Event → Playbook · Description · Chat space",
-    learn: { mission: "teamwork", part: "my-team", label: "Find your events and your team" },
+    learn: { mission: "teamwork", part: "description", label: "The description: what participants read" },
   },
   {
     id: "day",
@@ -325,7 +327,7 @@ export const LIFECYCLE: Stage[] = [
     what: "The OC's debrief, the hand-in's last step with the report, is for the next team that runs the event – would you run it again, what went well, what should change. The next run reads it on the Playbook and starts from its lists.",
     teams: ["staff", "events"],
     where: "Event → Playbook",
-    learn: { mission: "teamwork", part: "playbook", label: "Before and after: the Playbook" },
+    learn: { mission: "teamwork", part: "playbook", label: "For the next team: the Playbook" },
   },
   {
     id: "money",

@@ -5,10 +5,12 @@
 //             the jobs can be inspected (tests, /admin).
 // Both behave like the real clients: idempotent creates and posts.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile } from "@/lib/google/types";
+import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type CalendarClient, type CalendarEntryBody, type CalendarLabel, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type PostedAs, type StatusContent } from "@/lib/google/types";
+import { CalendarGoneError } from "@/lib/google/calendar";
 import { chatMessageId } from "@/lib/google/chat";
+import { checkCard, checkEntry, checkLabels, checkMessage, checkSpaceDetails, checkSpaceName } from "@/lib/google/rules";
 import { driveFolderUrl } from "@/lib/photos";
-import type { Database } from "@/types/database";
+import type { Database, Json } from "@/types/database";
 
 type Admin = SupabaseClient<Database>;
 
@@ -19,7 +21,7 @@ const newSpaceName = () => `spaces/FAKE${crypto.randomUUID().replace(/-/g, "").s
 
 export class MemoryChatClient implements ChatClient {
   spaces = new Map<string, { displayName: string; description: string; guidelines: string; requestId: string; members: Set<string> }>();
-  messages = new Map<string, { space: string; text: string; edits: number }>();
+  messages = new Map<string, { space: string; text: string; edits: number; pinned?: boolean }>();
   /** Fails the next n calls (retry tests). */
   failNext = 0;
 
@@ -32,6 +34,7 @@ export class MemoryChatClient implements ChatClient {
 
   async createSpace({ displayName, requestId }: { displayName: string; requestId: string }): Promise<ChatSpace> {
     this.maybeFail();
+    checkSpaceName(displayName);
     for (const [name, s] of this.spaces) if (s.requestId === requestId) return { name, url: spaceUrl(name) };
     const name = newSpaceName();
     this.spaces.set(name, { displayName, description: "", guidelines: "", requestId, members: new Set() });
@@ -44,8 +47,15 @@ export class MemoryChatClient implements ChatClient {
     return s;
   }
 
+  async renameSpace(space: string, displayName: string) {
+    this.maybeFail();
+    checkSpaceName(displayName);
+    this.space(space).displayName = displayName;
+  }
+
   async updateSpaceDetails(space: string, details: { description: string; guidelines: string }) {
     this.maybeFail();
+    checkSpaceDetails(details);
     Object.assign(this.space(space), details);
   }
 
@@ -61,6 +71,7 @@ export class MemoryChatClient implements ChatClient {
 
   async postMessage(space: string, text: string, messageId: string) {
     this.maybeFail();
+    checkMessage(text, chatMessageId(messageId));
     const name = `${space}/messages/${chatMessageId(messageId)}`;
     if (!this.messages.has(name)) this.messages.set(name, { space, text, edits: 0 });
     return { name };
@@ -68,10 +79,27 @@ export class MemoryChatClient implements ChatClient {
 
   async updateMessage(messageName: string, text: string) {
     this.maybeFail();
+    checkMessage(text);
     const m = this.messages.get(messageName);
-    if (!m) throw new Error(`Fake Chat: no message ${messageName}`);
+    if (!m) return false;
     m.text = text;
     m.edits++;
+    return true;
+  }
+
+  async postStatus(space: string, content: StatusContent, messageId: string) {
+    checkCard(content);
+    return { ...(await this.postMessage(space, content.text, messageId)), postedAs: "user" as const };
+  }
+
+  async updateStatus(messageName: string, _postedAs: PostedAs, content: StatusContent) {
+    checkCard(content);
+    return this.updateMessage(messageName, content.text);
+  }
+
+  async pinMessage(messageName: string) {
+    this.maybeFail();
+    this.messages.get(messageName)!.pinned = true;
   }
 
   async notify(email: string, text: string, messageId: string) {
@@ -117,6 +145,11 @@ export class MemoryDriveClient implements DriveClient {
       }
     }
     return { id, url: driveFolderUrl(id) };
+  }
+
+  async folderExists(folderId: string) {
+    this.maybeFail();
+    return this.folders.has(folderId);
   }
 
   /** A member puts a file into a folder (tests). */
@@ -216,6 +249,7 @@ export class DbChatClient implements ChatClient {
   constructor(private db: Admin) {}
 
   async createSpace({ displayName, requestId }: { displayName: string; requestId: string }): Promise<ChatSpace> {
+    checkSpaceName(displayName);
     const existing = check(await this.db.from("fake_chat_spaces").select("name").eq("request_id", requestId).maybeSingle());
     if (existing) return { name: existing.name, url: spaceUrl(existing.name) };
     const name = newSpaceName();
@@ -223,7 +257,13 @@ export class DbChatClient implements ChatClient {
     return { name, url: spaceUrl(name) };
   }
 
+  async renameSpace(space: string, displayName: string) {
+    checkSpaceName(displayName);
+    check(await this.db.from("fake_chat_spaces").update({ display_name: displayName }).eq("name", space));
+  }
+
   async updateSpaceDetails(space: string, details: { description: string; guidelines: string }) {
+    checkSpaceDetails(details);
     check(await this.db.from("fake_chat_spaces").update(details).eq("name", space));
   }
 
@@ -236,20 +276,41 @@ export class DbChatClient implements ChatClient {
   }
 
   async postMessage(space: string, text: string, messageId: string) {
+    checkMessage(text, chatMessageId(messageId));
     const name = `${space}/messages/${chatMessageId(messageId)}`;
     check(await this.db.from("fake_chat_messages").upsert({ name, space, text }, { onConflict: "name", ignoreDuplicates: true }));
     return { name };
   }
 
   async updateMessage(messageName: string, text: string) {
+    checkMessage(text);
     const msg = check(await this.db.from("fake_chat_messages").select("edits").eq("name", messageName).maybeSingle());
-    if (!msg) throw new Error(`Fake Chat: no message ${messageName}`);
+    if (!msg) return false;
     check(
       await this.db
         .from("fake_chat_messages")
         .update({ text, edits: msg.edits + 1, updated_at: new Date().toISOString() })
         .eq("name", messageName)
     );
+    return true;
+  }
+
+  async postStatus(space: string, content: StatusContent, messageId: string) {
+    checkCard(content);
+    const { name } = await this.postMessage(space, content.text, messageId);
+    check(await this.db.from("fake_chat_messages").update({ card: content.card as Json }).eq("name", name));
+    return { name, postedAs: "user" as const };
+  }
+
+  async updateStatus(messageName: string, _postedAs: PostedAs, content: StatusContent) {
+    checkCard(content);
+    if (!(await this.updateMessage(messageName, content.text))) return false;
+    check(await this.db.from("fake_chat_messages").update({ card: content.card as Json }).eq("name", messageName));
+    return true;
+  }
+
+  async pinMessage(messageName: string) {
+    check(await this.db.from("fake_chat_messages").update({ pinned: true }).eq("name", messageName));
   }
 
   async notify(email: string, text: string, messageId: string) {
@@ -282,6 +343,10 @@ export class DbDriveClient implements DriveClient {
       id = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", id).eq("name", name).single())!.id;
     }
     return { id, url: driveFolderUrl(id) };
+  }
+
+  async folderExists(folderId: string) {
+    return !!check(await this.db.from("fake_drive_folders").select("id").eq("id", folderId).maybeSingle());
   }
 
   async fileInfo(fileId: string) {
@@ -364,5 +429,32 @@ export class DbDirectoryClient implements DirectoryClient {
 
   async isGroupMember(group: string, email: string) {
     return (await this.groupMemberEmails(group)).includes(email.toLowerCase());
+  }
+}
+
+export class DbCalendarClient implements CalendarClient {
+  constructor(private db: Admin) {}
+
+  async createCalendar(email: string, { summary, labels }: { summary: string; labels: CalendarLabel[] }) {
+    checkLabels(labels);
+    const id = `fake-${crypto.randomUUID()}@group.calendar.google.com`;
+    check(await this.db.from("fake_calendars").insert({ id, email, summary, labels: labels as unknown as NonNullable<Json> }));
+    return id;
+  }
+
+  async deleteCalendar(email: string, calendarId: string) {
+    check(await this.db.from("fake_calendars").delete().eq("id", calendarId).eq("email", email));
+  }
+
+  async putEntry(email: string, calendarId: string, id: string, body: CalendarEntryBody) {
+    const calendar = check(await this.db.from("fake_calendars").select("labels").eq("id", calendarId).eq("email", email).maybeSingle());
+    if (!calendar) throw new CalendarGoneError(`No calendar ${calendarId}`);
+    checkEntry(id, body, calendar.labels as unknown as CalendarLabel[]);
+    const before = check(await this.db.from("fake_calendar_events").select("writes").eq("calendar_id", calendarId).eq("id", id).maybeSingle());
+    check(await this.db.from("fake_calendar_events").upsert({ calendar_id: calendarId, id, body: body as unknown as NonNullable<Json>, writes: (before?.writes ?? 0) + 1 }));
+  }
+
+  async deleteEntry(_email: string, calendarId: string, id: string) {
+    check(await this.db.from("fake_calendar_events").delete().eq("calendar_id", calendarId).eq("id", id));
   }
 }

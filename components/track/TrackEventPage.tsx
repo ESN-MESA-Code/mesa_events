@@ -8,6 +8,7 @@ import { onOwnTrack, toCall, type AnswerStatus, type Wants } from "@/lib/bigEven
 import { EVENT_TYPE_LABELS } from "@/lib/labels";
 import { Badge, PageHeader, buttonVariants } from "@/components/ui";
 import { BigEventStaffing } from "./BigEventStaffing";
+import { RemoveTrackEvent } from "./RemoveTrackEvent";
 import { RunAgain } from "./RunAgain";
 
 type Person = { full_name: string; email: string } | null;
@@ -59,6 +60,7 @@ export async function TrackEventPage({ id, which, canEdit }: { id: string; which
             </Badge>
           )}
           {!canEdit && <Badge>Read-only</Badge>}
+          {canEdit && ["draft", "scheduled"].includes(event.status) && <RemoveTrackEvent eventId={id} title={event.title} back={back.href} />}
           {canEdit && <RunAgain eventId={id} basePath={back.href} />}
           <Link href={`/events/${id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             Event page <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

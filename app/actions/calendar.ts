@@ -11,3 +11,7 @@ export async function createCalendarFeed(input: unknown) {
 export async function revokeCalendarFeed(input: unknown) {
   return run(A.revokeCalendarFeed, input);
 }
+
+export async function setMyGoogleCalendar(input: unknown) {
+  return run(A.setMyGoogleCalendar, input);
+}

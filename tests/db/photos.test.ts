@@ -1,6 +1,6 @@
 // Event photos in Google Drive (brief 2026-10-29, A): pg_cron's scheduler
 // enqueues the folder, the two Chat reminders (once each) and the counts;
-// the jobs create <semester>/<yyyy-MM-dd Title> in the fake Drive and post
+// the jobs create Public Events/<semester>/<yyyy-MM-dd Title> in the fake Drive and post
 // to the fake Chat; "Check again" and the OC's tick, with who may do what.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { USERS, admin, as, createEvent, hoursFromNow } from "../helpers/local";
@@ -22,7 +22,8 @@ const schedule = async () => {
 };
 const folderOf = async (eventId: string) =>
   (await admin.from("event_photo_folders").select("*").eq("event_id", eventId).maybeSingle()).data;
-const messagesIn = async (space: string) => (await admin.from("fake_chat_messages").select("name, text").eq("space", space)).data ?? [];
+/** Without the space's status message (tests/db/chat.test.ts). */
+const messagesIn = async (space: string) => (await admin.from("fake_chat_messages").select("name, text").eq("space", space).eq("pinned", false)).data ?? [];
 const space = () => `spaces/FAKEPHOTO${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
 let now: { id: string; title: string; starts_at: string; space: string };
@@ -57,7 +58,7 @@ afterAll(async () => {
 });
 
 describe("folders and reminders on schedule", () => {
-  it("creates <semester>/<yyyy-MM-dd Title> on the event's day, not before, not for cancelled events", async () => {
+  it("creates Public Events/<semester>/<yyyy-MM-dd Title> on the event's day, not before, not for cancelled events", async () => {
     await schedule();
     const { data: jobs } = await admin.from("jobs").select("idempotency_key").in("event_id", created);
     const keys = (jobs ?? []).map((j) => j.idempotency_key);
@@ -70,12 +71,13 @@ describe("folders and reminders on schedule", () => {
 
     await runJobs();
     const folder = await folderOf(now.id);
-    const [semester, name] = photoFolderPath(berlinDate(now.starts_at), now.title);
+    const [area, semester, name] = photoFolderPath(berlinDate(now.starts_at), now.title, "public");
     expect(name).not.toContain("/");
-    expect(folder).toMatchObject({ folder_path: `${semester}/${name}`, folder_url: `https://drive.google.com/drive/folders/${folder!.folder_id}` });
+    expect(folder).toMatchObject({ folder_path: `${area}/${semester}/${name}`, folder_url: `https://drive.google.com/drive/folders/${folder!.folder_id}` });
     const { data: fake } = await admin.from("fake_drive_folders").select("name, parent_id").eq("id", folder!.folder_id!).single();
-    const { data: parent } = await admin.from("fake_drive_folders").select("name").eq("id", fake!.parent_id).single();
-    expect([parent!.name, fake!.name]).toEqual([semester, name]);
+    const { data: parent } = await admin.from("fake_drive_folders").select("name, parent_id").eq("id", fake!.parent_id).single();
+    const { data: top } = await admin.from("fake_drive_folders").select("name").eq("id", parent!.parent_id).single();
+    expect([top!.name, parent!.name, fake!.name]).toEqual(["Public Events", semester, name]);
   });
 
   it("posts each reminder once in the event's space", async () => {
@@ -86,7 +88,7 @@ describe("folders and reminders on schedule", () => {
     const upload = await messagesIn(yesterday.space);
     expect(upload).toHaveLength(1);
     const folder = await folderOf(yesterday.id);
-    expect(upload[0].text).toContain(`Please upload your pictures and videos here: <${folder!.folder_url}|📁 ${folder!.folder_path!.split("/")[1]}>`);
+    expect(upload[0].text).toContain(`Please upload your pictures and videos here: <${folder!.folder_url}|📁 ${folder!.folder_path!.split("/").at(-1)}>`);
 
     // The scheduler runs every 5 minutes: nothing is posted twice.
     await schedule();
@@ -102,6 +104,39 @@ describe("folders and reminders on schedule", () => {
     await admin.from("event_photo_folders").update({ folder_id: null, folder_url: null, folder_path: null }).eq("event_id", now.id);
     await HANDLERS["drive.ensure_folder"]({ payload: { event_id: now.id } } as never, deps);
     expect((await folderOf(now.id))!.folder_id).toBe(before!.folder_id);
+  });
+});
+
+describe("folders somebody touched, events that moved (2026-12-26)", () => {
+  const ensure = (id: string) => HANDLERS["drive.ensure_folder"]({ payload: { event_id: id } } as never, deps);
+  let trip: string;
+  beforeAll(async () => {
+    trip = (await createEvent({ title: "Photo trip", starts_at: hoursFromNow(24 * 5) })).id;
+    created.push(trip);
+  });
+  it("a moved event gets its folder under the new date while the old one is empty; with photos in it, it stays", async () => {
+    await ensure(trip);
+    const first = (await folderOf(trip))!;
+    const moved = hoursFromNow(24 * 7);
+    await admin.from("events").update({ starts_at: moved }).eq("id", trip);
+    await ensure(trip);
+    const second = (await folderOf(trip))!;
+    expect(second.folder_id).not.toBe(first.folder_id);
+    expect(second.folder_path!.split("/").at(-1)).toBe(`${berlinDate(moved)} Photo trip`);
+    await admin.from("fake_drive_files").insert({ id: `f-${crypto.randomUUID()}`, folder_id: second.folder_id!, file_name: "1.jpg" });
+    await admin.from("events").update({ title: "Photo trip, renamed" }).eq("id", trip);
+    await ensure(trip);
+    expect((await folderOf(trip))!.folder_id).toBe(second.folder_id);
+  });
+
+  it("a folder deleted in Drive comes back, so the link works again", async () => {
+    const gone = (await folderOf(trip))!;
+    await admin.from("fake_drive_folders").delete().eq("id", gone.folder_id!);
+    expect(await countPhotos({ payload: { event_id: trip } } as never, deps)).toEqual({ photos: 0 });
+    const back = (await folderOf(trip))!;
+    expect(back.folder_id).not.toBe(gone.folder_id);
+    expect(back.photo_count).toBe(0);
+    expect(back.count_error).toBeNull();
   });
 });
 

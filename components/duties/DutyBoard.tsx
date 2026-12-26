@@ -31,7 +31,7 @@ export function DutyBoard({ slots, me, newbie, now }: { slots: DutySlot[]; me: s
               <DateTile iso={s.startsAt} />
               <div className="min-w-44 flex-1">
                 <p className="flex items-center gap-1.5 text-xs text-gray-600">
-                  <Icon className="size-3.5" aria-hidden="true" />
+                  <Icon className="size-3.5 shrink-0" aria-hidden="true" />
                   {berlinTime(s.startsAt)}
                   {s.location && ` · ${s.location}`}
                 </p>

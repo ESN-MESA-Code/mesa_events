@@ -36,6 +36,8 @@ export interface Viewer {
   accepted: boolean;
   /** Team roles, from the database (public.my_roles()), never from the client. */
   roles: AppRole[];
+  /** Chose at the first sign-in between the Academy and the app (profiles.first_start); false: ask (/welcome). */
+  startChosen: boolean;
 }
 
 /** The signed-in Workspace member and their roles, or null. Cached per request. */
@@ -46,7 +48,7 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
   } = await supabase.auth.getUser();
   if (!isWorkspaceUser(user)) return null;
   const { data } = await supabase.rpc("my_context");
-  const ctx = (data ?? {}) as { accepted?: boolean; roles?: AppRole[] };
+  const ctx = (data ?? {}) as { accepted?: boolean; roles?: AppRole[]; first_start?: string | null };
   const meta = user.user_metadata ?? {};
   return {
     id: user.id,
@@ -54,5 +56,6 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
     name: String(meta.full_name ?? meta.name ?? "") || user.email!.split("@")[0],
     accepted: ctx.accepted === true,
     roles: ctx.accepted ? (ctx.roles ?? []) : [],
+    startChosen: ctx.first_start !== null,
   };
 });

@@ -1,10 +1,11 @@
 // Operation MESA's presentation (docs/academy/README.md): the slides the
 // facilitator projects, their notes, and what the room does in each stage.
 //
-// The room practises on the staging site: everyone signs in with their own
-// Google account and does the real steps on demo data; the facilitator plays
-// the Events team, an OC and Finance in a second browser through staging's
-// demo sign-in, pressing MESA's real buttons on the projector. Nothing here talks
+// The room practises on the staging site: everyone gets a practice
+// account of their own there (docs/STAGING.md, "Workshops – practice accounts":
+// a demo member with an event to run) and does the real steps on demo data; the
+// facilitator plays the Events team, an OC and Finance in a second browser through
+// the shared roles of staging's demo sign-in, pressing MESA's real buttons on the projector. Nothing here talks
 // to the database – the slides are content, the stage lives in the browser.
 //
 // Pure: no React (tests/unit/academyPresentation.test.ts).
@@ -38,13 +39,14 @@ export const STAGES: Stage[] = [
     key: "welcome",
     title: "Welcome",
     minutes: 0,
-    screen: { headline: "Operation MESA", lines: ["Open MESA on your phone and sign in with your ESN Google account.", "Everyone on their own phone – no teams."] },
-    tasks: ["Sign in to the practice site.", "Accept the confidentiality rules – every member's first step."],
+    screen: { headline: "Operation MESA", lines: ["Open the practice site on your phone, type the access code and get your practice account.", "Everyone on their own phone – no teams."] },
+    tasks: ["Type the access code, then your first name → Get my practice account.", "Accept the confidentiality rules – every member's first step.", "Where do you want to start? → Go straight to the app."],
     say: [
-      "While people come in: help everyone sign in. Phones work; a laptop helps for Mission 04.",
+      "While people come in: help everyone get a practice account. Say the access code out loud – it isn't on the slide. Phones work; a laptop helps for the description in Mission 03.",
+      "No Google account needed: the practice account is a made-up member with an event of their own next month.",
       "Today we use the practice site: real MESA, made-up events and people – press every button.",
     ],
-    hints: ["Sign-in fails? Check it's the ESN Google account, not a private one.", "No phone or laptop? They sit with a neighbour and watch – and do the missions in the Academy afterwards."],
+    hints: ["Signed out, or lost the page? Same phone, same site: “Get my practice account” leads back to your event while you're signed in; otherwise it makes a new account – that's fine.", "“All practice accounts are in use”? Admin → Demo data → Reset demo data frees them – before the workshop, not during it.", "No phone or laptop? They sit with a neighbour and watch – and do the missions in the Academy afterwards."],
   },
   {
     key: "brief",
@@ -54,7 +56,7 @@ export const STAGES: Stage[] = [
       headline: "Your mission. Your team. Your MESA.",
       lines: ["Five missions. The tasks are on this screen – you stay in MESA.", "Everyone on their own phone: your form, your event, your receipt.", "No race. Stuck? Hand up – or open the mission in MESA Academy: every step, with screenshots."],
     },
-    tasks: ["Open MESA on Home and keep it open – the tasks come on this screen.", "Check that Home greets you by your name."],
+    tasks: ["Open MESA on Home and keep it open – the tasks come on this screen.", "Open Home: it greets you by the name you typed."],
     say: [
       "Welcome to Operation MESA! In 40 minutes you'll know your way around MESA – the app for every event, volunteer slot and euro.",
       "You stay in MESA the whole time – the tasks are on this screen. Each mission is also a page in MESA Academy, with every step and screenshots: for when you're stuck, and for later.",
@@ -64,14 +66,14 @@ export const STAGES: Stage[] = [
   {
     key: "flow",
     title: "The big picture",
-    minutes: 4,
+    minutes: 3,
     screen: { headline: "One month of events – every team in it", lines: [] },
     tasks: ["Find where you come in as a member (🙋 row).", "Which team approves an event's price?"],
     say: [
       "Before we open the app: how does a month of events work here? Six teams, six phases.",
       "Ideas by the 7th, the volunteer form until the 15th, the roster about the 17th, descriptions by the 20th – all in the month before.",
       "Then the event month: posted, advertised, run – and the hand-in and payout afterwards.",
-      "Each box is a place in MESA. The five missions take you there – starting with the one you'll see most: Home.",
+      "The missions follow the same way: Home first, then from the idea to the team, the event, the money and the thank-you.",
     ],
     hints: ["→ reveals the next phase. The whole picture: Academy → Big picture."],
     steps: PHASES.length,
@@ -82,41 +84,43 @@ export const STAGES: Stage[] = [
     minutes: 4,
     mission: "basecamp",
     screen: { headline: "Your Basecamp", lines: ["Home answers one question: what's next for me?"] },
-    tasks: ["Home: what's waiting in Your priorities?", "My events: what's there – and why might it be empty?", "Name the three places MESA's news reaches you."],
+    tasks: ["Home: what's waiting in Your priorities?", "My events: which event is yours – and what's your role?", "Name the three places MESA's news reaches you."],
     say: ["Open Home. Three figures, Your priorities, what's coming up.", "There's no inbox in MESA – so where does news reach you?"],
-    hints: ["The three places: Your priorities on Home, the badges in the navigation, Google Chat.", "Phone: the bottom bar, then Menu.", "Your priorities shows the open volunteer form – that's Mission 02."],
+    hints: ["The three places: Your priorities on Home, the badges in the navigation, Google Chat.", "Phone: the bottom bar, then Menu.", "Your practice event is next month, and you're its OC. The volunteer form in Your priorities is Mission 02."],
   },
   {
     key: "m2",
-    title: "Mission 02 – Event Explorer",
-    minutes: 6,
+    title: "Mission 02 – From Idea to Team",
+    minutes: 7,
     mission: "events",
-    screen: { headline: "Event Explorer", lines: ["Find an event you'd go to – then volunteer for real."] },
-    tasks: ["Calendar → ESN events: open an event and find when, where, how much.", "Volunteer → ESN events: rank at least two events, say how many you can do, submit.", "Find the three ways to volunteer (the three tabs)."],
+    screen: { headline: "From Idea to Team", lines: ["Every event starts as an idea – and needs a team."] },
+    tasks: ["Ideas → Propose an idea: a title and a one-line pitch.", "Calendar → ESN events: open an event and find when, where, how much.", "Volunteer → ESN events: rank at least two events, say how many you can do, submit."],
     say: [
-      "Calendar → ESN events: open one and read it like a detective – when, where, how much, who.",
+      "It starts with an idea: pitch one in a line – what it is, why internationals would love it. The Events team builds the month from these.",
+      "The month is on the Calendar: open an event – when, where, how much, who.",
       "Then Volunteer: rank at least two events and submit. It's locked afterwards – like the real thing.",
       "When everyone's in, I'm the Events team: I close the form and run the allocation. Watch the screen.",
     ],
-    hints: ["Rank = how keen you are: Top choice beats Happy to.", "Submit asks once more – confirm in the dialog."],
+    hints: ["Rank = how keen you are: Top choice beats Happy to.", "Submit asks once more – confirm in the dialog.", "The three ways to volunteer are the three tabs: ESN events, Office hours & Stammtisch, Trips & big events."],
     play: {
       as: "Events team",
-      steps: ["Team → Events: open next month's card.", "“Close form now” → Close the form.", "“Run allocation” – read the summary out loud: how many placed, top choices met."],
+      steps: ["Team → Events: show the ideas coming in, then open the month whose form is open (the month after next).", "“Close form now” → Close the form.", "“Run allocation” – read the summary out loud: how many placed, top choices met."],
     },
   },
   {
     key: "m3",
     title: "Mission 03 – Teamwork Makes MESA Work",
-    minutes: 4,
+    minutes: 5,
     mission: "teamwork",
-    screen: { headline: "Teamwork Makes MESA Work", lines: ["You've got an event. Meet your team."] },
-    tasks: ["My events: open the event you were placed on.", "Team: who's the OC, who helps?", "Status: what's done before, on the day, after?", "Find Drop out – don't press it."],
+    screen: { headline: "Teamwork Makes MESA Work", lines: ["You're the OC of an event. Meet your team – and get it ready."] },
+    tasks: ["My events: open your practice event. Team: who helps?", "Description: start it and write the introduction. What do the checks still miss?", "Status: what's done before, on the day, after?", "Find Drop out – don't press it."],
     say: [
-      "First I confirm the roster – now everyone sees it. Check My events: that's your event.",
-      "Open it: who's the OC, who helps, what does Status say is done? The Chat space is where the team talks.",
+      "First I confirm the roster – now everyone sees it. Check My events: were you placed? Your practice event is there too.",
+      "Open your practice event: you're the OC, two helpers are on it. In real life the Chat space is where you talk.",
+      "The description comes first: you write it, Comms approves the text, Finance the price – then MESA posts it. Two minutes: start yours.",
       "Find where you'd drop out – and why the reason matters. Don't press it.",
     ],
-    hints: ["Not placed? That happens in real months too – look at your neighbour's event.", "The Chat welcome messages: Admin → Demo outbox on the practice site."],
+    hints: ["Not placed from the form? That happens in real months too – your practice event is yours either way.", "The description saves as you type; nobody has to finish it today.", "The Chat welcome messages: Admin → Demo outbox on the practice site."],
     play: { as: "Events team", steps: ["“Confirm roster” → Confirm roster.", "Show one event's team on the big screen."] },
   },
   {
@@ -182,12 +186,12 @@ export const STAGES: Stage[] = [
   {
     key: "m5",
     title: "Mission 05 – Make MESA Better",
-    minutes: 4,
+    minutes: 3,
     mission: "community",
-    screen: { headline: "Make MESA Better", lines: ["Thank someone. Bring an idea."] },
-    tasks: ["Sugar → thank someone in this room – say what they did.", "Ideas → propose an idea for an event.", "Where do wishes for the app go?"],
-    say: ["Two ways to make MESA better: thank people, and bring ideas.", "A sugar note to someone in this room – specific, not “thanks for everything”. Then pitch an event idea."],
-    hints: ["Good pitch: what it is, why internationals would love it, rough costs.", "App wishes go to the Feedback button, not to Ideas."],
+    screen: { headline: "Make MESA Better", lines: ["Say thank you – and what should be better."] },
+    tasks: ["Sugar → thank someone in this room – say what they did.", "Where do wishes for the app go – and where ideas for events?"],
+    say: ["The event is over and paid for. Now the two things that make the next one better: a thank-you, and feedback.", "A sugar note to someone in this room – specific, not “thanks for everything”. Then it starts again, with the next idea."],
+    hints: ["Everyone with a practice account is in the To field, with “(practice)” after the name.", "App wishes go to the Feedback button, not to Ideas."],
   },
   {
     key: "debrief",
@@ -207,7 +211,7 @@ export const STAGES: Stage[] = [
     minutes: 0,
     screen: { headline: "You're MESA ready", lines: ["Keep going at your own pace: MESA Academy – your role's path, the Quick Reference."] },
     tasks: [],
-    say: ["Thank everyone. Afterwards: Admin → Demo data → Reset demo data, so the next workshop starts fresh."],
+    say: ["Thank everyone. Afterwards: Admin → Demo data → Reset demo data – it removes the practice accounts – and change the access code."],
   },
 ];
 
