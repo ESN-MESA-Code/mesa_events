@@ -9,6 +9,8 @@ import { acceptIdea, clearVolunteerResponse, createEvent, dropEvent, mergeIdea, 
 import { plural } from "@/lib/plural";
 import { CategoryBadge, CategorySelect, FormatSelect } from "@/components/Sorting";
 import { suggestCategory, type Category, type Format } from "@/lib/formats";
+import { NO_SERIES, SeriesField, seriesInput } from "@/components/SeriesField";
+import { DescriptionPeek } from "@/components/DescriptionPeek";
 import { DateTile } from "@/components/DateTile";
 import { Megaphone } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -208,11 +210,12 @@ export function ScheduleRow({ event, canEdit, canMark = canEdit, categories, for
 /** A format fills title, type, helpers, place and category; the category is suggested from the title until picked. */
 export function AddEventForm({ cycleId, defaultStart, categories, formats }: { cycleId: string; defaultStart: string; categories: Category[]; formats: Format[] }) {
   const { run, pending, error } = useAction();
-  const blank = { title: "", type: "standard" as EventType, starts_at: defaultStart, location: "", meeting_point: "", helpers_needed: 2, ocs_needed: 1, category_id: "", format_id: "" };
+  const blank = { title: "", type: "standard" as EventType, starts_at: defaultStart, location: "", meeting_point: "", helpers_needed: 2, ocs_needed: 1, category_id: "" };
   const [v, setV] = useState(blank);
+  const [series, setSeries] = useState(NO_SERIES);
   const [pickedCategory, setPickedCategory] = useState(false);
   const [open, setOpen] = useState(false);
-  const categoryId = pickedCategory || v.format_id ? v.category_id : (suggestCategory({ title: v.title }, categories)?.id ?? "");
+  const categoryId = pickedCategory || series.formatId ? v.category_id : (suggestCategory({ title: v.title }, categories)?.id ?? "");
   if (!open) {
     return (
       <Button variant="outline" onClick={() => setOpen(true)}>
@@ -225,32 +228,31 @@ export function AddEventForm({ cycleId, defaultStart, categories, formats }: { c
       className="grid gap-3 sm:grid-cols-2 rounded-lg border border-dashed border-gray-300 p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        run(createEvent, { cycle_id: cycleId, ...v, location: v.location || null, meeting_point: v.meeting_point || null, helpers_needed: Number(v.helpers_needed), ocs_needed: Number(v.ocs_needed), category_id: categoryId || null, format_id: v.format_id || null }, () => {
+        run(createEvent, { cycle_id: cycleId, ...v, location: v.location || null, meeting_point: v.meeting_point || null, helpers_needed: Number(v.helpers_needed), ocs_needed: Number(v.ocs_needed), category_id: categoryId || null, ...seriesInput(series) }, () => {
           setV(blank);
+          setSeries(NO_SERIES);
           setPickedCategory(false);
           setOpen(false);
         });
       }}
     >
-      {formats.length > 0 && (
-        <Field label="Series" htmlFor="new-format" hint="Is it a run of an earlier event? Fills in name, type, helpers, place, meeting point and category">
-          <FormatSelect
-            id="new-format"
-            formats={formats}
-            categories={categories}
-            value={v.format_id}
-            empty="None – something new"
-            onChange={(id) => {
-              const f = formats.find((x) => x.id === id);
-              setV(f ? { ...v, format_id: id, title: v.title || f.name, type: f.type, helpers_needed: f.helpers_needed, location: v.location || f.location || "", meeting_point: v.meeting_point || f.meeting_point || "", category_id: f.category_id ?? v.category_id } : { ...v, format_id: "" });
-            }}
-          />
-        </Field>
-      )}
+      <SeriesField
+        id="new-format"
+        formats={formats}
+        categories={categories}
+        value={series}
+        event={{ title: v.title, type: v.type, startsAt: v.starts_at, categoryId }}
+        onChange={(next) => {
+          // A series fills in what it usually is: name, type, helpers, place, meeting point and category.
+          const f = next.formatId !== series.formatId ? formats.find((x) => x.id === next.formatId) : undefined;
+          setSeries(next);
+          if (f) setV({ ...v, title: v.title || f.name, type: f.type, helpers_needed: f.helpers_needed, location: v.location || f.location || "", meeting_point: v.meeting_point || f.meeting_point || "", category_id: f.category_id ?? v.category_id });
+        }}
+      />
       <Field label="Title" htmlFor="new-title">
         <Input id="new-title" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} required />
       </Field>
-      <Field label="Category" htmlFor="new-category" hint={!pickedCategory && !v.format_id && categoryId ? "Suggested from the title" : undefined}>
+      <Field label="Category" htmlFor="new-category" hint={!pickedCategory && !series.formatId && categoryId ? "Suggested from the title" : undefined}>
         <CategorySelect
           id="new-category"
           categories={categories}
@@ -334,7 +336,7 @@ export function IdeaCard({
   const [note, setNote] = useState("");
   const [date, setDate] = useState(idea.date);
   const [categoryId, setCategoryId] = useState(idea.categoryId ?? "");
-  const [formatId, setFormatId] = useState(idea.formatId ?? "");
+  const [series, setSeries] = useState({ ...NO_SERIES, formatId: idea.formatId ?? "" });
   const format = formats.find((f) => f.id === idea.formatId);
   const planned = idea.formatId ? events.filter((e) => e.formatId === idea.formatId) : [];
 
@@ -372,6 +374,7 @@ export function IdeaCard({
       )}
       {sameFormatIdeas > 0 && <p className="text-xs text-esn-dark">{plural(sameFormatIdeas, "more idea")} for {format?.name ?? "this series"} this month – merge them?</p>}
       {idea.pitch && <p className="line-clamp-6 whitespace-pre-line text-sm text-gray-700">{idea.pitch}</p>}
+      {format && <DescriptionPeek className="self-start" formatId={format.id} title={format.name} />}
       {canEdit && mode === "none" && (
         <div className="mt-auto flex flex-wrap gap-1 border-t border-gray-100 pt-3">
           <Button size="sm" onClick={() => setMode("accept")}>
@@ -393,7 +396,7 @@ export function IdeaCard({
           className="grid gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            run(acceptIdea, { idea_id: idea.id, cycle_id: cycleId, type, starts_at: start, helpers_needed: Number(helpers), category_id: categoryId || null, format_id: formatId || null });
+            run(acceptIdea, { idea_id: idea.id, cycle_id: cycleId, type, starts_at: start, helpers_needed: Number(helpers), category_id: categoryId || null, ...seriesInput(series) });
           }}
         >
           <Field label="Event type" htmlFor={`type-${idea.id}`}>
@@ -414,20 +417,18 @@ export function IdeaCard({
           <Field label="Category" htmlFor={`cat-${idea.id}`}>
             <CategorySelect id={`cat-${idea.id}`} categories={categories} value={categoryId} onChange={setCategoryId} />
           </Field>
-          <Field label="Series" htmlFor={`fmt-${idea.id}`}>
-            <FormatSelect
-              id={`fmt-${idea.id}`}
-              formats={formats}
-              categories={categories}
-              value={formatId}
-              empty="None – it happens once"
-              onChange={(id) => {
-                setFormatId(id);
-                const f = formats.find((x) => x.id === id);
-                if (f?.category_id) setCategoryId(f.category_id);
-              }}
-            />
-          </Field>
+          <SeriesField
+            id={`fmt-${idea.id}`}
+            formats={formats}
+            categories={categories}
+            value={series}
+            event={{ title: idea.title, type, startsAt: start, categoryId }}
+            onChange={(next) => {
+              const f = next.formatId !== series.formatId ? formats.find((x) => x.id === next.formatId) : undefined;
+              setSeries(next);
+              if (f?.category_id) setCategoryId(f.category_id);
+            }}
+          />
           <div className="flex gap-2">
             <Button size="sm" disabled={pending}>
               Add to schedule

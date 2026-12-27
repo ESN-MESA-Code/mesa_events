@@ -141,20 +141,28 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
     />
   );
 
-  const workspacePanel = (
-    <WorkspacePanel
-      eventId={id}
-      workspace={ws ? { ...ws, candidate_url: candidateUrl ?? null, held_url: heldUrl ?? null, files: coerceFiles(ws.files) } : null}
-      earlier={earlierWorkspace}
-      canEdit={canEdit}
-      isAdmin={isAdmin}
-      canRepair={running && (isAdmin || (isStaff && (!over || isOc)))}
-      running={running}
-      needsSeries={needsSeries}
-      showFiles={files === "open"}
-      over={over}
-      organiser={isOc || isEvents}
-    />
+  // One card for Drive: the folder, and what is in it when opened (2026-12-27: it was a card at the top and another at the end).
+  const drive = (
+    <div className="rounded-2xl border border-gray-200 bg-white px-4 py-1 shadow-card sm:px-6">
+      {usable && ws && (
+        <div className="border-b border-gray-100 py-2">
+          <WorkspaceLink workspace={ws} />
+        </div>
+      )}
+      <WorkspacePanel
+        eventId={id}
+        workspace={ws ? { ...ws, candidate_url: candidateUrl ?? null, held_url: heldUrl ?? null, files: coerceFiles(ws.files) } : null}
+        earlier={earlierWorkspace}
+        canEdit={canEdit}
+        isAdmin={isAdmin}
+        canRepair={running && (isAdmin || (isStaff && (!over || isOc)))}
+        running={running}
+        needsSeries={needsSeries}
+        showFiles={files === "open"}
+        over={over}
+        organiser={isOc || isEvents}
+      />
+    </div>
   );
 
   if (!canEdit && !hasContent(playbook) && !debrief && !earlier.length && !ws?.folder_url && !ws?.drive_problem) {
@@ -170,15 +178,11 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
 
   return (
     <div className="mx-auto max-w-[960px] space-y-6 [overflow-wrap:anywhere]" data-testid="playbook">
-      {usable && ws && (
-        <div className="rounded-2xl border border-esn/15 bg-white px-4 py-2 sm:px-6">
-          <WorkspaceLink workspace={ws} />
-        </div>
-      )}
+      {!started && drive}
       {needsSeries && !usable && (!ws?.drive_problem || ws.drive_problem === "series") && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-gray-200 bg-white px-5 py-2 text-sm">
           <span>Event workspace · Waiting for the event series</span>
-          <Link className="inline-flex min-h-11 items-center font-medium text-esn hover:underline" href={`/events/${id}/description#series`}>Set up in Description →</Link>
+          <Link className="inline-flex min-h-11 items-center font-medium text-esn hover:underline" href={`/events/${id}#series`}>Choose it on the Overview →</Link>
         </div>
       )}
       {ownDebrief}
@@ -198,7 +202,7 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
           {!canEdit && !editor && !advice && <p className="text-sm text-gray-500">No checklist yet.</p>}
         </section>
       )}
-      {workspacePanel}
+      {started && drive}
       {history.length > 0 && (
         <details className="rounded-2xl border border-gray-200 bg-white px-5">
           <summary className="cursor-pointer py-4 font-semibold">

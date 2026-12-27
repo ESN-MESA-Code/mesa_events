@@ -13,6 +13,7 @@
 // Only the configured pretix (default: ESN Germany's tickets.esn-germany.de,
 // organiser esnmesamunich) is read. Text is turned into plain text and the
 // pages render it as text – never as HTML.
+import { plainLinks } from "@/lib/description/template";
 
 const DEFAULT_PRETIX = "https://tickets.esn-germany.de";
 const DEFAULT_ORGANIZER = "esnmesamunich";
@@ -271,7 +272,7 @@ export function pretixDifferences(
   if (page.pricesCents.length && app.priceCents !== null && !page.pricesCents.includes(app.priceCents)) {
     out.push({ field: "price", message: `pretix sells at ${pretixPriceLabel(page.pricesCents)}, the app says ${app.priceCents === 0 ? "free" : `€ ${(app.priceCents / 100).toFixed(2)}`}.` });
   }
-  if (page.text && app.approvedText && bare(page.text) !== bare(app.approvedText)) {
+  if (page.text && app.approvedText && bare(page.text) !== bare(plainLinks(app.approvedText))) {
     out.push({ field: "text", message: "The text on pretix differs from the approved description – the website and ESN Activities show pretix's." });
   }
   return out;

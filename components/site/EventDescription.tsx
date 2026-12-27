@@ -136,6 +136,29 @@ export function EventDescription({ event, pretixText = null }: { event: SiteEven
         </section>
       )}
 
+      {d.links.length > 0 && (
+        <Block id="links-title" title="Links">
+          <ul className="flex flex-wrap gap-3 lg:gap-2" data-testid="event-links">
+            {d.links.map((l, i) => (
+              <li key={i} className="min-w-0">
+                <a
+                  href={l.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-12 items-center gap-2.5 rounded-full border-2 border-blue px-5 py-2 text-[17px] font-bold leading-snug text-blue transition-colors [overflow-wrap:anywhere] hover:bg-blue hover:text-white lg:min-h-11 lg:px-4 lg:text-[15px]"
+                >
+                  {l.label}
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+                    <path d="M8 16 17 7M9 7h8v8" />
+                  </svg>
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+
       {d.closing && (
         <ToneField as="div" card tone={toneOf(event.family)} className="rounded-[24px] p-7 sm:p-9 lg:p-6">
           <p className="display max-w-[30ch] text-[28px] leading-[1.1] text-blue sm:text-[36px] lg:text-[24px]">We can’t wait to {d.closing}!</p>

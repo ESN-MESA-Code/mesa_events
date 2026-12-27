@@ -152,7 +152,7 @@ test.describe("public website", () => {
   test("an event's description is laid out from its fields and the ticket button opens its pretix page", async ({ page }) => {
     const tag = Math.random().toString(36).slice(2, 7);
     const pretix = `https://pretix.eu/esnmesa/e2e-${tag}/`;
-    const fields = { hook: "Ready for the lake?", intro: "A day at the lake.", program: "10:00 Meet at the station\nSwim", bring: "Towel, Sun cream", importantHeading: "Good to know", important: "Swim at your own risk", closing: "See you there", esnGoal: "internal goal, never public" };
+    const fields = { hook: "Ready for the lake?", intro: "A day at the lake.", program: "10:00 Meet at the station\nSwim", bring: "Towel, Sun cream", links: "Reserve a boat | https://boats.example.com/reserve", importantHeading: "Good to know", important: "Swim at your own risk", closing: "See you there", esnGoal: "internal goal, never public" };
     const event = await createEvent({ title: `Site lake day ${tag}`, starts_at: daysFromNow(6), oc: USERS.oc });
     try {
       expect((await admin.from("descriptions").upsert({ event_id: event.id, status: "published", fields, approved_fields: fields, approved_text: "Ready for the lake?", published_at: new Date().toISOString() })).error).toBeNull();
@@ -167,6 +167,7 @@ test.describe("public website", () => {
       await expect(text.getByRole("listitem").filter({ hasText: "Meet at the station" })).toBeVisible();
       await expect(text.getByRole("listitem").filter({ hasText: "Towel" })).toBeVisible();
       await expect(text.getByRole("heading", { name: "Good to know" })).toBeVisible();
+      await expect(text.getByRole("link", { name: /Reserve a boat/ })).toHaveAttribute("href", "https://boats.example.com/reserve");
       expect(await page.content()).not.toContain("internal goal");
       await expect(page.getByTestId("get-tickets")).toHaveAttribute("href", pretix);
     } finally {

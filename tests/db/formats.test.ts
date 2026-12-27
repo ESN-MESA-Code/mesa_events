@@ -175,6 +175,19 @@ describe("sorting past events and merging formats", () => {
     expect((await F.mergeFormats(events_, { from: a, into: c })).ok).toBe(true);
     expect((await text(c))!.fields).toMatchObject({ hook: "a night out" });
     expect(await text(a)).toBeNull();
+    // "Keep the old one", per event.
+    const event = await createEvent({ title: name("keeps"), starts_at: "2097-04-01T18:00:00Z", oc: USERS.oc, helpers: [] });
+    try {
+      for (const u of [USERS.member, USERS.oc]) {
+        expect((await F.keepSeriesText(await actionContext(u), { event_id: event.id })).ok).toBe(false);
+        expect((await (await as(u)).rpc("keep_series_text", { event: event.id })).error?.code).toBe("42501");
+      }
+      expect((await F.keepSeriesText(await actionContext(USERS.comms), { event_id: event.id })).ok).toBe(true);
+      expect((await F.keepSeriesText(events_, { event_id: event.id })).ok).toBe(true);
+      expect((await admin.from("event_series_text_decisions").select("decided_by").eq("event_id", event.id).single()).data!.decided_by).toBe(USERS.events.email);
+    } finally {
+      await admin.from("events").delete().eq("id", event.id);
+    }
     // Null takes it away.
     expect((await F.saveSeriesText(events_, { format_id: c, fields: null })).ok).toBe(true);
     expect(await text(c)).toBeNull();
@@ -187,5 +200,18 @@ describe("sorting past events and merging formats", () => {
     await admin.from("descriptions").upsert({ event_id: ev.id, status: "published", published_at: new Date().toISOString(), fields: { title: "x" }, approved_fields: { title: name("inspiring") } });
     const { data } = await (await as(USERS.member)).rpc("inspiration_events");
     expect(data!.find((e) => e.event_id === ev.id)).toMatchObject({ category_id: hiking, format_id: format });
+
+    // "What happens there?" on an idea's card: the approved description, not a draft; the series' text goes first.
+    await admin.from("descriptions").update({ fields: { intro: "a draft" }, approved_fields: { intro: "as published" } }).eq("event_id", ev.id);
+    const member = await actionContext(USERS.member);
+    const read = async (i: object) => ((await F.readDescription(member, i)) as { data?: unknown }).data;
+    expect(await read({ format_id: null, event_id: ev.id })).toMatchObject({ name: name("inspiring"), fields: { intro: "as published" } });
+    expect(await read({ format_id: format, event_id: null })).toMatchObject({ fields: { intro: "as published" } });
+    await admin.from("event_series_texts").insert({ format_id: format, fields: { intro: "the usual" } });
+    expect(await read({ format_id: format, event_id: ev.id })).toMatchObject({ name: name("Partnachklamm hike"), from: null, fields: { intro: "the usual" } });
+    await admin.from("event_series_texts").delete().eq("format_id", format);
+    // Not published: a member gets nothing of it.
+    await admin.from("descriptions").update({ published_at: null }).eq("event_id", ev.id);
+    expect(await read({ format_id: null, event_id: ev.id })).toMatchObject({ fields: null });
   });
 });

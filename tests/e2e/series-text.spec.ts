@@ -82,3 +82,55 @@ test("a description becomes the series' text, and the next run starts from it", 
     await admin.from("event_formats").delete().eq("id", series!.id);
   }
 });
+
+test("after the approval Comms is asked whether the next runs start from the new text", async ({ page, as }) => {
+  const name = `Boat trip ${Math.random().toString(36).slice(2, 7)}`;
+  const words = { hook: "a boat trip", intro: "Join us. It is lovely.", program: "Boat at [fill in: boat time]\nWalk", bring: "Water 💧", closing: "see you!" };
+  const { data: series } = await admin.from("event_formats").insert({ name }).select("id").single();
+  await admin.from("event_series_texts").insert({ format_id: series!.id, fields: words, updated_at: "2026-01-01T00:00:00Z" });
+  const event = await createEvent({ title: name, starts_at: "2097-03-10T09:00:00Z", oc: USERS.oc, helpers: [] });
+  const approve = (fields: object, at: string) => admin.from("descriptions").upsert({ event_id: event.id, fields: { ...words, title: name, dateIso: "2097-03-10", time: "10:00", ...fields }, status: "approved", approved_at: at }, { onConflict: "event_id" });
+  try {
+    await admin.from("events").update({ format_id: series!.id }).eq("id", event.id);
+    const question = page.getByTestId("series-text-question");
+    await as(USERS.comms);
+
+    // Only the gap was filled in: nothing to ask.
+    await approve({ program: "Boat at 08:12\nWalk" }, "2026-02-01T10:00:00Z");
+    await page.goto(`/events/${event.id}/description`);
+    await expect(page.getByTestId("series-text-open")).toBeVisible();
+    await expect(question).toHaveCount(0);
+
+    // Other words: asked, and "keep" is remembered.
+    await approve({ program: "Boat at 08:12\nSwim" }, "2026-02-02T10:00:00Z");
+    await page.reload();
+    await expect(question).toContainText("It differs from the text of the series: What will happen?");
+    await question.getByRole("button", { name: "Keep the old one" }).click();
+    await expect(question).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId("series-text-open")).toBeVisible();
+    await expect(question).toHaveCount(0);
+
+    // Approved again: asked again; the gap is back in the new text.
+    await approve({ program: "Boat at 08:12\nSwim" }, "2096-02-03T10:00:00Z");
+    await page.reload();
+    await question.getByRole("button", { name: "Compare and use" }).click();
+    const dialog = question.getByTestId("series-text-dialog");
+    await expect(dialog.getByTestId("series-text-changes")).toContainText("Swim");
+    await expect(dialog.getByLabel("What will happen?")).toHaveValue("Boat at [fill in: boat time]\nSwim");
+    await dialog.getByRole("button", { name: "Replace the text" }).click();
+    await expect(question).toHaveCount(0);
+    expect((await admin.from("event_series_texts").select("fields").eq("format_id", series!.id).single()).data!.fields).toMatchObject({ program: "Boat at [fill in: boat time]\nSwim" });
+
+    // The OC does not decide it.
+    await admin.from("event_series_texts").update({ fields: words, updated_at: "2026-01-01T00:00:00Z" }).eq("format_id", series!.id);
+    await as(USERS.oc);
+    await page.goto(`/events/${event.id}/description`);
+    await expect(page.getByTestId("description-status")).toBeVisible();
+    await expect(question).toHaveCount(0);
+  } finally {
+    await admin.from("jobs").delete().eq("event_id", event.id);
+    await admin.from("events").delete().eq("id", event.id);
+    await admin.from("event_formats").delete().eq("id", series!.id);
+  }
+});

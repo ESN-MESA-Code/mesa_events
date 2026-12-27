@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Camera, FileImage, FileSpreadsheet, FileText, Folder, FolderOpen, Lock, RefreshCw, File as FileIcon, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Camera, FileImage, FileSpreadsheet, FileText, Folder, Lock, RefreshCw, File as FileIcon, TriangleAlert } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";
 import { DriveProblemNote } from "@/components/DriveProblemNote";
 import { PlanPicker } from "./PlanPicker";
@@ -89,12 +89,11 @@ export function WorkspacePanel({
   const canRetry = isAdmin && !!workspace?.drive_problem && !!(workspace.folder_url || workspace.held_url);
   const problem = !!(workspace?.drive_problem || workspace?.sync_error || workspace?.photos_error || fileProblems.length || workspace?.copy_unclear || workspace?.copy_left_out);
   return (
-    <details id="workspace" open={problem || showFiles} className="@container scroll-mt-4 rounded-2xl border border-gray-200 bg-white px-5 open:pb-5 [&_button]:min-h-11" data-testid="workspace">
-      <summary className="cursor-pointer py-4 font-semibold">
-        <FolderOpen className="mr-2 inline size-5 text-esn" aria-hidden="true"/>
-        Event files in Drive
-        {problem ? <span className="block pl-11 text-sm sm:ml-2 sm:inline sm:pl-0 text-amber-800">Needs attention</span> :
-          earlier && !copied && <span className="block pl-11 text-sm sm:ml-2 sm:inline sm:pl-0 font-normal text-gray-600">Previous files available</span>}
+    <details id="workspace" open={problem || showFiles} className="@container scroll-mt-4 open:pb-4 [&_button]:min-h-11" data-testid="workspace">
+      <summary className="cursor-pointer py-3 text-sm font-semibold">
+        {usable ? "Files" : "Event files in Drive"}{own.length > 0 && ` (${own.length})`}
+        {problem ? <span className="block pl-4 text-sm sm:ml-2 sm:inline sm:pl-0 text-amber-800">Needs attention</span> :
+          earlier && !copied && <span className="block pl-4 text-sm sm:ml-2 sm:inline sm:pl-0 font-normal text-gray-600">Previous files available</span>}
       </summary>
       <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         {running && (canRetry || (canEdit && (workspace?.folder_url || (mayMake && !needsSeries)))) && (

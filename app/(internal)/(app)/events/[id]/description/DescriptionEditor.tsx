@@ -2,6 +2,8 @@
 
 import { callAction } from "@/lib/clientAction";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from "react";
+import { CopyFor } from "@/components/CopyFor";
+import { LinksField } from "@/components/LinksField";
 import { supabase } from "@/lib/supabase/client";
 import {
   CONFIG,
@@ -41,7 +43,7 @@ import type { EventMeeting } from "@/lib/meeting";
 import { RiskNotice } from "@/components/attendance/RiskNotice";
 import { VenueFields } from "./VenueFields";
 import { SortingBar, type Sorting } from "./SortingBar";
-import { SeriesTextDialog } from "@/components/SeriesText";
+import { SeriesTextDialog, SeriesTextQuestion } from "@/components/SeriesText";
 import type { Category } from "@/lib/formats";
 
 type Status = "draft" | "submitted" | "changes_requested" | "approved" | "published" | string;
@@ -90,7 +92,7 @@ interface Props {
   /** The last published run of this event's format, offered first. */
   lastRun?: { eventId: string; format: string; date: string } | null;
   /** Its series and the text that keeps for new runs, offered before the last run's (2026-12-27). */
-  series?: { id: string; name: string; text: DescriptionFields | null; updated: string | null; canSave: boolean } | null;
+  series?: { id: string; name: string; text: DescriptionFields | null; updated: string | null; canSave: boolean; /** Approved since anybody decided about the text: ask whether new runs start from this one. */ ask: boolean } | null;
   /** The event's category and format, shown above the description. */
   sorting?: Sorting;
   reviews: Array<{ id: string; reviewer: string; decision: string; comment: string; when: string }>;
@@ -746,6 +748,11 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
 
   return (
     <div id="description" className="grid grid-cols-1 gap-6 xl:grid-cols-[15rem_minmax(0,1fr)_minmax(0,1fr)] scroll-mt-4">
+      {series?.canSave && series.ask && (status === "approved" || status === "published") && (
+        <div className="empty:hidden xl:col-span-3">
+          <SeriesTextQuestion eventId={eventId} series={series} fields={fields} />
+        </div>
+      )}
       {/* Comms' decision at the top, staying in view (usability review #17). */}
       {reviewing && (
         <div className="sticky top-0 z-20 xl:col-span-3 rounded-xl border border-esn/30 bg-white/95 p-3 shadow-md backdrop-blur space-y-2" data-testid="review-bar">
@@ -1005,6 +1012,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                 <>
                   {text("program", "What does the event look like? (one point per line)", { area: true })}
                   {text("bring", "What should I bring? (one item per line, end with an emoji)", { area: true, placeholder: "Good mood 😄" })}
+                  <LinksField value={fields.links} onChange={(v) => change("links", v)} onBlur={flush} />
                 </>
               )}
               {step === "extras" && (
@@ -1086,6 +1094,8 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
               ESN MESA <span className="font-normal text-gray-400">· preview of the post in the event&apos;s Chat space</span>
             </p>
             <div className="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm leading-relaxed break-words text-gray-800 [&_a]:text-esn [&_a]:underline" data-testid="preview" dangerouslySetInnerHTML={{ __html: rendered.html }} />
+            {/* Comms copies what is approved; before that the text may still change. */}
+            {can.review && (status === "approved" || status === "published") && <CopyFor fields={fields} />}
             {fields.riskNotice.trim() && (
               <div className="mt-3">
                 <p className="mb-1.5 text-xs font-semibold text-gray-700" aria-hidden="true">

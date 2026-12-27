@@ -10,6 +10,7 @@
 // (createInternalEvent; the staffing actions below accept them for their
 // event), and any event on the track can be run again (repeatEvent).
 import { z } from "zod";
+import { seriesFields, settleSeries } from "@/lib/actions/series";
 import { ActionError, dbError, defineAction, forbidden, notFound, PAGES, requireRole, uuid, type ActionContext, type Member } from "@/lib/actions/core";
 import { localDateTime } from "@/lib/actions/planning";
 import { BIG_EVENT_TYPES } from "@/lib/bigEvents";
@@ -42,8 +43,9 @@ export const createBigEvent = defineAction(
     helpers_needed: z.number().int().min(0).max(50).default(2),
     capacity: z.number().int().min(1).max(100_000).nullable().default(null),
     description_deadline: localDateTime.nullable().default(null),
+    ...seriesFields,
   }),
-  async (ctx, i) => {
+  async (ctx, { comes_back, drive_category, ...i }) => {
     requireRole(ctx, "events");
     if (i.ends_at && i.ends_at < i.starts_at) throw new ActionError("failed", "The end is before the start.");
     if (i.description_deadline && i.description_deadline > i.starts_at) throw new ActionError("failed", "The description is due after the event starts.");
@@ -53,6 +55,7 @@ export const createBigEvent = defineAction(
       .select("id")
       .single();
     dbError(error);
+    await settleSeries(ctx, data!.id, { comes_back, drive_category });
     return { id: data!.id };
   },
   { revalidate: REVALIDATE }
@@ -170,6 +173,7 @@ export const createInternalEvent = defineAction(
     });
     dbError(error);
     if (i.format_id) dbError((await ctx.supabase.from("events").update({ format_id: i.format_id }).eq("id", data as string)).error);
+    await settleSeries(ctx, data as string);
     return { id: data as string };
   },
   { revalidate: REVALIDATE }

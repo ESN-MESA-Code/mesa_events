@@ -6,10 +6,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
-import { CategorySelect } from "@/components/Sorting";
+import { DescriptionPeek } from "@/components/DescriptionPeek";
+import { CategorySelect, FormatSelect } from "@/components/Sorting";
 import { proposeIdea } from "@/app/actions/planning";
 import { EVENT_TYPES, EVENT_TYPE_LABELS } from "@/lib/labels";
-import { formatKey, suggestCategory, type Category } from "@/lib/formats";
+import { formatKey, suggestCategory, type Category, type Format } from "@/lib/formats";
 import { ideaFromEarlier, type EarlierEvent, type IdeaPrefill } from "@/lib/inspiration";
 import { cycleTimeline, type TimelineDays } from "@/lib/timeline";
 import { formatDate, formatDateTime, monthLabel } from "@/lib/dates";
@@ -44,6 +45,7 @@ const EMPTY: Values = { title: "", proposed_date: "", pitch: "", helpers_needed:
 export function IdeaForm({
   prefill,
   categories,
+  formats,
   earlier,
   earliest,
   days,
@@ -52,6 +54,7 @@ export function IdeaForm({
 }: {
   prefill?: (IdeaPrefill & { nonce: number }) | null;
   categories: Category[];
+  formats: Format[];
   /** The earlier events the title offers (lib/inspiration.ts earlierEvents). */
   earlier: EarlierEvent[];
   earliest: string;
@@ -100,10 +103,10 @@ export function IdeaForm({
   );
   const [categoryByHand, setCategoryByHand] = useState(false);
 
-  function pickEarlier(g: EarlierEvent) {
+  function pickEarlier(g: EarlierEvent, keepTitle = false) {
     const fill = ideaFromEarlier(g, earliest);
     setSource(g);
-    setValue("title", fill.title, { shouldValidate: formState.isSubmitted });
+    if (!keepTitle || !getValues("title")?.trim()) setValue("title", fill.title, { shouldValidate: formState.isSubmitted });
     setValue("format_id", fill.format_id ?? "");
     if (!dirty.pitch) setValue("pitch", fill.pitch);
     if (!dirty.proposed_date && fill.proposed_date) setValue("proposed_date", fill.proposed_date, { shouldValidate: formState.isSubmitted });
@@ -118,6 +121,23 @@ export function IdeaForm({
   function unlink() {
     setSource(null);
     setValue("format_id", "");
+  }
+
+  /** Picked in the field: as from the title's list, or – for a series that has not run yet – with what it usually is. */
+  function pickSeries(id: string) {
+    if (!id) return unlink();
+    const g = earlier.find((x) => x.format?.id === id);
+    if (g) return pickEarlier(g, true);
+    const f = formats.find((x) => x.id === id)!;
+    setSource(null);
+    setValue("format_id", id);
+    if (!getValues("title")?.trim()) setValue("title", f.name, { shouldValidate: formState.isSubmitted });
+    if (!dirty.helpers_needed) setValue("helpers_needed", f.helpers_needed);
+    if (!dirty.type_suggestion) setValue("type_suggestion", f.type);
+    if (f.category_id && !categoryByHand) {
+      setValue("category_id", f.category_id);
+      setPicked(true);
+    }
   }
 
   return (
@@ -166,11 +186,17 @@ export function IdeaForm({
             text={title ?? ""}
             options={earlier}
             categories={categories}
-            onPick={pickEarlier}
+            onPick={(g) => pickEarlier(g)}
             invalid={!!e.title}
             placeholder={earlier.length ? "e.g. Pub quiz in English – or search earlier events" : "e.g. Pub quiz in English"}
           />
         </Field>
+        {formats.length > 0 && (
+          <Field label="Series" htmlFor="idea-series" hint={formatId ? undefined : "Only if this event ran before, such as Karaoke or a trip to Salzburg. Otherwise leave it."}>
+            <FormatSelect id="idea-series" formats={formats} categories={categories} value={formatId ?? ""} onChange={pickSeries} empty="None – something new" />
+            {formatId && <DescriptionPeek formatId={formatId} title={formats.find((f) => f.id === formatId)?.name ?? "this event"} />}
+          </Field>
+        )}
         <Field label="Pitch" htmlFor="idea-pitch" hint="What is it, why would internationals love it, rough costs?" error={e.pitch?.message}>
           <Textarea id="idea-pitch" rows={4} {...register("pitch")} />
         </Field>

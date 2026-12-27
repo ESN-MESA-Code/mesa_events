@@ -2778,3 +2778,21 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
   series the list is searched and filtered; a row says only what tells series apart, and opening it shows its text,
   details and runs with what can be done there. "To sort" counts events without a category and repeats without a series.
   Comms opens the page too (from its own, "Series texts"): it changes the texts and reads the rest.
+- **After an approval the app asks Comms and the Events team** whether new runs should start from this description
+  (2026-12-27; nobody remembered the small link). Only when the words say something else: a filled-in gap is no change,
+  and becomes a gap again in the new text. "Keep the old one" is noted per event (`event_series_text_decisions`); the
+  next approval asks again. Never by itself: what holds for one evening only would slip in.
+- **The series is chosen with the idea** (2026-12-27, replacing the box on the Description tab and before it on the
+  Playbook): the idea form has the field, the Events team confirms it when it accepts the idea or adds an event, and may
+  start a new series there ("It may come again"). The place in Drive follows from that (`lib/actions/series.ts`); only a
+  series without one asks, with a suggestion. What cannot be settled never stops the event: its Overview says so, and
+  there the OC and the Events team also correct it.
+- **The Playbook keeps its layout** (reviewed 2026-12-27): last time's advice, tasks, things to bring, then what earlier
+  runs left. Drive is one card now, the folder with its files; before the event at the top, afterwards below the debrief.
+- **Links have a fixed place in a description** (2026-12-27): up to five, each with a name ("Route", "Buy your ticket"),
+  under "🔗 LINKS", the last block before "We can't wait to …". The website shows buttons; Chat, pretix, Telegram and ESN Activities the name as
+  the link, never the long address. Only web addresses are taken; a series' text keeps its links, or a gap for one.
+- **"What happens there?" on the idea cards** (2026-12-27: members' ideas, "Get inspired", the Events team's ideas and the
+  idea form): opens the text of the series, else the approved description of the last run. Fetched on opening.
+- **"Copy for Telegram / pretix"** beside an approved post (2026-12-27): pretix gets Markdown, Telegram formatted text
+  (with the addresses as a fallback). No Instagram button: captions cannot link, and Comms writes them by hand.

@@ -42,6 +42,14 @@ test("Get inspired → Propose this again", async ({ page, as }) => {
   await page.getByLabel("Big turnout").uncheck();
   await page.getByLabel("Time of year").selectOption({ label: "Any time of year" });
 
+  // What one does there, without leaving the page: the description of its last run.
+  await quiz.getByRole("button", { name: /What happens at/ }).click();
+  const peek = page.getByTestId("description-peek").filter({ visible: true });
+  await expect(peek).toContainText("As it was on");
+  await expect(peek).toContainText("The quiz is back.");
+  await peek.getByRole("button", { name: "Close" }).click();
+  await expect(peek).toHaveCount(0);
+
   await quiz.getByRole("button", { name: "Propose this again" }).click();
   const form = page.getByTestId("idea-form");
   await expect(form.getByLabel("Title")).toHaveValue("Zebraquiz");

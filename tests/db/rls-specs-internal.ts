@@ -25,6 +25,12 @@ async function staffOf(): Promise<Match> {
   const ev = await internalOf("stammtisch");
   return insertRow("internal_event_people", { internal_event_id: ev.id, profile_id: USERS.volunteer1.id, role: "helper" });
 }
+// "Keep the old one" on an event's description (2026-12-27).
+async function textDecision(): Promise<Match> {
+  const e = await insertRow("events", { title: "RLS text", starts_at: "2999-01-06T18:00:00Z", created_by: TEST_TAG });
+  await admin.from("event_series_text_decisions").insert({ event_id: e.id as string });
+  return { event_id: e.id as string };
+}
 // A member checked in to a Tuesday Talk (round 2026-11-03 (2)).
 async function checkInOf(): Promise<Match> {
   const ev = await internalOf("tuesday_talk");
@@ -116,6 +122,14 @@ export const SPECS_INTERNAL: Spec[] = [
         allowed: NOBODY,
       },
     ],
+  },
+  {
+    // Written through keep_series_text() only (tests/db/formats.test.ts).
+    table: "event_series_text_decisions",
+    select: [{ name: "a decision about a series' text", make: () => textDecision(), allowed: ["events", "comms"] }],
+    insert: [{ payload: async () => ({ event_id: (await insertRow("events", { title: "RLS text", starts_at: "2999-01-06T18:00:00Z", created_by: TEST_TAG })).id }), allowed: NOBODY, match: (p) => ({ event_id: p.event_id as string }) }],
+    update: [{ name: "a decision about a series' text", make: () => textDecision(), patch: () => ({ decided_by: "x" }), allowed: NOBODY }],
+    delete: [{ name: "a decision about a series' text", make: () => textDecision(), allowed: NOBODY }],
   },
   {
     table: "internal_kind_settings",

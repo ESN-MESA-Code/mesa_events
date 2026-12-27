@@ -56,9 +56,9 @@ export function EventStatusList({ groups }: { groups: StatusGroup[] }) {
                   const inner = (
                     <>
                       <StepIcon kind={r.state} />
-                      <span className={cn("min-w-0 flex-1 truncate font-medium", r.state === "later" ? "text-gray-500" : "text-gray-900")}>{r.label}</span>
+                      <span className={cn("min-w-0 flex-1 font-medium", r.state === "later" ? "text-gray-500" : "text-gray-900")}>{r.label}</span>
                       {r.detail && (
-                        <span className={cn("min-w-0 truncate text-right text-xs", r.state === "late" ? "font-semibold text-red-700" : "text-gray-500")} title={r.detail}>
+                        <span className={cn("min-w-0 max-w-[65%] text-right text-xs sm:truncate", r.state === "late" ? "font-semibold text-red-700" : "text-gray-500")} title={r.detail}>
                           {r.detail}
                         </span>
                       )}

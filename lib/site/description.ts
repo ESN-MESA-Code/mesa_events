@@ -3,7 +3,7 @@
 // emojis and repeated date lines. The field rules (bullets, paragraphs, hook,
 // closing) are the template's own (lib/description/template.ts, pure).
 // Tests: tests/unit/siteDescription.test.ts.
-import { bullets, normalizeClosing, normalizeHook, oneLine, paragraph } from "@/lib/description/template";
+import { bullets, descriptionLinks, normalizeClosing, normalizeHook, oneLine, paragraph, plainLinks } from "@/lib/description/template";
 
 export interface ProgramStep {
   /** "Saturday", "20:30", "Day 2" – when the line starts with one */
@@ -16,6 +16,8 @@ export interface EventDetails {
   intro: string[];
   program: ProgramStep[];
   bring: string[];
+  /** The route, a ticket page … */
+  links: { label: string; url: string }[];
   important: { title: string; items: string[] } | null;
   /** The event depends on the weather. */
   weather: boolean;
@@ -50,16 +52,17 @@ export function eventDetails(raw: unknown): EventDetails | null {
     intro: paragraph(text("intro")).split("\n\n").filter(Boolean),
     program: bullets(text("program")).map(programStep),
     bring: bullets(text("bring")).map(capital),
+    links: descriptionLinks(text("links")),
     important: important.length ? { title: heading ? capital(heading === heading.toUpperCase() ? heading.toLowerCase() : heading) : "Good to know", items: important } : null,
     weather: r.weather === true,
     closing: normalizeClosing(text("closing")) || null,
     priceNote: oneLine(text("priceNote")).replace(/^\((.*)\)$/, "$1") || null,
   };
-  return d.hook || d.intro.length || d.program.length || d.bring.length || d.important ? d : null;
+  return d.hook || d.intro.length || d.program.length || d.bring.length || d.links.length || d.important ? d : null;
 }
 
 /** The published text without the bold markers: for events whose fields are not there. */
-export const plainDescription = (text: string | null) => (text ?? "").replace(/(^|\n)\*([^*\n]+)\*(?=\n|$)/g, "$1$2");
+export const plainDescription = (text: string | null) => plainLinks(text ?? "").replace(/(^|\n)\*([^*\n]+)\*(?=\n|$)/g, "$1$2");
 
 // ── The pretix page's text, laid out the same way (round 2026-12-19) ───────
 // Comms writes the pretix text from the app's template, so it has a known
@@ -86,8 +89,8 @@ const headingTitle = (line: string) => {
 /** The pretix text as sections, or null when it has nothing to lay out beyond plain paragraphs. */
 export function detailsFromText(text: string | null | undefined): EventDetails | null {
   if (!text) return null;
-  const d: EventDetails = { hook: null, intro: [], program: [], bring: [], important: null, weather: false, closing: null, priceNote: null };
-  type Section = "program" | "bring" | "important";
+  const d: EventDetails = { hook: null, intro: [], program: [], bring: [], links: [], important: null, weather: false, closing: null, priceNote: null };
+  type Section = "program" | "bring" | "links" | "important";
   let section: Section | null = null;
   const extra: { title: string; items: string[] }[] = [];
   const blocks = text.split(/\n{2,}/).map((b) => b.split("\n").map((l) => l.trim()).filter(Boolean));
@@ -117,7 +120,7 @@ export function detailsFromText(text: string | null | undefined): EventDetails |
       if (isHeading(line)) {
         flushProse();
         const t = line.toUpperCase();
-        section = /BRING|PACK|NEED/.test(t) ? "bring" : /PLAN|LOOK LIKE|PROGRAM|SCHEDULE|AGENDA|HAPPEN/.test(t) ? "program" : "important";
+        section = /^\W*LINKS?\W*$/u.test(t) ? "links" : /BRING|PACK|NEED/.test(t) ? "bring" : /PLAN|LOOK LIKE|PROGRAM|SCHEDULE|AGENDA|HAPPEN/.test(t) ? "program" : "important";
         if (section === "important") extra.push({ title: headingTitle(line), items: [] });
         continue;
       }
@@ -126,6 +129,13 @@ export function detailsFromText(text: string | null | undefined): EventDetails |
         const value = item ?? line;
         if (section === "program") d.program.push(programStep(value));
         else if (section === "bring") d.bring.push(capital(value));
+        else if (section === "links") {
+          // "Route: https://…", or "Route (https://…)" as pretixText.ts writes a named link.
+          const m = value.match(/^(.*?)\s*\((https?:\/\/\S+)\)$/i) ?? value.match(/^(.*?)[\s:–-]*(https?:\/\/\S+)$/i);
+          const found = m ? descriptionLinks(`${m[1]!.replace(/\|/g, " ")} | ${m[2]}`) : [];
+          if (found.length) d.links.push(...found);
+          else d.intro.push(value);
+        }
         else extra.at(-1)!.items.push(value);
         continue;
       }
@@ -137,6 +147,6 @@ export function detailsFromText(text: string | null | undefined): EventDetails |
   // The first notes box keeps its own heading; later ones join it.
   const notes = extra.filter((e) => e.items.length);
   if (notes.length) d.important = { title: notes[0]!.title, items: notes.flatMap((n) => n.items) };
-  const laidOut = d.program.length || d.bring.length || d.important || d.closing || d.hook;
+  const laidOut = d.program.length || d.bring.length || d.links.length || d.important || d.closing || d.hook;
   return laidOut ? d : null;
 }

@@ -9,7 +9,6 @@ import type { Category, Format } from "@/lib/formats";
 import { plural } from "@/lib/plural";
 
 export interface Sorting {
-  separateSeries?: boolean;
   categoryId: string | null;
   formatId: string | null;
   /** Earlier runs of the format that took place. */
@@ -37,19 +36,19 @@ export function SortingBar({ eventId, sorting, onCategory }: { eventId: string; 
 
   function save() {
     // A format brings its category when none is picked (as the database does).
-    const categoryId = draft.categoryId || (!sorting.separateSeries && sorting.formats.find((f) => f.id === draft.formatId)?.category_id) || "";
-    run(updateEvent, { id: eventId, category_id: categoryId || null, ...(sorting.separateSeries ? {} : { format_id: draft.formatId || null }) }, () => {
+    const categoryId = draft.categoryId || sorting.formats.find((f) => f.id === draft.formatId)?.category_id || "";
+    run(updateEvent, { id: eventId, category_id: categoryId || null, format_id: draft.formatId || null }, () => {
       if (categoryId !== current.categoryId) onCategory(categoryOf(current.categoryId), categoryOf(categoryId));
       setCurrent({ categoryId, formatId: draft.formatId });
       setEditing(false);
-    }, sorting.separateSeries ? "Category saved." : "Category and series saved.");
+    }, "Category and series saved.");
   }
 
   if (editing) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm [&_select]:w-full" data-testid="sorting-bar">
         <CategorySelect aria-label="Category" categories={sorting.categories} value={draft.categoryId} onChange={(id) => setDraft({ ...draft, categoryId: id })} className="h-8" />
-        {!sorting.separateSeries && <FormatSelect
+        <FormatSelect
           aria-label="Series"
           formats={sorting.formats}
           categories={sorting.categories}
@@ -57,7 +56,7 @@ export function SortingBar({ eventId, sorting, onCategory }: { eventId: string; 
           empty="None – it happens once"
           onChange={(id) => setDraft({ formatId: id, categoryId: sorting.formats.find((f) => f.id === id)?.category_id ?? draft.categoryId })}
           size="sm"
-        />}
+        />
         {draft.formatId !== current.formatId && <p className="basis-full text-xs text-gray-500">If the event is still ahead, its folder in Drive moves to the place of the series.</p>}
         <Button size="sm" disabled={pending} onClick={save}>
           Save
@@ -90,7 +89,7 @@ export function SortingBar({ eventId, sorting, onCategory }: { eventId: string; 
         </dt>
         <dd className="mt-1">{current.categoryId ? <CategoryBadge category={categoryOf(current.categoryId)} /> : <span className="text-gray-500">None yet</span>}</dd>
       </div>
-      {!sorting.separateSeries && <div>
+      <div>
         <dt className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Series</dt>
         <dd className="mt-0.5">
           {format ? (
@@ -102,7 +101,7 @@ export function SortingBar({ eventId, sorting, onCategory }: { eventId: string; 
             <span className="text-gray-500">A one-off</span>
           )}
         </dd>
-      </div>}
+      </div>
     </dl>
   );
 }

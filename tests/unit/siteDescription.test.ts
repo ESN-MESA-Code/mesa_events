@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { htmlToText } from "@/lib/site/pretixText";
 import { detailsFromText, eventDetails, plainDescription, programStep } from "@/lib/site/description";
 
 describe("an event's description on the website", () => {
@@ -17,7 +18,7 @@ describe("an event's description on the website", () => {
       importantHeading: "⚠️ LATECOMERS", important: "We leave on time.", weather: true, closing: "We can’t wait to dance with you ✨", priceNote: "(drinks included)",
     })!;
     expect(d).toEqual({
-      hook: "a night out", intro: ["One line.", "Another."], program: [{ when: null, text: "Meet" }, { when: null, text: "Dance" }], bring: ["ID card", "Water"],
+      hook: "a night out", intro: ["One line.", "Another."], program: [{ when: null, text: "Meet" }, { when: null, text: "Dance" }], bring: ["ID card", "Water"], links: [],
       important: { title: "Latecomers", items: ["We leave on time."] }, weather: true, closing: "dance with you", priceNote: "drinks included",
     });
   });
@@ -56,4 +57,12 @@ describe("detailsFromText: the pretix text laid out like the fields (round 2026-
     expect(detailsFromText("Just come by.\n\nSee you there.")).toBeNull();
     expect(detailsFromText(null)).toBeNull();
   });
+});
+
+it("named links are kept apart, from the fields and from a pretix text", () => {
+  const links = [{ label: "Route", url: "https://www.komoot.com/tour/1" }];
+  expect(eventDetails({ links: "Route | https://www.komoot.com/tour/1\nBad | javascript:alert(1)" })?.links).toEqual(links);
+  expect(detailsFromText("🎒 BRING ALONG\n• Water\n\n🔗 LINKS\n• Route: https://www.komoot.com/tour/1")).toMatchObject({ bring: ["Water"], links, important: null });
+  expect(detailsFromText(htmlToText("<p>🔗 LINKS<br>• <a href=\"https://www.komoot.com/tour/1\">Route</a></p>"))?.links).toEqual(links);
+  expect(plainDescription("• <https://www.komoot.com/tour/1|Route>")).toBe("• Route: https://www.komoot.com/tour/1");
 });
