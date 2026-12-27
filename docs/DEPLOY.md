@@ -38,7 +38,52 @@ production Supabase project before it touches anything.
 
 **Rollback:** in Vercel → mesa-events → Deployments, "Promote to Production" on the previous one
 (instant), or tag the previous good commit again (`v2026.12.22.3` on it). Migrations are not rolled
-back – see the rules below.
+back – see the rules below. Back past a release that changed the Drive jobs: read the next section first.
+
+### Releases that change the Drive jobs
+
+The first one is the release with `20261227000100_drive_identity.sql`; its migration refuses to run on production
+while a job runs, and unless the mark of step 1 (`job_runner_url_paused`) is there – no address at all does not count.
+A database that `private.config` does not call `staging` or `development` is treated as production, unless it is
+empty. Those two are let through before anything is checked, also while a job runs. (`npm run test:migration`.) A worker of the version before finds folders and Docs by name, so it must not work next to
+the new one. In the SQL editor of production:
+
+1. **Pause:** nothing starts jobs from now on; the app queues them, and they wait (Chat messages too).
+   ```sql
+   update private.config set key = 'job_runner_url_paused' where key = 'job_runner_url';
+   ```
+2. **Let the running ones finish.** Repeat until it says 0 (a request already on its way may still start some, so
+   wait a minute before the first look). A job whose worker died stays `running`: older than ten minutes, set it
+   back with `update public.jobs set status = 'pending', locked_at = null, locked_by = null where status =
+   'running' and locked_at < now() - interval '10 minutes';`.
+   ```sql
+   select count(*) from public.jobs where status = 'running';
+   ```
+3. **Release** as above: tag, approve. Wait until the run is green ("The site answers").
+4. **Check** in Vercel that the new deployment is the current one of production.
+5. **Resume:**
+   ```sql
+   update private.config set key = 'job_runner_url' where key = 'job_runner_url_paused';
+   ```
+   Look at Admin → Jobs a few minutes later: no failed Drive job. And at Admin, "Folders to put right in
+   Drive": it fills as the jobs look at the folders.
+6. **What is still open:** run `scripts/drive-cutover.sql` in the SQL editor before and after step 5 (it only reads):
+   whether the jobs are paused, folder ids not confirmed in Drive yet, folders in dispute, old exports nobody has
+   dealt with. Again until the open ones are 0. An old export that is dealt with in Drive:
+   `update public.drive_old_exports set settled_at = now() where file_id = '…';`
+   Where folders were joined in Drive before the release, `scripts/drive-retired-ids.sql` says whether the app still
+   knows an old one: fill in their ids (not in the repository) and how many there are, before step 5. It ends with an error
+   unless that number fits, and it must find none; otherwise leave the
+   jobs paused and put the event's row right first.
+
+**Who looks at albums:** the app asks Drive once about every photo folder after the release (about 100 an hour, those
+of members' events first), and about members' events every week from then on. Until the first round is through, an
+old album shared with guests is not known. **IT** has what it finds, and whether it keeps up, at Admin,
+"Folders to put right in Drive", and jobs that fail at Admin → Jobs.
+
+**Rolling back past such a release:** pause first (step 1 and 2), then promote the older deployment, and **leave the
+jobs paused** until a newer version is live again. The older app works, but its Chat, Drive and role jobs wait. Do
+not resume them on the older version: its photo jobs would look for folders by name and store what they find.
 
 ## Rules for migrations
 
@@ -202,6 +247,60 @@ It reads the groups, creates a Chat space with you and posts in it, sends you a 
 writes and trashes a folder in each drive, and posts a test alert – with the app's own clients, no
 app and no database. Each failure comes with what to fix. Afterwards delete the space
 "MESA Events check – delete me" in Chat (the app may not delete spaces).
+
+**Proof on real Drive** (once, before the release with the event folders of 2026-12-27): `npm run proof:drive`
+on two empty test drives with the bot user in its real role. It shows what Google's documentation leaves open
+(reserved folder ids in a shared drive, reading who may open a folder, moves with contents, stamps on copies), and
+that the app's jobs refuse where they should. How to run it is at the top of `scripts/drive-proof.mjs`. It refuses
+the real drives, and test drives whose name, members or contents are not what the private input file says. An outside
+guest gets read access to empty folders only; that access is taken away and checked before anything goes to the bin,
+and the run fails if it, or any other clean-up, cannot be confirmed. The jobs use a database made for the run.
+If anybody or anything unexpected turns up in the test drives, the test work ends, the guest is taken out, and the
+rest stays for somebody to look at. First `npm run proof:drive -- --check-settings`: whether the settings mean the
+drives written down as production.
+
+**Old exports in Drive.** The Docs exported before 2026-12-27 are listed in `public.drive_old_exports` (event, kind,
+file id); the app leaves them alone.
+
+**"The folder … in Drive is gone / was moved / is in the bin"** (a failed Drive job): a semester folder is not where
+the app knows it, or that of a category or series in the workspace drive. Put it back in Drive, and the job goes
+through on "Retry". Only if it is gone for good, let the app look by name again (photo drive, categories):
+`delete from public.drive_containers where path = 'Public Events/2026 WiSe';` For a series, whose path is
+`series:<id>`, the app then makes a new folder, or stops and asks if there is one of that name; a reviewed id in
+`drive_series.folder_choice` has to go as well.
+
+**Places in the photo drive** (2026-12-27). A semester may be there under another name ("WiSe_26-27", "Wise_26",
+"26/27 WiSe"). The app makes no second folder then and takes none by such a name; its photo jobs for that semester fail
+until somebody has set the right folder. So before the jobs are resumed, `photos` in `scripts/drive-series.sql` gets
+"Public Events", "Internal Events" and the current semester of each, by id; `scripts/drive-cutover.sql` lists what is
+set. Two folders for one semester are for a person to compare: nothing goes to the bin because the app stopped.
+"Network Events" is kept by hand.
+The version before looks for "2026 WiSe" by name, so it may make a second one until the moment of the release. Hence,
+inside the pause, right before `scripts/drive-series.sql` and once more before resuming:
+`npm run check:places -- --list <the private list>`. It only reads. It stops at a category, series or photo place that is not
+where the list says, is called like another one or is on the list twice; at a folder of this semester or a later one that
+is not on the list or there twice; and if somebody may open the workspaces but not the photos. Older semesters are only
+named: the app makes no album in one with another name until it is set. As long as it
+says STOP, the jobs stay paused.
+
+**Series in Event Workspaces** (2026-12-27). A workspace lies in `<category>/<series>/<edition>`; the photo drive keeps
+audience, semester and album. The app takes no existing series folder by its name. After the migration, still inside
+the release pause, fill in `scripts/drive-series.sql` and run it: the ids of the six category folders, without which
+the app makes no workspace at all (it never makes a category or looks for one by name), and the reviewed series
+(category, name, folder id). More series can follow with later batches.
+Before that, `scripts/drive-series-check.sql` (reads only) shows which series the app has already that may be one of the list, and
+which events ahead would get its place. A person decides; the same ones go into `joined`, by id. Without that a series of the
+same name stops the import. It queues no job: compare `select count(*), max(id::text) from jobs` before and after. Its result lists the events
+ahead that now have a place and no folder. At a series that has a folder and is not on
+the list the app stops and asks the Events team, which is safe but slow.
+**Semester folders at the top** ("2026 WiSe", "WiSe_26-27") are what the version before made, until the moment of the
+release. The new version makes none and puts nothing new into them; the workspaces in them go on where they are, their
+Docs are kept up to date, and nothing is moved or deleted by the release. Before it, look once more which events got a
+folder there since the last look. Whoever sorts the old workspaces takes them from there; an empty semester folder can
+then go to the bin by hand.
+Who moves old workspaces out of the semester folders does so in Drive: the app never moves them, and takes over the
+series of the folder it finds them in with the event's next change. Do not rename or move semester folders of the
+photo drive while jobs run.
 
 ### 3. GitHub – environments, variables, secrets
 

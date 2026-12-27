@@ -1,4 +1,4 @@
-// Event categories and formats (round 2026-11-01): what kind of event it is
+// Event categories and series (round 2026-11-01; "formats" until 2026-12-27, and still in the code and the database): what kind of event it is
 // (hiking, party, city tour, rally …) and which recurring event it is
 // another run of (Language Café, Partnachklamm hike, Bouldering).
 //
@@ -37,6 +37,10 @@ export interface Format {
   /** The usual meeting point when it is not the location (round 2026-11-02). */
   meeting_point: string | null;
   active: boolean;
+  /** Where its runs lie in Drive; null until somebody said so. */
+  place?: { category: string; name: string } | null;
+  /** The type in the names of its public photo albums; null: as suggested (lib/albumType.ts). */
+  album_type?: string | null;
 }
 
 export const categoryLabel = (c: Pick<Category, "emoji" | "name">) => `${c.emoji} ${c.name}`.trim();

@@ -80,11 +80,11 @@ async function expectNoTestJobFailed(since: string) {
   expect(mine.map((j) => `${j.kind} #${j.id}: ${j.last_error}`)).toEqual([]);
 }
 
-/** A month no other run uses, as "YYYY-MM". */
+let months = Math.floor(Math.random() * 600);
+/** A month no other test of the run uses, as "YYYY-MM": 2040–2089, seven months on each time, so that a test may take the year after it as well. */
 export function freshMonth() {
-  const year = 2040 + Math.floor(Math.random() * 50);
-  const month = 1 + Math.floor(Math.random() * 12);
-  return `${year}-${String(month).padStart(2, "0")}`;
+  months = (months + 7) % 600;
+  return `${2040 + Math.floor(months / 12)}-${String(1 + (months % 12)).padStart(2, "0")}`;
 }
 
 /** Waits until the editor's autosave reports all changes saved. */

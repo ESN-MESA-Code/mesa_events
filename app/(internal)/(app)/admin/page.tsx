@@ -1,3 +1,4 @@
+import { DriveRepairs } from "./DriveRepairs";
 import type { Metadata } from "next";
 import { createSessionClient } from "@/lib/supabase/session";
 import { requirePageRole } from "@/lib/access";
@@ -26,7 +27,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   await requirePageRole(["admin"], { page: "Admin" });
   const { demo } = await searchParams;
   const supabase = await createSessionClient();
-  const [{ data: members }, { data: jobs }, { data: settings }, { data: backups }, { data: feedback }, { data: siteAccess }] = await Promise.all([
+  const [repairs, checks, { data: members }, { data: jobs }, { data: settings }, { data: backups }, { data: feedback }, { data: siteAccess }] = await Promise.all([
+    supabase.rpc("drive_repairs"),
+    supabase.rpc("album_checks"),
     supabase.from("role_members").select("*").order("role").order("email"),
     supabase.from("jobs").select("id, kind, status, attempts, max_attempts, last_error, run_after, updated_at, idempotency_key").order("id", { ascending: false }).limit(50),
     supabase.from("app_settings").select("key, value").order("key"),
@@ -58,6 +61,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             Google services run in <strong>fake mode</strong> (no service account configured): Chat spaces, messages and the Drive
             photo folders are recorded in the database only (<code>npm run fake:drive</code> puts files into a folder).
           </Alert>
+        )}
+        {repairs.error || checks.error ? (
+          <Alert tone="warning">Drive repair information could not be loaded. Reload to try again.</Alert>
+        ) : (repairs.data.length > 0 || !!checks.data[0]?.overdue) && (
+          <DriveRepairs events={repairs.data} albums={checks.data[0] ?? { albums: 0, overdue: 0 }} />
         )}
         <Card data-testid="site-access">
           <CardHeader>

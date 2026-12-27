@@ -2,25 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
-import { hasRole } from "@/lib/roles";
+import { hasRole, isExecutive, readsEveryTeam } from "@/lib/roles";
 import { loadSorting } from "@/lib/sortingLoad";
 import { formatStats, unsortedGroups, type SortableEvent } from "@/lib/formats";
-import { plural } from "@/lib/plural";
+import { coerceFields } from "@/lib/description/template";
 import { nowMs } from "@/lib/dates";
-import { PageHeader } from "@/components/ui";
-import { CategoriesCard, FormatsCard, SortCard } from "./FormatsClient";
+import { PageHeader, buttonVariants } from "@/components/ui";
+import { CommsTabs } from "@/components/CommsTabs";
+import { SortingTabs } from "./SortingTabs";
+import { CategoriesCard, SortCard } from "./FormatsClient";
+import { SeriesList } from "./SeriesList";
 
-export const metadata: Metadata = { title: "Categories and formats" };
+export const metadata: Metadata = { title: "Categories and series" };
 
-// Categories and formats (round 2026-11-01): the Events team sorts events
-// into categories and formats (recurring events) – past ones from the bot
+// Categories and series (round 2026-11-01): the Events team sorts events
+// into categories and series (recurring events) – past ones from the bot
 // archive in bulk, with suggestions from the keywords and the names – and
 // keeps both lists. Executives read.
-export default async function FormatsPage() {
-  const viewer = await requirePageRole(["events"], { boardMayRead: true, page: "Events team" });
+// Three tabs since 2026-12-27: the list of series had grown past 130.
+export default async function FormatsPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
+  const wanted = (await searchParams).tab;
+  const asked = wanted === "sort" || wanted === "categories" ? wanted : "series";
+  const viewer = await requirePageRole(["events", "comms"], { boardMayRead: true, page: "Events team" });
   const canEdit = hasRole(viewer.roles, "events");
+  // Comms keeps the texts (2026-12-27); the series themselves, sorting and categories are the Events team's.
+  const isComms = hasRole(viewer.roles, "comms");
+  const onlyTexts = isComms && !canEdit && !readsEveryTeam(viewer.roles);
+  const tab = onlyTexts ? "series" : asked;
   const supabase = await createSessionClient();
-  const [{ categories, formats }, { data: rows }, { data: past }] = await Promise.all([
+  const [{ categories, formats }, { data: rows }, { data: past }, { data: renames }, { data: texts }] = await Promise.all([
     loadSorting(supabase),
     supabase
       .from("events")
@@ -30,6 +40,10 @@ export default async function FormatsPage() {
       .limit(5000),
     // Headcounts of the events that happened (list, else the report).
     supabase.rpc("inspiration_events"),
+    // Albums that get another name with another type.
+    supabase.rpc("album_rename_counts"),
+    // The description texts the series keep for new runs (2026-12-27).
+    supabase.from("event_series_texts").select("format_id, fields"),
   ]);
 
   const headcount = new Map((past ?? []).map((p) => [p.event_id, p.headcount]));
@@ -42,26 +56,27 @@ export default async function FormatsPage() {
   for (const e of events) if (e.format_id) runsOf.set(e.format_id, [...(runsOf.get(e.format_id) ?? []), e]);
   const perCategory = new Map<string, number>();
   for (const e of events) if (e.category_id) perCategory.set(e.category_id, (perCategory.get(e.category_id) ?? 0) + 1);
-  const withoutCategory = events.filter((e) => !e.category_id).length;
+  const textOf = new Map((texts ?? []).map((t) => [t.format_id, coerceFields(t.fields)]));
   const now = nowMs();
+
+  // What waits: no category yet, or ran more than once without a series. A one-off with a category is done.
+  const waiting = groups.filter((g) => g.events.some((e) => !e.category_id) || g.events.length > 1 || g.formatId).length;
 
   return (
     <>
       <PageHeader
-        title="Categories and formats"
-        description={
-          <>
-            What kind of event each one is, and which recurring event it is another run of – for Get inspired, the idea inbox and the description templates.{" "}
-            <Link href="/team/events" className="text-esn hover:underline">
-              Back to the Events team
-            </Link>
-          </>
-        }
-      />
-      <div className="space-y-6">
-        <p className="text-sm text-gray-600" data-testid="sorting-summary">
-          {plural(events.length, "event")} · {withoutCategory} without a category · {events.filter((e) => !e.format_id).length} without a format · {plural(formats.filter((f) => f.active).length, "format")}
-        </p>
+        title={onlyTexts ? "Comms" : "Categories and series"}
+        description="A series is an event that comes back, such as Karaoke or a trip to Salzburg. It keeps the text, the usual details and the past runs for the next organisers."
+      >
+        {!onlyTexts && (
+          <Link href="/team/events" className={buttonVariants({ variant: "outline" })}>
+            Events team
+          </Link>
+        )}
+      </PageHeader>
+      {onlyTexts ? <CommsTabs current="series" month={null} executive={isExecutive(viewer.roles)} /> : <SortingTabs current={tab} waiting={waiting} />}
+      <div className={onlyTexts ? undefined : "mt-6"}>
+        {tab === "sort" && (
         <SortCard
           canEdit={canEdit}
           categories={categories}
@@ -78,16 +93,22 @@ export default async function FormatsPage() {
             events: g.events.map((e) => ({ id: e.id, title: e.title, startsAt: e.starts_at })),
           }))}
         />
-        <FormatsCard
+        )}
+        {tab === "series" && (
+        <SeriesList
           canEdit={canEdit}
+          canEditText={canEdit || isComms}
           categories={categories}
           formats={formats.map((f) => {
             const runs = runsOf.get(f.id) ?? [];
             const done = runs.filter((r) => Date.parse(r.starts_at) <= now);
-            return { ...f, stats: formatStats(done), runs: runs.map((r) => ({ id: r.id, title: r.title, startsAt: r.starts_at, headcount: r.headcount })) };
+            return { ...f, text: textOf.get(f.id) ?? null, albums: renames?.find((r) => r.format_id === f.id)?.albums ?? 0, stats: formatStats(done), runs: runs.map((r) => ({ id: r.id, title: r.title, startsAt: r.starts_at, headcount: r.headcount, ahead: Date.parse(r.starts_at) > now })) };
           })}
         />
+        )}
+        {tab === "categories" && (
         <CategoriesCard canEdit={canEdit} categories={categories.map((c) => ({ ...c, events: perCategory.get(c.id) ?? 0 }))} />
+        )}
       </div>
     </>
   );

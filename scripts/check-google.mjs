@@ -284,10 +284,18 @@ for (const [label, name] of [
   try {
     const folder = await drive.ensureFolder([CHECK_FOLDER]);
     ok(`folder created in ${name}`);
-    await drive.upsertDoc(folder.id, "check", "<p>Written by npm run check:google.</p>");
-    const files = await drive.listFiles(folder.id);
-    if (files.length !== 1) throw new Error(`expected the test document in the folder, found ${files.length} file(s)`);
-    ok("document written and listed");
+    // Reads only. Reserved ids, retries, moves and guests: `npm run proof:drive`, on test drives.
+    if (!(await drive.readers(drive.root)).length) throw new Error("the drive does not say who may open it: the app would write nothing");
+    ok("who may open the drive can be read");
+    const mark = { eventId: crypto.randomUUID(), kind: "workspace" };
+    const event = await drive.createFolder({ id: await drive.newFolderId(), name: "event", parentId: folder.id, stamp: mark });
+    const docStamp = { ...mark, kind: "info" };
+    const doc = await drive.createDoc(event.id, "check", "<p>Written by npm run check:google.</p>", docStamp);
+    await drive.replaceDoc(doc.id, "<p>Written again.</p>", docStamp);
+    await drive.createShortcut(event.id, "link", folder.id, { ...mark, kind: "photos_link" });
+    const files = await drive.listFiles(event.id);
+    if (files.length !== 2) throw new Error(`expected the test document and a shortcut in the folder, found ${files.length} file(s)`);
+    ok("document written twice, shortcut made, both listed");
     await trash(folder.id);
     ok("check folder moved to the trash");
   } catch (e) {

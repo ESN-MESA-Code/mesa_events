@@ -548,8 +548,8 @@ function Editor({ ev, canEdit, onClose, rosterHref }: { ev: PlannerEvent; canEdi
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: `Delete ${ev.title} on ${ev.start.slice(0, 10)} and all later dates of its series?`,
-                        body: "Every later date of the series goes, with its OC and helpers. Earlier dates stay.",
+                        title: `Delete ${ev.title} on ${ev.start.slice(0, 10)} and all later repeated dates?`,
+                        body: "Every later repeated date goes, with its OC and helpers. Earlier dates stay.",
                         confirmLabel: "Delete this and later",
                         danger: true,
                       })

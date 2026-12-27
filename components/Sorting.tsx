@@ -1,6 +1,6 @@
 "use client";
 
-// Category badge and the category / format pickers of the idea, schedule and
+// Category badge and the category / series pickers of the idea, schedule and
 // event forms (round 2026-11-01).
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Badge, Select } from "@/components/ui";
@@ -32,7 +32,7 @@ export function CategorySelect({ categories, value, onChange, id, empty = "No ca
  * "Is this a new run of …?": the active formats by name, plus the current one
  * if it is hidden. Type to search (the list of formats keeps growing): the
  * name and the category match, accents and umlauts folded ("munchen" and
- * "muenchen" find "München"). The first row is always `empty` (no format).
+ * "muenchen" find "München"). The first row is always `empty` (no series).
  */
 export function FormatSelect({
   formats,
@@ -95,7 +95,7 @@ export function FormatSelect({
   const query = open ? text : "";
   const words = searchFold(query, true).split(" ").filter(Boolean);
   const hits = words.length ? choices.filter((c) => words.every((w) => c.hay.includes(w))) : choices;
-  // Row 0 is "no format"; it stays out of a search that typed something.
+  // Row 0 is "no series"; it stays out of a search that typed something.
   const rows: { id: string; label: string; emoji: string; category: string }[] = [
     ...(words.length ? [] : [{ id: "", label: empty, emoji: "", category: "" }]),
     ...hits.map((c) => ({ id: c.f.id, label: c.f.name, emoji: c.emoji, category: c.category })),

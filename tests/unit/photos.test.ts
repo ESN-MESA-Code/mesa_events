@@ -1,7 +1,7 @@
 // Photo folder names (round 2026-12-25: public and internal events, semesters
 // that sort by time) and the "photos handed in" rule.
 import { describe, expect, it } from "vitest";
-import { driveFolderUrl, photoFolderName, photoFolderPath, photosIn, semesterFolderName, semesterOf } from "@/lib/photos";
+import { driveFolderUrl, photoFolderName, photoFolderPath, photosIn, semesterFolderName, semesterOf, semesterMeant } from "@/lib/photos";
 import { photoStartMessage, photoUploadMessage } from "@/lib/chatMessages";
 
 describe("semesters", () => {
@@ -51,4 +51,10 @@ describe("reminders in the event's space", () => {
     expect(text).toContain("fill in the short <https://events.test/events/1/hand-in#event-report|event report> (for ESN Activities).");
     expect(photoUploadMessage("Pub quiz", folder, null)).not.toContain("event report");
   });
+});
+
+it("a semester, however its folder is called", () => {
+  for (const n of ["2026 WiSe", "WiSe_26-27", "Wise_26", "WiSe 26/27", "WS 2026/27", "26/27 WiSe", "Wintersemester 2026"]) expect(semesterMeant(n), n).toBe("2026 WiSe");
+  expect(semesterMeant("SoSe_26")).toBe("2026 SoSe");
+  for (const n of ["Public Events", "2026", "WiSe", "2026 WiSe - 2026-10-23 Berlin", "Winter hike 26 km"]) expect(semesterMeant(n), n).toBeNull();
 });

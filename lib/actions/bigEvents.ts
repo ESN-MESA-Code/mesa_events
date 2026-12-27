@@ -32,6 +32,8 @@ async function requireTrackPlanner(ctx: ActionContext & { viewer: Member }, even
 export const createBigEvent = defineAction(
   z.object({
     title: z.string().trim().min(1, "Give it a name.").max(200),
+    /** The series it is a run of. */
+    format_id: uuid.nullable().default(null),
     type: z.enum(BIG_EVENT_TYPES),
     starts_at: localDateTime,
     ends_at: localDateTime.nullable().default(null),
@@ -140,6 +142,8 @@ export const decideBigEventAnswer = defineAction(
 export const createInternalEvent = defineAction(
   z.object({
     title: z.string().trim().min(1, "Give it a name.").max(200),
+    /** The series it is a run of. */
+    format_id: uuid.nullable().default(null),
     type: z.enum(["standard", "special", "day_trip", "weekend_trip"]).default("standard"),
     starts_at: localDateTime,
     ends_at: localDateTime.nullable().default(null),
@@ -165,6 +169,7 @@ export const createInternalEvent = defineAction(
       ...(i.description_deadline ? { description_deadline: i.description_deadline } : {}),
     });
     dbError(error);
+    if (i.format_id) dbError((await ctx.supabase.from("events").update({ format_id: i.format_id }).eq("id", data as string)).error);
     return { id: data as string };
   },
   { revalidate: REVALIDATE }

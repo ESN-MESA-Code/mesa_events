@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, ClipboardList, ListChecks, Ticket } from "lucide-react";
+import { ArrowUpRight, ClipboardList, ListChecks, Repeat, Ticket } from "lucide-react";
 import { TabBar } from "@/components/TabBar";
 
 /**
@@ -11,12 +11,14 @@ import { TabBar } from "@/components/TabBar";
  * list (who posts what, where and when, with a tick). ESN Activities is the
  * executive board's page; executives get a link to it.
  */
-export function CommsTabs({ current, month, executive }: { current: "stages" | "pretix" | "todo"; month: string | null; executive: boolean }) {
+export function CommsTabs({ current, month, executive }: { current: "stages" | "pretix" | "todo" | "series"; month: string | null; executive: boolean }) {
   const q = month ? `?month=${month}` : "";
   const tabs = [
     { id: "stages", label: "Events by stage", href: `/team/comms${q}`, icon: ListChecks },
     { id: "pretix", label: "pretix pages", href: "/team/comms/pretix", icon: Ticket },
     { id: "todo", label: "Advertising to-dos", href: "/team/comms/todo", icon: ClipboardList },
+    // The texts new runs start from (2026-12-27): the Events team's page, where Comms changes the texts.
+    { id: "series", label: "Series texts", href: "/team/events/formats", icon: Repeat },
   ] as const;
   // The shared underlined tabs (product redesign 2026-12-20: one tab style for page sections).
   return (

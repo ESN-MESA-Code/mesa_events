@@ -1,25 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Badge, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
+import { CheckCircle2 } from "lucide-react";
+import { Alert, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";
-import { CategoryBadge, CategorySelect, FormatSelect } from "@/components/Sorting";
+import { CategorySelect } from "@/components/Sorting";
 import {
   addEventCategory,
-  createFormat,
-  mergeFormats,
   setEventCategoryActive,
-  setFormatActive,
   sortPastEvents,
-  unlinkEvents,
   updateEventCategory,
-  updateFormat,
 } from "@/app/actions/formats";
-import { EVENT_TYPES, EVENT_TYPE_LABELS, type EventType } from "@/lib/labels";
+import type { EventType } from "@/lib/labels";
 import { ESN_TYPES } from "@/lib/description/template";
-import { categoryLabel, sortedCategories, type Category, type Format } from "@/lib/formats";
+import { sortedCategories, type Category, type Format } from "@/lib/formats";
 import { formatDate } from "@/lib/dates";
 import { plural } from "@/lib/plural";
+import { cn } from "@/lib/utils";
 
 // ── Sorting events ──────────────────────────────────────────────────────────
 
@@ -77,15 +74,15 @@ export function SortCard({ groups, categories, formats, canEdit }: { groups: Sor
     <Card data-testid="sort-events">
       <CardHeader>
         <CardTitle>Sort events</CardTitle>
-        <span className="text-xs text-gray-500">{plural(groups.reduce((n, g) => n + g.events.length, 0), "event")} without a format</span>
+        <span className="text-xs text-gray-500">{plural(groups.reduce((n, g) => n + g.events.length, 0), "event")} without a series</span>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {(
             [
               ["category", "Without a category"],
-              ["repeats", "Repeats without a format"],
-              ["all", "All without a format"],
+              ["repeats", "Repeats without a series"],
+              ["all", "All without a series"],
             ] as const
           ).map(([k, label]) => (
             <Button key={k} size="sm" variant={filter === k ? "default" : "outline"} onClick={() => setFilter(k)} aria-pressed={filter === k}>
@@ -106,11 +103,11 @@ export function SortCard({ groups, categories, formats, canEdit }: { groups: Sor
           )}
         </div>
         <p className="text-xs text-gray-500">
-          Categories are suggested from the names (keywords below), a new format for events that ran more than once. Check the rows, change what is wrong, then save one row or all.
+          The app suggests a category from the name, and a new series for events that ran more than once. Change what is wrong, then save one row or all.
         </p>
         {error && <Alert tone="error">{error}</Alert>}
         {!shown.length ? (
-          <EmptyState>Nothing to sort here.</EmptyState>
+          <EmptyState title="All sorted" icon={CheckCircle2}>New events appear here when they have no category, or come back without a series.</EmptyState>
         ) : (
           <ul className="divide-y divide-gray-100" data-testid="sort-groups">
             {shown.map((g) => {
@@ -122,7 +119,7 @@ export function SortCard({ groups, categories, formats, canEdit }: { groups: Sor
                 <li key={g.key} className="grid gap-2 py-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-center" data-testid={`sort-${g.name}`}>
                   <div className="min-w-0 space-y-1">
                     {c.target === "new" && canEdit ? (
-                      <Input aria-label={`Format name for ${g.name}`} value={c.name} onChange={(e) => set(g, { name: e.target.value })} className="h-8" />
+                      <Input aria-label={`Series name for ${g.name}`} value={c.name} onChange={(e) => set(g, { name: e.target.value })} className="h-8" />
                     ) : (
                       <p className="truncate font-medium text-gray-900">{g.name}</p>
                     )}
@@ -140,9 +137,9 @@ export function SortCard({ groups, categories, formats, canEdit }: { groups: Sor
                     )}
                   </div>
                   <CategorySelect aria-label={`Category of ${g.name}`} categories={categories} value={c.categoryId} onChange={(id) => set(g, { categoryId: id })} disabled={!canEdit} />
-                  <Select aria-label={`Format of ${g.name}`} value={c.target} onChange={(e) => set(g, { target: e.target.value })} disabled={!canEdit}>
-                    <option value="">{g.events.length > 1 ? "One-offs – no format" : "A one-off – no format"}</option>
-                    <option value="new">New format “{c.name.trim() || g.name}”</option>
+                  <Select aria-label={`Series of ${g.name}`} value={c.target} onChange={(e) => set(g, { target: e.target.value })} disabled={!canEdit}>
+                    <option value="">{g.events.length > 1 ? "One-offs – no series" : "A one-off – no series"}</option>
+                    <option value="new">New series “{c.name.trim() || g.name}”</option>
                     {formats
                       .filter((f) => f.active || f.id === c.target)
                       .sort((a, b) => a.name.localeCompare(b.name))
@@ -160,181 +157,6 @@ export function SortCard({ groups, categories, formats, canEdit }: { groups: Sor
                 </li>
               );
             })}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-// ── Formats ─────────────────────────────────────────────────────────────────
-
-interface FormatRow extends Format {
-  stats: { runs: number; avgHeadcount: number | null; last: string | null };
-  runs: Array<{ id: string; title: string; startsAt: string; headcount: number | null }>;
-}
-
-function FormatForm({ initial, categories, onDone }: { initial?: FormatRow; categories: Category[]; onDone: () => void }) {
-  const { run, pending, error } = useAction();
-  const [v, setV] = useState({
-    name: initial?.name ?? "",
-    category_id: initial?.category_id ?? "",
-    type: initial?.type ?? ("standard" as EventType),
-    helpers_needed: initial?.helpers_needed ?? 2,
-    location: initial?.location ?? "",
-    meeting_point: initial?.meeting_point ?? "",
-  });
-  const id = initial?.id ?? "new";
-  return (
-    <form
-      className="grid gap-3 rounded-lg border border-dashed border-gray-300 p-3 sm:grid-cols-2 lg:grid-cols-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const input = { ...v, category_id: v.category_id || null, location: v.location || null, meeting_point: v.meeting_point || null, helpers_needed: Number(v.helpers_needed) };
-        if (initial) run(updateFormat, { id: initial.id, ...input }, onDone, "Format saved.");
-        else run(createFormat, input, onDone, "Format added.");
-      }}
-    >
-      <Field label="Name" htmlFor={`fm-name-${id}`}>
-        <Input id={`fm-name-${id}`} value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} required maxLength={200} />
-      </Field>
-      <Field label="Category" htmlFor={`fm-cat-${id}`}>
-        <CategorySelect id={`fm-cat-${id}`} categories={categories} value={v.category_id} onChange={(c) => setV({ ...v, category_id: c })} />
-      </Field>
-      <Field label="Type" htmlFor={`fm-type-${id}`}>
-        <Select id={`fm-type-${id}`} value={v.type} onChange={(e) => setV({ ...v, type: e.target.value as EventType })}>
-          {EVENT_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {EVENT_TYPE_LABELS[t]}
-            </option>
-          ))}
-        </Select>
-      </Field>
-      <Field label="Helpers" htmlFor={`fm-helpers-${id}`}>
-        <Input id={`fm-helpers-${id}`} type="number" min={0} max={50} value={v.helpers_needed} onChange={(e) => setV({ ...v, helpers_needed: Number(e.target.value) })} />
-      </Field>
-      <Field label="Usual place" htmlFor={`fm-loc-${id}`}>
-        <Input id={`fm-loc-${id}`} value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} maxLength={300} />
-      </Field>
-      <Field label="Usual meeting point" htmlFor={`fm-meet-${id}`} hint="Only when people meet elsewhere">
-        <Input id={`fm-meet-${id}`} value={v.meeting_point} onChange={(e) => setV({ ...v, meeting_point: e.target.value })} maxLength={300} placeholder="e.g. München Hauptbahnhof" />
-      </Field>
-      <div className="flex items-center gap-2 sm:col-span-2 lg:col-span-3">
-        <Button size="sm" disabled={pending}>
-          {initial ? "Save" : "Add format"}
-        </Button>
-        <Button size="sm" type="button" variant="ghost" onClick={onDone}>
-          Cancel
-        </Button>
-        {error && <span className="text-xs text-red-600">{error}</span>}
-      </div>
-    </form>
-  );
-}
-
-/** The formats: runs and turnout, edit, merge two into one, hide; the runs with "Take out". */
-export function FormatsCard({ formats, categories, canEdit }: { formats: FormatRow[]; categories: Category[]; canEdit: boolean }) {
-  const { run, pending, error } = useAction();
-  const [adding, setAdding] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [merging, setMerging] = useState<{ from: string; into: string } | null>(null);
-  const [showHidden, setShowHidden] = useState(false);
-  const categoryOf = new Map(categories.map((c) => [c.id, c]));
-  const list = formats.filter((f) => showHidden || f.active).sort((a, b) => b.stats.runs - a.stats.runs || a.name.localeCompare(b.name));
-
-  return (
-    <Card data-testid="formats">
-      <CardHeader>
-        <CardTitle>Formats</CardTitle>
-        <span className="text-xs text-gray-500">{plural(formats.filter((f) => f.active).length, "format")}</span>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {canEdit && !adding && (
-            <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-              + New format
-            </Button>
-          )}
-          {formats.some((f) => !f.active) && (
-            <label className="ml-auto flex items-center gap-2 text-xs text-gray-600">
-              <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> Show hidden
-            </label>
-          )}
-        </div>
-        {adding && <FormatForm categories={categories} onDone={() => setAdding(false)} />}
-        {error && <Alert tone="error">{error}</Alert>}
-        {!list.length ? (
-          <EmptyState>No formats yet – sort the events above, or add one.</EmptyState>
-        ) : (
-          <ul className="divide-y divide-gray-100" data-testid="format-list">
-            {list.map((f) =>
-              editing === f.id ? (
-                <li key={f.id} className="py-3">
-                  <FormatForm initial={f} categories={categories} onDone={() => setEditing(null)} />
-                </li>
-              ) : (
-                <li key={f.id} className="space-y-2 py-2.5" data-testid={`format-${f.name}`}>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium text-gray-900">{f.name}</span>
-                    <CategoryBadge category={f.category_id ? categoryOf.get(f.category_id) : null} />
-                    <Badge>{EVENT_TYPE_LABELS[f.type]}</Badge>
-                    {!f.active && <Badge tone="amber">hidden</Badge>}
-                    <button type="button" className="text-xs text-esn hover:underline" onClick={() => setOpen(open === f.id ? null : f.id)} aria-expanded={open === f.id}>
-                      {f.stats.runs ? `ran ${plural(f.stats.runs, "time")}` : "no run yet"}
-                      {f.runs.length > f.stats.runs ? `, ${f.runs.length - f.stats.runs} planned` : ""}
-                    </button>
-                    <span className="text-xs text-gray-500">
-                      {f.stats.avgHeadcount !== null && `about ${plural(f.stats.avgHeadcount, "person", "people")} each · `}
-                      {f.stats.last && `last ${formatDate(f.stats.last)}`}
-                    </span>
-                    {canEdit && (
-                      <span className="ml-auto flex gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => setEditing(f.id)}>
-                          Edit
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setMerging(merging?.from === f.id ? null : { from: f.id, into: "" })}>
-                          Merge
-                        </Button>
-                        <ActionButton action={setFormatActive} input={{ id: f.id, active: !f.active }} variant="ghost" done={f.active ? `${f.name} hidden.` : `${f.name} shown again.`}>
-                          {f.active ? "Hide" : "Show"}
-                        </ActionButton>
-                      </span>
-                    )}
-                  </div>
-                  {merging?.from === f.id && (
-                    <form
-                      className="flex flex-wrap items-center gap-2"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        run(mergeFormats, { from: f.id, into: merging.into }, () => setMerging(null), (d) => `${plural(d.moved, "event")} moved, ${f.name} hidden.`);
-                      }}
-                    >
-                      <span className="text-xs text-gray-600">Move all runs and ideas of {f.name} to</span>
-                      <FormatSelect aria-label={`Merge ${f.name} into`} formats={formats.filter((x) => x.id !== f.id)} categories={categories} value={merging.into} onChange={(into) => setMerging({ from: f.id, into })} empty="Pick a format" size="sm" />
-                      <Button size="sm" disabled={pending || !merging.into}>
-                        Merge
-                      </Button>
-                    </form>
-                  )}
-                  {open === f.id && (
-                    <ul className="ml-4 list-disc pl-4 text-xs text-gray-600" data-testid="format-runs">
-                      {f.runs.map((r) => (
-                        <li key={r.id}>
-                          {formatDate(r.startsAt)} · {r.title}
-                          {r.headcount !== null ? ` · ${plural(r.headcount, "person", "people")}` : ""}
-                          {canEdit && (
-                            <button type="button" className="ml-2 text-red-700 hover:underline" disabled={pending} onClick={() => run(unlinkEvents, { event_ids: [r.id] }, undefined, "Taken out of the format.")}>
-                              Take out
-                            </button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              )
-            )}
           </ul>
         )}
       </CardContent>
@@ -424,15 +246,21 @@ export function CategoriesCard({ categories, canEdit }: { categories: Array<Cate
                 <CategoryForm initial={c} onDone={() => setEditing(null)} />
               </li>
             ) : (
-              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                <span className={c.active ? "font-medium text-gray-900" : "font-medium text-gray-400 line-through"}>{categoryLabel(c)}</span>
-                <span className="text-xs text-gray-500">{plural(c.events, "event")}</span>
-                {c.esn_type && <span className="text-xs text-gray-500">ESN: {esnLabel.get(c.esn_type) ?? c.esn_type}</span>}
-                <span className="min-w-0 basis-full truncate text-xs text-gray-400 sm:basis-auto sm:flex-1" title={c.keywords}>
-                  {c.keywords}
+              <li key={c.id} className="flex items-center gap-3 py-3">
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-esn/[0.06] text-lg", !c.active && "opacity-50")} aria-hidden="true">
+                  {c.emoji || "📌"}
                 </span>
+                <div className="min-w-0 flex-1">
+                  <p className={c.active ? "font-semibold text-gray-900" : "font-semibold text-gray-400 line-through"}>{c.name}</p>
+                  <p className="text-xs text-gray-500">{[plural(c.events, "event"), c.esn_type && `ESN: ${esnLabel.get(c.esn_type) ?? c.esn_type}`].filter(Boolean).join(" · ")}</p>
+                  {c.keywords && (
+                    <p className="truncate text-xs text-gray-500" title={c.keywords}>
+                      Keywords: {c.keywords}
+                    </p>
+                  )}
+                </div>
                 {canEdit && (
-                  <span className="ml-auto flex gap-1">
+                  <span className="flex shrink-0 gap-1">
                     <Button size="sm" variant="ghost" onClick={() => setEditing(c.id)}>
                       Edit
                     </Button>

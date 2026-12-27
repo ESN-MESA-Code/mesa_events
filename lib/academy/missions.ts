@@ -526,7 +526,7 @@ export const MISSIONS: Mission[] = [
         title: "For the next team: the Playbook",
         purpose: "Most events run again. The Playbook tab passes on what one team learned to the next – so nobody books the room too late twice.",
         steps: [
-          "Event → **Playbook**. Which runs belong together: the event's format, or else the same name.",
+          "Event → **Playbook**. Which runs belong together: the event's series, or else the same name.",
           "**Before the event**: **Lessons from the last run** on top – Do this next time, What went wrong, What went well, the prep work, the materials, team size, contacts and money. Then this run's **Prep work** (each step with how long before the event it starts, turned into a date) and **Materials** – tick them as you go. **Take over the lists** copies the last run's lists, nothing ticked. The Overview shows “This event ran before” with a link.",
           "**After the event**: **This run in numbers** (from what MESA knows) and this run's debrief – the OC writes it with the report, the hand-in's last step **Report & debrief**. Fix the prep list and materials for next time, then **Save the lists**.",
           "The event's team and the Events team write the lists; everyone who can open the event reads them and the debrief. No participant names.",
@@ -599,7 +599,7 @@ export const MISSIONS: Mission[] = [
       { q: "My event has no Chat space link.", a: "The space is created when the month's roster is confirmed. Until then My events says so." },
       { q: "I'm not in the Chat space although I'm on the team.", a: "MESA adds you shortly after you join the team. If not, tell the OC or the Events team." },
       { q: "I don't see the Cash or Feedback tab.", a: "Cash is for the event's team, Events, Finance and the board; Feedback for the OC and the board, once the event has started." },
-      { q: "The Playbook says there are no notes from an earlier run.", a: "Either the event is new, or its earlier runs left no playbook. Runs belong together by format, or else by name – the Events team can give an event its format on Description → Basics." },
+      { q: "The Playbook says there are no notes from an earlier run.", a: "Either the event is new, or its earlier runs left no playbook. Runs belong together by series, or else by name – the Events team can give an event its series on Description → Basics." },
       { q: "The Hand-in tab says it opens later.", a: "It opens on the event's day – receipts and photos only make sense from then on." },
       { q: "Where are the tasks of my team?", a: "Per event: Status on the Overview and the next step on My events. Teams with a position have their own pages under Team." },
     ],

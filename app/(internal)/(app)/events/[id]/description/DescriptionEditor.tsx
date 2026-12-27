@@ -41,6 +41,7 @@ import type { EventMeeting } from "@/lib/meeting";
 import { RiskNotice } from "@/components/attendance/RiskNotice";
 import { VenueFields } from "./VenueFields";
 import { SortingBar, type Sorting } from "./SortingBar";
+import { SeriesTextDialog } from "@/components/SeriesText";
 import type { Category } from "@/lib/formats";
 
 type Status = "draft" | "submitted" | "changes_requested" | "approved" | "published" | string;
@@ -88,6 +89,8 @@ interface Props {
   templates: Record<string, DescriptionFields>;
   /** The last published run of this event's format, offered first. */
   lastRun?: { eventId: string; format: string; date: string } | null;
+  /** Its series and the text that keeps for new runs, offered before the last run's (2026-12-27). */
+  series?: { id: string; name: string; text: DescriptionFields | null; updated: string | null; canSave: boolean } | null;
   /** The event's category and format, shown above the description. */
   sorting?: Sorting;
   reviews: Array<{ id: string; reviewer: string; decision: string; comment: string; when: string }>;
@@ -111,7 +114,7 @@ interface Props {
   pricing?: { budget: EventBudget | null; canEdit: boolean; canReview: boolean; chatUrl: string | null; capacity: number | null; big?: boolean; trip?: boolean };
 }
 
-export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, riskLocked = false, startsAt, initialStage, pricing, deadline = null }: Props) {
+export function DescriptionEditor({ eventId, viewer, initial, can, pool, templates, lastRun, series = null, sorting, reviews, place, lastRequest, budgetStatus = null, rooms, riskLocked = false, startsAt, initialStage, pricing, deadline = null }: Props) {
   const [fields, setFields] = useState(initial.fields);
   const [status, setStatus] = useState<Status>(initial.status);
   // "new": no description yet – the fields are prefilled from the event and
@@ -121,7 +124,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
   const [others, setOthers] = useState<string[]>([]);
   // A new description starts with one question – start from a previous event, or empty? – and nothing
   // else; once answered the picker is gone for good (round 2026-12-19: it was looked at once, then in the way).
-  const [showTemplates, setShowTemplates] = useState(!initial.exists && pool.length > 0);
+  const [showTemplates, setShowTemplates] = useState(!initial.exists && (pool.length > 0 || !!series?.text));
   const dirty = useRef<Set<keyof DescriptionFields>>(new Set());
   const prefillPending = useRef(!initial.exists);
   const fieldsRef = useRef(fields);
@@ -272,15 +275,14 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
     timer.current = setTimeout(flush, 50);
   }
 
-  async function applyTemplate(id: string, name: string) {
-    const t = templates[id];
+  async function applyTemplate(t: DescriptionFields | null | undefined, name: string) {
     if (!t) return;
     // On the start screen nothing is written yet: no question.
     if (
       !showTemplates &&
       !(await confirm({
         title: `Use the description of ${name}?`,
-        body: "It replaces the current text in every field. The date stays. Change what is different this time before submitting.",
+        body: "It replaces the current text. Date, time, place and price stay as they are. Change what is different this time before submitting.",
         confirmLabel: "Replace the text",
         danger: !isDraftEmpty(fieldsRef.current),
       }))
@@ -607,13 +609,24 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
           <h2 className="text-xl font-bold tracking-tight text-gray-900">How do you want to start?</h2>
           <p className="mx-auto mt-1 max-w-xl text-sm text-gray-500">Start from the description of a previous event and change what is different this time – or write it from scratch. You choose once; the editor follows.</p>
         </div>
-        {lastRun && templates[lastRun.eventId] && (
+        {series?.text && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-esn/20 bg-esn/[0.04] p-4 text-sm shadow-card" data-testid="series-text-start">
+            <Sparkles className="h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <strong>{series.name}</strong> has a text ready for new runs. You only fill in what is new this time.
+            </span>
+            <Button size="sm" onClick={() => applyTemplate(series.text, series.name)}>
+              Use the {series.name} text
+            </Button>
+          </div>
+        )}
+        {!series?.text && lastRun && templates[lastRun.eventId] && (
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-esn/20 bg-esn/[0.04] p-4 text-sm shadow-card" data-testid="last-run">
             <Sparkles className="h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
             <span className="min-w-0 flex-1">
               This is a run of <strong>{lastRun.format}</strong> – start from its last description{lastRun.date ? ` (${lastRun.date})` : ""}?
             </span>
-            <Button size="sm" onClick={() => applyTemplate(lastRun.eventId, `the last ${lastRun.format}`)}>
+            <Button size="sm" onClick={() => applyTemplate(templates[lastRun.eventId], `the last ${lastRun.format}`)}>
               Use the last {lastRun.format}
             </Button>
           </div>
@@ -645,7 +658,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
                       )}
                     </span>
                   </span>
-                  <Button size="sm" variant="secondary" onClick={() => applyTemplate(r.rec.eventId, r.rec.published.title || r.rec.eventTitle)}>
+                  <Button size="sm" variant="secondary" onClick={() => applyTemplate(templates[r.rec.eventId], r.rec.published.title || r.rec.eventTitle)}>
                     Use
                   </Button>
                 </li>
@@ -725,6 +738,7 @@ export function DescriptionEditor({ eventId, viewer, initial, can, pool, templat
       {sorting && (
         <div className="border-t border-gray-100 pt-4 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0 xl:border-l-0 xl:border-t xl:pl-0 xl:pt-4">
           <SortingBar eventId={eventId} sorting={sorting} onCategory={followCategory} />
+          {series?.canSave && fields.intro.trim() && <SeriesTextDialog series={series} fields={fields} />}
         </div>
       )}
     </div>

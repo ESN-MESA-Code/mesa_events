@@ -47,16 +47,25 @@ class NotConfigured implements ChatClient, DriveClient {
   updateStatus = async () => this.fail();
   pinMessage = async () => this.fail();
   notify = async () => this.fail();
-  folderExists = async () => this.fail();
   ensureFolder = async () => this.fail();
   countFiles = async () => this.fail();
   fileInfo = async () => this.fail();
   download = async () => this.fail();
   ensureChild = async () => this.fail();
   listFiles = async () => this.fail();
-  upsertDoc = async () => this.fail();
   copyFile = async () => this.fail();
-  ensureShortcut = async () => this.fail();
+  readonly root = "";
+  getNode = async () => this.fail();
+  findStamped = async () => this.fail();
+  foldersNamed = async () => this.fail();
+  newFolderId = async () => this.fail();
+  createFolder = async () => this.fail();
+  patchNode = async () => this.fail();
+  readers = async () => this.fail();
+  createDoc = async () => this.fail();
+  lockDoc = async () => this.fail();
+  replaceDoc = async () => this.fail();
+  createShortcut = async () => this.fail();
 }
 
 export function googleClients(admin: SupabaseClient<Database>, env: Record<string, string | undefined> = process.env): GoogleClients {

@@ -1,5 +1,6 @@
 // The real Google clients (Directory ported from MESAttendance, Chat, Drive)
 // against a mocked fetch – no network – plus the client choice.
+import { DriveAccessError, DriveBusyError, DriveRejectedError } from "@/lib/google/types";
 import crypto from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GROUP_MEMBER_SCOPE, GoogleDirectoryClient, groupMemberEmails, isGroupMember } from "@/lib/google/directory";
@@ -7,6 +8,7 @@ import { GoogleChatClient, chatMessageId } from "@/lib/google/chat";
 import { GoogleDriveClient } from "@/lib/google/drive";
 import { accessToken, clearTokenCache, serviceAccountFromEnv, signedAssertion } from "@/lib/google/serviceAccount";
 import { googleClients, googleMode } from "@/lib/google";
+import { wider } from "@/lib/jobs/driveFolders";
 import { CalendarGoneError, GoogleCalendarClient, NoCalendarAccountError } from "@/lib/google/calendar";
 import { MemoryChatClient, MemoryDriveClient } from "@/lib/google/fakes";
 
@@ -306,6 +308,105 @@ describe("Drive API", () => {
     expect(decodeURIComponent(second.url)).toContain("name = '2026-11-02 Pub\\'s quiz' and 'sem1' in parents");
     expect(first.url).toContain("supportsAllDrives=true");
     expect(JSON.parse(String(create.init.body))).toEqual({ name: "2026-11-02 Pub's quiz", mimeType: "application/vnd.google-apps.folder", parents: ["sem1"] });
+  });
+
+  it("makes an event folder with its reserved id and stamp; a repeat finds the first one", async () => {
+    const node = { id: "r1", name: "2026-11-02 Quiz", mimeType: "application/vnd.google-apps.folder", parents: ["sem1"], appProperties: { mesaKind: "workspace", mesaEventId: "e1" } };
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ ids: ["r1"] }), json({ error: { errors: [{ reason: "fileIdInUse" }] } }, 409), json(node));
+    const drive = new GoogleDriveClient(sa, "root", undefined, fetch);
+    const id = await drive.newFolderId();
+    const stamp = { eventId: "e1", kind: "workspace" } as const;
+    expect(await drive.createFolder({ id, name: node.name, parentId: "sem1", stamp })).toEqual({ id: "r1", name: node.name, mimeType: node.mimeType, parentId: "sem1", trashed: false, stamp, targetId: null });
+    const create = calls(fn)[2];
+    expect(JSON.parse(String(create.init.body))).toEqual({ id: "r1", name: node.name, mimeType: node.mimeType, parents: ["sem1"], appProperties: node.appProperties });
+  });
+
+  it("locks a Doc again when the update fails, and says so when that fails too", async () => {
+    const stamp = { eventId: "e1", kind: "info" } as const;
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ id: "d" }), json({ error: "write" }, 500), json({ id: "d" }));
+    await expect(new GoogleDriveClient(sa, "root", undefined, fetch).replaceDoc("d", "<p>x</p>", stamp)).rejects.toThrow(/Writing a Doc failed \(500\)/);
+    const restrictions = calls(fn).filter((c) => String(c.init.body).includes("contentRestrictions")).map((c) => JSON.parse(String(c.init.body)).contentRestrictions[0].readOnly);
+    expect(restrictions).toEqual([false, true]);
+    clearTokenCache();
+    const both = fetchReturning(json({ access_token: "t" }), json({ id: "d" }), json({ error: "write" }, 500), json({ error: "lock" }, 500));
+    await expect(new GoogleDriveClient(sa, "root", undefined, both.fetch).replaceDoc("d", "<p>x</p>", stamp)).rejects.toThrow(/Writing a Doc failed.*not read-only again/);
+    clearTokenCache();
+    // Making one leaves the lock to the job, which stores the id first.
+    const made = fetchReturning(json({ access_token: "t" }), json({ id: "n" }));
+    expect((await new GoogleDriveClient(sa, "root", undefined, made.fetch).createDoc("f", "Event info", "<p>x</p>", stamp)).id).toBe("n");
+    expect(calls(made.fn)).toHaveLength(2);
+  });
+
+  it("reads a used-up quota as \"wait\", a refusal as a refusal, and leaves a server error open", async () => {
+    const quota = "Quota exceeded for quota metric 'Queries' and limit 'Queries per minute per user'";
+    const say = async (status: number, text: string) => {
+      clearTokenCache();
+      const { fetch } = fetchReturning(json({ access_token: "t" }), json({ error: { message: text } }, status));
+      return new GoogleDriveClient(sa, "root", undefined, fetch).getNode("x").catch((e: unknown) => e);
+    };
+    for (const [status, text] of [[403, quota], [403, "userRateLimitExceeded"], [403, "rateLimitExceeded"], [403, "User Rate Limit Exceeded"], [429, "slow down"]] as const) {
+      const e = await say(status, text);
+      expect(e).toBeInstanceOf(DriveBusyError);
+      expect(e).not.toBeInstanceOf(DriveAccessError);
+    }
+    expect(await say(403, "insufficientFilePermissions")).toBeInstanceOf(DriveAccessError);
+    const full = await say(403, "storageQuotaExceeded");
+    expect(full).toBeInstanceOf(DriveRejectedError);
+    expect(full).not.toBeInstanceOf(DriveBusyError);
+    expect(full).not.toBeInstanceOf(DriveAccessError);
+    expect(await say(400, "bad")).toBeInstanceOf(DriveRejectedError);
+    for (const status of [500, 503, 408]) expect(await say(status, "?")).not.toBeInstanceOf(DriveRejectedError);
+    // No token: Drive was never asked.
+    clearTokenCache();
+    await expect(new GoogleDriveClient(sa, "root", undefined, fetchReturning(json({ error: "invalid_grant" }, 400)).fetch).createDoc("f", "x", "", { eventId: "e", kind: "info" })).rejects.toBeInstanceOf(DriveRejectedError);
+  });
+
+  it("stamps a copy with its original and marks access that ends or covers a part", async () => {
+    const { fn, fetch } = fetchReturning(
+      json({ access_token: "t" }),
+      json({ id: "c" }),
+      json({ permissions: [{ id: "a", role: "reader" }, { id: "b", role: "reader", expirationTime: "2027-01-01T00:00:00Z" }, { id: "c", role: "reader", view: "published" }, { id: "d", role: "reader", view: "metadata" }] })
+    );
+    const drive = new GoogleDriveClient(sa, "root", undefined, fetch);
+    await drive.copyFile("orig", "to", { eventId: "e1", kind: "copy", source: "orig" });
+    expect(JSON.parse(String(calls(fn)[1].init.body))).toEqual({ parents: ["to"], appProperties: { mesaKind: "copy", mesaEventId: "e1", mesaSource: "orig" } });
+    expect(await drive.readers("x")).toEqual(["a:reader", "b:reader~until 2027-01-01T00:00:00Z", "c:reader~published"]);
+  });
+
+  it("compares access by who, and takes an empty list for an unknown one", () => {
+    expect(wider(["members:reader"], ["members:writer"])).toBe(false);
+    expect(wider(["members:reader", "guest:reader"], ["members:reader"])).toBe(true);
+    expect(wider(["oc:reader"], ["members:reader", "oc:reader"])).toBe(false);
+    expect(wider([], ["members:reader"])).toBe(true);
+    // For a while is not for good; but whoever has it for a while has it now.
+    expect(wider(["members:reader"], ["members:reader~until 2027-01-01T00:00:00Z"])).toBe(true);
+    expect(wider(["guest:reader~until 2027-01-01T00:00:00Z"], ["members:reader"])).toBe(true);
+  });
+
+  it("searches stamps in the shared drive, renames and moves in one call, compares access without name-only readers", async () => {
+    const { fn, fetch } = fetchReturning(
+      json({ access_token: "t" }),
+      json({ driveId: "D" }),
+      json({ files: [] }),
+      json({ id: "f" }),
+      json({ permissions: [{ id: "b", role: "reader" }, { id: "x", role: "reader", view: "metadata" }, { id: "a", role: "fileOrganizer" }] })
+    );
+    const drive = new GoogleDriveClient(sa, "root", undefined, fetch);
+    await drive.findStamped({ eventId: "e1", kind: "photos" });
+    await drive.patchNode("f", { name: "New", move: { from: "p1", to: "p2" } });
+    expect(await drive.readers("f")).toEqual(["a:fileOrganizer", "b:reader"]);
+    const [, , search, patch] = calls(fn);
+    expect(decodeURIComponent(search.url)).toContain("appProperties has { key='mesaKind' and value='photos' } and appProperties has { key='mesaEventId' and value='e1' }");
+    expect(search.url).toContain("corpora=drive&driveId=D");
+    expect(patch.url).toContain("addParents=p2&removeParents=p1");
+    expect(JSON.parse(String(patch.init.body))).toEqual({ name: "New" });
+  });
+
+  it("tells not there, refused and too fast apart", async () => {
+    const drive = (...r: Response[]) => (clearTokenCache(), new GoogleDriveClient(sa, "root", undefined, fetchReturning(json({ access_token: "t" }), ...r).fetch));
+    expect(await drive(json({}, 404)).getNode("x")).toBeNull();
+    await expect(drive(json({ error: { errors: [{ reason: "insufficientFilePermissions" }] } }, 403)).getNode("x")).rejects.toBeInstanceOf(DriveAccessError);
+    await expect(drive(json({ error: { errors: [{ reason: "userRateLimitExceeded" }] } }, 403)).getNode("x")).rejects.not.toBeInstanceOf(DriveAccessError);
   });
 
   it("counts files through pages and subfolders, not the folders", async () => {

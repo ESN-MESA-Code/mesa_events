@@ -141,7 +141,7 @@ Kwame needs `onboarding_completed_at` set on the local stack for that shot.
 
 **The event's Playbook (main, 2026-12-21)** is in Mission 03 ("For the next team: the Playbook",
 with a check question and a troubleshooting entry), in the OC path (before you start, and the
-debrief after the hand-in), in the Events team path (give an event its format), in the glossary
+debrief after the hand-in), in the Events team path (give an event its series), in the glossary
 (Playbook, Debrief, Drive workspace), on the big picture's hand-in step and in the workshop's
 event-day stage (one tip from the room for the debrief).
 

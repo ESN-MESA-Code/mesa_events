@@ -90,8 +90,6 @@ export interface DriveClient {
    * existing ones of the same name reused (idempotent).
    */
   ensureFolder(path: string[]): Promise<{ id: string; url: string }>;
-  /** Whether the folder is still there (not deleted, not in the bin). */
-  folderExists(folderId: string): Promise<boolean>;
   /** Files in the folder and its subfolders (not the folders themselves, nothing trashed). */
   countFiles(folderId: string): Promise<number>;
   /** Type and size of a file (a Telegram picture given as a Drive link). */
@@ -102,17 +100,67 @@ export interface DriveClient {
   ensureChild(parentId: string, name: string): Promise<{ id: string; url: string }>;
   /** The folder's top level: files and subfolders, nothing trashed, by name. */
   listFiles(folderId: string): Promise<DriveFile[]>;
-  /** A Google Doc `name` in the folder, written from HTML: created, or its content replaced (idempotent by name). */
-  upsertDoc(folderId: string, name: string, html: string): Promise<{ id: string; url: string }>;
-  /** A copy of a file in another folder (same name). */
-  copyFile(fileId: string, folderId: string): Promise<{ id: string; url: string }>;
+  /** A copy of a file in another folder (same name), stamped with its original. */
+  copyFile(fileId: string, folderId: string, stamp: DriveStamp): Promise<{ id: string; url: string }>;
+
+  // Identity (2026-12-27): folders, Docs and shortcuts by id and stamp, never by name alone.
+  /** The configured folder everything is below. */
+  readonly root: string;
+  /** Null when there is no such file, or the app may not see it. DriveAccessError when Drive says no. */
+  getNode(id: string): Promise<DriveNode | null>;
+  /** What carries this stamp, the bin included, oldest first; with `parentId` only directly in that folder. */
+  findStamped(stamp: DriveStamp, parentId?: string): Promise<DriveNode[]>;
+  /** Folders of this name directly in `parentId`, not in the bin, oldest first. */
+  foldersNamed(parentId: string, name: string): Promise<DriveNode[]>;
+  /** An id for a folder that is made later: making it twice with the same id gives one folder. */
+  newFolderId(): Promise<string>;
+  createFolder(input: { id: string; name: string; parentId: string; stamp: DriveStamp }): Promise<DriveNode>;
+  /** Name, stamp, bin and place in one call. */
+  patchNode(id: string, patch: { name?: string; stamp?: DriveStamp; trashed?: boolean; move?: { from: string; to: string } }): Promise<void>;
   /**
-   * A shortcut `name` in the folder pointing at `targetId` (a folder, possibly
-   * in another shared drive): found, or created; one pointing elsewhere is
-   * replaced (idempotent by name).
+   * Who gets at the file or folder (inherited access too) and how, sorted:
+   * "<permission id>:<role>", with "~…" behind it when the access ends some
+   * day or covers only a part.
    */
-  ensureShortcut(folderId: string, name: string, targetId: string): Promise<{ id: string; url: string }>;
+  readers(id: string): Promise<string[]>;
+  /** A Google Doc from HTML. Drive takes no reserved ids for these: store the answer's id at once, then lockDoc(). */
+  createDoc(folderId: string, name: string, html: string, stamp: DriveStamp): Promise<{ id: string; url: string }>;
+  /** Read-only in Drive. */
+  lockDoc(id: string): Promise<void>;
+  /** Unlocked for the write and locked again, also when the write fails. */
+  replaceDoc(id: string, html: string, stamp: DriveStamp): Promise<{ id: string; url: string }>;
+  createShortcut(folderId: string, name: string, targetId: string, stamp: DriveStamp): Promise<{ id: string }>;
 }
+
+/** What the app writes on the things it makes (appProperties: only the app sees them). */
+export interface DriveStamp {
+  /** Null for semester folders. */
+  eventId: string | null;
+  kind: "workspace" | "photos" | "description" | "info" | "photos_link" | "container" | "copy" | "plan";
+  /** A copy: the id of the original. */
+  source?: string;
+}
+
+export interface DriveNode {
+  id: string;
+  name: string;
+  mimeType: string;
+  parentId: string | null;
+  /** In the bin, by itself or with a folder above it. */
+  trashed: boolean;
+  stamp: DriveStamp | null;
+  /** A shortcut's target. */
+  targetId: string | null;
+  /** Read-only for everybody ("Lock file"). */
+  locked?: boolean;
+}
+
+/** Drive answered no, or was never asked: nothing was done. (Any other error leaves open whether it was.) */
+export class DriveRejectedError extends Error {}
+/** Drive refuses this to the app: trying again does not help. */
+export class DriveAccessError extends DriveRejectedError {}
+/** Too many requests in this minute. Neither refused nor gone: the job comes back later. */
+export class DriveBusyError extends DriveRejectedError {}
 
 export interface DriveFile {
   id: string;
@@ -121,6 +169,9 @@ export interface DriveFile {
   url: string;
   folder: boolean;
   modifiedAt: string | null;
+  stamp?: DriveStamp | null;
+  /** Its owner lets readers neither copy nor download it. */
+  noCopy?: boolean;
 }
 
 export const DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder";

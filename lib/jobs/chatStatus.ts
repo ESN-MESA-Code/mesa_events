@@ -4,6 +4,7 @@
 // the clock moves the event on. Idempotent: nothing is sent when it already
 // says the right thing.
 import { createHash } from "node:crypto";
+import { folderUsable } from "@/lib/driveProblems";
 import type { JobDeps, JobHandler } from "@/lib/jobs/runner";
 import { checklistInput } from "@/lib/checklistLoad";
 import { eventStatus } from "@/lib/chatStatus";
@@ -21,7 +22,7 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
   const [input, { data: team, error: e1 }, { data: folder }, { data: claims, error: e2 }, { data: posted, error: e3 }] = await Promise.all([
     checklistInput(admin, event, deadline),
     admin.from("assignments").select("role, profiles(full_name, email)").eq("event_id", eventId).eq("status", "active").order("created_at").order("id"),
-    admin.from("event_photo_folders").select("folder_url").eq("event_id", eventId).maybeSingle(),
+    admin.from("event_photo_folders").select("folder_url, drive_problem").eq("event_id", eventId).maybeSingle(),
     // event_claims_summary() answers members only, not this job.
     admin.from("reimbursements").select("status").eq("event_id", eventId),
     admin.from("event_chat_status").select("*").eq("event_id", eventId).maybeSingle(),
@@ -44,7 +45,7 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
       place: formatVenue(event.location, eventAddress(event)),
       meeting: meetingShort(eventMeeting(event)),
       url: `${deps.baseUrl}/events/${event.id}`,
-      photosUrl: folder?.folder_url ?? null,
+      photosUrl: folderUsable(folder?.drive_problem) ? (folder?.folder_url ?? null) : null,
       ocs: names("oc"),
       helpers: names("helper"),
     },

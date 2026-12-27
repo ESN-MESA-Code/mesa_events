@@ -58,6 +58,9 @@ export const HANDLERS: Record<string, JobHandler> = {
   "chat.room_request": roomRequest,
   "backup.export": backupExport,
   // The event's workspace in Drive (2026-12-21).
+  "drive.workspace_sync": syncWorkspace,
+  "drive.workspace_copy": copyMaterial,
+  // Their names until 2026-12-27, for jobs that were running then; remove in a later release.
   "drive.sync_workspace": syncWorkspace,
   "drive.copy_material": copyMaterial,
   // Members' Google calendars (2026-12-26).

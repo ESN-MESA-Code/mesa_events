@@ -1,3 +1,4 @@
+import { folderUsable } from "@/lib/driveProblems";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadEventForPage } from "@/lib/events";
@@ -54,7 +55,7 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
     supabase.from("attendance_lists").select("signed_off_at, headcount").eq("event_id", id).maybeSingle(),
     supabase
       .from("event_photo_folders")
-      .select("folder_url, folder_path, photo_count, counted_at, count_error, marked_uploaded_at, marked_uploaded_by, no_photos_at, no_photos_by, no_photos_reason")
+      .select("folder_url, folder_path, photo_count, counted_at, count_error, drive_problem, marked_uploaded_at, marked_uploaded_by, no_photos_at, no_photos_by, no_photos_reason")
       .eq("event_id", id)
       .maybeSingle(),
     supabase
@@ -91,6 +92,10 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
   const reportGoal = coerceFields(desc?.approved_fields ?? desc?.fields).esnGoal;
   // The OC or the Events team; HR and the Board on their internal events (round 2026-12-21).
   const canReport = isOc || isEvents || (event.audience === "members" && isInternalPlanner(viewer.roles));
+  // Members only, but the album is open to others: its address only for who can undo that (the database says who).
+  const { data: fixUrl } = photos?.drive_problem === "guests" ? await supabase.rpc("held_photo_folder", { event: id }) : { data: null };
+  const isAdmin = hasRole(viewer.roles, "admin");
+  const { data: candidateUrl } = isAdmin && photos?.drive_problem ? await supabase.rpc("folder_candidate", { event: id, folder_kind: "photos" }) : { data: null };
   const { data: rules } = policyId ? await supabase.from("reimbursement_rules").select("*").eq("policy_id", policyId as string) : { data: [] };
   const eventType = event.type as Exclude<Rule["event_type"], "any">;
   const kinds = kindsFor((rules ?? []) as Rule[], eventType);
@@ -151,7 +156,7 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
             state={states.photos}
             detail={photos?.photo_count ? plural(photos.photo_count, "file") : photos?.no_photos_at ? "No photos taken" : photos?.marked_uploaded_at ? "Ticked by hand" : started ? "None yet" : "After the event"}
             extra={
-              photos?.folder_url && (
+              photos?.folder_url && folderUsable(photos.drive_problem) && (
                 <a href={photos.folder_url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-esn")}>
                   Open folder
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -159,12 +164,14 @@ export default async function HandInPage({ params }: { params: Promise<{ id: str
               )
             }
           >
-            {handInOpen ? (
+            {handInOpen || (isAdmin && photos?.drive_problem) ? (
               <>
-                <PhotoFolder eventId={id} folder={photos ?? null} canTick={isOc || isEvents} canCheck={isStaff || isTeam} canDeclare={started && (isStaff || isEvents)} />
-                <ul className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600">
-                  <Tip icon={Camera}>Photos go into the event&apos;s own Drive folder – the app counts them by itself.</Tip>
-                </ul>
+                <PhotoFolder eventId={id} folder={photos ? { ...photos, candidate_url: candidateUrl ?? null } : null} fixUrl={fixUrl ?? null} isAdmin={isAdmin} canRepair={["confirmed", "understaffed", "completed"].includes(event.status) && (isAdmin || (started && isStaff))} canTick={isOc || isEvents} canCheck={isStaff || isTeam} canDeclare={started && (isStaff || isEvents)} />
+                {photos?.drive_problem !== "guests" && (
+                  <ul className="rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-600">
+                    <Tip icon={Camera}>Photos go into the event&apos;s own Drive folder – the app counts them by itself.</Tip>
+                  </ul>
+                )}
               </>
             ) : (
               <p className="text-sm text-gray-500">The event&apos;s photo folder in Drive opens on the day of the event.</p>

@@ -23,6 +23,8 @@ export interface RowCase {
 
 export interface Spec {
   table: Table;
+  /** Where people may read only some columns: one of them. */
+  column?: string;
   select: RowCase[];
   insert: { name?: string; payload: (w: World, role: Role) => Promise<Record<string, unknown>> | Record<string, unknown>; allowed: Role[]; match: (p: Record<string, unknown>) => Match }[];
   update: (RowCase & { patch: (w: World) => Record<string, unknown> })[];
@@ -31,7 +33,11 @@ export interface Spec {
 
 const uid = () => crypto.randomUUID();
 /** A month no other test uses (years 3000–8999); removed again after the run. */
-const uniqueMonth = () => `${3000 + crypto.randomInt(6000)}-${String(1 + crypto.randomInt(12)).padStart(2, "0")}-01`;
+let monthsUsed = crypto.randomInt(72_000);
+const uniqueMonth = () => {
+  const n = monthsUsed++ % 72_000;
+  return `${3000 + Math.floor(n / 12)}-${String(1 + (n % 12)).padStart(2, "0")}-01`;
+};
 const letters = () => Array.from(crypto.randomBytes(12), (b) => String.fromCharCode(97 + (b % 26))).join("");
 const ins = async (table: Table, row: Record<string, unknown>, key = "id"): Promise<Match> => {
   const { data, error } = await admin.from(table as "events").insert(row as never).select().single();
@@ -222,7 +228,15 @@ const FOUNDATION: Spec[] = [
     update: [{ name: "member's acceptance", make: async () => ({ email: USERS.member.email }), patch: () => ({ version: "2000-01-01" }), allowed: NOBODY }],
     delete: [{ name: "member's acceptance", make: async () => ({ email: USERS.signout.email }), allowed: NOBODY }],
   },
-  ...(["fake_directory_members", "fake_chat_spaces", "fake_chat_members", "fake_chat_messages", "fake_drive_folders", "fake_drive_files", "fake_calendars", "fake_calendar_events"] as const).map(
+  {
+    // Series are chosen with choose_event_series(); only the columns below are readable at all.
+    table: "drive_series",
+    select: [],
+    insert: [{ payload: () => ({ category: "Hikes", name: "x" }), allowed: NOBODY, match: () => ({ name: "x" }) }],
+    update: [],
+    delete: [],
+  },
+  ...(["fake_directory_members", "fake_chat_spaces", "fake_chat_members", "fake_chat_messages", "fake_drive_folders", "fake_drive_files", "fake_calendars", "fake_calendar_events", "drive_claims", "drive_containers", "drive_old_exports", "drive_copies"] as const).map(
     (table): Spec => ({
       table,
       select: [],
@@ -255,10 +269,10 @@ afterAll(async () => {
   await destroyWorld(world);
 });
 
-async function visible(role: Role, table: Table, match: Match) {
+async function visible(role: Role, table: Table, match: Match, column = "*") {
   const c = await clientFor(role);
   // One table's type stands for all (the union of every table is too deep for TypeScript).
-  const { data, error } = await c.from(table as "events").select("*").match(match);
+  const { data, error } = await c.from(table as "events").select(column as "*").match(match);
   return !error && (data?.length ?? 0) > 0;
 }
 
@@ -266,7 +280,7 @@ describe.each(SPECS.map((s) => [s.table, s] as const))("%s", (_table, spec) => {
   for (const row of spec.select) {
     it.each(ROLES.map((r) => [r, row.allowed.includes(r)] as const))(`select ${row.name}: %s → %s`, async (role, allowed) => {
       const match = await row.make(world);
-      expect(await visible(role, spec.table, match)).toBe(allowed);
+      expect(await visible(role, spec.table, match, spec.column)).toBe(allowed);
     });
   }
 

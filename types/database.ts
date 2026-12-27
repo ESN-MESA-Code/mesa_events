@@ -415,6 +415,82 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"drive_claims": {
+                  Row: {
+                    "claim_key": string,"expires_at": string,"holder": string | null,"token": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claim_key": string,"expires_at": string,"holder"?: string | null,"token": string
+                  }
+                  Update: {
+                    "claim_key"?: string,"expires_at"?: string,"holder"?: string | null,"token"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"drive_containers": {
+                  Row: {
+                    "created_at": string,"folder_id": string | null,"path": string,"reserved_id": string | null,"root_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"folder_id"?: string | null,"path": string,"reserved_id"?: string | null,"root_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"folder_id"?: string | null,"path"?: string,"reserved_id"?: string | null,"root_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"drive_copies": {
+                  Row: {
+                    "event_id": string,"folder_id": string,"source_id": string,"started_at": string,"target_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"folder_id": string,"source_id": string,"started_at"?: string,"target_id"?: string | null
+                  }
+                  Update: {
+                    "event_id"?: string,"folder_id"?: string,"source_id"?: string,"started_at"?: string,"target_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "drive_copies_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"drive_old_exports": {
+                  Row: {
+                    "event_id": string,"file_id": string,"folder_id": string | null,"folder_path": string | null,"found_at": string,"kind": string,"settled_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"file_id": string,"folder_id"?: string | null,"folder_path"?: string | null,"found_at"?: string,"kind": string,"settled_at"?: string | null
+                  }
+                  Update: {
+                    "event_id"?: string,"file_id"?: string,"folder_id"?: string | null,"folder_path"?: string | null,"found_at"?: string,"kind"?: string,"settled_at"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"drive_series": {
+                  Row: {
+                    "category": string,"created_at": string,"created_by": string | null,"folder_choice": string | null,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category": string,"created_at"?: string,"created_by"?: string | null,"folder_choice"?: string | null,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "category"?: string,"created_at"?: string,"created_by"?: string | null,"folder_choice"?: string | null,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"esn_access_tokens": {
                   Row: {
                     "created_at": string,"expires_at": string,"id": string,"label": string,"last_used_at": string | null,"profile_id": string,"revoked_at": string | null,"token_hash": string,"token_prefix": string
@@ -557,14 +633,14 @@ isOneToOne: false
                   ]
                 },"event_formats": {
                   Row: {
-                    "active": boolean,"category_id": string | null,"created_at": string,"created_by": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_point": string | null,"name": string,"type": Database["public"]['Enums']["event_type"]
+                    "active": boolean,"album_type": string | null,"category_id": string | null,"created_at": string,"created_by": string | null,"drive_series_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_point": string | null,"name": string,"type": Database["public"]['Enums']["event_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name": string,"type"?: Database["public"]['Enums']["event_type"]
+                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name": string,"type"?: Database["public"]['Enums']["event_type"]
                   }
                   Update: {
-                    "active"?: boolean,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name"?: string,"type"?: Database["public"]['Enums']["event_type"]
+                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name"?: string,"type"?: Database["public"]['Enums']["event_type"]
                   }
                   Relationships: [
                     {
@@ -572,6 +648,12 @@ isOneToOne: false
       columns: ["category_id"]
 isOneToOne: false
       referencedRelation: "event_categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_formats_drive_series_id_fkey"
+      columns: ["drive_series_id"]
+isOneToOne: false
+      referencedRelation: "drive_series"
       referencedColumns: ["id"]
     }
                   ]
@@ -615,14 +697,14 @@ isOneToOne: false
                   ]
                 },"event_photo_folders": {
                   Row: {
-                    "count_error": string | null,"counted_at": string | null,"created_at": string,"event_id": string,"folder_id": string | null,"folder_path": string | null,"folder_url": string | null,"marked_uploaded_at": string | null,"marked_uploaded_by": string | null,"no_photos_at": string | null,"no_photos_by": string | null,"no_photos_reason": string | null,"photo_count": number | null,"updated_at": string
+                    "allow_namesake": boolean,"app_named_id": string | null,"candidate_id": string | null,"candidate_url": string | null,"check_asked_at": string | null,"checked_at": string | null,"count_error": string | null,"counted_at": string | null,"created_at": string,"drive_problem": string | null,"event_id": string,"folder_id": string | null,"folder_path": string | null,"folder_url": string | null,"marked_uploaded_at": string | null,"marked_uploaded_by": string | null,"no_photos_at": string | null,"no_photos_by": string | null,"no_photos_reason": string | null,"parent_id": string | null,"photo_count": number | null,"replaced_ids": (string)[],"reserved_id": string | null,"updated_at": string,"wanted_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "count_error"?: string | null,"counted_at"?: string | null,"created_at"?: string,"event_id": string,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"marked_uploaded_at"?: string | null,"marked_uploaded_by"?: string | null,"no_photos_at"?: string | null,"no_photos_by"?: string | null,"no_photos_reason"?: string | null,"photo_count"?: number | null,"updated_at"?: string
+                    "allow_namesake"?: boolean,"app_named_id"?: string | null,"candidate_id"?: string | null,"candidate_url"?: string | null,"check_asked_at"?: string | null,"checked_at"?: string | null,"count_error"?: string | null,"counted_at"?: string | null,"created_at"?: string,"drive_problem"?: string | null,"event_id": string,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"marked_uploaded_at"?: string | null,"marked_uploaded_by"?: string | null,"no_photos_at"?: string | null,"no_photos_by"?: string | null,"no_photos_reason"?: string | null,"parent_id"?: string | null,"photo_count"?: number | null,"replaced_ids"?: (string)[],"reserved_id"?: string | null,"updated_at"?: string,"wanted_name"?: string | null
                   }
                   Update: {
-                    "count_error"?: string | null,"counted_at"?: string | null,"created_at"?: string,"event_id"?: string,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"marked_uploaded_at"?: string | null,"marked_uploaded_by"?: string | null,"no_photos_at"?: string | null,"no_photos_by"?: string | null,"no_photos_reason"?: string | null,"photo_count"?: number | null,"updated_at"?: string
+                    "allow_namesake"?: boolean,"app_named_id"?: string | null,"candidate_id"?: string | null,"candidate_url"?: string | null,"check_asked_at"?: string | null,"checked_at"?: string | null,"count_error"?: string | null,"counted_at"?: string | null,"created_at"?: string,"drive_problem"?: string | null,"event_id"?: string,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"marked_uploaded_at"?: string | null,"marked_uploaded_by"?: string | null,"no_photos_at"?: string | null,"no_photos_by"?: string | null,"no_photos_reason"?: string | null,"parent_id"?: string | null,"photo_count"?: number | null,"replaced_ids"?: (string)[],"reserved_id"?: string | null,"updated_at"?: string,"wanted_name"?: string | null
                   }
                   Relationships: [
                     {
@@ -693,6 +775,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"event_series_texts": {
+                  Row: {
+                    "fields": NonNullable<Json>,"format_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fields": NonNullable<Json>,"format_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "fields"?: NonNullable<Json>,"format_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_series_texts_format_id_fkey"
+      columns: ["format_id"]
+isOneToOne: true
+      referencedRelation: "event_formats"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_stats": {
                   Row: {
                     "answer": string,"event_id": string,"question": string,"total": number
@@ -721,14 +823,14 @@ isOneToOne: false
                   ]
                 },"event_workspaces": {
                   Row: {
-                    "copied_at": string | null,"copied_from": string | null,"created_at": string,"description_doc_id": string | null,"event_id": string,"files": NonNullable<Json>,"folder_id": string | null,"folder_path": string | null,"folder_url": string | null,"info_doc_id": string | null,"sync_error": string | null,"synced_at": string | null,"updated_at": string
+                    "allow_namesake": boolean,"asked_for": boolean,"candidate_id": string | null,"candidate_url": string | null,"copied_at": string | null,"copied_from": string | null,"copy_left_out": number,"copy_unclear": number,"created_at": string,"description_doc_id": string | null,"drive_problem": string | null,"event_id": string,"file_problems": NonNullable<Json>,"files": NonNullable<Json>,"folder_id": string | null,"folder_path": string | null,"folder_url": string | null,"info_doc_id": string | null,"parent_id": string | null,"pending_files": NonNullable<Json>,"photos_error": string | null,"photos_folder_id": string | null,"photos_shortcut_id": string | null,"plan_doc_id": string | null,"plan_found": NonNullable<Json>,"plan_ignored": (string)[],"replaced_ids": (string)[],"reserved_id": string | null,"series_id": string | null,"sync_error": string | null,"synced_at": string | null,"updated_at": string,"wanted_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "copied_at"?: string | null,"copied_from"?: string | null,"created_at"?: string,"description_doc_id"?: string | null,"event_id": string,"files"?: NonNullable<Json>,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"info_doc_id"?: string | null,"sync_error"?: string | null,"synced_at"?: string | null,"updated_at"?: string
+                    "allow_namesake"?: boolean,"asked_for"?: boolean,"candidate_id"?: string | null,"candidate_url"?: string | null,"copied_at"?: string | null,"copied_from"?: string | null,"copy_left_out"?: number,"copy_unclear"?: number,"created_at"?: string,"description_doc_id"?: string | null,"drive_problem"?: string | null,"event_id": string,"file_problems"?: NonNullable<Json>,"files"?: NonNullable<Json>,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"info_doc_id"?: string | null,"parent_id"?: string | null,"pending_files"?: NonNullable<Json>,"photos_error"?: string | null,"photos_folder_id"?: string | null,"photos_shortcut_id"?: string | null,"plan_doc_id"?: string | null,"plan_found"?: NonNullable<Json>,"plan_ignored"?: (string)[],"replaced_ids"?: (string)[],"reserved_id"?: string | null,"series_id"?: string | null,"sync_error"?: string | null,"synced_at"?: string | null,"updated_at"?: string,"wanted_name"?: string | null
                   }
                   Update: {
-                    "copied_at"?: string | null,"copied_from"?: string | null,"created_at"?: string,"description_doc_id"?: string | null,"event_id"?: string,"files"?: NonNullable<Json>,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"info_doc_id"?: string | null,"sync_error"?: string | null,"synced_at"?: string | null,"updated_at"?: string
+                    "allow_namesake"?: boolean,"asked_for"?: boolean,"candidate_id"?: string | null,"candidate_url"?: string | null,"copied_at"?: string | null,"copied_from"?: string | null,"copy_left_out"?: number,"copy_unclear"?: number,"created_at"?: string,"description_doc_id"?: string | null,"drive_problem"?: string | null,"event_id"?: string,"file_problems"?: NonNullable<Json>,"files"?: NonNullable<Json>,"folder_id"?: string | null,"folder_path"?: string | null,"folder_url"?: string | null,"info_doc_id"?: string | null,"parent_id"?: string | null,"pending_files"?: NonNullable<Json>,"photos_error"?: string | null,"photos_folder_id"?: string | null,"photos_shortcut_id"?: string | null,"plan_doc_id"?: string | null,"plan_found"?: NonNullable<Json>,"plan_ignored"?: (string)[],"replaced_ids"?: (string)[],"reserved_id"?: string | null,"series_id"?: string | null,"sync_error"?: string | null,"synced_at"?: string | null,"updated_at"?: string,"wanted_name"?: string | null
                   }
                   Relationships: [
                     {
@@ -742,6 +844,12 @@ isOneToOne: false
       columns: ["event_id"]
 isOneToOne: true
       referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_workspaces_series_id_fkey"
+      columns: ["series_id"]
+isOneToOne: false
+      referencedRelation: "drive_series"
       referencedColumns: ["id"]
     }
                   ]
@@ -887,14 +995,14 @@ isOneToOne: false
                   ]
                 },"fake_drive_files": {
                   Row: {
-                    "content": string | null,"created_at": string,"file_name": string,"folder_id": string,"id": string,"mime_type": string,"modified_at": string,"size": number
+                    "content": string | null,"created_at": string,"file_name": string,"folder_id": string,"id": string,"mime_type": string,"modified_at": string,"size": number,"stamp": Json | null,"trashed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "content"?: string | null,"created_at"?: string,"file_name": string,"folder_id": string,"id": string,"mime_type"?: string,"modified_at"?: string,"size"?: number
+                    "content"?: string | null,"created_at"?: string,"file_name": string,"folder_id": string,"id": string,"mime_type"?: string,"modified_at"?: string,"size"?: number,"stamp"?: Json | null,"trashed"?: boolean
                   }
                   Update: {
-                    "content"?: string | null,"created_at"?: string,"file_name"?: string,"folder_id"?: string,"id"?: string,"mime_type"?: string,"modified_at"?: string,"size"?: number
+                    "content"?: string | null,"created_at"?: string,"file_name"?: string,"folder_id"?: string,"id"?: string,"mime_type"?: string,"modified_at"?: string,"size"?: number,"stamp"?: Json | null,"trashed"?: boolean
                   }
                   Relationships: [
                     {
@@ -907,14 +1015,14 @@ isOneToOne: false
                   ]
                 },"fake_drive_folders": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"parent_id": string
+                    "created_at": string,"id": string,"name": string,"parent_id": string,"shared_with": (string)[],"stamp": Json | null,"trashed": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id": string,"name": string,"parent_id": string
+                    "created_at"?: string,"id": string,"name": string,"parent_id": string,"shared_with"?: (string)[],"stamp"?: Json | null,"trashed"?: boolean
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"parent_id"?: string
+                    "created_at"?: string,"id"?: string,"name"?: string,"parent_id"?: string,"shared_with"?: (string)[],"stamp"?: Json | null,"trashed"?: boolean
                   }
                   Relationships: [
                     
@@ -1715,6 +1823,16 @@ isOneToOne: false
 "adjust_cash_box":
 { Args: { "box": string,"counts": Json,"mode": string,"note"?: string }; Returns: number
                            },
+"album_checks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "albums": number,"overdue": number
+            }[]
+                           },
+"album_rename_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "albums": number,"format_id": string
+            }[]
+                           },
 "allocation_history":
 { Args: { "cycle": string }; Returns: {
               "past_events": number,"profile_id": string,"recent_events": number,"unplaced_last_cycle": boolean
@@ -1794,8 +1912,17 @@ isOneToOne: false
               "code": string,"seconds_left": number,"token": string
             }[]
                            },
+"choose_event_plan":
+{ Args: { "event": string,"file_id": string }; Returns: undefined
+                           },
+"choose_event_series":
+{ Args: { "event": string,"new_category"?: string,"new_name"?: string,"once"?: boolean,"series"?: string }; Returns: string
+                           },
 "choose_first_start":
 { Args: { "choice": string }; Returns: string
+                           },
+"choose_series_folder":
+{ Args: { "event": string }; Returns: undefined
                            },
 "claim_jobs":
 { Args: { "max_jobs"?: number,"worker": string }; Returns: {
@@ -1864,7 +1991,7 @@ isOneToOne: false
 { Args: { "cycle": string }; Returns: undefined
                            },
 "copy_workspace_material":
-{ Args: { "event": string,"from_event": string }; Returns: undefined
+{ Args: { "event": string,"from_event": string,"with_plan"?: boolean }; Returns: undefined
                            },
 "create_calendar_feed":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -1942,6 +2069,23 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "cycle_id": string,"cycle_month": string,"deadline": string,"event_id": string,"late": boolean,"missed": boolean,"published_at": string,"starts_at": string,"status": string,"submitted_at": string,"title": string
             }[]
+                           },
+"drive_claim":
+{ Args: { "claim": string,"worker"?: string }; Returns: string
+                           },
+"drive_release":
+{ Args: { "claim": string,"held": string }; Returns: undefined
+                           },
+"drive_renew":
+{ Args: { "claim": string,"held": string }; Returns: boolean
+                           },
+"drive_repairs":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "event_id": string,"photos_problem": string,"photos_url": string,"starts_at": string,"title": string,"workspace_problem": string,"workspace_url": string
+            }[]
+                           },
+"drive_reserve":
+{ Args: { "claim": string,"event": string,"folder_kind": string,"held": string,"new_id": string }; Returns: string
                            },
 "drop_duty":
 { Args: { "internal_event": string }; Returns: undefined
@@ -2048,6 +2192,9 @@ isOneToOne: false
 "feedback_submit":
 { Args: { "attendee": string,"event": string,"honeypot"?: string,"improve"?: string,"ip_hash": string,"participant"?: string,"rating"?: number,"sign_as"?: string,"thanks"?: string,"thanks_public"?: boolean,"thanks_to"?: (string)[] }; Returns: Json
                            },
+"folder_candidate":
+{ Args: { "event": string,"folder_kind": string }; Returns: string
+                           },
 "get_public_event":
 { Args: { "token": string }; Returns: {
               "closed": boolean,"closes_at": string,"event_date": string,"id": string,"opens_at": string,"risk_notice": string,"title": string
@@ -2063,6 +2210,12 @@ isOneToOne: false
                            },
 "has_role":
 { Args: { "wanted": Database["public"]['Enums']["app_role"] }; Returns: boolean
+                           },
+"held_photo_folder":
+{ Args: { "event": string }; Returns: string
+                           },
+"held_workspace_folder":
+{ Args: { "event": string }; Returns: string
                            },
 "inspiration_events":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2265,6 +2418,12 @@ isOneToOne: false
 "request_workspace_sync":
 { Args: { "event": string }; Returns: undefined
                            },
+"resolve_event_file":
+{ Args: { "event": string,"file_kind": string }; Returns: undefined
+                           },
+"resolve_event_folder":
+{ Args: { "choice": string,"event": string,"folder_kind": string }; Returns: undefined
+                           },
 "respond_idea_partner":
 { Args: { "accept": boolean,"idea": string }; Returns: undefined
                            },
@@ -2308,6 +2467,9 @@ isOneToOne: false
                            },
 "save_event_report":
 { Args: { "access_needs"?: boolean,"access_note"?: string,"contacts"?: string,"could_be_better"?: string,"event": string,"goals_reached": boolean,"helpers_recommended"?: number,"money_note"?: string,"recommendations"?: string,"verdict"?: string,"went_well": string }; Returns: undefined
+                           },
+"save_series_text":
+{ Args: { "series": string,"words": Json }; Returns: undefined
                            },
 "schedule_photo_jobs":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -2409,6 +2571,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "action": string,"table_name": string
             }[]
+                           },
+"store_workspace_files":
+{ Args: { "event": string,"folder": string,"listed": Json }; Returns: undefined
                            },
 "submit_description":
 { Args: { "event": string,"rendered": string }; Returns: undefined

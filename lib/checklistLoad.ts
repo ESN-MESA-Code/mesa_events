@@ -20,7 +20,7 @@ export interface EventForStatus {
 
 /** With `viewerId`, the member's own missing Belege are counted apart (usability review #5). */
 export async function checklistInput(supabase: Db, event: EventForStatus, descriptionDeadline: string | null, viewerId?: string): Promise<ChecklistInput> {
-  const [{ data: assignments }, { data: description }, { data: list }, { data: photos }, { data: report }, { data: claims }, { count: mine }, { data: cash }, { data: budget }] = await Promise.all([
+  const [{ data: assignments }, { data: description }, { data: list }, { data: photos }, { data: report }, { data: claims }, { count: mine }, { data: cash }, { data: budget }, { data: workspace }] = await Promise.all([
     supabase.from("assignments").select("role").eq("event_id", event.id).eq("status", "active"),
     supabase.from("descriptions").select("status").eq("event_id", event.id).maybeSingle(),
     supabase.from("attendance_lists").select("signed_off_at").eq("event_id", event.id).maybeSingle(),
@@ -32,6 +32,7 @@ export async function checklistInput(supabase: Db, event: EventForStatus, descri
       : Promise.resolve({ count: null }),
     supabase.from("cash_reports").select("opening_counted_at, closed_at").eq("event_id", event.id).maybeSingle(),
     supabase.from("event_budgets").select("status").eq("event_id", event.id).maybeSingle(),
+    supabase.from("event_workspaces").select("series_id, folder_path").eq("event_id", event.id).maybeSingle(),
   ]);
   const c = (claims ?? {}) as { receipts?: number; belege_missing?: number };
   return {
@@ -55,5 +56,7 @@ export async function checklistInput(supabase: Db, event: EventForStatus, descri
     cashBox: cash?.closed_at ? "closed" : cash?.opening_counted_at ? "open" : "none",
     // Events already published before budgets existed need none (round 2026-12-19).
     budget: budget ? (budget.status as ChecklistInput["budget"]) : description?.status === "published" ? undefined : "missing",
+    // A workspace from before the series has its place already; nor is it asked for long after the event.
+    series: workspace?.series_id ? "chosen" : workspace?.folder_path || Date.parse(event.starts_at) < nowMs() - 30 * 86_400_000 ? undefined : "missing",
   };
 }

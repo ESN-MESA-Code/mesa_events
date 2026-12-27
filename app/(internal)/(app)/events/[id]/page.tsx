@@ -1,8 +1,11 @@
+import { WorkspaceLink } from "./WorkspaceLink";
+import { folderUsable } from "@/lib/driveProblems";
 import type { Metadata } from "next";
 import { loadEventForPage } from "@/lib/events";
-import { formatCents, formatDateTime, formatShortDate, isoToBerlinInput, monthLabel, nowMs } from "@/lib/dates";
+import { berlinDate, formatCents, formatDate, formatDateTime, formatShortDate, isoToBerlinInput, monthLabel, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
+import { titleDoubts } from "@/lib/folderName";
 import { BookOpenCheck, CalendarClock, FolderOpen, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, buttonVariants } from "@/components/ui";
@@ -63,7 +66,8 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   // The Playbook (2026-12-21): before the event, what its last run left for the next team.
   const upcomingRun = Date.parse(event.starts_at) > nowMs();
   const [lastRun] = (isStaff || isTeam) && upcomingRun && event.status !== "dropped" ? await loadEarlierRuns(supabase, event, 1, false) : [];
-  const { data: workspace } = isStaff || isTeam ? await supabase.from("event_workspaces").select("folder_url").eq("event_id", id).maybeSingle() : { data: null };
+  const { data: workspace } = isStaff || isTeam ? await supabase.from("event_workspaces").select("folder_url, folder_path, series_id, drive_problem").eq("event_id", id).maybeSingle() : { data: null };
+  const doubts = titleDoubts(event.title, { start: berlinDate(event.starts_at), end: event.ends_at && berlinDate(event.ends_at) });
   const reasonOf = new Map((reasons ?? []).map((r) => [r.assignment_id, r.reason]));
   const active = (roster ?? []).filter((a) => a.status === "active");
   const dropped = (roster ?? []).filter((a) => a.status === "dropped_out");
@@ -396,16 +400,32 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
               )}
             </div>
           )}
-          {workspace?.folder_url && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-100 pt-3 text-sm" data-testid="workspace-link">
-              <FolderOpen className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-              <a href={workspace.folder_url} target="_blank" rel="noopener noreferrer" className="font-medium text-esn hover:underline">
-                Open the event&apos;s Drive workspace ↗
-              </a>
-              <Link href={`/events/${id}/playbook`} className="text-xs text-gray-500 hover:underline">
-                what&apos;s in it
+          {workspace?.folder_url && folderUsable(workspace.drive_problem) && (
+            <div className="mt-3 border-t border-gray-100 pt-3" data-testid="workspace-link">
+              <WorkspaceLink workspace={workspace} />
+              <Link href={`/events/${id}/playbook?files=open#workspace`} className="ml-8 text-sm text-esn hover:underline">
+                View files in Playbook →
               </Link>
             </div>
+          )}
+          {/* The folders in Drive keep it in their name until somebody says which is right (2026-12-27). */}
+          {(isStaff || isEvents) && !["draft", "cancelled", "dropped"].includes(event.status) && doubts.length > 0 && (
+            <p className="mt-3 flex items-start gap-3 border-t border-gray-100 pt-3 text-sm text-gray-700" data-testid="title-doubt">
+              <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>
+                The title says “{doubts.join("”, “")}”, but the event is on {formatDate(event.starts_at)}. Please check which is right.
+              </span>
+            </p>
+          )}
+          {/* Never silently without a workspace (2026-12-27). */}
+          {(isStaff || isEvents) && !workspace?.series_id && !workspace?.folder_path && upcomingRun && !["draft", "cancelled", "dropped"].includes(event.status) && (
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-100 pt-3 text-sm text-gray-700" data-testid="series-missing">
+              <FolderOpen className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>Set the event series in Description to create the Drive workspace.</span>
+              <Link href={`/events/${id}/description#series`} className="font-medium text-esn hover:underline">
+                Choose series →
+              </Link>
+            </p>
           )}
           </Panel>
 

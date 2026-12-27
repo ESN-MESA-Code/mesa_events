@@ -5,9 +5,13 @@
 // already knows about the run (event_playbook_facts()). The next run of the same format
 // (or, without a format, the same name: formatKey()) shows the latest
 // playbooks of its earlier runs and can take over their lists.
-import { formatKey } from "@/lib/formats";
+import { suggestAlbumType } from "@/lib/albumType";
+import { folderUsable } from "@/lib/driveProblems";
+import { seriesTitle } from "@/lib/folderName";
+import { formatKey, formatName, type Category, type Format } from "@/lib/formats";
+import { loadSorting } from "@/lib/sortingLoad";
 import { berlinDate } from "@/lib/dates";
-import { copyable, type WorkspaceFile } from "@/lib/workspace";
+import { copyable, destinationOf, likelySeries, suggestSeriesCategory, type Series, type SeriesCategory, type WorkspaceFile } from "@/lib/workspace";
 import type { Db } from "@/lib/supabase/session";
 
 export type Verdict = "again" | "changes" | "not_again";
@@ -248,14 +252,64 @@ export interface EarlierWorkspace {
 export async function loadEarlierWorkspace(supabase: Db, event: { id: string; title: string; starts_at: string; format_id: string | null }): Promise<EarlierWorkspace | null> {
   const runs = await earlierRunsOf(supabase, event);
   if (!runs.length) return null;
-  const { data } = await supabase.from("event_workspaces").select("event_id, folder_url, files").in("event_id", runs.map((r) => r.id).slice(0, 200));
+  const { data } = await supabase.from("event_workspaces").select("event_id, folder_url, files, drive_problem").in("event_id", runs.map((r) => r.id).slice(0, 200));
   const byId = new Map((data ?? []).map((w) => [w.event_id, w]));
   for (const r of runs) {
     const w = byId.get(r.id);
     const files = copyable(coerceFiles(w?.files));
-    if (w?.folder_url && files.length) return { eventId: r.id, title: r.title, startsAt: r.starts_at, folderUrl: w.folder_url, files };
+    if (w?.folder_url && folderUsable(w.drive_problem) && files.length) return { eventId: r.id, title: r.title, startsAt: r.starts_at, folderUrl: w.folder_url, files };
   }
   return null;
+}
+
+/** What the team chooses from when it says which series the event is a run of, and so where its workspace lies (2026-12-27). */
+export interface SeriesChoice {
+  /** Where the workspace lies, or will. */
+  place: Series | null;
+  /** The event's series, null: none said, or it happens once. */
+  seriesId: string | null;
+  suggestedId: string | null;
+  /** The event's series has runs in different places (Berlin, Hamburg …): nothing is filled in, somebody has to pick. */
+  unsure: boolean;
+  /** Where in Drive a new one probably belongs. */
+  category: SeriesCategory;
+  /** For a new one. */
+  name: string;
+  formats: Format[];
+  categories: Category[];
+}
+
+export async function loadSeriesChoice(
+  supabase: Db,
+  event: { id: string; title: string; type: string; audience: string; starts_at: string; ends_at: string | null; category_id: string | null; format_id: string | null },
+  placeId: string | null
+): Promise<SeriesChoice> {
+  const [{ categories, formats }, { data: place }, { data: runs }] = await Promise.all([
+    loadSorting(supabase),
+    placeId ? supabase.from("drive_series").select("id, category, name").eq("id", placeId).maybeSingle() : Promise.resolve({ data: null }),
+    // Where its other runs were put.
+    event.format_id
+      ? supabase.from("event_workspaces").select("series_id, events!event_workspaces_event_id_fkey!inner(format_id)").eq("events.format_id", event.format_id).neq("event_id", event.id).not("series_id", "is", null).limit(1000)
+      : Promise.resolve({ data: null }),
+  ]);
+  const own = formats.find((f) => f.id === event.format_id) ?? null;
+  const input = { title: event.title, type: event.type, audience: event.audience, startsAt: event.starts_at, endsAt: event.ends_at, category: categories.find((c) => c.id === event.category_id)?.name ?? null };
+  const likely = suggestSeriesCategory(input);
+  const name = (seriesTitle(formatName(destinationOf(event.title))) ?? "").slice(0, 80).trim();
+  // The event's own name says more than a series that covers many ("Weekend trip": Berlin and Hamburg).
+  const named = likelySeries([event.title, destinationOf(event.title)], likely, formats.filter((f) => f.active).map((f) => ({ id: f.id, name: f.name, category: f.place?.category ?? likely })));
+  const unsure = !named && !!own && !own.place && new Set((runs ?? []).map((r) => r.series_id)).size > 1;
+  return {
+    place: place ?? null,
+    seriesId: own?.id ?? null,
+    suggestedId: own?.place ? own.id : (named?.id ?? (unsure ? null : (own?.id ?? null))),
+    unsure,
+    category: likely,
+    // Causes say so in Drive, as the reviewed ones there: "Blood Donation (Social Impact)".
+    name: name && suggestAlbumType({ ...input, place: likely }) === "Social Impact" ? `${name} (Social Impact)` : name,
+    formats,
+    categories,
+  };
 }
 
 /** The stored file list, tolerant of anything odd. */

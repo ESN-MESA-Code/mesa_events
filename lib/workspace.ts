@@ -1,25 +1,89 @@
 // The event's workspace in Drive (2026-12-21): a folder per running event
-// ("<semester>/<yyyy-MM-dd Title>" in its own shared drive,
+// ("<category>/<series>/<semester> - <yyyy-MM-dd Title>" since 2026-12-27, in its own shared drive,
 // DRIVE_WORKSPACES_FOLDER_ID – not the photo drive) with two Google Docs the
-// app writes – the description and the event's info (details, team,
-// playbook, facts) – read-only in Drive, a shortcut "Photos" to the event's
+// app writes – the published description and the event's info (details and
+// team, nothing private) – read-only in Drive, a shortcut "Photos" to the event's
 // photo folder, and whatever material the team puts next to them. This file builds the Docs (HTML that Drive converts) and the
 // folder path; lib/jobs/workspace.ts writes them.
-import { formatCents, formatDateTime } from "@/lib/dates";
+import { berlinDate, formatCents, formatDateTime } from "@/lib/dates";
 import { escapeHtml } from "@/lib/description/template";
+import { formatKey } from "@/lib/formats";
 import { photoFolderName, semesterFolderName } from "@/lib/photos";
-import { hasFacts, leadLabel, prepDueDate, VERDICTS, type Debrief, type Playbook, type PlaybookFacts } from "@/lib/playbook";
 
 export const DESCRIPTION_DOC = "Event description";
 export const INFO_DOC = "Event info";
+/** The team's own Doc: the app makes it once and never touches it again. */
+export const PLAN_DOC = "Event plan and handover";
+/** A document of the team's that may be the plan: then the app asks, and makes none. */
+export const looksLikePlan = (name: string) => /\bevent ?plan\b|\bhand-?over\b/i.test(name);
 /** The shortcut to the event's photo folder (in the photo drive). */
 export const PHOTOS_LINK = "Photos";
-/** What the app puts into the folder: the Docs it writes (read-only) and the photo shortcut. */
-export const APP_DOCS = [DESCRIPTION_DOC, INFO_DOC, PHOTOS_LINK];
 
-/** ["2026 WiSe", "2026-12-21 Board Game Night"] below the workspace drive's root, named as the photo folders. */
-export function workspacePath(dateIso: string, title: string): string[] {
-  return [semesterFolderName(dateIso), photoFolderName(dateIso, title)];
+/** The top folders of the workspace drive, in the order the rules are read (drive_series_category_check is the same list). */
+export const SERIES_CATEGORIES = ["Network Events", "Internal Events", "Weekend Trips", "Hikes", "Day Trips", "Local Events"] as const;
+export type SeriesCategory = (typeof SERIES_CATEGORIES)[number];
+
+export const SERIES_HINTS: Record<SeriesCategory, string> = {
+  "Network Events": "ESN gatherings: National Assemblies, Regional Platforms",
+  "Internal Events": "for MESA volunteers: team weekends, teambuilding",
+  "Weekend Trips": "any trip with a night away, hikes too",
+  Hikes: "one day, mainly for the hike",
+  "Day Trips": "other trips there and back on one day, ski days too",
+  "Local Events": "everything else: parties, dinners, sports, workshops, volunteering",
+};
+
+export interface Series {
+  id: string;
+  category: string;
+  name: string;
+}
+
+/** "2026 WiSe - 2026-10-23 Berlin": an edition's folder, below its series. The first day counts. */
+export const editionName = (dateIso: string, title: string, end?: string | null) => `${semesterFolderName(dateIso)} - ${photoFolderName(dateIso, title, end)}`;
+
+/** Could a folder of this name, made by hand in the series, be the event's? The same day, or the same semester without a day. */
+export function looksLikeEdition(name: string, dateIso: string): boolean {
+  const day = /\d{4}-\d{2}-\d{2}/.exec(name)?.[0];
+  return day ? day === dateIso : name.startsWith(semesterFolderName(dateIso));
+}
+
+export interface SeriesInput {
+  title: string;
+  type: string;
+  audience: string;
+  startsAt: string;
+  endsAt: string | null;
+  /** The name of the event's category in the app. */
+  category: string | null;
+}
+
+/** The category that fits, first rule first. A suggestion: the team decides. */
+export function suggestSeriesCategory(i: SeriesInput): SeriesCategory {
+  if (/national assembl|nationalversammlung|regional platform|general assembly/i.test(i.title)) return "Network Events";
+  if (i.audience === "members") return "Internal Events";
+  // A party ends the next day too: a night away is longer.
+  const overnight = !!i.endsAt && berlinDate(i.endsAt) > berlinDate(i.startsAt) && Date.parse(i.endsAt) - Date.parse(i.startsAt) >= 18 * 3_600_000;
+  if (i.type === "weekend_trip" || overnight) return "Weekend Trips";
+  if (/\bhik(e|es|ing)\b|wanderung/i.test(i.title) || (i.category?.startsWith("Hiking") && i.type === "day_trip")) return "Hikes";
+  if (i.type === "day_trip" || i.category?.startsWith("Trips")) return "Day Trips";
+  return "Local Events";
+}
+
+/** "Hike to the Herzogstand" → "Herzogstand", "Weekend in Berlin" → "Berlin": trips have one series per destination. Else the title. */
+export const destinationOf = (title: string) =>
+  title.replace(/^\s*(?:(?:day|weekend|city|hiking|ski)[ -]?trip|trip|weekend|hike|hiking|wanderung|ausflug|excursion)\s+(?:to|in|at|nach|auf|zum|zur)\s+(?:(?:the|den|die|das)\s+)?(?=\S)/i, "") || title;
+
+/**
+ * The existing series this event may be another run of, by the first of these names that fits one; in the likely
+ * category if there are several. Null when that leaves a doubt.
+ */
+export function likelySeries<S extends Series>(names: readonly string[], category: string, series: readonly S[]): S | null {
+  for (const key of names.map(formatKey)) {
+    const hits = series.filter((s) => formatKey(s.name) === key);
+    const near = hits.filter((s) => s.category === category);
+    if (hits.length) return near.length === 1 ? near[0]! : hits.length === 1 ? hits[0]! : null;
+  }
+  return null;
 }
 
 export interface WorkspaceFile {
@@ -34,21 +98,27 @@ export interface WorkspaceFile {
 }
 
 const e = escapeHtml;
-const p = (text: string) => (text.trim() ? `<p>${e(text.trim()).replace(/\n/g, "<br>")}</p>` : "<p><i>–</i></p>");
 const NOTE = (what: string) =>
   `<p style="color:#697080"><i>${what} is made by the MESA events app and read-only here. Change it in the app – it is exported again. Put your own material (routes, maps, sign-up sheets …) next to it in this folder.</i></p>`;
 
-/** The description Doc: the post as it reads in Chat (the approved one when there is one). */
-export function descriptionDoc(o: { title: string; html: string | null; status: string | null; appUrl: string }): string {
+/** The description Doc: the post as it was published, for everybody. */
+export function descriptionDoc(o: { title: string; html: string | null; appUrl: string }): string {
   return [
     `<h1>${e(o.title)}</h1>`,
     NOTE("This Doc"),
-    `<p><b>Status:</b> ${e(o.status ?? "not started")} · <a href="${e(o.appUrl)}/description">Open in the app</a></p>`,
+    `<p><a href="${e(o.appUrl)}/description">Open in the app</a></p>`,
     "<hr>",
-    o.html ?? "<p><i>No description written yet.</i></p>",
+    o.html ?? "<p><i>Not published yet.</i></p>",
   ].join("\n");
 }
 
+/**
+ * Everything the info Doc may say (2026-12-27). Every member can open it in
+ * Drive, so this list is short on purpose: what the calendar shows anyway,
+ * and how many are on the team (names are behind the app's sign-in). Contacts, bookings, money, purchases, participants and
+ * whatever the team wrote freely (debrief, prep steps, materials) stay in the
+ * app – free text can hold any of them. The job reads only these columns.
+ */
 export interface InfoInput {
   title: string;
   startsAt: string;
@@ -60,22 +130,17 @@ export interface InfoInput {
   capacity: number | null;
   priceCents: number | null;
   status: string;
-  team: { name: string; role: "oc" | "helper" }[];
+  team: { oc: number; helpers: number };
   helpersNeeded: number;
-  playbook: Playbook | null;
-  debrief: Debrief | null;
-  facts: PlaybookFacts | null;
   appUrl: string;
   photosUrl: string | null;
 }
 
-/** The info Doc: everything the database knows that the next team can use. */
 export function infoDoc(i: InfoInput): string {
   const row = (k: string, v: string | null | undefined) => (v ? `<tr><td><b>${e(k)}</b></td><td>${e(v)}</td></tr>` : "");
-  const ocs = i.team.filter((t) => t.role === "oc").map((t) => t.name);
-  const helpers = i.team.filter((t) => t.role === "helper").map((t) => t.name);
-  const out: string[] = [
+  return [
     `<h1>${e(i.title)}</h1>`,
+    ...(i.status === "cancelled" ? ["<p><b>This event is cancelled.</b></p>"] : []),
     NOTE("This Doc"),
     `<p><a href="${e(i.appUrl)}">Open the event in the app</a>${i.photosUrl ? ` · <a href="${e(i.photosUrl)}">Photo folder</a>` : ""}</p>`,
     "<h2>The event</h2>",
@@ -90,45 +155,22 @@ export function infoDoc(i: InfoInput): string {
     row("Status", i.status),
     "</table>",
     "<h2>Team</h2>",
-    `<p><b>OC:</b> ${e(ocs.join(", ") || "–")}<br><b>Helpers:</b> ${e(helpers.join(", ") || "–")} (${i.helpersNeeded} planned)</p>`,
-  ];
-  const pb = i.playbook;
-  const d = i.debrief;
-  if (pb || d) out.push("<h2>Playbook – for the next team</h2>");
-  if (d) {
-    if (d.verdict) out.push(`<p><b>Run it again?</b> ${e(VERDICTS.find((v) => v.value === d.verdict)!.label)}</p>`);
-    out.push("<h3>Do this next time</h3>", p(d.recommendations), "<h3>What could be better</h3>", p(d.went_wrong), "<h3>What went well</h3>", p(d.went_well));
-    if (d.helpers_recommended !== null) out.push(`<p><b>Helpers it takes:</b> ${d.helpers_recommended} plus the OC</p>`);
-    if (d.contacts.trim()) out.push("<h3>Contacts &amp; bookings</h3>", p(d.contacts));
-    if (d.money_note.trim()) out.push("<h3>Money</h3>", p(d.money_note));
-  }
-  if (pb) {
-    out.push("<h3>Prep work</h3>");
-    out.push(
-      pb.prep.length
-        ? `<table><tr><td><b>When</b></td><td><b>Date this time</b></td><td><b>Step</b></td><td><b>Done</b></td></tr>${pb.prep
-            .map((s) => `<tr><td>${e(leadLabel(s.lead_days))}</td><td>${e(prepDueDate(i.startsAt, s.lead_days))}</td><td>${e(s.task)}</td><td>${s.done ? "✓" : ""}</td></tr>`)
-            .join("")}</table>`
-        : "<p><i>–</i></p>"
-    );
-    out.push("<h3>Materials</h3>");
-    out.push(pb.materials.length ? `<ul>${pb.materials.map((m) => `<li>${m.qty ? `${e(m.qty)}× ` : ""}${e(m.name)}${m.note ? ` – ${e(m.note)}` : ""}</li>`).join("")}</ul>` : "<p><i>–</i></p>");
-  }
-  const f = i.facts;
-  if (f && hasFacts(f) && Date.parse(i.startsAt) <= Date.now()) {
-    out.push("<h2>This run in numbers</h2>", "<table>");
-    out.push(
-      row("Participants", f.headcount !== null ? `${f.headcount}${f.capacity ? ` of ${f.capacity}` : ""}` : f.signed_in ? `${f.signed_in} signed in` : null),
-      row("Team", `${f.ocs} OC, ${f.helpers} helpers${f.dropped_out ? `, ${f.dropped_out} dropped out` : ""}`),
-      row("Rating", f.rating !== null ? `${f.rating} / 5 (${f.feedback_count} responses)` : null),
-      row("Spent", formatCents(f.spent_cents)),
-      "</table>"
-    );
-    if (f.purchases.length) out.push("<h3>Bought</h3>", `<ul>${f.purchases.map((x) => `<li>${e(x.what || x.vendor)} – ${e(x.vendor)}, ${e(formatCents(x.cents))}</li>`).join("")}</ul>`);
-    if (f.report) out.push(`<p><b>Goals reached:</b> ${f.report.goals_reached ? "yes" : "no"}</p>`);
-  }
-  out.push(`<p style="color:#697080"><i>Exported ${e(formatDateTime(new Date().toISOString()))}.</i></p>`);
-  return out.join("\n");
+    `<p><b>OC:</b> ${i.team.oc || "–"}<br><b>Helpers:</b> ${i.team.helpers || "–"} (${i.helpersNeeded} planned)</p>`,
+    `<p><a href="${e(i.appUrl)}">Who they are: in the app</a></p>`,
+    "<h2>For the next team</h2>",
+    `<p>Lessons, contacts, prep steps, materials and numbers are in the app: <a href="${e(i.appUrl)}/playbook">Playbook</a>.</p>`,
+    `<p style="color:#697080"><i>Exported ${e(formatDateTime(new Date().toISOString()))}.</i></p>`,
+  ].join("\n");
+}
+
+/** What the plan starts with. From then on it is the team's: never written, locked or replaced by the app. */
+export function planDoc(o: { title: string }): string {
+  return [
+    `<h1>${e(o.title)}</h1>`,
+    "<p>This Doc belongs to the event's team. The OC looks after it; everybody on the team writes in it. It works without the app, and the next team starts from it.</p>",
+    "<p><i>Every member can open it: no phone numbers, participant lists, receipts or bank details in here.</i></p>",
+    ...["What we want to do", "Who does what, until when", "How the day runs", "What we need", "If something goes wrong", "Handover: what the next team should know"].map((h) => `<h2>${h}</h2>\n<p></p>`),
+  ].join("\n");
 }
 
 /** The folder's top level as stored, the app's Docs first, then folders, then files. */

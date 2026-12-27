@@ -297,6 +297,21 @@ describe("validation", () => {
       title: "Old quiz",
     });
   });
+
+  it("a gap of a reusable text has to be filled in (2026-12-27)", () => {
+    const d = filled({ program: "Train at [fill in: train time]\nWalk [the long way]", closing: "see [fill in: who]" });
+    expect(validateStep(d, "program").errors).toEqual(["Fill in what is new this time: train time."]);
+    expect(validateStep(d, "extras").errors).toEqual(["Fill in what is new this time: who."]);
+    expect(validateAll(d).ok).toBe(false);
+    expect(validateStep(filled({ program: "Walk [the long way]" }), "program").errors).toEqual([]);
+  });
+
+  it("an earlier event gives its words, not its time, place and price (2026-12-27)", () => {
+    const old = filled({ time: "08:10", venue: "Old bar", meeting: "Hauptbahnhof", meetingTime: "07:50", price: "9", esncardPrice: "7", hook: "the old hook" });
+    const now = filled({ time: "19:00", venue: "New bar", meeting: "", meetingTime: "", price: "TBA", esncardPrice: "", hook: "" });
+    expect(fromTemplate(old, now)).toMatchObject({ time: "19:00", venue: "New bar", meeting: "", meetingTime: "", price: "TBA", esncardPrice: "", hook: "the old hook" });
+    expect(fromTemplate(old, { ...now, venue: "" })).toMatchObject({ venue: "Old bar", meeting: "Hauptbahnhof", meetingTime: "", time: "19:00" });
+  });
 });
 
 describe("template search (Search.gs)", () => {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Bus, ChevronRight, PartyPopper, Sparkles } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
+import { loadSorting } from "@/lib/sortingLoad";
 import { hasRole } from "@/lib/roles";
 import { formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
 import { BIG_EVENT_TYPES, callOpen, toCall } from "@/lib/bigEvents";
@@ -23,6 +24,7 @@ export default async function BigEventsPage() {
   const canEdit = hasRole(viewer.roles, "events");
   const supabase = await createSessionClient();
   const now = nowMs();
+  const sorting = canEdit ? await loadSorting(supabase) : { categories: [], formats: [] };
   const { data: events } = await supabase
     .from("events")
     .select(
@@ -60,7 +62,7 @@ export default async function BigEventsPage() {
         description="Weekend trips and special events: planned outside the month's schedule, with the OCs and helpers you pick."
       />
       <div className="space-y-6">
-        {canEdit && <NewBigEventForm />}
+        {canEdit && <NewBigEventForm {...sorting} />}
         <section aria-label="Coming up" className="space-y-3" data-testid="big-events-upcoming">
           {upcoming.length ? (
             upcoming.map((r) => <BigEventRow key={r.id} r={r} now={now} />)

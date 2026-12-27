@@ -3,13 +3,15 @@ import { loadEventForPage } from "@/lib/events";
 import { coerceFields, renderDescription } from "@/lib/description/template";
 import { prefillFromEvent } from "@/lib/description/prefill";
 import { searchEntry, type SearchEntry } from "@/lib/description/search";
-import { formatDateTime, nowMs } from "@/lib/dates";
+import { formatDate, formatDateTime, nowMs } from "@/lib/dates";
 import { isBigType } from "@/lib/bigEvents";
 import { hasRole } from "@/lib/roles";
 import { EmptyState } from "@/components/ui";
 import { Panel } from "@/components/Panel";
 import { FileText } from "lucide-react";
 import { RiskNotice } from "@/components/attendance/RiskNotice";
+import { SeriesPicker } from "./SeriesPicker";
+import { loadSeriesChoice } from "@/lib/playbook";
 import { DescriptionEditor } from "./DescriptionEditor";
 import { eventAddress, hasAddress } from "@/lib/address";
 import { eventMeeting } from "@/lib/meeting";
@@ -29,14 +31,38 @@ export default async function DescriptionPage({ params, searchParams }: { params
   const bigEvent = isBigType(event.type);
   const canEdit = isOc || isEvents || isComms;
 
-  const { data: description } = await supabase.from("descriptions").select("*").eq("event_id", id).maybeSingle();
+  const over = Date.parse(event.starts_at) <= nowMs() || event.status === "completed";
+  const maySetSeries = (isStaff || isEvents) && !["cancelled", "draft", "dropped"].includes(event.status);
+  const [{ data: description }, { data: workspace }] = await Promise.all([
+    supabase.from("descriptions").select("*").eq("event_id", id).maybeSingle(),
+    maySetSeries
+      ? supabase.from("event_workspaces").select("folder_path, folder_url, series_id").eq("event_id", id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  // Existing folders without a series keep their original location. Helpers can make the first choice before the event.
+  const series = maySetSeries && (!workspace?.folder_path || workspace.series_id) && (isOc || isEvents || !over || workspace?.series_id)
+    ? await loadSeriesChoice(supabase, event, workspace?.series_id ?? null)
+    : null;
+  const seriesPanel = series && (
+    <section className="rounded-2xl border border-gray-200 bg-white px-5 py-3" data-testid="event-series">
+      <SeriesPicker
+        key={id}
+        eventId={id}
+        choice={series}
+        mayChange={(isOc || isEvents) && (!over || !workspace?.folder_url)}
+        folder={!!workspace?.folder_url}
+      />
+    </section>
+  );
 
   // Helpers and other members: read only.
   if (!canEdit) {
     const text = description?.published_text ?? null;
     const fields = description ? coerceFields(description.fields) : null;
     return (
-      <Panel title="Description" icon={FileText} description={isStaff || isTeam ? "The OC writes it; Comms reviews and publishes it." : undefined} className="max-w-3xl">
+      <div className="space-y-4">
+        {seriesPanel}
+        <Panel title="Description" icon={FileText} description={isStaff || isTeam ? "The OC writes it; Comms reviews and publishes it." : undefined} className="max-w-3xl">
           {isStaff || isTeam ? (
             fields ? (
               <div className="space-y-3">
@@ -51,7 +77,8 @@ export default async function DescriptionPage({ params, searchParams }: { params
           ) : (
             <EmptyState>The description is not published yet.</EmptyState>
           )}
-      </Panel>
+        </Panel>
+      </div>
     );
   }
 
@@ -63,7 +90,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
       .not("published_at", "is", null)
       .neq("event_id", id)
       .limit(500),
-    loadSorting(supabase),
+    series ?? loadSorting(supabase),
     // Earlier runs of the format that took place (round 2026-11-01).
     event.format_id
       ? supabase
@@ -79,7 +106,12 @@ export default async function DescriptionPage({ params, searchParams }: { params
     supabase.rpc("event_summary", { event: id }),
   ]);
   // Finance's budget decision and the university rooms from HR (round 2026-12-19).
-  const [budget, rooms] = await Promise.all([loadBudget(supabase, id), loadRooms(supabase, id)]);
+  const [budget, rooms, { data: seriesRow }] = await Promise.all([
+    loadBudget(supabase, id),
+    loadRooms(supabase, id),
+    // The text the series keeps for new runs (2026-12-27).
+    event.format_id ? supabase.from("event_series_texts").select("fields, updated_at").eq("format_id", event.format_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
   const category = categories.find((c) => c.id === event.category_id);
   const format = formats.find((f) => f.id === event.format_id);
   const pool: SearchEntry[] = (published ?? []).map((p) => {
@@ -102,6 +134,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
 
   return (
     <div className="space-y-4">
+      {seriesPanel}
       <DescriptionEditor
         eventId={id}
         deadline={descriptionDeadline ? { iso: descriptionDeadline, now: nowMs() } : null}
@@ -119,7 +152,8 @@ export default async function DescriptionPage({ params, searchParams }: { params
         pool={pool}
         templates={templates}
         lastRun={lastRun ? { eventId: lastRun.eventId, format: format?.name ?? lastRun.published.title, date: lastRun.published.dateIso } : null}
-        sorting={{ categoryId: event.category_id, formatId: event.format_id, runs: runs ?? 0, canEdit: isEvents, categories, formats }}
+        series={format ? { id: format.id, name: format.name, text: seriesRow ? coerceFields(seriesRow.fields) : null, updated: seriesRow ? formatDate(seriesRow.updated_at) : null, canSave: isEvents || isComms } : null}
+        sorting={{ separateSeries: !!series, categoryId: event.category_id, formatId: event.format_id, runs: runs ?? 0, canEdit: isEvents, categories, formats }}
         reviews={(reviews ?? []).map((r) => ({ ...r, when: formatDateTime(r.created_at) }))}
         place={{ location: event.location ?? "", address: hasAddress(eventAddress(event)) ? eventAddress(event) : null, meeting: eventMeeting(event), canSaveEvent: isOc || isEvents }}
         budgetStatus={budget?.status ?? null}

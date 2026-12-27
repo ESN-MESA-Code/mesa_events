@@ -99,44 +99,11 @@ describe("folders and reminders on schedule", () => {
     expect(count).toBe(1);
   });
 
-  it("reuses an existing folder of the same name", async () => {
+  it("finds the event's own folder again when its id got lost (by the stamp; more in driveIdentity.test.ts)", async () => {
     const before = await folderOf(now.id);
     await admin.from("event_photo_folders").update({ folder_id: null, folder_url: null, folder_path: null }).eq("event_id", now.id);
     await HANDLERS["drive.ensure_folder"]({ payload: { event_id: now.id } } as never, deps);
     expect((await folderOf(now.id))!.folder_id).toBe(before!.folder_id);
-  });
-});
-
-describe("folders somebody touched, events that moved (2026-12-26)", () => {
-  const ensure = (id: string) => HANDLERS["drive.ensure_folder"]({ payload: { event_id: id } } as never, deps);
-  let trip: string;
-  beforeAll(async () => {
-    trip = (await createEvent({ title: "Photo trip", starts_at: hoursFromNow(24 * 5) })).id;
-    created.push(trip);
-  });
-  it("a moved event gets its folder under the new date while the old one is empty; with photos in it, it stays", async () => {
-    await ensure(trip);
-    const first = (await folderOf(trip))!;
-    const moved = hoursFromNow(24 * 7);
-    await admin.from("events").update({ starts_at: moved }).eq("id", trip);
-    await ensure(trip);
-    const second = (await folderOf(trip))!;
-    expect(second.folder_id).not.toBe(first.folder_id);
-    expect(second.folder_path!.split("/").at(-1)).toBe(`${berlinDate(moved)} Photo trip`);
-    await admin.from("fake_drive_files").insert({ id: `f-${crypto.randomUUID()}`, folder_id: second.folder_id!, file_name: "1.jpg" });
-    await admin.from("events").update({ title: "Photo trip, renamed" }).eq("id", trip);
-    await ensure(trip);
-    expect((await folderOf(trip))!.folder_id).toBe(second.folder_id);
-  });
-
-  it("a folder deleted in Drive comes back, so the link works again", async () => {
-    const gone = (await folderOf(trip))!;
-    await admin.from("fake_drive_folders").delete().eq("id", gone.folder_id!);
-    expect(await countPhotos({ payload: { event_id: trip } } as never, deps)).toEqual({ photos: 0 });
-    const back = (await folderOf(trip))!;
-    expect(back.folder_id).not.toBe(gone.folder_id);
-    expect(back.photo_count).toBe(0);
-    expect(back.count_error).toBeNull();
   });
 });
 
@@ -163,7 +130,7 @@ describe("the count from Drive", () => {
 
   it("Drive cannot be read: the error is kept for the hand-in and the job retried", async () => {
     const drive = new MemoryDriveClient();
-    drive.failNext = 1;
+    drive.failNext = 1; // the first look at the folder
     await expect(countPhotos({ payload: { event_id: now.id } } as never, { ...deps, google: { ...deps.google, drive } })).rejects.toThrow(/Fake Drive API failure/);
     expect((await folderOf(now.id))!.count_error).toMatch(/Fake Drive API failure/);
     await countPhotos({ payload: { event_id: now.id } } as never, deps);

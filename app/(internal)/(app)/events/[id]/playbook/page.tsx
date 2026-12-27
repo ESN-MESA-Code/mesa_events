@@ -1,31 +1,39 @@
+import { hasRole } from "@/lib/roles";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, History } from "lucide-react";
+import { BookOpenCheck, Lightbulb } from "lucide-react";
 import { loadEventForPage } from "@/lib/events";
 import { berlinDate, formatDate, nowMs } from "@/lib/dates";
 import { buttonVariants } from "@/components/ui";
-import { coerceDebrief, coerceFiles, coercePlaybook, hasContent, hasFacts, listSource, loadEarlierRuns, loadEarlierWorkspace, loadFacts, materialSuggestions } from "@/lib/playbook";
+import {
+  coerceDebrief,
+  coerceFiles,
+  coercePlaybook,
+  hasContent,
+  hasFacts,
+  listSource,
+  loadEarlierRuns,
+  loadEarlierWorkspace,
+  loadFacts,
+  materialSuggestions,
+} from "@/lib/playbook";
+import { folderUsable } from "@/lib/driveProblems";
+import { WorkspaceLink } from "../WorkspaceLink";
 import { WorkspacePanel } from "./WorkspacePanel";
 import { Panel } from "@/components/Panel";
 import { EmptyState } from "@/components/ui";
-import { FactsStrip, RunCard } from "./PlaybookView";
+import { FactsStrip, RunCard, VerdictBadge } from "./PlaybookView";
 import { PlaybookEditor } from "./PlaybookEditor";
 
 export const metadata: Metadata = { title: "Playbook" };
 
-/**
- * The event's playbook (2026-12-21): what the next organisers should know.
- * Before the event: the lessons of its last run on top, and this run's prep
- * list and materials (taken over from the last run with one click). After
- * the start: what the app knows about this run, its debrief – written in the
- * hand-in's last step, "Report & debrief" (2026-12-21, later) – and the lists
- * to fix for next time. Lists by the OC, helpers and Events team; read by
- * everyone who sees the event.
- */
-export default async function PlaybookPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PlaybookPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ files?: string }> }) {
   const { id } = await params;
-  const { event, supabase, isStaff, isEvents } = await loadEventForPage(id);
+  const { files } = await searchParams;
+  const { event, supabase, viewer, isStaff, isOc, isEvents } = await loadEventForPage(id);
+  const isAdmin = hasRole(viewer.roles, "admin");
   const started = Date.parse(event.starts_at) <= nowMs();
+  const over = started || event.status === "completed";
   const canEdit = (isStaff || isEvents) && !["dropped", "draft"].includes(event.status);
 
   const [{ data: row }, earlier, facts, { data: debriefRows }, { data: ws }, earlierWorkspace] = await Promise.all([
@@ -35,42 +43,67 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
     // This run's debrief: written with the report on the Hand-in tab.
     started ? supabase.rpc("event_debriefs", { events: [id] }) : Promise.resolve({ data: [] }),
     // The event's Drive workspace (2026-12-21) and the last run's material to copy in.
-    supabase.from("event_workspaces").select("folder_url, files, synced_at, sync_error, copied_from").eq("event_id", id).maybeSingle(),
+    supabase
+      .from("event_workspaces")
+      .select(
+        "folder_url, files, synced_at, sync_error, drive_problem, photos_error, file_problems, plan_found, series_id, folder_path, copied_from, copy_left_out, copy_unclear"
+      )
+      .eq("event_id", id)
+      .maybeSingle(),
     loadEarlierWorkspace(supabase, event),
   ]);
+  const { data: candidateUrl } =
+    isAdmin && ws?.drive_problem ? await supabase.rpc("folder_candidate", { event: id, folder_kind: "workspace" }) : { data: null };
+  const running = ["confirmed", "understaffed", "completed"].includes(event.status);
+  const needsSeries = canEdit && event.status !== "cancelled" && !ws?.folder_path && !ws?.series_id && (isOc || isEvents || !over);
+  const { data: heldUrl } =
+    isAdmin && ws?.drive_problem === "conflict" ? await supabase.rpc("held_workspace_folder", { event: id }) : { data: null };
   const playbook = coercePlaybook(row as unknown as Record<string, unknown> | null);
   const debrief = coerceDebrief((debriefRows ?? [])[0] as unknown as Record<string, unknown> | undefined);
   const source = listSource(earlier);
-  const [last, ...older] = earlier;
   const today = berlinDate(new Date(nowMs()).toISOString());
-
-  const lastRun = last && (
-    <RunCard run={last} heading={`Lessons from the last run · ${formatDate(last.startsAt)}`} highlight testId="last-run" eventHref={`/events/${last.eventId}/playbook`} />
-  );
-  const olderRuns = older.length > 0 && (
-    <Panel title="Earlier runs" icon={History} count={older.length}>
-      <div className="space-y-3">
-        {older.map((r) => (
-          <details key={r.eventId} className="group rounded-xl border border-gray-200">
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-gray-900 [&::-webkit-details-marker]:hidden">
-              {r.title} <span className="font-normal text-gray-500">· {formatDate(r.startsAt)}</span>
-            </summary>
-            <div className="border-t border-gray-100 p-4">
-              <RunCard run={r} bare eventHref={`/events/${r.eventId}/playbook`} />
-            </div>
-          </details>
-        ))}
+  const last = earlier[0];
+  const preview = !started && last?.debrief?.recommendations.trim();
+  const history = preview ? earlier.slice(1) : earlier;
+  const usable = ws?.folder_url && folderUsable(ws.drive_problem);
+  const advice = preview && (
+    <details className="group rounded-xl bg-esn/[0.045] px-4" data-testid="last-run">
+      <summary className="cursor-pointer list-none py-3 text-sm">
+        <span className="flex flex-wrap items-center gap-2 text-esn">
+          <Lightbulb className="hidden size-4 sm:inline" aria-hidden="true" />
+          <strong>Last time</strong>
+          <span className="text-xs text-gray-600">{formatDate(last.startsAt)}</span>
+          <span className="ml-auto text-xs group-open:hidden">More ↓</span>
+          <span className="ml-auto hidden text-xs group-open:inline">Less ↑</span>
+        </span>
+        <span className="mt-1 line-clamp-2 group-open:hidden">{preview}</span>
+      </summary>
+      <div className="pb-4">
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          {last.title}
+          {last.debrief?.verdict && <VerdictBadge verdict={last.debrief.verdict} />}
+        </div>
+        <RunCard run={last} bare eventHref={`/events/${last.eventId}/playbook`} />
       </div>
-    </Panel>
+    </details>
   );
 
   // After the start: this run's debrief, from the hand-in – or where to write it.
   const ownDebrief = !started ? null : debrief ? (
-    <RunCard run={{ eventId: id, title: event.title, startsAt: event.starts_at, playbook: { ...playbook, materials: [], prep: [] }, debrief, facts: null }} heading="This run's debrief" testId="own-debrief" />
+    <RunCard
+      run={{ eventId: id, title: event.title, startsAt: event.starts_at, playbook: { ...playbook, materials: [], prep: [] }, debrief, facts: null }}
+      heading="Event debrief"
+      testId="own-debrief"
+    />
   ) : (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-4 text-sm text-gray-600" data-testid="debrief-in-hand-in">
+    <div
+      className="flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-white px-5 py-4 text-sm text-gray-600"
+      data-testid="debrief-in-hand-in"
+    >
       <p className="min-w-[14rem] flex-1">
-        <span className="font-semibold text-gray-900">No debrief yet.</span> The OC writes it with the event report – the last step of the hand-in: would you run it again, what went well and wrong, what to do next time.
+        <span className="font-semibold text-gray-900">Event debrief</span>
+        <br />
+        The organiser writes the debrief in Hand-in.
       </p>
       {(isStaff || isEvents) && (
         <Link href={`/events/${id}/hand-in#event-report`} className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -83,7 +116,12 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
   // Readers see this run's lists like an earlier run's; its team edits them.
   const editor = !canEdit ? (
     hasContent(playbook) && (
-      <RunCard run={{ eventId: id, title: event.title, startsAt: event.starts_at, playbook, debrief: null, facts: null }} heading="This run's lists" testId="own-playbook" listsOpen />
+      <RunCard
+        run={{ eventId: id, title: event.title, startsAt: event.starts_at, playbook, debrief: null, facts: null }}
+        heading={started ? "Checklist for the next team" : "Checklist"}
+        testId="own-playbook"
+        listsOpen
+      />
     )
   ) : (
     <PlaybookEditor
@@ -91,59 +129,93 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
       startsAt={event.starts_at}
       today={today}
       phase={started ? "after" : "before"}
-      canEdit={canEdit}
+      key={id}
+      advice={advice}
       initial={playbook}
-      exists={!!row}
-      lastEditedBy={row?.updated_by ?? null}
       suggestions={facts ? materialSuggestions(facts.purchases, playbook.materials) : []}
-      source={source && !playbook.materials.length && !playbook.prep.length ? { eventId: source.eventId, label: `${source.title} (${formatDate(source.startsAt)})`, materials: source.playbook.materials, prep: source.playbook.prep } : null}
+      source={
+        source && !playbook.materials.length && !playbook.prep.length
+          ? { eventId: source.eventId, label: `${source.title} (${formatDate(source.startsAt)})`, playbook: source.playbook }
+          : null
+      }
     />
   );
 
   const workspacePanel = (
     <WorkspacePanel
       eventId={id}
-      workspace={ws ? { ...ws, files: coerceFiles(ws.files) } : null}
+      workspace={ws ? { ...ws, candidate_url: candidateUrl ?? null, held_url: heldUrl ?? null, files: coerceFiles(ws.files) } : null}
       earlier={earlierWorkspace}
       canEdit={canEdit}
-      running={["confirmed", "understaffed", "completed"].includes(event.status)}
+      isAdmin={isAdmin}
+      canRepair={running && (isAdmin || (isStaff && (!over || isOc)))}
+      running={running}
+      needsSeries={needsSeries}
+      showFiles={files === "open"}
+      over={over}
+      organiser={isOc || isEvents}
     />
   );
 
-  if (!canEdit && !hasContent(playbook) && !debrief && !earlier.length && !ws?.folder_url) {
+  if (!canEdit && !hasContent(playbook) && !debrief && !earlier.length && !ws?.folder_url && !ws?.drive_problem) {
     return (
       <Panel title="Playbook" icon={BookOpenCheck}>
         <EmptyState icon={BookOpenCheck} title="Nothing written yet">
-          After the event its debrief shows here – what went well, what went wrong, what to do next time – with the materials and the prep work, so the next team knows.
+          After the event its debrief shows here – what went well, what went wrong, what to do next time – with the materials and the prep work, so
+          the next team knows.
         </EmptyState>
       </Panel>
     );
   }
 
   return (
-    // Two columns on wide screens (2026-12-21): what the team reads and works through on the left – the
-    // lessons or the debrief, then the checklist; what supports it on the right – the run's numbers, the
-    // Drive workspace, earlier runs. One column on phones, the main column first.
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]" data-testid="playbook">
-      <div className="min-w-0 space-y-6">
-        {started ? (
-          <>
-            {ownDebrief}
-            {editor}
-            {lastRun}
-          </>
-        ) : (
-          <>
-            {lastRun}
-            {editor}
-          </>
-        )}
-      </div>
-      <aside className="min-w-0 space-y-6" aria-label="About this event's runs">
-        {started && facts && hasFacts(facts) && <FactsStrip facts={facts} startsAt={event.starts_at} title="This run in numbers" />}
-        {workspacePanel}
-        {olderRuns}
-      </aside>
+    <div className="mx-auto max-w-[960px] space-y-6 [overflow-wrap:anywhere]" data-testid="playbook">
+      {usable && ws && (
+        <div className="rounded-2xl border border-esn/15 bg-white px-4 py-2 sm:px-6">
+          <WorkspaceLink workspace={ws} />
+        </div>
+      )}
+      {needsSeries && !usable && (!ws?.drive_problem || ws.drive_problem === "series") && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-gray-200 bg-white px-5 py-2 text-sm">
+          <span>Event workspace · Waiting for the event series</span>
+          <Link className="inline-flex min-h-11 items-center font-medium text-esn hover:underline" href={`/events/${id}/description#series`}>Set up in Description →</Link>
+        </div>
+      )}
+      {ownDebrief}
+      {started && facts && hasFacts(facts) && <FactsStrip facts={facts} startsAt={event.starts_at} title="Event numbers" />}
+      {(canEdit || !started || editor) && (
+        <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-card sm:p-6">
+          <header className="flex flex-wrap items-center justify-between gap-2">
+            {canEdit ? (
+              <h2 className="text-xl font-semibold">{started ? "Checklist for the next team" : "Prepare for this event"}</h2>
+            ) : (
+              !started && <h2 className="text-xl font-semibold">Event preparation</h2>
+            )}
+          </header>
+          {started && canEdit && <p className="text-sm text-gray-600">Update the tasks and supplies so future organisers know what to prepare.</p>}
+          {!canEdit && advice}
+          {editor}
+          {!canEdit && !editor && !advice && <p className="text-sm text-gray-500">No checklist yet.</p>}
+        </section>
+      )}
+      {workspacePanel}
+      {history.length > 0 && (
+        <details className="rounded-2xl border border-gray-200 bg-white px-5">
+          <summary className="cursor-pointer py-4 font-semibold">
+            {preview ? "Older events" : "Previous events"} ({history.length})
+          </summary>
+          {history.map((r) => (
+            <details key={r.eventId} className="border-t border-gray-100">
+              <summary className="cursor-pointer py-4 text-sm">
+                <strong>{r.title}</strong> · {formatDate(r.startsAt)} {r.debrief?.verdict && <VerdictBadge verdict={r.debrief.verdict} />}
+              </summary>
+              <div className="pb-5">
+                <RunCard run={r} bare eventHref={`/events/${r.eventId}/playbook`} />
+              </div>
+            </details>
+          ))}
+        </details>
+      )}
     </div>
   );
 }

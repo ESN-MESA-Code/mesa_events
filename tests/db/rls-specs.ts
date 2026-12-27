@@ -215,7 +215,7 @@ const batch = () => {
   return insertRow("payout_batches", { month: `${3000 + Math.floor(n / 12)}-${String(1 + (n % 12)).padStart(2, "0")}-01` });
 };
 const folderOf = async (eventId: string): Promise<Match> => {
-  await admin.from("event_photo_folders").upsert({ event_id: eventId, folder_id: "rls-folder", folder_url: "https://drive.google.com/drive/folders/rls-folder", folder_path: "x/y", photo_count: 2 });
+  await admin.from("event_photo_folders").upsert({ event_id: eventId, folder_id: `rls-${eventId}`, folder_url: `https://drive.google.com/drive/folders/rls-${eventId}`, folder_path: "x/y", photo_count: 2 });
   return { event_id: eventId };
 };
 
@@ -284,6 +284,7 @@ SPECS_EXTRA.push(
   // The event's Drive folder and photo count (brief 2026-10-29, A): written by jobs and definer functions only.
   {
     table: "event_photo_folders",
+    column: "folder_url",
     select: [
       { name: "folder of event A", make: (w) => folderOf(w.eventA.id), allowed: STAFF_A },
       { name: "folder of event B", make: (w) => folderOf(w.eventB.id), allowed: TEAM },
@@ -333,6 +334,7 @@ SPECS_EXTRA.push(
   },
   {
     table: "event_workspaces",
+    column: "files",
     select: [
       { name: "workspace of event A", make: async (w) => { await admin.from("event_workspaces").upsert({ event_id: w.eventA.id, folder_id: "fakefolder-rls" }); return { event_id: w.eventA.id }; }, allowed: MEMBERS },
       { name: "workspace of the draft event", make: async (w) => { await admin.from("event_workspaces").upsert({ event_id: w.eventD.id, folder_id: "fakefolder-rls-d" }); return { event_id: w.eventD.id }; }, allowed: TEAM },

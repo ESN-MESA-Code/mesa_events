@@ -79,6 +79,45 @@ export const SPECS_INTERNAL: Spec[] = [
     delete: [{ name: "a format", make: () => eventFormat(), allowed: NOBODY }],
   },
   {
+    // Written through save_series_text() only (tests/db/formats.test.ts).
+    table: "event_series_texts",
+    select: [
+      {
+        name: "a series' text",
+        make: async () => {
+          const f = await eventFormat();
+          await admin.from("event_series_texts").insert({ format_id: f.id as string, fields: {} });
+          return { format_id: f.id as string };
+        },
+        allowed: MEMBERS,
+      },
+    ],
+    insert: [{ payload: async () => ({ format_id: (await eventFormat()).id, fields: {} }), allowed: NOBODY, match: (p) => ({ format_id: p.format_id as string }) }],
+    update: [
+      {
+        name: "a series' text",
+        make: async () => {
+          const f = await eventFormat();
+          await admin.from("event_series_texts").insert({ format_id: f.id as string, fields: {} });
+          return { format_id: f.id as string };
+        },
+        patch: () => ({ fields: { hook: "x" } }),
+        allowed: NOBODY,
+      },
+    ],
+    delete: [
+      {
+        name: "a series' text",
+        make: async () => {
+          const f = await eventFormat();
+          await admin.from("event_series_texts").insert({ format_id: f.id as string, fields: {} });
+          return { format_id: f.id as string };
+        },
+        allowed: NOBODY,
+      },
+    ],
+  },
+  {
     table: "internal_kind_settings",
     select: [{ name: "office hour defaults", make: async () => ({ kind: "office_hour" }), allowed: MEMBERS }],
     insert: [{ payload: () => ({ kind: "internal", default_title: "x", default_start: "10:00", default_minutes: 60 }), allowed: NOBODY, match: () => ({ default_title: "x" }) }],
