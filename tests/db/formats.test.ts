@@ -8,6 +8,7 @@ import { TEST_TAG, USERS, admin, as, createCycle, createEvent, daysFromNow, hour
 import { actionContext } from "./actionContext";
 import * as P from "@/lib/actions/planning";
 import * as F from "@/lib/actions/formats";
+import { emptyFields, seriesText } from "@/lib/description/template";
 
 const tag = crypto.randomUUID().slice(0, 8);
 const name = (s: string) => `Test ${s} ${tag}`;
@@ -66,7 +67,7 @@ describe("only the Events team sorts events", () => {
     const ev = await createEvent({ title: name("OC event"), oc: USERS.oc });
     events.push(ev.id);
     const oc = await as(USERS.oc);
-    expect((await oc.from("events").update({ category_id: party }).eq("id", ev.id)).error?.message).toMatch(/Only the Events team changes the category and format/);
+    expect((await oc.from("events").update({ category_id: party }).eq("id", ev.id)).error?.message).toMatch(/Only the Events team changes the category and series/);
     expect((await oc.from("events").update({ location: "Elsewhere" }).eq("id", ev.id)).error).toBeNull();
     const r = await P.updateEvent(await actionContext(USERS.oc), { id: ev.id, format_id: format });
     expect(r.ok).toBe(false);
@@ -145,6 +146,38 @@ describe("sorting past events and merging formats", () => {
     expect(m.data.moved).toBe(3);
     expect((await admin.from("event_formats").select("active").eq("id", langFormat!).single()).data!.active).toBe(false);
     expect((await F.mergeFormats(await actionContext(USERS.events), { from: format, into: format })).ok).toBe(false);
+  });
+
+  it("a series keeps one text for new runs: Events and Comms write it, without date, place or price (2026-12-27)", async () => {
+    const words = { ...seriesText(emptyFields()), hook: "a night out", intro: "Join us.", program: "Train at [fill in: train time]" };
+    const make = async (n: string) => (await admin.from("event_formats").insert({ name: name(n) }).select("id").single()).data!.id;
+    const [a, b, c] = [await make("text a"), await make("text b"), await make("text c")];
+    const text = async (id: string) => (await admin.from("event_series_texts").select("fields, updated_by").eq("format_id", id).maybeSingle()).data;
+    for (const u of [USERS.member, USERS.oc]) {
+      expect((await F.saveSeriesText(await actionContext(u), { format_id: a, fields: words })).ok).toBe(false);
+      expect((await (await as(u)).rpc("save_series_text", { series: a, words })).error?.code).toBe("42501");
+    }
+    expect(await text(a)).toBeNull();
+    for (const u of [USERS.events, USERS.comms]) {
+      const r = await F.saveSeriesText(await actionContext(u), { format_id: a, fields: words });
+      if (!r.ok) throw new Error(r.message);
+      expect((await text(a))!.updated_by).toBe(u.email);
+    }
+    // Straight to the database: what belongs to one event is dropped.
+    expect((await (await as(USERS.events)).rpc("save_series_text", { series: b, words: { hook: "b", price: "9", venue: "x", time: "19:00", dateIso: "2026-01-01" } })).error).toBeNull();
+    expect((await text(b))!.fields).toEqual({ hook: "b" });
+    expect((await (await as(USERS.member)).from("event_series_texts").select("fields").eq("format_id", a).single()).data!.fields).toMatchObject({ hook: "a night out" });
+
+    // Merging: the text goes along, but never over another one.
+    const events_ = await actionContext(USERS.events);
+    expect((await F.mergeFormats(events_, { from: a, into: b })).ok).toBe(true);
+    expect((await text(b))!.fields).toEqual({ hook: "b" });
+    expect((await F.mergeFormats(events_, { from: a, into: c })).ok).toBe(true);
+    expect((await text(c))!.fields).toMatchObject({ hook: "a night out" });
+    expect(await text(a)).toBeNull();
+    // Null takes it away.
+    expect((await F.saveSeriesText(events_, { format_id: c, fields: null })).ok).toBe(true);
+    expect(await text(c)).toBeNull();
   });
 
   it("Get inspired returns category and format", async () => {

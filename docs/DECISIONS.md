@@ -2625,3 +2625,156 @@ Asked for: a security review before production, and the public website not publi
 - **The live-list spec waits up to 100 seconds:** the local realtime server sets its replication up again
   after idling and every ten minutes. In the app the page asks again every 15 seconds anyway.
 - **"Skip to content"** also in the member app: the bar is a dozen stops for keyboards.
+
+## 2026-12-27 – Event folders in Drive keep their identity (`20261227000100`, `lib/jobs/driveFolders.ts`)
+
+- **By id and stamp, not by name.** Event + kind is the key, a folder id belongs to one event (unique), and the
+  app stamps what it makes (`appProperties`). A folder of the right name that is not stamped is never taken by
+  itself: the Events team may take it over, the team may have a new one.
+- **A renamed or moved event keeps its folder**, photos included; this replaces "a new folder while the old one is
+  empty" (2026-12-26). A place or name given by hand inside the drive stays until the event changes; a place by
+  hand also after that.
+- **In the bin, gone or moved away: the app stops and says so.** Until now a deleted folder was made again by
+  itself, which hid that the team's files were gone. "Make a new folder" does it on request.
+- **One writer** (`drive_claims`, five minutes), and a new folder's id is reserved and stored before it is made
+  (Drive accepts such ids for folders, not for Docs), so a lost answer or lagging listings make no second one.
+- **Semester folders** are nobody's identity: the first time, the one folder of that name in its place is used.
+  Every time after that, the known id must still be that folder: in its place, a folder, no event's, open to nobody
+  outside the drive. Otherwise it is an error for IT; another folder of the name never takes over.
+- **Docs and the shortcut are made again by themselves only when Drive shows them in the bin** and there is no other
+  with their stamp. Drive takes no reserved ids for them, so "being made" is stored before and the id right after.
+  Not listed, however long, and "404" prove nothing: the app says so (`file_problems`), looks again every hour, and
+  the team can say "Make it again". Moved away, open to others, or several: likewise. The other files go on.
+- **"Quota exceeded" (403) means wait,** never "refused" or "gone" (`DriveBusyError`). Any clear no from Drive closes
+  the "being made"; a server error or a lost answer leaves it open.
+- **Copies are known by the original's id** (`drive_copies`), not by name. Left out, and counted for the team: what
+  fewer people may open, also when they have it only for a while; what its owner does not let others copy; what
+  cannot be decided. Each belongs to the workspace it was made for: a new workspace gets its own.
+  A copy that was moved out, or is another file now, is shown and not made again.
+- **A new photo folder reaches the workspace by itself:** the photo job compares it with the one linked.
+- **An event that becomes one for members** does not go on with an album shared with guests: neither counted nor
+  linked until that is undone in Drive. The database holds the address back while a photo folder is stopped
+  (`photo_folder_address`, `store_workspace_files()` – the one way the workspace's list is written); the OC and
+  IT get it from `held_photo_folder()`, to undo the sharing. In Drive the shortcut stays.
+- **Admin (IT) lists what needs a hand in Drive** (`drive_repairs()`): such albums, and stopped
+  workspaces in which an old link may be left. The app deletes nothing there.
+- **How soon the app notices a change in Drive:** with the event's next change (under a minute or two), else with
+  the hourly count in the two weeks after it; "Check again" in the hand-in looks at once. After that, members'
+  events' albums are looked at every week, whatever their age, and every album once after the release
+  (`schedule_photo_jobs()`, `checked_at`), a few at a time. "No access" does not count as looked at. IT
+  sees the findings, and whether the look keeps up (`album_checks()`). Links in Chat messages already sent stay.
+- **The address of a folder in dispute** (same name, or shared with another event) is somebody else's until it is
+  decided: only IT, who decide, get it (`folder_candidate()`). Until then the others see only why the
+  app stopped. Disputes are on the IT repair list too. The same for a workspace that turns out to carry another
+  event's stamp: address and list are emptied in the row (`workspace_address`), the ids of folders and Docs are the
+  jobs' alone at any time, and IT gets the address from `held_workspace_folder()`. Errors shown in an
+  event leave out Drive's ids; the job keeps them.
+- **What a job finds counts only for the folder it looked at.** If somebody decided otherwise in the meantime ("Make a
+  new folder"), the job stores nothing and looks again.
+- **The workspace is written only while nobody outside the shared drive may open it** (checked at every export,
+  compared by who, not by role). Unknown counts as no. Photo folders of public events are not held to this: they
+  are often shared with participants, and the app writes nothing into them.
+- **The Docs say only what the calendar shows, and how many are on the team;** names are a link into the app.
+  Contacts, money, purchases, participants and all free text (debrief, prep steps, materials) stay in the app,
+  because free text can hold any of them; the description only once it is published. In the app who reads an event
+  goes on reading its debrief (decided 2026-12-26).
+- **The Docs of before are only listed** (`drive_old_exports`), neither changed, binned nor offered for copying: they
+  were found by name, so nothing proves that the app made them. Nothing is exported again by the migration; a
+  workspace gets its new Docs with the event's next change. What happens to the old ones is a step of its own.
+- **Two events that shared a folder are both held** until IT says whose it is.
+- **The workspace jobs have new names** (`drive.workspace_sync`, `drive.workspace_copy`): in the minutes of a release,
+  and after a rollback, the previous version cannot run them and so writes no old Doc. Rehearsed with its real code.
+  The photo jobs keep theirs, so the release pauses all jobs (docs/DEPLOY.md, "Releases that change the Drive jobs");
+  the migration refuses on production otherwise (`tests/migration`). Staging and local databases say what they are in
+  `private.config` and are let through without any of these checks, also while a job runs: their Drive is a fake one.
+- **Later release:** the fake Drive's two unique names (the previous version upserts on them), the old job names in
+  `lib/jobs/handlers.ts`, `playbook_facts_for_job()`.
+
+## Workspaces by series (2026-12-27)
+
+The workspace drive is sorted by what an event is, not by when it was: `Weekend Trips / Berlin / 2026 WiSe -
+2026-10-23 Berlin`. The next team finds all runs next to each other, also without the app. Photos keep
+`Public Events / 2026 WiSe / 2026-10-23 Berlin`: there the first question is who may see them.
+
+- **Six fixed categories, read from the top:** Network Events, Internal Events, Weekend Trips (any night away), Hikes,
+  Day Trips, Local Events. The app suggests one from audience, type, dates and title; the team decides.
+- **Public albums say what kind of event it was:** "2026-11-25 Ballet (Culture)", one of Social, Culture, Sport, Party, Hike,
+  Day Trip, Weekend Trip, Social Impact (`lib/albumType.ts`). The Events team can set it on a series; else it follows from the
+  place in Drive (trips and hikes first), then from the category: Social impact; Sports, Dance & Yoga → Sport; Party & Nightlife → Party;
+  Museums, Festivals, City tours → Culture; every other → Social. Nothing known, internal or network: none. The team decided the
+  names on 2026-12-27; Oktoberfest and Spring Festival are Culture. An album gets its type later, or another, only while it
+  has the name the app itself wrote (`app_named_id`) and its event takes place or ended at most 14 days ago; names people gave
+  and albums of the previous version stay. If somebody's folder has the new name already, the album keeps its name and place and
+  the event's page says so (`name_taken`). The Events team reads how many albums may get another name. Workspaces have none.
+  A new series for a cause is suggested with "(Social Impact)" at the end, as those in Drive.
+- **One list of series, for everything.** What was called "format" (last description, earlier runs, Playbook) and the
+  series in Drive were two answers to one question, "Which event is it a run of?". Now there is one, called Series on
+  every screen; the table keeps the name `event_formats`. Category (what kind of event), type, "big" and "internal"
+  stay: they answer other questions. A hike is a day trip, category Hiking & Outdoors, one series per destination.
+  The planner's repeated office hours are "repeated dates".
+- **A series has one place in Drive** (`drive_series`, linked by `event_formats.drive_series_id`). Somebody says where once;
+  from then on its runs go there without a question, and those that waited go on. A run whose folder lies elsewhere stays there.
+  Another series for an event ahead moves its folder, as before. Two series merged: the place goes along.
+- **Only events ahead follow their series.** Nothing is made or moved in Drive by itself for one that has started, is over,
+  cancelled or imported; the job looks again when it runs, and before it makes a folder. Afterwards the team can note the
+  place, but only "Create it now" by the OC or the Events team makes a folder (`asked_for`): no waiting job, retry or change does. When the series is taken away, the place of before no longer counts: the folder
+  stays where it lies, and one that was asked for but never confirmed is looked for first.
+- **The folder of an event that happens once is that event's alone.** If it comes again after all, its own team says so on
+  that event; then the series is there for others to choose.
+- **Who may:** the event's OC and the Events team choose and change it, and see before saving from where to where the
+  folder moves. A helper may say it once, where nothing is said yet and no other event is concerned. Merging shows which events ahead move.
+- **The list from Drive joins nothing by itself.** A series of the same name in the app stops the import until a person has
+  said that it is the same event, and the import queues no job.
+- **A series is chosen by a person,** when planning or on the Description tab.
+  An event that happens once has no series, but a place of its own. The app suggests by name and
+  never decides. Until there is a choice no workspace is made: a folder in the wrong place is harder to find than one
+  that is asked for. It is asked for on the event's page, in its checklist, as the OC's next step (also in the Chat
+  space) and on the Description tab. The photo folder does not wait.
+- **The six category folders are set up by their ids** and never made or found by name on real Drive.
+- **A series' folder is known by its id** and never taken by its name. If Drive has one of that name, IT
+  says whether it is the one; reviewed lists go in with `scripts/drive-series.sql`. A folder is one series' only, and
+  can be no event's.
+- **A folder made by hand in the series** for the same day, or for the same semester without a day, stops the app
+  before it makes a second one (as a folder of the same name always did).
+- **Another series chosen:** the same folder moves, if the app put it where it is and nobody more or fewer could open
+  it there. **Moved in Drive by hand** into another series: the app follows. That is the way to correct it without IT.
+- **Workspaces from before stay in their semester folders** and keep their short names. The app makes no semester
+  folders there any more and moves none of the old workspaces, so that whoever sorts them is the only one who does.
+- **Another date or semester** renames the workspace in its series; only the album moves.
+- **Clean folder names** (`lib/folderName.ts`): a day or semester in the title that is the event's own is left out of
+  the folder's name, as it begins with both; so are doubled spaces and separators left over. Another day than the
+  event's stays, and the organisers see it on the event's page. Numbers, "(2)", venues, "cancelled" stay. The title
+  itself is never changed. Folders that exist keep their names until their event changes.
+- **"Event plan and handover" is the team's Doc.** The app makes one for an event ahead that has none, and from then on
+  neither writes, locks nor replaces it. If a document of the team looks like one, also in a subfolder, it asks; the team
+  can choose any Google Doc of the workspace. Another run's plan is copied only by a button of its own. In the bin or gone: it says so, and makes a new one only when asked. Events that
+  are over get none.
+- **Before every change the app checks that the series' folder itself is in its category.** If somebody moved a whole
+  series elsewhere, its workspaces stop until that is put right.
+- **Albums: the app goes by the ids of "Public Events" and "Internal Events".** On real Drive it makes neither. An album
+  that is not under its audience's one – moved by hand, also to "Network Events", or because the app could not move it –
+  stops: not renamed, counted or linked until that is put right; links people made stay. So does an album that not
+  everybody who may open the workspaces may open. The stored path
+  is where the album is, not where it should be.
+- **No album for an event more than a month ago that has none in the app:** somebody may have made one by hand, under any
+  name.
+- **Not in this step:** the app does not list semesters or tags, and
+  shows no imported editions. It never changes what people put into the folders.
+
+## 2026-12-27 – Reusing a description
+
+- **"Start from a previous event" copies the words only.** Date, time, place, meeting point and price are the new
+  event's own, as the page always said; until now the old time, place and price came along. An event without a place
+  takes the earlier one, without its meeting time.
+- **Gaps:** a reusable text leaves open what is new each time, as `[fill in: train time]`. A description with such a
+  gap can be neither submitted nor approved. Other square brackets are ordinary text.
+- **One text per series** (`event_series_texts`, the idea of a template library as in TUMi's app, without its code): the
+  words of the template, never date, time, place or price. New runs are offered it first ("Use the … text"); without one,
+  the last run's description as before. Events and Comms save an event's description as the text of its series, or edit it
+  on the page of the series; members read it. Published descriptions never change with it. Merging two series keeps the
+  text of the one that stays, else takes the other's. What organisers need besides (tasks, material, advice from last
+  time) stays where it is: on the Playbook.
+- **The page of the series has three tabs** (Series, To sort, Categories: `/team/events/formats`, `?tab=`). With 130
+  series the list is searched and filtered; a row says only what tells series apart, and opening it shows its text,
+  details and runs with what can be done there. "To sort" counts events without a category and repeats without a series.
+  Comms opens the page too (from its own, "Series texts"): it changes the texts and reads the rest.

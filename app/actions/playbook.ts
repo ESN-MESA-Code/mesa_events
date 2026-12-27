@@ -12,6 +12,26 @@ export async function syncWorkspace(input: unknown) {
   return run(A.syncWorkspace, input);
 }
 
+export async function resolveEventFolder(input: unknown) {
+  return run(A.resolveEventFolder, input);
+}
+
+export async function chooseEventSeries(input: unknown) {
+  return run(A.chooseEventSeries, input);
+}
+
+export async function chooseSeriesFolder(input: unknown) {
+  return run(A.chooseSeriesFolder, input);
+}
+
+export async function remakeEventFile(input: unknown) {
+  return run(A.remakeEventFile, input);
+}
+
+export async function chooseEventPlan(input: unknown) {
+  return run(A.chooseEventPlan, input);
+}
+
 export async function copyWorkspaceMaterial(input: unknown) {
   return run(A.copyWorkspaceMaterial, input);
 }

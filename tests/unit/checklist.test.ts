@@ -169,3 +169,21 @@ describe("review 2026-12-12", () => {
     expect(nextStep({ ...base, chatSpace: "created" }, "helper")).toMatchObject({ anchor: "chat-space", label: "Help at the event – meeting point and plans are in the Chat space" });
   });
 });
+
+describe("the series of the Drive workspace (2026-12-27)", () => {
+  it("missing: in the checklist, and the OC's next step once description and budget are out of their hands", () => {
+    expect(state({ series: "missing" }).series).toBe("todo");
+    expect(state({ series: "chosen" }).series).toBe("done");
+    expect(state({}).series).toBeUndefined();
+    expect(nextStep({ ...base, series: "missing" }, "oc").anchor).toBe("description");
+    const sent = { ...base, description: "submitted" as const, budget: "submitted" as const };
+    expect(nextStep({ ...sent, series: "missing" }, "oc")).toMatchObject({ tab: "description", anchor: "series", kind: "action" });
+    expect(nextStep({ ...sent, series: "chosen" }, "oc")).toMatchObject({ kind: "waiting" });
+    expect(nextStep({ ...sent, series: "missing" }, "helper").anchor).toBe("chat-space");
+    // Still asked for when everything else is handed in; not for an event that is cancelled.
+    const after = { ...base, now: Date.parse("2026-11-22T10:00:00Z"), description: "published" as const, listSignedOff: true, photosIn: true, reportIn: true };
+    expect(nextStep({ ...after, series: "missing" }, "oc").anchor).toBe("series");
+    expect(nextStep({ ...after, series: "chosen" }, "oc").kind).toBe("done");
+    expect(eventChecklist({ ...base, status: "cancelled", series: "missing" })).toEqual([]);
+  });
+});

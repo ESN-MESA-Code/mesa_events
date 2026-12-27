@@ -170,7 +170,7 @@ export default async function EventsTeamPage({ searchParams }: { searchParams: P
         <div className="flex flex-wrap items-center gap-2">
           <Link href="/team/events/formats" className={buttonVariants({ variant: "outline" })} data-testid="formats-link">
             <Tags className="h-4 w-4" aria-hidden="true" />
-            Categories and formats
+            Categories and series
           </Link>
           {canEdit && !planning && (
             <Link href="/team/events?new=1" className={buttonVariants()}>
@@ -190,6 +190,7 @@ export default async function EventsTeamPage({ searchParams }: { searchParams: P
             </CardContent>
           </Card>
         )}
+
 
         <Card data-testid="big-events-card">
           <CardHeader>

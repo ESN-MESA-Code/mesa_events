@@ -32,6 +32,10 @@ export async function mergeFormats(input: unknown) {
   return run(A.mergeFormats, input);
 }
 
+export async function saveSeriesText(input: unknown) {
+  return run(A.saveSeriesText, input);
+}
+
 export async function sortPastEvents(input: unknown) {
   return run(A.sortPastEvents, input);
 }

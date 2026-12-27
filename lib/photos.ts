@@ -8,6 +8,8 @@
 //   semester: "2026 SoSe" = April–September, "2026 WiSe" = October–March (named
 //   after the year it starts in), so the folders sort by time.
 
+import { folderTitle } from "@/lib/folderName";
+
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** "2026-11-02" → { key: "2026-2", name: "WiSe 26/27" }; "2026-05-01" → { key: "2026-1", name: "SoSe 26" } (the bot's Sheet tabs). */
@@ -28,8 +30,23 @@ export function semesterFolderName(iso: string): string {
   return `${m >= 10 ? y : y - 1} WiSe`;
 }
 
-/** "2026-11-02 Pub quiz": the event's folder (slashes would make subfolders). */
-export function photoFolderName(dateIso: string, title: string): string {
+/** The semester a folder's name means, however it is written: "WiSe_26-27", "Wise_26", "26/27 WiSe" → "2026 WiSe". Null: none. */
+export function semesterMeant(name: string): string | null {
+  const year = "(\\d{4}|\\d{2})(?:\\s*[/_–-]\\s*(?:\\d{4}|\\d{2}))?";
+  const season = "(wise|ws|winter|sose|ss|summer|sommer)(?:semester)?";
+  const m = new RegExp(`^${season}[\\s_-]*${year}$|^${year}[\\s_-]*${season}$`, "i").exec(name.trim());
+  if (!m) return null;
+  const [word, y] = m[1] ? [m[1], m[2]!] : [m[4]!, m[3]!];
+  return `${y.length === 2 ? `20${y}` : y} ${/^w/i.test(word) ? "WiSe" : "SoSe"}`;
+}
+
+/** "2026-11-02 Pub quiz": the event's folder, the title without what the date says already (lib/folderName.ts). */
+export function photoFolderName(dateIso: string, title: string, end?: string | null): string {
+  return `${dateIso} ${folderTitle(title, { start: dateIso, end })}`.trim();
+}
+
+/** The name folders got until 2026-12-27, with the title as it is: those keep it until their event changes. */
+export function plainFolderName(dateIso: string, title: string): string {
   return `${dateIso} ${title.replace(/\s+/g, " ").trim().replace(/[\\/]/g, "-")}`.trim();
 }
 

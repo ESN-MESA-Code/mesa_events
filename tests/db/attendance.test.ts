@@ -371,7 +371,7 @@ describe("live list (realtime)", () => {
       await expect.poll(() => oc.length, { timeout: 6_000 }).toBeGreaterThan(0).catch(() => undefined);
     }
     expect(oc.length).toBeGreaterThan(0);
-    expect(oc[0].first_name).toMatch(/^Live\d$/);
+    expect(oc[0].first_name).toMatch(/^Live\d+$/);
     for (const column of ["nationality", "university", "exchange_program", "esn_card"]) expect(oc[0]).not.toHaveProperty(column);
     await new Promise((r) => setTimeout(r, 1500));
     expect(member).toEqual([]);

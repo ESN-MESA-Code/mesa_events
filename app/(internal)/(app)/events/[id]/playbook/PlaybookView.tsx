@@ -63,7 +63,7 @@ export function FactsStrip({ facts, startsAt, title, compact = false }: { facts:
           <div key={i.label} className="rounded-xl bg-gray-50 px-3 py-2">
             <dt className="text-xs font-medium text-gray-500">{i.label}</dt>
             <dd className="text-lg font-bold tabular-nums leading-tight text-gray-900">{i.value}</dd>
-            {i.hint && <dd className="truncate text-xs text-gray-500">{i.hint}</dd>}
+            {i.hint && <dd className="text-xs text-gray-500">{i.hint}</dd>}
           </div>
         ))}
       </dl>
@@ -118,7 +118,7 @@ export function RunCard({
         <div>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-500">
             <Timer className="h-3.5 w-3.5 text-esn" aria-hidden="true" />
-            Prep work
+            Prep tasks
           </p>
           <ul className="mt-1.5 space-y-1 text-sm">
             {p.prep.map((s, i) => (
@@ -134,7 +134,7 @@ export function RunCard({
         <div>
           <p className="flex items-center gap-1.5 text-xs font-semibold text-gray-500">
             <Package className="h-3.5 w-3.5 text-esn" aria-hidden="true" />
-            Materials
+            Things to bring
           </p>
           <ul className="mt-1.5 space-y-1 text-sm">
             {p.materials.map((m, i) => (
@@ -180,7 +180,7 @@ export function RunCard({
           <details className="group border-t border-gray-100 pt-4" data-testid="run-lists">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-esn [&::-webkit-details-marker]:hidden">
               <ChevronRight className="h-4 w-4 text-gray-400 transition-transform group-open:rotate-90" aria-hidden="true" />
-              Their prep list and materials
+              Previous checklist
               <span className="font-normal text-gray-500">
                 · {plural(p.prep.length, "step")}, {plural(p.materials.length, "item")}
               </span>
@@ -191,7 +191,7 @@ export function RunCard({
       {run.facts && hasFacts(run.facts) && <FactsStrip facts={run.facts} startsAt={run.startsAt} compact />}
     </div>
   );
-  if (bare) return body;
+  if (bare) return <>{body}{eventHref && <Link href={eventHref} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-esn">Open event →</Link>}</>;
   return (
     <section
       aria-label={heading ?? run.title}

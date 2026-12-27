@@ -137,13 +137,13 @@ export function ScheduleRow({ event, canEdit, canMark = canEdit, categories, for
           <Field label="Category" htmlFor={`c-${event.id}`}>
             <CategorySelect id={`c-${event.id}`} categories={categories} value={v.categoryId} onChange={(id) => setV({ ...v, categoryId: id })} />
           </Field>
-          <Field label="Format (a run of)" htmlFor={`f-${event.id}`}>
+          <Field label="Series" htmlFor={`f-${event.id}`}>
             <FormatSelect
               id={`f-${event.id}`}
               formats={formats}
               categories={categories}
               value={v.formatId}
-              empty="None – a one-off"
+              empty="None – it happens once"
               onChange={(id) => setV({ ...v, formatId: id, categoryId: formats.find((f) => f.id === id)?.category_id ?? v.categoryId })}
             />
           </Field>
@@ -233,13 +233,13 @@ export function AddEventForm({ cycleId, defaultStart, categories, formats }: { c
       }}
     >
       {formats.length > 0 && (
-        <Field label="A run of" htmlFor="new-format" hint="Fills in name, type, helpers, place, meeting point and category">
+        <Field label="Series" htmlFor="new-format" hint="Is it a run of an earlier event? Fills in name, type, helpers, place, meeting point and category">
           <FormatSelect
             id="new-format"
             formats={formats}
             categories={categories}
             value={v.format_id}
-            empty="Nothing – a new event"
+            empty="None – something new"
             onChange={(id) => {
               const f = formats.find((x) => x.id === id);
               setV(f ? { ...v, format_id: id, title: v.title || f.name, type: f.type, helpers_needed: f.helpers_needed, location: v.location || f.location || "", meeting_point: v.meeting_point || f.meeting_point || "", category_id: f.category_id ?? v.category_id } : { ...v, format_id: "" });
@@ -367,10 +367,10 @@ export function IdeaCard({
       )}
       {planned.length > 0 && (
         <p className="text-xs text-amber-800" data-testid="format-planned">
-          {format?.name ?? "This format"} is planned already: {planned.map((e) => e.when ?? e.title).join(", ")}
+          {format?.name ?? "This series"} is planned already: {planned.map((e) => e.when ?? e.title).join(", ")}
         </p>
       )}
-      {sameFormatIdeas > 0 && <p className="text-xs text-esn-dark">{plural(sameFormatIdeas, "more idea")} for {format?.name ?? "this format"} this month – merge them?</p>}
+      {sameFormatIdeas > 0 && <p className="text-xs text-esn-dark">{plural(sameFormatIdeas, "more idea")} for {format?.name ?? "this series"} this month – merge them?</p>}
       {idea.pitch && <p className="line-clamp-6 whitespace-pre-line text-sm text-gray-700">{idea.pitch}</p>}
       {canEdit && mode === "none" && (
         <div className="mt-auto flex flex-wrap gap-1 border-t border-gray-100 pt-3">
@@ -414,13 +414,13 @@ export function IdeaCard({
           <Field label="Category" htmlFor={`cat-${idea.id}`}>
             <CategorySelect id={`cat-${idea.id}`} categories={categories} value={categoryId} onChange={setCategoryId} />
           </Field>
-          <Field label="Format (a run of)" htmlFor={`fmt-${idea.id}`}>
+          <Field label="Series" htmlFor={`fmt-${idea.id}`}>
             <FormatSelect
               id={`fmt-${idea.id}`}
               formats={formats}
               categories={categories}
               value={formatId}
-              empty="None – a one-off"
+              empty="None – it happens once"
               onChange={(id) => {
                 setFormatId(id);
                 const f = formats.find((x) => x.id === id);

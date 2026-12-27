@@ -22,6 +22,8 @@ export default defineConfig({
           globalSetup: ["tests/helpers/global-cleanup.ts"],
         },
       },
+      // A migration with conditions, on a throw-away database: `npm run test:migration`
+      { resolve: { alias }, test: { name: "migration", include: ["tests/migration/**/*.test.ts"], testTimeout: 120_000, fileParallelism: false } },
       // After `npm run build`: no secrets in the browser bundle: `npm run test:bundle`
       { resolve: { alias }, test: { name: "bundle", include: ["tests/bundle/**/*.test.ts"] } },
     ],

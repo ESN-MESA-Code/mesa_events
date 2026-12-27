@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
+import { FormatSelect } from "@/components/Sorting";
+import type { Category, Format } from "@/lib/formats";
 import { createInternalEvent } from "@/app/actions/bigEvents";
 
 /**
@@ -14,11 +16,11 @@ import { createInternalEvent } from "@/app/actions/bigEvents";
  * it has the whole event workflow (description, pricing for Finance, a
  * private pretix page, Chat space, attendance, hand-in, Playbook).
  */
-export function NewInternalEventForm() {
+export function NewInternalEventForm({ categories, formats }: { categories: Category[]; formats: Format[] }) {
   const router = useRouter();
   const { run, pending, error } = useAction();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: "", type: "standard", starts: "", ends: "", location: "", ocs: "1", helpers: "2", capacity: "", deadline: "" });
+  const [f, setF] = useState({ title: "", type: "standard", starts: "", ends: "", location: "", ocs: "1", helpers: "2", capacity: "", deadline: "", series: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   if (!open) {
@@ -38,6 +40,7 @@ export function NewInternalEventForm() {
           createInternalEvent,
           {
             title: f.title,
+            format_id: f.series || null,
             type: f.type,
             starts_at: f.starts,
             ends_at: f.ends || null,
@@ -53,6 +56,19 @@ export function NewInternalEventForm() {
       }}
     >
       <h2 className="text-lg font-semibold">New internal event</h2>
+      <Field label="Series" htmlFor="ie-series" hint="Is it a run of an earlier event? Brings its last description, the lessons and the place in Drive">
+        <FormatSelect
+          id="ie-series"
+          formats={formats}
+          categories={categories}
+          value={f.series}
+          empty="None – something new"
+          onChange={(id) => {
+            const s = formats.find((x) => x.id === id);
+            setF((x) => (s ? { ...x, series: id, title: x.title || s.name, type: s.type, location: x.location || s.location || "" } : { ...x, series: "" }));
+          }}
+        />
+      </Field>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Field label="Name" htmlFor="ie-title">
           <Input id="ie-title" value={f.title} onChange={set("title")} placeholder="Members' Christmas party" required />

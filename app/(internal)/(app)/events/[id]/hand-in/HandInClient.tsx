@@ -1,5 +1,7 @@
 "use client";
 
+import { DriveProblemNote } from "@/components/DriveProblemNote";
+import { folderUsable } from "@/lib/driveProblems";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -248,6 +250,8 @@ export interface PhotoFolderProps {
     photo_count: number | null;
     counted_at: string | null;
     count_error: string | null;
+    drive_problem: string | null;
+    candidate_url: string | null;
     marked_uploaded_at: string | null;
     marked_uploaded_by: string | null;
     no_photos_at: string | null;
@@ -260,6 +264,10 @@ export interface PhotoFolderProps {
   canDeclare: boolean;
   /** Read-only for teams who are not on the event. */
   canCheck: boolean;
+  isAdmin: boolean;
+  canRepair: boolean;
+  /** Not for uploading: the OC and IT undo the sharing there. */
+  fixUrl: string | null;
 }
 
 /**
@@ -267,7 +275,7 @@ export interface PhotoFolderProps {
  * directly; the count comes from Drive. "Check again" asks a job to count
  * now and refreshes the page until the new count arrived (at most a minute).
  */
-export function PhotoFolder({ eventId, folder, canTick, canCheck, canDeclare }: PhotoFolderProps) {
+export function PhotoFolder({ eventId, folder, canTick, canCheck, canDeclare, isAdmin, canRepair, fixUrl }: PhotoFolderProps) {
   const router = useRouter();
   const { run, pending, error } = useAction();
   const [waitingSince, setWaitingSince] = useState<string | null>(null);
@@ -303,12 +311,32 @@ export function PhotoFolder({ eventId, folder, canTick, canCheck, canDeclare }: 
     return () => window.clearInterval(timer);
   }, [waiting, waitingSince, router]);
 
-  if (!folder?.folder_url) {
+  const problem = folder?.drive_problem ? (
+    <DriveProblemNote eventId={eventId} kind="photos" problem={folder.drive_problem} candidateUrl={folder.candidate_url} canEdit={canRepair} isAdmin={isAdmin} fixUrl={fixUrl} />
+  ) : null;
+  const checkAgain = canCheck && (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={pending || waiting}
+      onClick={() => run(checkPhotosAgain, { event_id: eventId }, () => setWaitingSince(new Date().toISOString()))}
+    >
+      {waiting ? "Checking Drive…" : "Check again"}
+    </Button>
+  );
+  if (!folder?.folder_url || !folderUsable(folder.drive_problem)) {
     return (
       <div className="space-y-3" data-testid="photo-folder">
-        <p className="text-sm text-gray-600">The photo folder in Drive is being created – it appears here within a few minutes.</p>
+        {problem ?? <p className="text-sm text-gray-600">The photo folder in Drive is being created – it appears here within a few minutes.</p>}
         {canTick && !folder?.no_photos_at && <TickPhotos eventId={eventId} marked={!!folder?.marked_uploaded_at} by={folder?.marked_uploaded_by ?? null} />}
-        {noPhotosButton && <div>{noPhotosButton}</div>}
+        {(folder?.drive_problem === "guests" || noPhotosButton) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {folder?.drive_problem === "guests" && checkAgain}
+            {noPhotosButton}
+            {error && <span className="text-xs text-red-600">{error}</span>}
+          </div>
+        )}
         {noPhotosParts}
       </div>
     );
@@ -316,6 +344,7 @@ export function PhotoFolder({ eventId, folder, canTick, canCheck, canDeclare }: 
   const name = folder.folder_path?.split("/").at(-1) ?? "Photo folder";
   return (
     <div className="space-y-3" data-testid="photo-folder">
+      {problem}
       {/* The folder as a card (product redesign 2026-12-20): its name, the count, and the way to Drive as one button. */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-gray-200 bg-gray-50/60 p-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-esn shadow-sm" aria-hidden="true">
@@ -345,17 +374,7 @@ export function PhotoFolder({ eventId, folder, canTick, canCheck, canDeclare }: 
       {folder.count_error && <Alert tone="warning">Drive could not be read the last time. {canTick ? "If the photos are there, tick them below." : ""}</Alert>}
       {(canCheck || noPhotosButton) && (
         <div className="flex flex-wrap items-center gap-2">
-          {canCheck && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pending || waiting}
-              onClick={() => run(checkPhotosAgain, { event_id: eventId }, () => setWaitingSince(new Date().toISOString()))}
-            >
-              {waiting ? "Checking Drive…" : "Check again"}
-            </Button>
-          )}
+          {checkAgain}
           {noPhotosButton}
           {error && <span className="text-xs text-red-600">{error}</span>}
         </div>

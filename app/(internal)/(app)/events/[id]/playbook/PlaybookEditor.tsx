@@ -1,11 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowDownToLine, Check, Package, Plus, Sparkles, Timer, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { savePlaybook } from "@/app/actions/playbook";
-import { LEAD_TIMES, leadLabel, prepDueDate, prepState, type Material, type Playbook, type PrepStep, type PrepState } from "@/lib/playbook";
+import { LEAD_TIMES, carryOver, leadLabel, prepDueDate, type Material, type Playbook, type PrepStep } from "@/lib/playbook";
 import { cn } from "@/lib/utils";
 import { plural } from "@/lib/plural";
 
@@ -16,21 +16,12 @@ type Props = {
   today: string;
   /** Before the start: a checklist with dates. After: lists to fix for the next team. */
   phase: "before" | "after";
-  canEdit: boolean;
   initial: Playbook;
-  exists: boolean;
-  lastEditedBy: string | null;
   /** Purchases from the receipts not on the materials list yet. */
   suggestions: { name: string; note: string }[];
+  advice: React.ReactNode;
   /** An earlier run whose lists can be taken over (only while this run has none). */
-  source: { eventId: string; label: string; materials: Material[]; prep: PrepStep[] } | null;
-};
-
-const STATE_STYLE: Record<PrepState, { chip: string; label: (due: string) => string }> = {
-  done: { chip: "bg-emerald-50 text-emerald-700 ring-emerald-200", label: () => "Done" },
-  late: { chip: "bg-red-50 text-red-700 ring-red-200", label: (d) => `Was due ${d}` },
-  now: { chip: "bg-amber-50 text-amber-900 ring-amber-200", label: (d) => `Due ${d}` },
-  later: { chip: "bg-gray-50 text-gray-600 ring-gray-200", label: (d) => d },
+  source: { eventId: string; label: string; playbook: Playbook } | null;
 };
 
 /** "2026-12-01" → "Tue 1 Dec" (no time zone question: a plain day). */
@@ -39,243 +30,318 @@ function shortDay(day: string): string {
   return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-export function PlaybookEditor(props: Props) {
-  const { eventId, startsAt, today, phase, canEdit, initial, exists, suggestions, source } = props;
-  const [v, setV] = useState<Playbook>(initial);
-  const [saved, setSaved] = useState<Playbook>(initial);
-  const [usedSuggestions, setUsedSuggestions] = useState<string[]>([]);
-  const { run, pending, error } = useAction();
-  const dirty = useMemo(() => JSON.stringify(v) !== JSON.stringify(saved), [v, saved]);
+type List = "prep" | "materials";
+type Draft = { list: List; index: number; value: PrepStep | Material };
 
-  function save(next: Playbook = v, done = "Playbook saved.") {
+export function PlaybookEditor({ eventId, startsAt, today, phase, initial, suggestions, source, advice }: Props) {
+  const before = phase === "before";
+  const [saved, setSaved] = useState(initial);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [scratch, setScratch] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const { run, pending, error, setError, confirm } = useAction();
+  const focusAfterSave = useRef<string | null>(null);
+  useEffect(() => {
+    if (pending || !focusAfterSave.current) return;
+    if (!error) document.getElementById(focusAfterSave.current)?.focus({ preventScroll: true });
+    focusAfterSave.current = null;
+  }, [pending, saved, error]);
+
+  function save(next: Playbook, focus: string, close = false, message = "") {
+    if (pending) return;
+    focusAfterSave.current = focus;
     run(
       savePlaybook,
-      {
-        event_id: eventId,
-        materials: next.materials.filter((m) => m.name.trim()),
-        prep: next.prep.filter((p) => p.task.trim()),
-        copied_from: next.copied_from,
+      { event_id: eventId, prep: next.prep, materials: next.materials, copied_from: next.copied_from },
+      () => {
+        setSaved(next);
+        if (close) setDraft(null);
       },
-      () => setSaved(next),
-      done
+      message
     );
   }
-  const set = <K extends keyof Playbook>(k: K, value: Playbook[K]) => setV((x) => ({ ...x, [k]: value }));
-  // A tick saves at once (people tick on the go, often on a phone).
-  function tick(next: Playbook) {
-    setV(next);
-    save(next, "");
+
+  function edit(list: List, index: number, value: PrepStep | Material) {
+    setError(null);
+    setDraft({ list, index, value });
   }
 
-  const prepSorted = v.prep.map((p, i) => ({ p, i })).sort((a, b) => b.p.lead_days - a.p.lead_days || a.i - b.i);
-  const prepDone = v.prep.filter((p) => p.done).length;
-  const ready = v.materials.filter((m) => m.ready).length;
-
-  const takeOver = source && canEdit && (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-esn/20 bg-esn/[0.04] px-4 py-3" data-testid="take-over">
-      <ArrowDownToLine className="h-5 w-5 shrink-0 text-esn" aria-hidden="true" />
-      <p className="min-w-[14rem] flex-1 text-sm text-gray-800">
-        <span className="font-semibold text-gray-900">Start from the last run&apos;s lists?</span> {plural(source.prep.length, "prep step")} and {plural(source.materials.length, "material")} from {source.label}, nothing ticked yet.
-      </p>
-      <Button
-        size="sm"
-        disabled={pending}
-        onClick={() => {
-          const next = { ...v, materials: source.materials.map((m) => ({ ...m, ready: false })), prep: source.prep.map((p) => ({ ...p, done: false })), copied_from: source.eventId };
-          setV(next);
-          save(next, "Lists taken over – tick them off as you go.");
+  function editor({ list, index, value }: Draft) {
+    const task = "task" in value;
+    const existing = index < saved[list].length;
+    const name = (task ? value.task : value.name).trim();
+    function cancel() {
+      setDraft(null);
+      setError(null);
+      requestAnimationFrame(() => document.getElementById(existing ? `edit-${list}-${index}` : `add-${list}`)?.focus());
+    }
+    return (
+      <form
+        className="space-y-3 rounded-xl bg-gray-50 p-4 text-sm"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!name || pending) return;
+          const next = { ...saved, prep: [...saved.prep], materials: [...saved.materials] };
+          if (task) next.prep[index] = { ...value, task: name };
+          else next.materials[index] = { ...value, name, qty: value.qty.trim(), note: value.note.trim() };
+          save(next, `edit-${list}-${index}`, true, "Checklist saved.");
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && !pending) cancel();
         }}
       >
-        Take over the lists
-      </Button>
-    </div>
-  );
-
-  const prepPanel = (
-    <section aria-label="Prep work" data-testid="prep">
-      <header className="mb-2 flex flex-wrap items-baseline gap-x-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-          <Timer className="h-4 w-4 text-esn" aria-hidden="true" />
-          Prep work
-        </h3>
-        {v.prep.length > 0 && phase === "before" && (
-          <span className="text-sm tabular-nums text-gray-500">
-            {prepDone}/{v.prep.length} done
-          </span>
-        )}
-        <span className="basis-full text-xs text-gray-500">
-          {phase === "before" ? "Each step with how long before the event it starts – the dates follow this event's day." : "Fix what started too late, add what was missing – the next team gets this list."}
-        </span>
-      </header>
-      {v.prep.length === 0 && <p className="py-1 text-sm text-gray-500">No steps yet. Booking a room, buying supplies, asking for a cash box – what has to happen before the day?</p>}
-      <ul className="divide-y divide-gray-100">
-        {prepSorted.map(({ p, i }) => {
-          const due = prepDueDate(startsAt, p.lead_days);
-          const state = phase === "before" ? prepState(p, startsAt, today) : null;
-          return (
-            <li key={i} className="flex flex-wrap items-center gap-2 py-2" data-testid="prep-step">
-              {phase === "before" && (
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 shrink-0 accent-[#303783]"
-                  aria-label={`Done: ${p.task || "step"}`}
-                  checked={p.done}
-                  disabled={!canEdit || pending}
-                  onChange={(e) => tick({ ...v, prep: v.prep.map((x, j) => (j === i ? { ...x, done: e.target.checked } : x)) })}
-                />
-              )}
-              <Input
-                aria-label="Step"
-                value={p.task}
-                disabled={!canEdit}
-                maxLength={300}
-                placeholder="e.g. Reserve the tables at the bar"
-                onChange={(e) => set("prep", v.prep.map((x, j) => (j === i ? { ...x, task: e.target.value } : x)))}
-                className={cn("min-w-[12rem] flex-1", p.done && phase === "before" && "text-gray-500 line-through")}
-              />
-              <Select
-                aria-label="When"
-                value={p.lead_days}
-                disabled={!canEdit}
-                onChange={(e) => set("prep", v.prep.map((x, j) => (j === i ? { ...x, lead_days: Number(e.target.value) } : x)))}
-                className="w-40"
-              >
-                {[...LEAD_TIMES.map((l) => l.days), ...(LEAD_TIMES.some((l) => l.days === p.lead_days) ? [] : [p.lead_days])].map((d) => (
-                  <option key={d} value={d}>
-                    {leadLabel(d)}
+        <fieldset disabled={pending} className="grid gap-3 sm:grid-cols-[1fr_auto]">
+          <label>
+            {task ? "Task" : "Item"}
+            <Input
+              autoFocus
+              required
+              maxLength={task ? 300 : 200}
+              value={task ? value.task : value.name}
+              onChange={(e) => edit(list, index, task ? { ...value, task: e.target.value } : { ...value, name: e.target.value })}
+            />
+          </label>
+          {task ? (
+            <label>
+              When
+              <Select value={value.lead_days} onChange={(e) => edit(list, index, { ...value, lead_days: Number(e.target.value) })}>
+                {[...new Set([...LEAD_TIMES.map((l) => l.days), value.lead_days])].map((days) => (
+                  <option key={days} value={days}>
+                    {leadLabel(days)}
                   </option>
                 ))}
               </Select>
-              {state && (
-                <span className={cn("w-32 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-medium ring-1 ring-inset", STATE_STYLE[state].chip)}>
-                  {STATE_STYLE[state].label(shortDay(due))}
-                </span>
-              )}
-              {canEdit && (
-                <button type="button" className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600" aria-label={`Remove ${p.task || "step"}`} onClick={() => set("prep", v.prep.filter((_, j) => j !== i))}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {canEdit && (
-        <Button variant="ghost" size="sm" className="-ml-2 mt-1" onClick={() => set("prep", [...v.prep, { task: "", lead_days: 7, done: false }])}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add a step
-        </Button>
-      )}
-    </section>
-  );
-
-  const materialsPanel = (
-    <section aria-label="Materials" className="border-t border-gray-100 pt-5" data-testid="materials">
-      <header className="mb-2 flex flex-wrap items-baseline gap-x-2">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
-          <Package className="h-4 w-4 text-esn" aria-hidden="true" />
-          Materials
-        </h3>
-        {v.materials.length > 0 && phase === "before" && (
-          <span className="text-sm tabular-nums text-gray-500">
-            {ready}/{v.materials.length} ready
-          </span>
-        )}
-        <span className="basis-full text-xs text-gray-500">{phase === "before" ? "What to bring or buy. Tick it when it is packed." : "What you needed – and what you wish you had brought."}</span>
-      </header>
-      {v.materials.length === 0 && <p className="py-1 text-sm text-gray-500">Nothing listed yet – what to bring or buy?</p>}
-      <ul className="divide-y divide-gray-100">
-        {v.materials.map((m, i) => (
-          <li key={i} className="flex flex-wrap items-center gap-2 py-2" data-testid="material">
-            {phase === "before" && (
-              <input
-                type="checkbox"
-                className="h-4 w-4 shrink-0 accent-[#303783]"
-                aria-label={`Ready: ${m.name || "item"}`}
-                checked={m.ready}
-                disabled={!canEdit || pending}
-                onChange={(e) => tick({ ...v, materials: v.materials.map((x, j) => (j === i ? { ...x, ready: e.target.checked } : x)) })}
-              />
-            )}
-            <Input aria-label="Amount" value={m.qty} disabled={!canEdit} maxLength={40} placeholder="Qty" onChange={(e) => set("materials", v.materials.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} className="w-16" />
-            <Input
-              aria-label="Material"
-              value={m.name}
-              disabled={!canEdit}
-              maxLength={200}
-              placeholder="e.g. Name tags"
-              onChange={(e) => set("materials", v.materials.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-              className={cn("min-w-[10rem] flex-[2]", m.ready && phase === "before" && "text-gray-500 line-through")}
-            />
-            <Input aria-label="Where from, note" value={m.note} disabled={!canEdit} maxLength={300} placeholder="Where from / note" onChange={(e) => set("materials", v.materials.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} className="min-w-[8rem] flex-1" />
-            {canEdit && (
-              <button type="button" className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-red-600" aria-label={`Remove ${m.name || "item"}`} onClick={() => set("materials", v.materials.filter((_, j) => j !== i))}>
-                <Trash2 className="h-4 w-4" />
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {canEdit && (
-        <Button variant="ghost" size="sm" className="-ml-2 mt-1" onClick={() => set("materials", [...v.materials, { name: "", qty: "", note: "", ready: false }])}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add a material
-        </Button>
-      )}
-      {canEdit && suggestions.filter((s) => !usedSuggestions.includes(s.name)).length > 0 && (
-        <div className="mt-3 rounded-xl bg-gray-50 p-3" data-testid="material-suggestions">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
-            <Sparkles className="h-3.5 w-3.5 text-esn" aria-hidden="true" />
-            From this event&apos;s receipts – add what the next team needs too:
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {suggestions
-              .filter((s) => !usedSuggestions.includes(s.name))
-              .map((s) => (
-                <button
-                  key={s.name}
-                  type="button"
-                  className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-800 hover:border-esn/40 hover:text-esn"
-                  onClick={() => {
-                    setUsedSuggestions((u) => [...u, s.name]);
-                    set("materials", [...v.materials, { name: s.name, qty: "", note: s.note, ready: false }]);
-                  }}
-                >
-                  <Plus className="h-3 w-3" aria-hidden="true" />
-                  {s.name}
-                </button>
-              ))}
-          </div>
-        </div>
-      )}
-    </section>
-  );
-
-  // The save bar only while there is something to save (ticks save at once); otherwise a quiet line.
-  const showBar = canEdit && (dirty || pending || !!error);
-  return (
-    <div className="space-y-3">
-      <section aria-label="Checklist" className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-card sm:p-6" data-testid="checklist">
-        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="font-semibold text-gray-900">{phase === "before" ? "Checklist for this run" : "Lists for the next run"}</h2>
-          {canEdit && !showBar && (exists || saved !== initial) && (
-            <span className="ml-auto inline-flex items-center gap-1 text-xs text-gray-500" data-testid="playbook-saved">
-              <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> Saved{props.lastEditedBy && saved === initial ? ` · last by ${props.lastEditedBy}` : ""}
-            </span>
+            </label>
+          ) : (
+            <>
+              <label>
+                Quantity
+                <Input className="sm:w-32" maxLength={40} value={value.qty} onChange={(e) => edit(list, index, { ...value, qty: e.target.value })} />
+              </label>
+              <label className="sm:col-span-2">
+                Where to find it or other notes
+                <Input maxLength={300} value={value.note} onChange={(e) => edit(list, index, { ...value, note: e.target.value })} />
+              </label>
+            </>
           )}
-        </header>
-        {takeOver}
-        {prepPanel}
-        {materialsPanel}
-      </section>
-      {showBar && (
-        <div data-page-bottom-bar className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white/95 px-4 py-3 shadow-card backdrop-blur" data-testid="playbook-save">
-          <p className="min-w-0 flex-1 text-sm text-gray-600">{error ? <span className="text-red-700">{error}</span> : pending ? "Saving…" : "Unsaved changes to the lists."}</p>
-          <Button variant="ghost" size="sm" disabled={pending} onClick={() => setV(saved)}>
-            Discard
+        </fieldset>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={pending || !name}>
+            Save
           </Button>
-          <Button disabled={pending || !dirty} onClick={() => save()}>
-            {pending ? "Saving…" : "Save the lists"}
+          <Button type="button" disabled={pending} variant="ghost" onClick={cancel}>
+            Cancel
+          </Button>
+          {existing && (
+            <Button
+              type="button"
+              disabled={pending}
+              variant="ghost"
+              className="ml-auto text-red-700"
+              onClick={async () => {
+                if (await confirm({ title: task ? "Remove task?" : "Remove item?", body: name, confirmLabel: "Remove", danger: true }))
+                  save({ ...saved, [list]: saved[list].filter((_, i) => i !== index) }, `add-${list}`, true, "Removed.");
+              }}
+            >
+              Remove
+            </Button>
+          )}
+        </div>
+      </form>
+    );
+  }
+
+  function section(list: List) {
+    const prep = list === "prep";
+    const rows = saved[list].map((value, i) => ({ value, i, done: before && ("task" in value ? value.done : value.ready) }));
+    rows.sort((a, b) => ("task" in a.value && "task" in b.value ? b.value.lead_days - a.value.lead_days : 0));
+    const completed = rows.filter((r) => r.done);
+    const active = rows.filter((r) => !r.done);
+    const title = prep ? "Prep tasks" : "Things to bring";
+    const adding = draft?.list === list && draft.index === rows.length;
+    const available = prep ? [] : suggestions.filter((s) => !saved.materials.some((m) => m.name.toLowerCase() === s.name.toLowerCase()));
+    function row({ value, i, done }: (typeof rows)[number]) {
+      const task = "task" in value;
+      const name = task ? value.task : value.name;
+      const due = task ? prepDueDate(startsAt, value.lead_days) : "";
+      const editing = draft?.list === list && draft.index === i;
+      return (
+        <li key={i} className="py-1" data-testid={prep ? "prep-step" : "material"}>
+          {editing ? (
+            editor(draft)
+          ) : (
+            <div className="flex items-center gap-2">
+              {before && (
+                <label className="-ml-2 flex size-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input
+                    className="size-5 accent-esn"
+                    type="checkbox"
+                    checked={done}
+                    aria-label={`${prep ? "Done" : "Packed"}: ${name}`}
+                    aria-disabled={pending}
+                    id={`tick-${list}-${i}`}
+                    onChange={() => {
+                      if (pending) return;
+                      const next = task
+                        ? { ...saved, prep: saved.prep.map((p, j) => (j === i ? { ...p, done: !done } : p)) }
+                        : { ...saved, materials: saved.materials.map((m, j) => (j === i ? { ...m, ready: !done } : m)) };
+                      save(next, done ? `tick-${list}-${i}` : `completed-${list}`);
+                    }}
+                  />
+                </label>
+              )}
+              <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span className={cn("text-[15px]", done && "text-gray-500 line-through")}>
+                    {!task && value.qty && <b>{value.qty} × </b>}
+                    {name}
+                  </span>
+                  {!task && value.note && <p className="text-sm text-gray-500">{value.note}</p>}
+                </div>
+                {task && !done && (
+                  <span
+                    className={cn(
+                      "text-sm text-gray-500",
+                      before && due < today && "font-medium text-red-700",
+                      before && due === today && "font-medium text-amber-800"
+                    )}
+                  >
+                    {!before ? leadLabel(value.lead_days) : due === today ? "Due today" : (due < today ? "Overdue · " : "") + shortDay(due)}
+                  </span>
+                )}
+              </div>
+              <Button
+                id={`edit-${list}-${i}`}
+                variant="ghost"
+                aria-label={`Edit ${name}`}
+                disabled={pending || !!draft}
+                onClick={() => edit(list, i, value)}
+              >
+                Edit
+              </Button>
+            </div>
+          )}
+        </li>
+      );
+    }
+    return (
+      <section aria-label={title} data-testid={list}>
+        <div className="flex flex-wrap items-center justify-between border-b border-gray-200 pb-1">
+          <h3 className="font-semibold">{title}</h3>
+          <Button
+            id={`add-${list}`}
+            variant="ghost"
+            disabled={pending || !!draft}
+            onClick={() => edit(list, rows.length, prep ? { task: "", lead_days: 7, done: false } : { name: "", qty: "", note: "", ready: false })}
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            Add {prep ? "task" : "item"}
           </Button>
         </div>
+        {adding && <div className="pt-2">{editor(draft)}</div>}
+        <ul className="divide-y divide-gray-100">{active.map(row)}</ul>
+        {completed.length > 0 && (
+          <details
+            onToggle={(e) => {
+              if (!e.currentTarget.open && draft?.list === list && completed.some((r) => r.i === draft.index)) e.currentTarget.open = true;
+            }}
+          >
+            <summary id={`completed-${list}`} className="cursor-pointer py-3 text-sm text-gray-600">
+              {completed.length} {prep ? "completed" : "packed"}
+            </summary>
+            <ul>{completed.map(row)}</ul>
+          </details>
+        )}
+        {available.length > 0 && (
+          <details>
+            <summary className="cursor-pointer py-3 text-sm text-esn">Suggestions from receipts ({available.length})</summary>
+            {available.map((s) => (
+              <Button
+                key={s.name}
+                variant="ghost"
+                disabled={pending || !!draft}
+                onClick={() => edit(list, rows.length, { ...s, qty: "", ready: false })}
+              >
+                + {s.name}
+              </Button>
+            ))}
+          </details>
+        )}
+      </section>
+    );
+  }
+
+  const progress = [
+    saved.prep.length && `${saved.prep.filter((p) => p.done).length} of ${plural(saved.prep.length, "task")} done`,
+    saved.materials.length && `${saved.materials.filter((m) => m.ready).length} of ${plural(saved.materials.length, "item")} packed`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const offer = source && !scratch && !draft && !saved.prep.length && !saved.materials.length;
+  return (
+    <div data-testid="checklist" className="space-y-5 [&_button]:min-h-11">
+      {before && progress && (
+        <p className="text-sm text-gray-600" aria-live="polite">
+          {progress}
+        </p>
+      )}
+      {advice}
+      {offer ? (
+        <section data-testid="take-over" className="space-y-3">
+          <h3 className="font-semibold">Use a previous checklist?</h3>
+          <p className="text-sm">
+            {source.label}
+            <br />
+            {plural(source.playbook.prep.length, "task")} and {plural(source.playbook.materials.length, "item")}.{" "}
+            {before && "Everything starts unchecked."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              disabled={pending}
+              onClick={() => save({ ...saved, ...carryOver(source.playbook), copied_from: source.eventId }, "add-prep", false, "Checklist copied.")}
+            >
+              Copy checklist
+            </Button>
+            <Button variant="outline" aria-expanded={preview} onClick={() => setPreview(!preview)}>
+              {preview ? "Hide lists" : "Preview lists"}
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => {
+                setScratch(true);
+                setError(null);
+              }}
+            >
+              Start from scratch
+            </Button>
+          </div>
+          {preview && (
+            <ul className="space-y-2 text-sm">
+              {source.playbook.prep.map((p, i) => (
+                <li key={i}>
+                  {p.task} · {leadLabel(p.lead_days)}
+                </li>
+              ))}
+              {source.playbook.materials.map((m, i) => (
+                <li key={i}>
+                  {m.qty && m.qty + " × "}
+                  {m.name} {m.note}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : (
+        <>
+          {section("prep")}
+          {section("materials")}
+        </>
+      )}
+      {(pending || error) && (
+        <p className="sticky bottom-3 rounded-lg bg-white p-3 text-sm shadow-card" role={error ? "alert" : "status"}>
+          {error || "Saving…"}
+        </p>
       )}
     </div>
   );

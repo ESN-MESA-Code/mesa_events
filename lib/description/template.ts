@@ -206,6 +206,15 @@ export function exampleLines(text: unknown): string[] {
   return bullets(text).filter((l) => EXAMPLE_LINES.has(l.toLowerCase().replace(/[.!…]+$/, "")));
 }
 
+/**
+ * What a reusable text leaves open because it is new each time (2026-12-27):
+ * "The train leaves at [fill in: train time]". The post cannot be submitted
+ * or approved while one is left.
+ */
+export function openGaps(text: unknown): string[] {
+  return [...String(text ?? "").matchAll(/\[fill in:?\s*([^\]]*)\]/gi)].map((m) => oneLine(m[1]) || "a gap");
+}
+
 export function hasEmoji(s: string): boolean {
   return /\p{Extended_Pictographic}/u.test(s);
 }
@@ -496,6 +505,8 @@ export function validateStep(d: DescriptionFields, step: StepId, todayIso?: stri
       errors.push(...validateEsn(d));
       break;
   }
+  const gaps = STEP_FIELDS[step].flatMap((k) => openGaps(d[k]));
+  if (gaps.length) errors.push(`Fill in what is new this time: ${gaps.join(", ")}.`);
   // Hard limit for the whole description, checked on every text step.
   if (step === "intro" || step === "program" || step === "extras") {
     const tooLong = lengthError(d);
@@ -693,6 +704,33 @@ export function lengthError(d: DescriptionFields): string | null {
     : null;
 }
 
+/**
+ * What a series keeps as its text (2026-12-27): the words. Date, time, place and price are each event's own
+ * (save_series_text() drops them too).
+ */
+export const SERIES_TEXT_FIELDS = [
+  "hook",
+  "intro",
+  "program",
+  "bring",
+  "importantHeading",
+  "important",
+  "weather",
+  "closing",
+  "priceNote",
+  "riskNotice",
+  "esnType",
+  "esnObjectives",
+  "esnGoal",
+  "esnAccess",
+  "esnSustain",
+] as const satisfies ReadonlyArray<keyof DescriptionFields>;
+export type SeriesText = Pick<DescriptionFields, (typeof SERIES_TEXT_FIELDS)[number]>;
+
+export function seriesText(d: DescriptionFields): SeriesText {
+  return Object.fromEntries(SERIES_TEXT_FIELDS.map((k) => [k, d[k]])) as SeriesText;
+}
+
 /** "€ 9.50 (ESNcard € 7.50)" → { price, priceNote }. */
 export function splitPriceText(text: string): { price: string; priceNote: string } {
   const s = oneLine(text);
@@ -700,8 +738,14 @@ export function splitPriceText(text: string): { price: string; priceNote: string
   return m ? { price: m[1], priceNote: m[2] } : { price: s, priceNote: "" };
 }
 
-/** A template from an earlier event: everything but the date (as the bot's "Use"). */
+/**
+ * A template from an earlier event: its words. Date, time, place and price are this event's (2026-12-27: the
+ * bot's "Use" kept only the date, so last year's price and platform came along unseen). An event without a
+ * place takes the earlier one, with its meeting point but not the old meeting time.
+ */
 export function fromTemplate(template: DescriptionFields, current: DescriptionFields, riskLocked = false): DescriptionFields {
   // Once people signed in, the risk notice they agreed to stays.
-  return { ...template, dateIso: current.dateIso, title: current.title || template.title, ...(riskLocked && { riskNotice: current.riskNotice }) };
+  const { dateIso, time, price, esncardPrice, venue, meeting, meetingTime } = current;
+  const place = oneLine(venue) ? { venue, meeting, meetingTime } : { venue: template.venue, meeting: template.meeting, meetingTime: "" };
+  return { ...template, dateIso, time, price, esncardPrice, ...place, title: current.title || template.title, ...(riskLocked && { riskNotice: current.riskNotice }) };
 }

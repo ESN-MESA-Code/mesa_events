@@ -93,7 +93,8 @@ describe("send_appreciation_notifications", () => {
     noteIds.push(noteId as string);
     // The coming Sunday, 20:30 Berlin (after the nudge hours), whose week holds the note.
     let sunday = new Date(noon);
-    while (new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short" }).format(sunday) !== "Sun") sunday = new Date(sunday.getTime() + DAY);
+    // On a Sunday evening the note is already after this week's digest: the next one.
+    while (new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short" }).format(sunday) !== "Sun" || sunday.getTime() + 8.5 * 3_600_000 < Date.now()) sunday = new Date(sunday.getTime() + DAY);
     const at = new Date(sunday.getTime() + 8.5 * 3_600_000);
     expect((await send(new Date(at.getTime() - DAY))).digests).toBe(0); // Saturday
     expect((await send(at, [USERS.helper.id])).digests).toBe(1);

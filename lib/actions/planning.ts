@@ -240,7 +240,7 @@ export const updateEvent = defineAction(
     if (!hasRole(ctx.viewer.roles, "events") && !(await plansMembersOnly(ctx, id))) {
       await requireEventOc(ctx, id);
       if (patch.title !== undefined || patch.type !== undefined || patch.helpers_needed !== undefined || patch.category_id !== undefined || patch.format_id !== undefined) {
-        throw forbidden("Only the Events team changes the title, type, category, format and number of helpers.");
+        throw forbidden("Only the Events team changes the title, type, category, series and number of helpers.");
       }
       if (patch.starts_at !== undefined || patch.ends_at !== undefined) {
         throw forbidden("Only the Events team changes the date – ask them in the Chat space.");

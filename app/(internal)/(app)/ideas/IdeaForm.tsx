@@ -145,7 +145,7 @@ export function IdeaForm({
               ↻
             </span>
             <p className="min-w-0 flex-1 text-gray-700">
-              {formatId ? "A new run of " : "Again: "}
+              {formatId ? "Event series · " : "Again: "}
               <strong className="font-semibold text-gray-900">{source.name}</strong> <span className="text-gray-500">({runsNote(source)})</span>
               {source.runs.length > 0 && <span className="block text-xs text-gray-500">Filled in from its last run – change anything you like.</span>}
             </p>
@@ -158,7 +158,7 @@ export function IdeaForm({
           label="Title"
           htmlFor="idea-title"
           error={e.title?.message}
-          hint={source || !earlier.length ? undefined : "Type a new name – or pick an earlier event to run it again, and the rest fills itself in."}
+          hint={source || !earlier.length ? undefined : "Pick a previous event to reuse its series and details, or enter a new title."}
         >
           <TitleSearch
             id="idea-title"

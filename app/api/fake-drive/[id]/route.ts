@@ -28,7 +28,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   let folder: string | null = file.folder_id;
   const session = await createSessionClient();
   for (let i = 0; folder && i < 4; i++) {
-    const { data: ws } = await session.from("event_workspaces").select("event_id").eq("folder_id", folder).maybeSingle();
+    // Whose folder it is only the app may look up; whether the viewer reads that event, the database says.
+    const { data: owner } = await admin.from("event_workspaces").select("event_id").eq("folder_id", folder).or("drive_problem.is.null,drive_problem.neq.conflict").maybeSingle();
+    const { data: ws } = owner ? await session.from("event_workspaces").select("event_id").eq("event_id", owner.event_id).maybeSingle() : { data: null };
+    if (owner && !ws) break;
     if (ws) {
       const html =
         file.mime_type === GOOGLE_DOC_MIME && file.content

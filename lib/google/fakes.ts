@@ -5,7 +5,7 @@
 //             the jobs can be inspected (tests, /admin).
 // Both behave like the real clients: idempotent creates and posts.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type CalendarClient, type CalendarEntryBody, type CalendarLabel, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type PostedAs, type StatusContent } from "@/lib/google/types";
+import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type CalendarClient, type CalendarEntryBody, type CalendarLabel, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type DriveNode, type DriveStamp, type PostedAs, type StatusContent } from "@/lib/google/types";
 import { CalendarGoneError } from "@/lib/google/calendar";
 import { chatMessageId } from "@/lib/google/chat";
 import { checkCard, checkEntry, checkLabels, checkMessage, checkSpaceDetails, checkSpaceName } from "@/lib/google/rules";
@@ -118,7 +118,7 @@ const newFolderId = () => `fakefolder-${crypto.randomUUID().replace(/-/g, "").sl
 
 export class MemoryDriveClient implements DriveClient {
   /** id → folder */
-  folders = new Map<string, { parent: string; name: string }>();
+  folders = new Map<string, { parent: string; name: string; trashed?: boolean; stamp?: DriveStamp | null; shared?: string[] }>();
   /** Files uploaded by "members": folder id → file names. */
   files = new Map<string, string[]>();
   failNext = 0;
@@ -147,9 +147,121 @@ export class MemoryDriveClient implements DriveClient {
     return { id, url: driveFolderUrl(id) };
   }
 
-  async folderExists(folderId: string) {
+  /** While on, listings and searches miss what is made (real Drive: up to 20 seconds); reading by id does not. */
+  lagging = false;
+  private late = new Set<string>();
+  settleListings() {
+    this.lagging = false;
+    this.late.clear();
+  }
+  private made(id: string) {
+    if (this.lagging) this.late.add(id);
+  }
+
+  /** Makes the next folder, Doc or shortcut, then "loses" the answer (tests). */
+  loseNextAnswer = false;
+  private answered<T>(v: T): T {
+    if (!this.loseNextAnswer) return v;
+    this.loseNextAnswer = false;
+    throw new Error("Fake Drive: the answer got lost");
+  }
+
+  /** The next lockDoc() fails (tests). */
+  failNextLock = false;
+  /** Exactly these may open the file or folder, whatever its parent says (tests: limited access). */
+  only = new Map<string, string[]>();
+
+  private node(id: string): DriveNode | null {
+    if (id === this.root) return { id, name: "root", mimeType: DRIVE_FOLDER_MIME, parentId: null, trashed: false, stamp: null, targetId: null };
+    const f = this.folders.get(id);
+    if (f) return { id, name: f.name, mimeType: DRIVE_FOLDER_MIME, parentId: f.parent, trashed: !!f.trashed || !!(f.parent !== this.root && this.node(f.parent)?.trashed), stamp: f.stamp ?? null, targetId: null };
+    const d = this.docs.get(id);
+    if (d) return { id, name: d.name, mimeType: d.mime ?? GOOGLE_DOC_MIME, parentId: d.folder, trashed: !!d.trashed, stamp: d.stamp ?? null, targetId: null, ...(d.locked ? { locked: true } : {}) };
+    const c = this.shortcuts.get(id);
+    return c ? { id, name: c.name, mimeType: DRIVE_SHORTCUT_MIME, parentId: c.folder, trashed: !!c.trashed, stamp: c.stamp ?? null, targetId: c.target } : null;
+  }
+
+  async getNode(id: string) {
     this.maybeFail();
-    return this.folders.has(folderId);
+    return this.node(id);
+  }
+
+  async findStamped(stamp: DriveStamp, parentId?: string) {
+    this.maybeFail();
+    return [...this.folders.keys(), ...this.docs.keys(), ...this.shortcuts.keys()]
+      .map((id) => this.node(id)!)
+      .filter((n) => !this.late.has(n.id) && n.stamp?.kind === stamp.kind && n.stamp.eventId === stamp.eventId && (!stamp.source || n.stamp.source === stamp.source) && (!parentId || n.parentId === parentId));
+  }
+
+  async foldersNamed(parentId: string, name: string) {
+    this.maybeFail();
+    return [...this.folders.keys()].map((id) => this.node(id)!).filter((n) => !this.late.has(n.id) && n.parentId === parentId && n.name === name && !n.trashed);
+  }
+
+  async newFolderId() {
+    this.maybeFail();
+    return newFolderId();
+  }
+
+  async createFolder({ id, name, parentId, stamp }: { id: string; name: string; parentId: string; stamp: DriveStamp }) {
+    this.maybeFail();
+    if (!this.folders.has(id)) {
+      this.folders.set(id, { parent: parentId, name, stamp });
+      this.made(id);
+    }
+    return this.answered(this.node(id)!);
+  }
+
+  async patchNode(id: string, patch: { name?: string; stamp?: DriveStamp; trashed?: boolean; move?: { from: string; to: string } }) {
+    this.maybeFail();
+    const f = this.folders.get(id);
+    const x = f ?? this.docs.get(id) ?? this.shortcuts.get(id);
+    if (!x) throw new Error("Fake Drive: no such file");
+    if (patch.name !== undefined) x.name = patch.name;
+    if (patch.stamp) x.stamp = patch.stamp;
+    if (patch.trashed !== undefined) x.trashed = patch.trashed;
+    if (patch.move && f) f.parent = patch.move.to;
+  }
+
+  async readers(id: string): Promise<string[]> {
+    this.maybeFail();
+    const only = this.only.get(id);
+    if (only) return [...only].sort();
+    if (id === this.root) return ["members:reader"];
+    const f = this.folders.get(id) ?? this.docs.get(id) ?? this.shortcuts.get(id);
+    const parent = f ? ("parent" in f ? f.parent : f.folder) : id.includes("/") ? id.slice(0, id.lastIndexOf("/")) : this.root;
+    return [...(await this.readers(parent)), ...((f as { shared?: string[] } | undefined)?.shared ?? [])].sort();
+  }
+
+  async createDoc(folderId: string, name: string, html: string, stamp: DriveStamp) {
+    this.maybeFail();
+    const id = `doc-${crypto.randomUUID().slice(0, 8)}`;
+    this.docs.set(id, { folder: folderId, name, html, stamp });
+    this.made(id);
+    return this.answered({ id, url: `memory://doc/${id}` });
+  }
+
+  async lockDoc(id: string) {
+    if (this.failNextLock) {
+      this.failNextLock = false;
+      throw new Error("Fake Drive: locking failed");
+    }
+    this.docs.get(id)!.locked = true;
+  }
+
+  async replaceDoc(id: string, html: string, stamp: DriveStamp) {
+    this.maybeFail();
+    Object.assign(this.docs.get(id)!, { html, stamp });
+    await this.lockDoc(id);
+    return { id, url: `memory://doc/${id}` };
+  }
+
+  async createShortcut(folderId: string, name: string, targetId: string, stamp: DriveStamp) {
+    this.maybeFail();
+    const id = `shortcut-${crypto.randomUUID().slice(0, 8)}`;
+    this.shortcuts.set(id, { folder: folderId, name, target: targetId, stamp });
+    this.made(id);
+    return this.answered({ id });
   }
 
   /** A member puts a file into a folder (tests). */
@@ -179,7 +291,7 @@ export class MemoryDriveClient implements DriveClient {
   }
 
   /** Docs the app wrote: id → folder, name, HTML. */
-  docs = new Map<string, { folder: string; name: string; html: string }>();
+  docs = new Map<string, { folder: string; name: string; html: string; mime?: string; noCopy?: boolean; trashed?: boolean; locked?: boolean; shared?: string[]; stamp?: DriveStamp }>();
 
   async ensureChild(parentId: string, name: string) {
     this.maybeFail();
@@ -191,38 +303,23 @@ export class MemoryDriveClient implements DriveClient {
 
   async listFiles(folderId: string): Promise<DriveFile[]> {
     this.maybeFail();
-    const folders = [...this.folders].filter(([, f]) => f.parent === folderId).map(([id, f]) => ({ id, name: f.name, mimeType: DRIVE_FOLDER_MIME, url: driveFolderUrl(id), folder: true, modifiedAt: null }));
+    const folders = [...this.folders].filter(([, f]) => f.parent === folderId && !f.trashed).map(([id, f]) => ({ id, name: f.name, mimeType: DRIVE_FOLDER_MIME, url: driveFolderUrl(id), folder: true, modifiedAt: null, stamp: f.stamp }));
     const files = (this.files.get(folderId) ?? []).map((name) => ({ id: `${folderId}/${name}`, name, mimeType: "application/octet-stream", url: `memory://${folderId}/${name}`, folder: false, modifiedAt: null }));
-    const docs = [...this.docs].filter(([, d]) => d.folder === folderId).map(([id, d]) => ({ id, name: d.name, mimeType: GOOGLE_DOC_MIME, url: `memory://doc/${id}`, folder: false, modifiedAt: null }));
-    const shortcuts = [...this.shortcuts].filter(([, c]) => c.folder === folderId).map(([id, c]) => ({ id, name: c.name, mimeType: DRIVE_SHORTCUT_MIME, url: driveFolderUrl(c.target), folder: false, modifiedAt: null }));
-    return [...folders, ...docs, ...shortcuts, ...files];
+    const docs = [...this.docs].filter(([, d]) => d.folder === folderId && !d.trashed).map(([id, d]) => ({ id, name: d.name, mimeType: d.mime ?? GOOGLE_DOC_MIME, url: `memory://doc/${id}`, folder: false, modifiedAt: null, stamp: d.stamp, noCopy: d.noCopy }));
+    const shortcuts = [...this.shortcuts].filter(([, c]) => c.folder === folderId && !c.trashed).map(([id, c]) => ({ id, name: c.name, mimeType: DRIVE_SHORTCUT_MIME, url: driveFolderUrl(c.target), folder: false, modifiedAt: null, stamp: c.stamp }));
+    return [...folders, ...docs, ...shortcuts, ...files].filter((f) => !this.late.has(f.id));
   }
 
   /** Shortcuts: id → folder, name, target. */
-  shortcuts = new Map<string, { folder: string; name: string; target: string }>();
+  shortcuts = new Map<string, { folder: string; name: string; target: string; trashed?: boolean; shared?: string[]; stamp?: DriveStamp }>();
 
-  async ensureShortcut(folderId: string, name: string, targetId: string) {
-    this.maybeFail();
-    for (const [id, c] of this.shortcuts) if (c.folder === folderId && c.name === name && c.target !== targetId) this.shortcuts.delete(id);
-    const id = [...this.shortcuts].find(([, c]) => c.folder === folderId && c.name === name)?.[0] ?? `shortcut-${crypto.randomUUID().slice(0, 8)}`;
-    this.shortcuts.set(id, { folder: folderId, name, target: targetId });
-    return { id, url: driveFolderUrl(targetId) };
-  }
-
-  async upsertDoc(folderId: string, name: string, html: string) {
-    this.maybeFail();
-    const id = [...this.docs].find(([, d]) => d.folder === folderId && d.name === name)?.[0] ?? `doc-${crypto.randomUUID().slice(0, 8)}`;
-    this.docs.set(id, { folder: folderId, name, html });
-    return { id, url: `memory://doc/${id}` };
-  }
-
-  async copyFile(fileId: string, folderId: string) {
+  async copyFile(fileId: string, folderId: string, stamp: DriveStamp) {
     this.maybeFail();
     const doc = this.docs.get(fileId);
-    if (doc) return this.upsertDoc(folderId, doc.name, doc.html);
-    const name = fileId.split("/").at(-1)!;
-    this.addFile(folderId, name);
-    return { id: `${folderId}/${name}`, url: `memory://${folderId}/${name}` };
+    const id = `doc-${crypto.randomUUID().slice(0, 8)}`;
+    this.docs.set(id, { folder: folderId, name: doc?.name ?? fileId.split("/").at(-1)!, html: doc?.html ?? "", mime: doc ? doc.mime : "application/octet-stream", stamp });
+    this.made(id);
+    return this.answered({ id, url: `memory://doc/${id}` });
   }
 }
 
@@ -322,31 +419,126 @@ export class DbChatClient implements ChatClient {
  * Folders in fake_drive_folders; files in fake_drive_files stand for what
  * members upload (the demo seed and tests insert them; `npm run
  * fake:drive -- <event id> [n]` adds some by hand).
+ *
+ * The tables still allow a name only once per folder, because the version
+ * before 2026-12-27 upserts on it (real Drive has no such rule). Until a later
+ * release drops that, the second of two gets " (2)".
  */
 export class DbDriveClient implements DriveClient {
   constructor(
     private db: Admin,
-    private root = FAKE_DRIVE_ROOT
+    readonly root = FAKE_DRIVE_ROOT
   ) {}
 
   async ensureFolder(path: string[]) {
     let id = this.root;
-    for (const name of path) {
-      const existing = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", id).eq("name", name).maybeSingle());
-      if (existing) {
-        id = existing.id;
-        continue;
-      }
-      const created = newFolderId();
-      // A concurrent run may have created it: the unique (parent, name) keeps one.
-      check(await this.db.from("fake_drive_folders").upsert({ id: created, parent_id: id, name }, { onConflict: "parent_id,name", ignoreDuplicates: true }));
-      id = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", id).eq("name", name).single())!.id;
-    }
+    for (const name of path) id = (await this.ensureChild(id, name)).id;
     return { id, url: driveFolderUrl(id) };
   }
 
-  async folderExists(folderId: string) {
-    return !!check(await this.db.from("fake_drive_folders").select("id").eq("id", folderId).maybeSingle());
+  private async inBin(folderId: string | null): Promise<boolean> {
+    for (let id = folderId; id && id !== this.root; ) {
+      const f: { parent_id: string; trashed: boolean } | null = check(await this.db.from("fake_drive_folders").select("parent_id, trashed").eq("id", id).maybeSingle());
+      if (!f) return false;
+      if (f.trashed) return true;
+      id = f.parent_id;
+    }
+    return false;
+  }
+
+  private async folderNode(f: { id: string; name: string; parent_id: string; stamp: Json | null }): Promise<DriveNode> {
+    return { id: f.id, name: f.name, mimeType: DRIVE_FOLDER_MIME, parentId: f.parent_id, trashed: await this.inBin(f.id), stamp: f.stamp as unknown as DriveStamp | null, targetId: null };
+  }
+
+  private async fileNode(f: { id: string; file_name: string; folder_id: string; mime_type: string; trashed: boolean; stamp: Json | null; content: string | null }): Promise<DriveNode> {
+    return { id: f.id, name: f.file_name, mimeType: f.mime_type, parentId: f.folder_id, trashed: f.trashed || (await this.inBin(f.folder_id)), stamp: f.stamp as unknown as DriveStamp | null, targetId: f.mime_type === DRIVE_SHORTCUT_MIME ? f.content : null };
+  }
+
+  async getNode(id: string): Promise<DriveNode | null> {
+    if (id === this.root) return { id, name: "root", mimeType: DRIVE_FOLDER_MIME, parentId: null, trashed: false, stamp: null, targetId: null };
+    const folder = check(await this.db.from("fake_drive_folders").select("*").eq("id", id).maybeSingle());
+    if (folder) return this.folderNode(folder);
+    const file = check(await this.db.from("fake_drive_files").select("*").eq("id", id).maybeSingle());
+    return file ? this.fileNode(file) : null;
+  }
+
+  async findStamped(stamp: DriveStamp, parentId?: string) {
+    const match = stamp as unknown as NonNullable<Json>;
+    let folders = this.db.from("fake_drive_folders").select("*").contains("stamp", match as never).order("created_at");
+    let files = this.db.from("fake_drive_files").select("*").contains("stamp", match as never).order("created_at");
+    if (parentId) {
+      folders = folders.eq("parent_id", parentId);
+      files = files.eq("folder_id", parentId);
+    }
+    return [...(await Promise.all((check(await folders) ?? []).map((f) => this.folderNode(f)))), ...(await Promise.all((check(await files) ?? []).map((f) => this.fileNode(f))))];
+  }
+
+  async foldersNamed(parentId: string, name: string) {
+    const rows = check(await this.db.from("fake_drive_folders").select("*").eq("parent_id", parentId).eq("name", name).order("created_at")) ?? [];
+    return (await Promise.all(rows.map((f) => this.folderNode(f)))).filter((n) => !n.trashed);
+  }
+
+  async newFolderId() {
+    return newFolderId();
+  }
+
+  /** Writes under `name`, or the next free "name (2)" (the unique names above). */
+  private async named(name: string, write: (name: string) => PromiseLike<{ error: { message: string; code?: string } | null }>) {
+    for (let i = 1; ; i++) {
+      const { error } = await write(i === 1 ? name : `${name} (${i})`);
+      if (!error) return;
+      if (error.code !== "23505" || !error.message.includes("name") || i > 50) throw new Error(`Fake Google store: ${error.message}`);
+    }
+  }
+
+  async createFolder({ id, name, parentId, stamp }: { id: string; name: string; parentId: string; stamp: DriveStamp }) {
+    await this.named(name, (free) => this.db.from("fake_drive_folders").upsert({ id, name: free, parent_id: parentId, stamp: stamp as unknown as NonNullable<Json> }, { onConflict: "id", ignoreDuplicates: true }));
+    return (await this.getNode(id))!;
+  }
+
+  async patchNode(id: string, patch: { name?: string; stamp?: DriveStamp; trashed?: boolean; move?: { from: string; to: string } }) {
+    const both = { ...(patch.stamp ? { stamp: patch.stamp as unknown as NonNullable<Json> } : {}), ...(patch.trashed !== undefined ? { trashed: patch.trashed } : {}) };
+    const node = await this.getNode(id);
+    if (!node) throw new Error("Fake Drive: no such file");
+    const folder = node.mimeType === DRIVE_FOLDER_MIME;
+    const write = (name?: string) =>
+      folder
+        ? this.db.from("fake_drive_folders").update({ ...both, ...(name !== undefined ? { name } : {}), ...(patch.move ? { parent_id: patch.move.to } : {}) }).eq("id", id)
+        : this.db.from("fake_drive_files").update({ ...both, ...(name !== undefined ? { file_name: name } : {}) }).eq("id", id);
+    if (patch.name === undefined && !patch.move) check(await write());
+    else await this.named(patch.name ?? node.name, write);
+  }
+
+  async readers(id: string) {
+    const out = ["members:reader"];
+    const file = check(await this.db.from("fake_drive_files").select("folder_id").eq("id", id).maybeSingle());
+    for (let at: string | null = file?.folder_id ?? id; at && at !== this.root; ) {
+      const f: { parent_id: string; shared_with: string[] } | null = check(await this.db.from("fake_drive_folders").select("parent_id, shared_with").eq("id", at).maybeSingle());
+      out.push(...(f?.shared_with ?? []));
+      at = f?.parent_id ?? null;
+    }
+    return out.sort();
+  }
+
+  async createDoc(folderId: string, name: string, html: string, stamp: DriveStamp) {
+    const id = `fakedoc-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    await this.named(name, (free) => this.db.from("fake_drive_files").insert({ id, folder_id: folderId, file_name: free, mime_type: GOOGLE_DOC_MIME, size: html.length, content: html, stamp: stamp as unknown as NonNullable<Json> }));
+    return { id, url: fakeFileUrl(id) };
+  }
+
+  /** The preview of a fake Doc cannot be edited anyway. */
+  async lockDoc() {}
+
+  async replaceDoc(id: string, html: string, stamp: DriveStamp) {
+    check(await this.db.from("fake_drive_files").update({ size: html.length, content: html, stamp: stamp as unknown as NonNullable<Json>, modified_at: new Date().toISOString() }).eq("id", id));
+    return { id, url: fakeFileUrl(id) };
+  }
+
+  /** A shortcut is a file row whose content is the target's id. */
+  async createShortcut(folderId: string, name: string, targetId: string, stamp: DriveStamp) {
+    const id = `fakeshortcut-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    await this.named(name, (free) => this.db.from("fake_drive_files").insert({ id, folder_id: folderId, file_name: free, mime_type: DRIVE_SHORTCUT_MIME, content: targetId, stamp: stamp as unknown as NonNullable<Json> }));
+    return { id };
   }
 
   async fileInfo(fileId: string) {
@@ -371,47 +563,29 @@ export class DbDriveClient implements DriveClient {
   }
 
   async ensureChild(parentId: string, name: string) {
-    const existing = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", parentId).eq("name", name).maybeSingle());
-    if (existing) return { id: existing.id, url: driveFolderUrl(existing.id) };
-    check(await this.db.from("fake_drive_folders").upsert({ id: newFolderId(), parent_id: parentId, name }, { onConflict: "parent_id,name", ignoreDuplicates: true }));
-    const id = check(await this.db.from("fake_drive_folders").select("id").eq("parent_id", parentId).eq("name", name).single())!.id;
+    const [found] = await this.foldersNamed(parentId, name);
+    if (found) return { id: found.id, url: driveFolderUrl(found.id) };
+    const id = newFolderId();
+    check(await this.db.from("fake_drive_folders").insert({ id, parent_id: parentId, name }));
     return { id, url: driveFolderUrl(id) };
   }
 
   async listFiles(folderId: string): Promise<DriveFile[]> {
     const [folders, files] = await Promise.all([
-      this.db.from("fake_drive_folders").select("id, name, created_at").eq("parent_id", folderId).order("name"),
-      this.db.from("fake_drive_files").select("id, file_name, mime_type, modified_at, content").eq("folder_id", folderId).order("file_name"),
+      this.db.from("fake_drive_folders").select("id, name, created_at, stamp").eq("parent_id", folderId).eq("trashed", false).order("name"),
+      this.db.from("fake_drive_files").select("id, file_name, mime_type, modified_at, content, stamp").eq("folder_id", folderId).eq("trashed", false).order("file_name"),
     ]);
     return [
-      ...(check(folders) ?? []).map((f) => ({ id: f.id, name: f.name, mimeType: DRIVE_FOLDER_MIME, url: driveFolderUrl(f.id), folder: true, modifiedAt: f.created_at })),
-      ...(check(files) ?? []).map((f) => ({ id: f.id, name: f.file_name, mimeType: f.mime_type, url: f.mime_type === DRIVE_SHORTCUT_MIME && f.content ? driveFolderUrl(f.content) : fakeFileUrl(f.id), folder: false, modifiedAt: f.modified_at })),
+      ...(check(folders) ?? []).map((f) => ({ id: f.id, name: f.name, mimeType: DRIVE_FOLDER_MIME, url: driveFolderUrl(f.id), folder: true, modifiedAt: f.created_at, stamp: f.stamp as unknown as DriveStamp | null })),
+      ...(check(files) ?? []).map((f) => ({ id: f.id, name: f.file_name, mimeType: f.mime_type, url: f.mime_type === DRIVE_SHORTCUT_MIME && f.content ? driveFolderUrl(f.content) : fakeFileUrl(f.id), folder: false, modifiedAt: f.modified_at, stamp: f.stamp as unknown as DriveStamp | null })),
     ];
   }
 
-  /** A shortcut is a file row whose content is the target's id. */
-  async ensureShortcut(folderId: string, name: string, targetId: string) {
-    const existing = check(await this.db.from("fake_drive_files").select("id, content").eq("folder_id", folderId).eq("file_name", name).maybeSingle());
-    if (existing?.content === targetId) return { id: existing.id, url: driveFolderUrl(targetId) };
-    const id = existing?.id ?? `fakeshortcut-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    check(await this.db.from("fake_drive_files").upsert({ id, folder_id: folderId, file_name: name, mime_type: DRIVE_SHORTCUT_MIME, size: 0, content: targetId, modified_at: new Date().toISOString() }, { onConflict: "id" }));
-    return { id, url: driveFolderUrl(targetId) };
-  }
-
-  async upsertDoc(folderId: string, name: string, html: string) {
-    const existing = check(await this.db.from("fake_drive_files").select("id").eq("folder_id", folderId).eq("file_name", name).maybeSingle());
-    const id = existing?.id ?? `fakedoc-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    check(await this.db.from("fake_drive_files").upsert({ id, folder_id: folderId, file_name: name, mime_type: GOOGLE_DOC_MIME, size: html.length, content: html, modified_at: new Date().toISOString() }, { onConflict: "id" }));
-    return { id, url: fakeFileUrl(id) };
-  }
-
-  async copyFile(fileId: string, folderId: string) {
+  async copyFile(fileId: string, folderId: string, stamp: DriveStamp) {
     const f = check(await this.db.from("fake_drive_files").select("file_name, mime_type, size, content").eq("id", fileId).maybeSingle());
     if (!f) throw new Error("Fake Drive: no such file");
-    const existing = check(await this.db.from("fake_drive_files").select("id").eq("folder_id", folderId).eq("file_name", f.file_name).maybeSingle());
-    if (existing) return { id: existing.id, url: fakeFileUrl(existing.id) };
     const id = `fakefile-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    check(await this.db.from("fake_drive_files").insert({ id, folder_id: folderId, file_name: f.file_name, mime_type: f.mime_type, size: f.size, content: f.content, modified_at: new Date().toISOString() }));
+    await this.named(f.file_name, (free) => this.db.from("fake_drive_files").insert({ id, folder_id: folderId, file_name: free, mime_type: f.mime_type, size: f.size, content: f.content, stamp: stamp as unknown as NonNullable<Json>, modified_at: new Date().toISOString() }));
     return { id, url: fakeFileUrl(id) };
   }
 }

@@ -61,6 +61,7 @@ jobs:
           npm run gen:types
           git diff --exit-code types/database.ts
       - run: npm run test:db
+      - run: npm run test:migration
 
   e2e:
     name: End-to-end (production build) and bundle scan
