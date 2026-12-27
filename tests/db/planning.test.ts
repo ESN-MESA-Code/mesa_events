@@ -87,6 +87,49 @@ describe("planning cycle end to end", () => {
     expect(data!.map((r) => r.title)).toEqual(["Ghost tour", "Hike", "Pub quiz (planning test)"]);
   });
 
+  it("the series is settled with the idea: one there is, a new one, or none – with its place in Drive", async () => {
+    const e = await ctx(USERS.events);
+    const tag = `settle${Date.now()}`;
+    const of = async (id: string) =>
+      (await admin.from("events").select("event_formats(name), event_workspaces!event_workspaces_event_id_fkey(drive_series(category, name))").eq("id", id).single()).data as unknown as {
+        event_formats: { name: string } | null;
+        event_workspaces: { drive_series: { category: string; name: string } | null } | null;
+      };
+    const accept = async (title: string, more: object, idea: object = {}) => {
+      const { data } = await admin.from("event_ideas").insert({ title, proposed_date: `${Y}-12-09`, proposer_id: USERS.member.id, wants_to_oc: false, ...idea }).select("id").single();
+      const r = await P.acceptIdea(e, { idea_id: data!.id, cycle_id: cycleId, type: "standard", starts_at: `${Y}-12-09T19:00`, ...more });
+      if (!r.ok) throw new Error(r.message);
+      return of(r.data.event_id);
+    };
+    try {
+      // The idea's series, with its own place.
+      const { data: place } = await admin.from("drive_series").insert({ category: "Day Trips", name: `${tag} mine` }).select("id").single();
+      const { data: known } = await admin.from("event_formats").insert({ name: `${tag} mine`, drive_series_id: place!.id }).select("id").single();
+      expect(await accept("Off to the mine", {}, { format_id: known!.id })).toEqual({ event_formats: { name: `${tag} mine` }, event_workspaces: { drive_series: { category: "Day Trips", name: `${tag} mine` } } });
+      // "None" takes the idea's series back.
+      expect((await accept(`${tag} other`, { format_id: null }, { format_id: known!.id })).event_formats).toBeNull();
+      // One without a place gets the picked one.
+      const { data: bare } = await admin.from("event_formats").insert({ name: `${tag} bare` }).select("id").single();
+      expect((await accept(`${tag} x`, { format_id: bare!.id, drive_category: "Hikes" })).event_workspaces?.drive_series).toEqual({ category: "Hikes", name: `${tag} bare` });
+      // It may come again: a new series by its name, in the place suggested from the event.
+      expect(await accept(`Day trip to ${tag}burg`, { type: "day_trip", comes_back: true })).toEqual({ event_formats: { name: `${tag}burg` }, event_workspaces: { drive_series: { category: "Day Trips", name: `${tag}burg` } } });
+      // Nothing said: it happens once.
+      expect(await accept(`${tag} jubilee`, {})).toEqual({ event_formats: null, event_workspaces: { drive_series: { category: "Local Events", name: `${tag} jubilee` } } });
+      // A name another one-off has in Drive: the event is made all the same, the question stays open.
+      expect((await accept(`${tag} jubilee`, {})).event_workspaces?.drive_series ?? null).toBeNull();
+      // Added by the Events team itself.
+      const own = await P.createEvent(e, { cycle_id: cycleId, title: `${tag} own`, type: "standard", helpers_needed: 1, ocs_needed: 1, starts_at: `${Y}-12-10T19:00`, comes_back: true });
+      if (!own.ok) throw new Error(own.message);
+      expect((await of(own.data.id)).event_formats).toEqual({ name: `${tag} own` });
+    } finally {
+      const { data: made } = await admin.from("events").select("id").eq("cycle_id", cycleId).or(`title.ilike.%${tag}%,title.eq.Off to the mine`);
+      await admin.from("event_ideas").delete().in("event_id", (made ?? []).map((x) => x.id));
+      await admin.from("events").delete().in("id", (made ?? []).map((x) => x.id));
+      await admin.from("event_formats").delete().ilike("name", `%${tag}%`);
+      await admin.from("drive_series").delete().ilike("name", `%${tag}%`);
+    }
+  });
+
   it("the cycle status cannot be changed directly, only through the actions", async () => {
     const { error } = await (await as(USERS.events)).from("planning_cycles").update({ status: "confirmed" }).eq("id", cycleId);
     expect(error?.code).toBe("42501");

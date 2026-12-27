@@ -3,6 +3,7 @@
 // Pure functions (tests/unit/backup.test.ts). The idea: if the app ever
 // stops – broken, switched off, replaced – the organisation keeps working
 // from these files on Drive, without anyone knowing the database.
+import { plainLinks } from "@/lib/description/template";
 import { formatDate, formatDateTime } from "@/lib/dates";
 
 export type Row = Record<string, unknown>;
@@ -251,7 +252,7 @@ export function descriptionsDocument(d: Dump, title: string): string {
   const parts = events.map((e) => {
     const desc = descriptions.get(String(e.id));
     const text = str(desc?.published_text) || str(desc?.approved_text);
-    const body = text ? `<p>${html(text).replace(/\n/g, "<br>")}</p>` : `<p><i>No approved description (${html(str(desc?.status) || "none")}).</i></p>`;
+    const body = text ? `<p>${html(plainLinks(text)).replace(/\n/g, "<br>")}</p>` : `<p><i>No approved description (${html(str(desc?.status) || "none")}).</i></p>`;
     return `<h2>${html(str(e.title))} – ${html(day(e.starts_at))}</h2>${body}`;
   });
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${html(title)}</title></head><body><h1>${html(title)}</h1>${parts.join("\n")}</body></html>`;

@@ -177,7 +177,7 @@ describe("the series of the Drive workspace (2026-12-27)", () => {
     expect(state({}).series).toBeUndefined();
     expect(nextStep({ ...base, series: "missing" }, "oc").anchor).toBe("description");
     const sent = { ...base, description: "submitted" as const, budget: "submitted" as const };
-    expect(nextStep({ ...sent, series: "missing" }, "oc")).toMatchObject({ tab: "description", anchor: "series", kind: "action" });
+    expect(nextStep({ ...sent, series: "missing" }, "oc")).toMatchObject({ tab: "", anchor: "series", kind: "action" });
     expect(nextStep({ ...sent, series: "chosen" }, "oc")).toMatchObject({ kind: "waiting" });
     expect(nextStep({ ...sent, series: "missing" }, "helper").anchor).toBe("chat-space");
     // Still asked for when everything else is handed in; not for an event that is cancelled.

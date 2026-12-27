@@ -3,6 +3,7 @@
 // Pure functions: fields, normalisation, validation and rendering. The house
 // template, emojis, headings, TBA time and price and the 4,096-character
 // limit are unchanged; tests/unit/description.test.ts pins them.
+import { link as chatLink } from "@/lib/chatMarkup";
 import { plural } from "@/lib/plural";
 
 export const CONFIG = {
@@ -17,6 +18,7 @@ export const CONFIG = {
   // Soft rules (shown as warnings, they don't block submitting).
   INTRO_SENTENCES: { min: 2, max: 4 },
   MAX_BULLETS: 6,
+  MAX_LINKS: 5,
   VENUE_SUGGESTIONS: ["LMU Main Building", "TUM Main Campus", "Marienplatz", "Englischer Garten"],
 } as const;
 
@@ -28,7 +30,7 @@ export type StepId = (typeof STEP_IDS)[number];
 export const STEP_FIELDS: Record<StepId, Array<keyof DescriptionFields>> = {
   basics: ["title", "dateIso", "time", "venue", "meeting", "meetingTime"],
   intro: ["hook", "intro"],
-  program: ["program", "bring"],
+  program: ["program", "bring", "links"],
   extras: ["importantHeading", "important", "weather", "closing", "riskNotice"],
   esn: ["esnType", "esnObjectives", "esnGoal", "esnAccess", "esnSustain"],
   pricing: ["price", "esncardPrice", "priceNote"],
@@ -54,6 +56,8 @@ export interface DescriptionFields {
   intro: string;
   program: string;
   bring: string;
+  /** Named links, one per line: "Route | https://…" (2026-12-27; components/LinksField.tsx). */
+  links: string;
   importantHeading: string;
   important: string;
   weather: boolean;
@@ -84,6 +88,7 @@ export const TEXT_FIELDS = [
   "intro",
   "program",
   "bring",
+  "links",
   "importantHeading",
   "important",
   "closing",
@@ -116,6 +121,7 @@ export function emptyFields(title = ""): DescriptionFields {
     intro: "",
     program: "",
     bring: "",
+    links: "",
     importantHeading: "",
     important: "",
     weather: false,
@@ -192,6 +198,36 @@ export function bullets(s: unknown): string[] {
         .trim()
     )
     .filter(Boolean);
+}
+
+/** The lines of `links`; also half-written ones, for the form. */
+export function splitLinks(s: unknown): Array<{ label: string; url: string }> {
+  return String(s ?? "")
+    .split("\n")
+    .filter((l) => l.replace("|", "").trim())
+    .map((l) => {
+      const at = l.indexOf("|");
+      const [label, url] = at < 0 ? ["", l] : [l.slice(0, at), l.slice(at + 1)];
+      return { label: label.replace(/ $/, ""), url: url.trim() };
+    });
+}
+
+export function joinLinks(rows: Array<{ label: string; url: string }>): string {
+  return rows
+    .map((r) => ({ label: r.label.replace(/[|\r\n]/g, " "), url: r.url.replace(/\s*[\r\n]\s*/g, " ").trim() }))
+    .filter((r) => r.label.trim() || r.url)
+    .map((r) => `${r.label} | ${r.url}`)
+    .join("\n");
+}
+
+/** A web address and nothing else: safe as a link everywhere (no quotes, no javascript:). */
+export const isWebAddress = (url: string) => /^https?:\/\/[^\s<>"/?#]+\.[^\s<>"/?#]+([/?#][^\s<>"]*)?$/i.test(url);
+
+/** The links as readers get them: with a name (else the site's), only real addresses. */
+export function descriptionLinks(s: unknown): Array<{ label: string; url: string }> {
+  return splitLinks(s)
+    .filter((l) => isWebAddress(l.url))
+    .map((l) => ({ url: l.url, label: oneLine(l.label).replace(/\s*:$/, "") || l.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/[/?#].*$/, "") }));
 }
 
 /**
@@ -490,6 +526,14 @@ export function validateStep(d: DescriptionFields, step: StepId, todayIso?: stri
       if (program.length > CONFIG.MAX_BULLETS || bring.length > CONFIG.MAX_BULLETS) {
         warnings.push(`Try to keep lists at ${CONFIG.MAX_BULLETS} bullet points or fewer.`);
       }
+      const links = splitLinks(d.links);
+      for (const l of links) {
+        const name = oneLine(l.label);
+        if (openGaps(l.url).length) continue;
+        if (!isWebAddress(l.url)) errors.push(l.url ? `"${l.url.slice(0, 60)}" is not a web address – copy it from the browser, beginning with https://.` : `The link "${name}" has no address.`);
+        else if (!name) warnings.push("Give every link a name, e.g. “Route” or “Buy your ticket”.");
+      }
+      if (links.length > CONFIG.MAX_LINKS) errors.push(`At most ${CONFIG.MAX_LINKS} links.`);
       if (bring.some((i) => !hasEmoji(i))) warnings.push('Tip: end every "What should I bring?" item with a fitting emoji, e.g. "Water 💧".');
       break;
     }
@@ -539,6 +583,8 @@ export function validateAll(d: DescriptionFields, todayIso?: string): FullValida
 export interface Line {
   text: string;
   bold: boolean;
+  /** The line ends with a named link: `text` reads "• Route: https://…"; where links can have names it is "• Route". */
+  link?: { label: string; url: string };
 }
 
 export interface Rendered {
@@ -554,6 +600,19 @@ export interface Rendered {
   telegram: string;
   /** pretix Markdown */
   markdown: string;
+}
+
+/** Chat's "<https://…|Route>" for places that show the posted text as it is: "Route: https://…". */
+export const plainLinks = (text: string) => text.replace(/<(https?:\/\/[^\s<>|]+)\|([^<>|\n]+)>/g, "$2: $1");
+
+/**
+ * The post for one channel, to copy (2026-12-27): links have their names there, not long addresses. pretix reads
+ * Markdown; Telegram takes the formatted text, with the plain one as a fallback.
+ */
+export type Channel = "telegram" | "pretix";
+export function textFor(channel: Channel, d: DescriptionFields): { text: string; html?: string } {
+  const r = renderDescription(d);
+  return channel === "pretix" ? { text: r.markdown } : { text: r.plain, html: r.telegram.replace(/\n/g, "<br>") };
 }
 
 /** Renders the template. Missing parts become [PLACEHOLDERS] so the preview always works. */
@@ -607,6 +666,13 @@ export function renderDescription(d: DescriptionFields, opts: { title?: boolean 
   if (d.weather === true) {
     gap();
     add(CONFIG.WEATHER_NOTE);
+  }
+  // Where people click (2026-12-27): always the last thing before the goodbye – easy to find, and out of the way of the text.
+  const links = descriptionLinks(d.links);
+  if (links.length) {
+    gap();
+    add("🔗 LINKS", true);
+    links.forEach((link) => lines.push({ text: `${CONFIG.BULLET} ${link.label}: ${link.url}`, bold: false, link }));
   }
   gap();
   add(`We can’t wait to ${normalizeClosing(d.closing) || "[FUN EVENT-SPECIFIC SENTENCE]"} ✨`);
@@ -668,12 +734,12 @@ export function renderLines(lines: Line[]): Rendered {
     if (i) plain += "\n";
     if (b) bold.push([plain.length, plain.length + l.text.length]);
     plain += l.text;
-    chat.push(b ? `*${l.text}*` : l.text);
-    const h = htmlWithLinks(l.text);
+    chat.push(l.link ? `${CONFIG.BULLET} ${chatLink(l.link.url, l.link.label)}` : b ? `*${l.text}*` : l.text);
+    const h = l.link ? `${CONFIG.BULLET} <a href="${escapeHtml(l.link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.link.label)}</a>` : htmlWithLinks(l.text);
     html.push(b ? `<b>${h}</b>` : h);
     // Telegram links bare addresses itself (and its HTML allows no target/rel).
-    telegram.push(b ? `<b>${escapeHtml(l.text)}</b>` : escapeHtml(l.text));
-    const md = markdownWithLinks(l.text);
+    telegram.push(l.link ? `${CONFIG.BULLET} <a href="${escapeHtml(l.link.url)}">${escapeHtml(l.link.label)}</a>` : b ? `<b>${escapeHtml(l.text)}</b>` : escapeHtml(l.text));
+    const md = l.link ? `${CONFIG.BULLET} [${l.link.label.replace(/([\\`*_[\]#<>|])/g, "\\$1")}](<${l.link.url}>)` : markdownWithLinks(l.text);
     if (i) markdown += l.text && lines[i - 1].text ? "  \n" : "\n";
     markdown += b ? `**${md}**` : md;
   });
@@ -713,6 +779,7 @@ export const SERIES_TEXT_FIELDS = [
   "intro",
   "program",
   "bring",
+  "links",
   "importantHeading",
   "important",
   "weather",
@@ -729,6 +796,43 @@ export type SeriesText = Pick<DescriptionFields, (typeof SERIES_TEXT_FIELDS)[num
 
 export function seriesText(d: DescriptionFields): SeriesText {
   return Object.fromEntries(SERIES_TEXT_FIELDS.map((k) => [k, d[k]])) as SeriesText;
+}
+
+/** The words people read, in their order: what "says something else" means below. */
+export const SERIES_TEXT_AREAS = [
+  { key: "hook", label: "Are you ready for …?" },
+  { key: "intro", label: "Intro" },
+  { key: "program", label: "What will happen?" },
+  { key: "bring", label: "What should people bring?" },
+  { key: "links", label: "Links" },
+  { key: "important", label: "Important information" },
+  { key: "closing", label: "We can’t wait to …" },
+  { key: "priceNote", label: "Note after the price" },
+] as const satisfies ReadonlyArray<{ key: keyof SeriesText; label: string }>;
+
+/** "Train at [fill in: train time]" says the same as "Train at 08:12": only the gap is filled in. */
+function fillsIn(line: string, gapped: string): boolean {
+  const parts = oneLine(gapped).split(/\[fill in:?[^\]]*\]/i);
+  if (parts.length === 1) return oneLine(line) === parts[0];
+  return new RegExp(`^${parts.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+?")}$`, "u").test(oneLine(line));
+}
+
+/** An event's words as the next text of its series: lines that only fill in a gap of the text there now keep the gap. */
+export function nextSeriesText(old: DescriptionFields | null, d: DescriptionFields): DescriptionFields {
+  if (!old) return d;
+  const next = { ...d };
+  for (const { key } of SERIES_TEXT_AREAS) {
+    const gapped = old[key].split("\n").filter((x) => openGaps(x).length);
+    if (gapped.length) next[key] = d[key].split("\n").map((line) => (line.trim() && gapped.find((g) => fillsIn(line, g))) || line).join("\n");
+  }
+  return next;
+}
+
+/** Where an event's words say something else than its series' text (filled-in gaps and blank lines aside). */
+export function seriesTextChanges(old: DescriptionFields, d: DescriptionFields): Array<{ key: keyof SeriesText; label: string; before: string; after: string }> {
+  const next = nextSeriesText(old, d);
+  const plain = (x: string) => x.split("\n").map(oneLine).filter(Boolean).join("\n");
+  return SERIES_TEXT_AREAS.filter(({ key }) => plain(old[key]) !== plain(next[key])).map(({ key, label }) => ({ key, label, before: plain(old[key]), after: plain(next[key]) }));
 }
 
 /** "€ 9.50 (ESNcard € 7.50)" → { price, priceNote }. */

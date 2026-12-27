@@ -36,6 +36,14 @@ export async function saveSeriesText(input: unknown) {
   return run(A.saveSeriesText, input);
 }
 
+export async function readDescription(input: unknown) {
+  return run(A.readDescription, input);
+}
+
+export async function keepSeriesText(input: unknown) {
+  return run(A.keepSeriesText, input);
+}
+
 export async function sortPastEvents(input: unknown) {
   return run(A.sortPastEvents, input);
 }

@@ -775,6 +775,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"event_series_text_decisions": {
+                  Row: {
+                    "decided_at": string,"decided_by": string | null,"event_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "decided_at"?: string,"decided_by"?: string | null,"event_id": string
+                  }
+                  Update: {
+                    "decided_at"?: string,"decided_by"?: string | null,"event_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_series_text_decisions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_series_texts": {
                   Row: {
                     "fields": NonNullable<Json>,"format_id": string,"updated_at": string,"updated_by": string | null
@@ -2263,6 +2283,9 @@ isOneToOne: false
                            },
 "is_workspace_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"keep_series_text":
+{ Args: { "event": string }; Returns: undefined
                            },
 "leaderboard":
 { Args: { "semester": string }; Returns: {

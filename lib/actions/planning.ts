@@ -8,6 +8,7 @@ import { EVENT_TYPES } from "@/lib/labels";
 import { hasRole, isInternalPlanner } from "@/lib/roles";
 import { validateAddress } from "@/lib/address";
 import { verifyAddress } from "@/lib/geocode";
+import { seriesFields, settleSeries } from "@/lib/actions/series";
 
 export const localDateTime = z
   .string()
@@ -73,7 +74,7 @@ export const respondIdeaPartner = defineAction(z.object({ idea_id: uuid, accept:
 }, { revalidate: [PAGES.ideas, PAGES.home, PAGES.eventsTeam] });
 
 export const acceptIdea = defineAction(
-  z.object({ idea_id: uuid, cycle_id: uuid, type: eventType, starts_at: localDateTime, helpers_needed: helpers.optional(), ...sorting }),
+  z.object({ idea_id: uuid, cycle_id: uuid, type: eventType, starts_at: localDateTime, helpers_needed: helpers.optional(), ...sorting, ...seriesFields }),
   async (ctx, i) => {
     requireRole(ctx, "events");
     const { data, error } = await ctx.supabase.rpc("accept_idea", {
@@ -86,6 +87,9 @@ export const acceptIdea = defineAction(
       format: i.format_id ?? undefined,
     });
     dbError(error);
+    // "None" on the form takes back the series the idea came with (the function keeps the idea's then).
+    if (i.format_id === null) await ctx.supabase.from("events").update({ format_id: null }).eq("id", data as string).not("format_id", "is", null);
+    await settleSeries(ctx, data as string, i);
     return { event_id: data as string };
   },
   { revalidate: [PAGES.eventsTeam, PAGES.ideas, PAGES.home] }
@@ -150,7 +154,7 @@ const eventFields = {
   ...sorting,
 };
 
-export const createEvent = defineAction(z.object({ cycle_id: uuid, ...eventFields }), async (ctx, i) => {
+export const createEvent = defineAction(z.object({ cycle_id: uuid, ...eventFields, ...seriesFields }), async (ctx, { comes_back, drive_category, ...i }) => {
   requireRole(ctx, "events");
   const { data: cycle } = await ctx.supabase.from("planning_cycles").select("status, month").eq("id", i.cycle_id).single();
   if (!cycle) throw notFound();
@@ -163,6 +167,7 @@ export const createEvent = defineAction(z.object({ cycle_id: uuid, ...eventField
     .select("id")
     .single();
   dbError(error);
+  await settleSeries(ctx, data!.id, { comes_back, drive_category });
   return { id: data!.id };
 }, { revalidate: [PAGES.eventsTeam, PAGES.calendar, PAGES.home] });
 
@@ -249,6 +254,7 @@ export const updateEvent = defineAction(
     const { error, count } = await ctx.supabase.from("events").update(patch, { count: "exact" }).eq("id", id);
     dbError(error);
     if (!count) throw notFound();
+    if (rest.format_id) await settleSeries(ctx, id);
   },
   { revalidate: [PAGES.event, PAGES.eventsTeam, PAGES.internalEvents, PAGES.calendar, PAGES.me, PAGES.home] }
 );

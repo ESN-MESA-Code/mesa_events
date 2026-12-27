@@ -7,7 +7,7 @@ test("ticking a task leaves another task's draft untouched", async ({ as }) => {
     const oc = await as(USERS.oc);
     await oc.goto(`/events/${event.id}/playbook?from=home`);
     await expect(oc.getByTestId("series-form")).toHaveCount(0);
-    await expect(oc.getByRole("link", { name: /Set up in Description/ })).toHaveAttribute("href", `/events/${event.id}/description#series`);
+    await expect(oc.getByRole("link", { name: /Choose it on the Overview/ })).toHaveAttribute("href", `/events/${event.id}#series`);
     const list = oc.getByTestId("checklist");
     for (const task of ["Book room", "Confirm helpers"]) {
       await list.getByRole("button", { name: "Add task" }).click();

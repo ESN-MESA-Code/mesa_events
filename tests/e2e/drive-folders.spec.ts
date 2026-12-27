@@ -51,8 +51,7 @@ test("an event without a series: said on its page, the team picks one there is o
   try {
     const oc = await as(USERS.oc);
     await oc.goto(`/events/${e.id}`);
-    await oc.getByTestId("series-missing").getByRole("link", { name: /Choose series/ }).click();
-    await expect(oc).toHaveURL(/description#series$/);
+    await oc.getByText("Choose event series").click();
     const form = oc.getByTestId("series-form");
     await expect(form).toBeVisible();
     await expect(form.getByLabel("No, but it may come again")).toBeChecked();
@@ -82,8 +81,11 @@ test("an event without a series: said on its page, the team picks one there is o
     await form.getByRole("button", { name: "Save" }).click();
     await expect(oc.getByTestId("series")).toContainText("it happens once");
     expect((await row())?.event_formats).toBeNull();
+    // The description does not ask again.
+    await oc.goto(`/events/${e.id}/description`);
+    await expect(oc.getByTestId("description-meta").or(oc.getByTestId("template-start")).first()).toBeVisible();
+    await expect(oc.getByTestId("event-series")).toHaveCount(0);
     await oc.goto(`/events/${e.id}`);
-    await expect(oc.getByTestId("series-missing")).toHaveCount(0);
 
     // A title that contradicts the date: said, not changed.
     await expect(oc.getByTestId("title-doubt")).toHaveCount(0);
@@ -94,7 +96,7 @@ test("an event without a series: said on its page, the team picks one there is o
     // Who does not run the event is not asked.
     const member = await as(USERS.member);
     await member.goto(`/events/${e.id}`);
-    await expect(member.getByTestId("series-missing")).toHaveCount(0);
+    await expect(member.getByTestId("event-series")).toHaveCount(0);
     await expect(member.getByTestId("title-doubt")).toHaveCount(0);
   } finally {
     await admin.from("jobs").delete().eq("event_id", e.id);

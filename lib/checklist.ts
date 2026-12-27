@@ -113,7 +113,7 @@ export function eventChecklist(i: ChecklistInput): ChecklistItem[] {
             label: "Drive workspace has its place",
             state: i.series === "chosen" ? ("done" as const) : started ? ("late" as const) : ("todo" as const),
             detail: i.series === "chosen" ? undefined : "choose the series – until then there is no workspace",
-            tab: "description" as const,
+            tab: "" as const,
           },
         ]
       : []),
@@ -184,7 +184,7 @@ export const DEADLINE_CANCELS = "after that it is late and the Events team decid
 /** The same note once the deadline has passed. */
 export const DEADLINE_PASSED = "it is late – send it now, the Events team may cancel the event";
 
-const CHOOSE_SERIES: NextStep = { label: "Choose the series, so that the event gets its workspace in Drive", short: "Choose the series", tab: "description", anchor: "series", kind: "action" };
+const CHOOSE_SERIES: NextStep = { label: "Choose the series, so that the event gets its workspace in Drive", short: "Choose the series", tab: "", anchor: "series", kind: "action" };
 
 /**
  * The one thing the OC (or a helper) should do next for this event, in the

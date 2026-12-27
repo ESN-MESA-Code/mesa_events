@@ -32,7 +32,7 @@ export default async function IdeasPage() {
   const [{ data: ideas }, { data: past }, { categories, formats }, days, { data: profiles }, { data: asked }] = await Promise.all([
     supabase
       .from("event_ideas")
-      .select("id, title, proposed_date, pitch, helpers_needed, ocs_needed, wants_to_oc, status, decision_note, event_id, category_id, idea_partners(profile_id, role, status)")
+      .select("id, title, proposed_date, pitch, helpers_needed, ocs_needed, wants_to_oc, status, decision_note, event_id, category_id, format_id, idea_partners(profile_id, role, status)")
       .eq("proposer_id", viewer.id)
       .order("created_at", { ascending: false }),
     // Previous events for "Get inspired": only what members may read (published descriptions, headcounts, photo folders).

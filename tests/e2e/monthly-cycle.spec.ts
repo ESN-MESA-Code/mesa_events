@@ -167,6 +167,12 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.getByTestId("stage-next").click();
     await page.locator("#f-program").fill("Six rounds\nPrizes");
     await page.locator("#f-bring").fill("Good mood 😄");
+    // A link with a name: "https://" is added, and it is in the post's preview.
+    await page.getByRole("button", { name: "Add a link" }).click();
+    await page.getByLabel("Name of link 1").fill("Reserve your gear");
+    await page.getByLabel("Address of link 1").fill("gear.example.com/skis");
+    await page.getByLabel("Address of link 1").blur();
+    await expect(page.getByRole("link", { name: "Reserve your gear" }).first()).toHaveAttribute("href", "https://gear.example.com/skis");
     await page.getByTestId("stage-next").click();
     await page.locator("#f-closing").fill("see you there!");
     await page.getByTestId("stage-next").click();

@@ -9,20 +9,27 @@ import {
   coerceFields,
   countSentences,
   descriptionLength,
+  descriptionLinks,
+  joinLinks,
+  splitLinks,
   emptyFields,
   formatLongDate,
   formatPrice,
   fromTemplate,
+  nextSeriesText,
+  seriesTextChanges,
   importantHeading,
   lengthError,
   normalizeClosing,
   normalizeHook,
   normalizeTime,
   paragraph,
+  plainLinks,
   renderDescription,
   renderLines,
   splitUrls,
   splitPriceText,
+  textFor,
   validateAll,
   validateStep,
   type DescriptionFields,
@@ -393,5 +400,69 @@ describe("the meeting point (round 2026-11-02)", () => {
   it("older drafts without the fields still load; the fields belong to the basics step", () => {
     expect(coerceFields({ venue: "Shamrock" })).toMatchObject({ meeting: "", meetingTime: "" });
     expect(changedSteps(hike(), hike({ meeting: "Ostbahnhof" }))).toEqual(["basics"]);
+  });
+});
+
+describe("an event's words as the next text of its series", () => {
+  const old = filled({ intro: "Join us. It is lovely.", program: "Train at [fill in: train time], platform [fill in: platform]\nWalk (2 km)", bring: "Water", priceNote: "" });
+
+  it("a filled-in gap is no change, and becomes a gap again", () => {
+    const event = { ...old, program: "Train at 08:12, platform 5\n\nWalk (2 km)", price: "99", title: "Other" };
+    expect(seriesTextChanges(old, event)).toEqual([]);
+    expect(nextSeriesText(old, event).program.split("\n")[0]).toBe("Train at [fill in: train time], platform [fill in: platform]");
+  });
+
+  it("other words are, with the gaps kept in the lines that stayed", () => {
+    const event = { ...old, program: "Train at 08:12, platform 5\nSwim", intro: "Join us at the lake." };
+    expect(seriesTextChanges(old, event)).toEqual([
+      { key: "intro", label: "Intro", before: "Join us. It is lovely.", after: "Join us at the lake." },
+      { key: "program", label: "What will happen?", before: old.program, after: "Train at [fill in: train time], platform [fill in: platform]\nSwim" },
+    ]);
+    expect(nextSeriesText(null, event)).toBe(event);
+  });
+});
+
+describe("links with a name (2026-12-27)", () => {
+  const links = "Route | https://www.komoot.com/tour/1?a=1&b=2\nReserve gear [skis] | https://shop.example.de/x_(1)";
+
+  it("are the last thing before the goodbye, named where the channel can", () => {
+    const r = renderDescription(filled({ links, important: "Main entrance" }));
+    expect(r.chat).toContain("• Main entrance\n\n*🔗 LINKS*\n• <https://www.komoot.com/tour/1?a=1&b=2|Route>\n• <https://shop.example.de/x_(1)|Reserve gear [skis]>\n\nWe can’t wait to");
+    expect(r.html).toContain('• <a href="https://www.komoot.com/tour/1?a=1&amp;b=2" target="_blank" rel="noopener noreferrer">Route</a>');
+    expect(r.telegram).toContain('• <a href="https://www.komoot.com/tour/1?a=1&amp;b=2">Route</a>');
+    expect(r.markdown).toContain("• [Reserve gear \\[skis\\]](<https://shop.example.de/x_(1)>)");
+    expect(renderDescription(filled()).plain).not.toContain("LINKS");
+  });
+
+  it("copied for a channel: names, not long addresses", () => {
+    const d = filled({ links });
+    expect(textFor("pretix", d).text).toContain("[Route](<https://www.komoot.com");
+    expect(textFor("telegram", d).html).toContain('">Route</a>');
+    expect(textFor("telegram", d).text).toContain("• Route: https://www.komoot.com");
+    expect(plainLinks(renderDescription(d).chat)).toContain("• Route: https://www.komoot.com/tour/1?a=1&b=2\n");
+  });
+
+  it("only web addresses become links; a link without a name takes the site's", () => {
+    expect(descriptionLinks('A | javascript:alert(1)\nB | https://x.de/"onclick\nC | https://localhost\n | https://www.dav.de/huts?x=1\nhttps://alpen.de')).toEqual([
+      { label: "dav.de", url: "https://www.dav.de/huts?x=1" },
+      { label: "alpen.de", url: "https://alpen.de" },
+    ]);
+  });
+
+  it("a missing or wrong address blocks, an open gap is named, a missing name only warns", () => {
+    const check = (l: string) => validateStep(filled({ links: l }), "program");
+    expect(check(links).errors).toEqual([]);
+    expect(check("Route | ").errors[0]).toContain('"Route" has no address');
+    expect(check("Route | see the chat").errors[0]).toContain("not a web address");
+    expect(check("Tickets | [fill in: ticket link]").errors).toEqual(["Fill in what is new this time: ticket link."]);
+    expect(check(" | https://alpen.de")).toMatchObject({ errors: [], warnings: [expect.stringContaining("Give every link a name")] });
+    expect(check(Array(6).fill("A | https://alpen.de").join("\n")).errors).toContain("At most 5 links.");
+  });
+
+  it("the form keeps half-written rows, and a series' text its gap", () => {
+    for (const rows of [[{ label: "Route", url: "" }], [{ label: "", url: "kom" }], [{ label: "Buy a ", url: "https://a.de" }]]) expect(joinLinks(splitLinks(joinLinks(rows)))).toBe(joinLinks(rows));
+    const old = filled({ links: "Tickets | [fill in: ticket link]" });
+    expect(seriesTextChanges(old, filled({ links: "Tickets | https://museum.de/7" }))).toEqual([]);
+    expect(seriesTextChanges(old, filled({ links: `${old.links}\nMap | https://a.de` })).map((c) => c.key)).toEqual(["links"]);
   });
 });

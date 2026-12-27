@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, Clock, GitMerge, UserRound, Users, XCircle } 
 import type { LucideIcon } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";
 import { DateTile } from "@/components/DateTile";
+import { DescriptionPeek } from "@/components/DescriptionPeek";
 import { CategoryBadge } from "@/components/Sorting";
 import { withdrawIdea } from "@/app/actions/planning";
 import type { Category } from "@/lib/formats";
@@ -52,6 +53,8 @@ export function IdeaCard({
     status: IdeaStatus;
     decision_note: string | null;
     event_id: string | null;
+    /** Its series, when it is a run of an earlier event. */
+    format_id: string | null;
     partners: Partner[];
   };
   category: Category | null | undefined;
@@ -74,6 +77,7 @@ export function IdeaCard({
       </div>
 
       {idea.pitch && <p className="line-clamp-3 whitespace-pre-line text-sm text-gray-600 break-words">{idea.pitch}</p>}
+      {idea.format_id && <DescriptionPeek className="self-start" formatId={idea.format_id} title={idea.title} />}
 
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
         <span className="inline-flex items-center gap-1">

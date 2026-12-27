@@ -1,4 +1,5 @@
 import { WorkspaceLink } from "./WorkspaceLink";
+import { SeriesPicker } from "./SeriesPicker";
 import { folderUsable } from "@/lib/driveProblems";
 import type { Metadata } from "next";
 import { loadEventForPage } from "@/lib/events";
@@ -6,7 +7,7 @@ import { berlinDate, formatCents, formatDate, formatDateTime, formatShortDate, i
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
 import { titleDoubts } from "@/lib/folderName";
-import { BookOpenCheck, CalendarClock, FolderOpen, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
+import { BookOpenCheck, CalendarClock, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, buttonVariants } from "@/components/ui";
 import { isMembersOnly, onBigTrack, onOwnTrack } from "@/lib/bigEvents";
@@ -24,7 +25,7 @@ import { EventCover } from "@/components/EventCover";
 import { budgetPriceText, loadBudget, loadRooms, ROOM_STATUS } from "@/lib/eventPlanning";
 import { checklistInput } from "@/lib/eventStatus";
 import { eventChecklist, type ChecklistItem } from "@/lib/checklist";
-import { loadEarlierRuns } from "@/lib/playbook";
+import { loadEarlierRuns, loadSeriesChoice } from "@/lib/playbook";
 import { EventStatusList, type StatusGroup, type StatusRow, type StatusState } from "./EventStatusList";
 
 /** The description's state in a few words for the status list. */
@@ -67,6 +68,11 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   const upcomingRun = Date.parse(event.starts_at) > nowMs();
   const [lastRun] = (isStaff || isTeam) && upcomingRun && event.status !== "dropped" ? await loadEarlierRuns(supabase, event, 1, false) : [];
   const { data: workspace } = isStaff || isTeam ? await supabase.from("event_workspaces").select("folder_url, folder_path, series_id, drive_problem").eq("event_id", id).maybeSingle() : { data: null };
+  // A folder from before the series keeps its place. Helpers may say the series the first time, before the event.
+  const series =
+    (isStaff || isEvents) && !["draft", "cancelled", "dropped"].includes(event.status) && (!workspace?.folder_path || workspace.series_id) && (isOc || isEvents || upcomingRun || workspace?.series_id)
+      ? await loadSeriesChoice(supabase, event, workspace?.series_id ?? null)
+      : null;
   const doubts = titleDoubts(event.title, { start: berlinDate(event.starts_at), end: event.ends_at && berlinDate(event.ends_at) });
   const reasonOf = new Map((reasons ?? []).map((r) => [r.assignment_id, r.reason]));
   const active = (roster ?? []).filter((a) => a.status === "active");
@@ -417,15 +423,11 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
               </span>
             </p>
           )}
-          {/* Never silently without a workspace (2026-12-27). */}
-          {(isStaff || isEvents) && !workspace?.series_id && !workspace?.folder_path && upcomingRun && !["draft", "cancelled", "dropped"].includes(event.status) && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-gray-100 pt-3 text-sm text-gray-700" data-testid="series-missing">
-              <FolderOpen className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-              <span>Set the event series in Description to create the Drive workspace.</span>
-              <Link href={`/events/${id}/description#series`} className="font-medium text-esn hover:underline">
-                Choose series →
-              </Link>
-            </p>
+          {/* Its series and place in Drive: said when the event is made, corrected here; never silently without one (2026-12-27). */}
+          {series && (
+            <div className="mt-3 border-t border-gray-100 pt-3" data-testid="event-series">
+              <SeriesPicker key={id} eventId={id} choice={series} mayChange={(isOc || isEvents) && (upcomingRun || !workspace?.folder_url)} folder={!!workspace?.folder_url} />
+            </div>
           )}
           </Panel>
 

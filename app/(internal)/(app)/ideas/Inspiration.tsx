@@ -11,6 +11,7 @@ import { plural } from "@/lib/plural";
 import { categoryLabel, formatStats, sortedCategories, type Category, type Format } from "@/lib/formats";
 import { venue } from "@/lib/calendarView";
 import { cn } from "@/lib/utils";
+import { DescriptionPeek } from "@/components/DescriptionPeek";
 import { IdeaForm } from "./IdeaForm";
 import type { Member } from "./PartnerPicker";
 import type { TimelineDays } from "@/lib/timeline";
@@ -145,7 +146,7 @@ export function IdeasWorkspace({
           </button>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
-          <IdeaForm key={prefill?.nonce ?? 0} prefill={prefill} categories={categories} earlier={earlier} earliest={earliest} days={days} members={members} onDone={closePanel} />
+          <IdeaForm key={prefill?.nonce ?? 0} prefill={prefill} categories={categories} formats={formats} earlier={earlier} earliest={earliest} days={days} members={members} onDone={closePanel} />
         </div>
       </dialog>
 
@@ -239,7 +240,8 @@ export function IdeasWorkspace({
                     {ends}
                   </p>
                   <p className="mt-2 line-clamp-3 text-sm text-gray-600 break-words">{teaser({ hook: e.hook, intro: e.intro }) || e.venue}</p>
-                  <div className="mt-3 space-y-1 text-xs text-gray-600">
+                  <DescriptionPeek className="mt-1 self-start" formatId={e.format_id} eventId={e.event_id} title={format?.name ?? e.title} />
+                  <div className="mt-2 space-y-1 text-xs text-gray-600">
                     {/* The category (and a type other than standard) as a line like the others, so every card starts with its title. */}
                     <p className="flex min-w-0 items-center gap-1.5" data-testid="inspiration-category">
                       {cat?.emoji ? (

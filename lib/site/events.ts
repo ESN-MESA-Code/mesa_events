@@ -1,4 +1,5 @@
 // The events list: filtering and grouping by week (pure; tests/unit/siteEvents.test.ts).
+import { plainLinks } from "@/lib/description/template";
 import type { SiteEvent, SiteFamily } from "@/lib/public-data";
 import { isFree, weekLabel, weekStart } from "./format";
 
@@ -42,7 +43,7 @@ const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").rep
 
 /** The post's text for a calendar entry: Chat's *bold* lines without their asterisks, cut between characters. */
 function entryText(description: string): string {
-  const text = [...description.replace(/^\*(.+)\*$/gm, "$1")];
+  const text = [...plainLinks(description).replace(/^\*(.+)\*$/gm, "$1")];
   return text.length > 600 ? `${text.slice(0, 600).join("").trimEnd()}…` : text.join("");
 }
 

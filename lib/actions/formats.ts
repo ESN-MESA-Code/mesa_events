@@ -109,6 +109,39 @@ export const saveSeriesText = defineAction(z.object({ format_id: uuid, fields: s
   dbError(error);
 }, { revalidate: SORTED });
 
+/**
+ * What happens at an event, to read from an idea's card (2026-12-27): the text of its series, else the approved description
+ * of the run named, else of the series' last published run. Row level security decides what the member may read.
+ */
+export const readDescription = defineAction(z.object({ format_id: uuid.nullable(), event_id: uuid.nullable() }), async (ctx, i) => {
+  type Found = { name: string; from: string | null; fields: unknown };
+  const { data: series } = i.format_id ? await ctx.supabase.from("event_formats").select("name, event_series_texts(fields)").eq("id", i.format_id).maybeSingle() : { data: null };
+  const text = series?.event_series_texts as unknown as { fields: unknown } | null | undefined;
+  if (series && text) return { name: series.name, from: null, fields: text.fields } as Found;
+  const runs = ctx.supabase
+    .from("events")
+    .select("title, starts_at, descriptions!inner(approved_fields)")
+    .not("descriptions.published_at", "is", null)
+    .not("descriptions.approved_fields", "is", null)
+    .order("starts_at", { ascending: false })
+    .limit(1);
+  for (const q of [i.event_id && runs.eq("id", i.event_id), i.format_id && runs.eq("format_id", i.format_id)]) {
+    if (!q) continue;
+    const { data, error } = await q.maybeSingle();
+    dbError(error);
+    if (data) return { name: data.title, from: data.starts_at, fields: (data.descriptions as unknown as { approved_fields: unknown }).approved_fields } as Found;
+  }
+  return { name: series?.name ?? "", from: null, fields: null } as Found;
+}, { revalidate: [] });
+
+/** "Keep the old one": this event's description does not become its series' text; asked again after its next approval. */
+export const keepSeriesText = defineAction(z.object({ event_id: uuid }), async (ctx, i) => {
+  if (!hasRole(ctx.viewer!.roles, "events") && !hasRole(ctx.viewer!.roles, "comms")) throw forbidden("Only Events and Comms decide about the text of a series.");
+  const { error } = await ctx.supabase.rpc("keep_series_text", { event: i.event_id });
+  if (error?.code === "22023") throw new ActionError("failed", error.message);
+  dbError(error);
+}, { revalidate: [PAGES.event] });
+
 // ── Sorting events ──────────────────────────────────────────────────────────
 
 const sortItem = z.object({
