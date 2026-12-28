@@ -10,7 +10,7 @@ const input = (over: Partial<ChecklistInput> = {}): ChecklistInput => ({
   noPhotos: false, reportIn: false, receipts: 0, belegeMissing: 0, myBelegeMissing: 0, cashBox: "none", budget: "approved", ...over,
 });
 const event: StatusEvent = {
-  title: "Pub quiz", emoji: "🧠", startsAt: "2026-11-05T18:00:00Z", endsAt: "2026-11-05T21:00:00Z", place: "Import Export (Dachauer Straße 114, 80636 München)", meeting: "", mapUrl: "https://maps/x",
+  title: "Pub quiz", startsAt: "2026-11-05T18:00:00Z", endsAt: "2026-11-05T21:00:00Z", place: "Import Export (Dachauer Straße 114, 80636 München)", meeting: "", mapUrl: "https://maps/x",
   url: "https://e/events/e1", photosUrl: null, workspaceUrl: null, room: null, ocs: ["Olga Organiser"], helpers: ["Hugo Helper", "Hana Helper"],
 };
 
@@ -82,24 +82,24 @@ describe("the status message", () => {
 
   const labels = (over: Partial<ChecklistInput> = {}, e: Partial<StatusEvent> = {}) => buttons(sections(over, e).at(-1)!.widgets).map((b) => b.text);
   /** The section between the facts and the pages. */
-  const middle = (over: Partial<ChecklistInput> = {}, e: Partial<StatusEvent> = {}) => sections(over, e)[2]!.widgets.map((w) => w.decoratedText).filter((d) => !!d);
+  const middle = (over: Partial<ChecklistInput> = {}, e: Partial<StatusEvent> = {}) => sections(over, e)[3]!.widgets.map((w) => w.decoratedText).filter((d) => !!d);
 
   it("says everything once: the title, how far it is, the facts, then the next step (2026-12-28)", () => {
-    const card = eventStatus(event, input()).card as { header: object };
-    expect(card.header).toMatchObject({ title: "🧠 Pub quiz", imageUrl: "https://e/apple-icon.png" });
-    expect(sections()[0]!.widgets).toMatchObject([{ decoratedText: { topLabel: "Step 2 of 6", text: "<b>Roster confirmed</b>", bottomLabel: "● ● ○ ○ ○ ○" } }]);
+    const { card } = eventStatus(event, input());
+    expect(sections()[0]!.widgets).toMatchObject([{ decoratedText: { text: "<b>Pub quiz</b>", startIcon: { iconUrl: "https://e/apple-icon.png" } } }]);
+    expect(sections()[1]!.widgets).toMatchObject([{ decoratedText: { topLabel: "Step 2 of 6", text: "<b>Roster confirmed</b>", bottomLabel: "● ● ○ ○ ○ ○" } }]);
     expect(JSON.stringify(card).match(/5 Nov 2026/g)).toHaveLength(1);
-    expect(sections()[1]!.widgets.map((w) => w.decoratedText!.topLabel)).toEqual(["When", "Where", "OC", "Helpers · 2 of 2"]);
-    const next = sections()[2]!.widgets;
+    expect(sections()[2]!.widgets.map((w) => w.decoratedText!.topLabel)).toEqual(["When", "Where", "OC", "Helpers · 2 of 2"]);
+    const next = sections()[3]!.widgets;
     expect(next[0]!.decoratedText).toMatchObject({ topLabel: "Next step for the OC", text: "<b>Write the description</b>", bottomLabel: "Due Wed, 28 Oct 2026, 23:59" });
     expect(buttons(next)).toEqual([{ text: "Open the description", type: "FILLED", onClick: { openLink: { url: "https://e/events/e1/description#description" } } }]);
     expect(middle({ now: at("2026-10-30T10:00:00Z") })[0]!.bottomLabel).toContain("Late – was due");
   });
   it("facts have a map and open slots a button beside them", () => {
-    const facts = sections({ helpers: 1 }, { helpers: ["Hugo <Helper>"] })[1]!.widgets.map((w) => w.decoratedText!);
+    const facts = sections({ helpers: 1 }, { helpers: ["Hugo <Helper>"] })[2]!.widgets.map((w) => w.decoratedText!);
     expect(facts.find((f) => f.topLabel === "Where")!.button).toMatchObject({ text: "Map", onClick: { openLink: { url: "https://maps/x" } } });
     expect(facts.find((f) => f.topLabel === "Helpers · 1 of 2")).toMatchObject({ text: "Hugo &lt;Helper&gt;", button: { text: "See slot" } });
-    expect(sections({}, { mapUrl: null })[1]!.widgets.every((w) => !w.decoratedText!.button)).toBe(true);
+    expect(sections({}, { mapUrl: null })[2]!.widgets.every((w) => !w.decoratedText!.button)).toBe(true);
   });
   it("review, Finance and room in one line: an answer first, else all that is waited for", () => {
     const line = (over: Partial<ChecklistInput>, e: Partial<StatusEvent> = {}) => middle(over, e).map((d) => `${d.topLabel}: ${d.text}`);
@@ -116,7 +116,7 @@ describe("the status message", () => {
     expect(labels({ description: "published" }, { workspaceUrl: "https://drive/w" })).toEqual(["Open event", "Description", "Drive folder"]);
     const done = { now: at("2026-11-07T10:00:00Z"), listSignedOff: true, photosIn: true, reportIn: true };
     expect(labels(done, { photosUrl: "https://drive/x" })).toEqual(["Open event", "Hand-in", "Photos"]);
-    expect(sections(done)).toHaveLength(3);
+    expect(sections(done)).toHaveLength(4);
     expect(labels({ status: "cancelled" })).toEqual(["Open event"]);
   });
 });

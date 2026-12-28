@@ -15,7 +15,7 @@ import { eventMeeting, meetingShort } from "@/lib/meeting";
 /** `deps`: only Chat of the Google clients – the demo seed (lib/staging/seed.ts) uses this too. */
 export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & { google: Pick<JobDeps["google"], "chat"> }, eventId: string) {
   const { admin, google } = deps;
-  const { data: event, error } = await admin.from("events").select("*, planning_cycles(description_deadline), event_categories(emoji)").eq("id", eventId).maybeSingle();
+  const { data: event, error } = await admin.from("events").select("*, planning_cycles(description_deadline)").eq("id", eventId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!event) return { skipped: "event gone" };
   if (!event.chat_space_name) return { skipped: "no space yet" };
@@ -44,7 +44,6 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
   const content = eventStatus(
     {
       title: event.title,
-      emoji: (event.event_categories as { emoji: string | null } | null)?.emoji ?? "",
       startsAt: event.starts_at,
       endsAt: event.ends_at,
       place: formatVenue(event.location, address),

@@ -29,8 +29,6 @@ export function eventStage(i: ChecklistInput, endsAt: string | null): EventStage
 
 export interface StatusEvent {
   title: string;
-  /** The category's emoji, before the title; empty: none. */
-  emoji: string;
   startsAt: string;
   endsAt: string | null;
   /** "Import Export (Dachauer Straße 114, 80636 München)"; empty: not set. */
@@ -101,14 +99,13 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
   // Everything once (2026-12-28): how far it is, the facts, where it hangs, the next step.
   const open = !over && stage !== "Cancelled";
   const card = {
-    // Google fixes the title's size: a picture, the emoji and no second line make it stand out.
-    header: {
-      title: `${stage === "Cancelled" ? "🚫" : e.emoji || "📌"} ${e.title}`,
-      imageUrl: new URL("/apple-icon.png", e.url).href,
-      imageType: "CIRCLE",
-      imageAltText: "MESA Events",
-    },
     sections: [
+      // Not Google's card header: that takes no formatting, and the title is to be bold.
+      {
+        widgets: [
+          { decoratedText: { startIcon: { iconUrl: new URL("/apple-icon.png", e.url).href, imageType: "CIRCLE", altText: "MESA Events" }, text: `<b>${html(e.title)}</b>`, wrapText: true } },
+        ],
+      },
       { widgets: [stage === "Cancelled" ? row("event_busy", "Status", "This event is cancelled") : bar(stage, n)] },
       {
         widgets: [

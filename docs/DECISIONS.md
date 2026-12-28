@@ -2800,8 +2800,8 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 ## 2026-12-28 – Chat: a real status card, buttons, one thread for the organising; Wrapped is gone
 
 - **The status is a card by default** (`lib/chatStatus.ts`; replaces "Text now, a card when switched on" of
-  2026-12-25). Everything once: the title with the
-  category's emoji and our icon (Google fixes its size), how far the event is, then the facts with "Map" and "See slot" beside them,
+  2026-12-25). Everything once: the title in bold
+  beside our icon (not in Google's card header, which takes no formatting), how far the event is, then the facts with "Map" and "See slot" beside them,
   then one line on what another team has to do or answered (Comms' review, Finance, HR's room), the OC's next step
   with the only filled button, and the pages of this stage with the Drive folder. No checklist: the app has it.
 - **Messages have buttons** (`ChatPost`): text says what happened, the button what to do. Only the Chat app may send
