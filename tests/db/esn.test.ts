@@ -120,7 +120,7 @@ describe("the upload status", () => {
     await (await as(USERS.executive)).rpc("mark_esn_uploaded", { event: past, url: "https://activities.esn.org/activity/pub-quiz-mesa-4712" });
     await runJobs();
     const { data: messages } = await admin.from("fake_chat_messages").select("text").eq("space", space).like("text", "%ESN Activities%");
-    expect(messages).toEqual([{ text: `<users/all> 📢 The executive board has uploaded *ESN past quiz* on ESN Activities. <${ACTIVITY}|Open>` }]);
+    expect(messages).toEqual([{ text: `📢 The executive board has uploaded *ESN past quiz* on ESN Activities.\n<${ACTIVITY}|Open on ESN Activities>` }]);
     expect((await E.unmarkEsnUploaded(await actionContext(USERS.executive), { event_id: past })).ok).toBe(true);
     const { data: log } = await (await as(USERS.comms)).from("activity_log").select("action").eq("event_id", past).eq("entity", "esn_uploads").order("id");
     expect(log!.map((l) => l.action)).toEqual(["insert", "update", "delete"]);

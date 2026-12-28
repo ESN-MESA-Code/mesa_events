@@ -88,7 +88,8 @@ describe("folders and reminders on schedule", () => {
     const upload = await messagesIn(yesterday.space);
     expect(upload).toHaveLength(1);
     const folder = await folderOf(yesterday.id);
-    expect(upload[0].text).toContain(`Please upload your pictures and videos here: <${folder!.folder_url}|📁 ${folder!.folder_path!.split("/").at(-1)}>`);
+    expect(upload[0].text).toContain(`<${folder!.folder_url}|Upload photos>`);
+    expect(upload[0].text).toContain(`Please upload your pictures and videos to the folder “${folder!.folder_path!.split("/").at(-1)}”.`);
 
     // The scheduler runs every 5 minutes: nothing is posted twice.
     await schedule();

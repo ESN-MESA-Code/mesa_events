@@ -5,10 +5,11 @@
 //             the jobs can be inspected (tests, /admin).
 // Both behave like the real clients: idempotent creates and posts.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type CalendarClient, type CalendarEntryBody, type CalendarLabel, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type DriveNode, type DriveStamp, type PostedAs, type StatusContent } from "@/lib/google/types";
+import { DRIVE_FOLDER_MIME, DRIVE_SHORTCUT_MIME, GOOGLE_DOC_MIME, type CalendarClient, type CalendarEntryBody, type CalendarLabel, type ChatClient, type ChatSpace, type DirectoryClient, type DriveClient, type DriveFile, type DriveNode, type DriveStamp, type PostedAs, type PostOptions, type StatusContent } from "@/lib/google/types";
+import { postAsText, type ChatPost } from "@/lib/chatMarkup";
 import { CalendarGoneError } from "@/lib/google/calendar";
 import { chatMessageId } from "@/lib/google/chat";
-import { checkCard, checkEntry, checkLabels, checkMessage, checkSpaceDetails, checkSpaceName } from "@/lib/google/rules";
+import { checkCard, checkEntry, checkLabels, checkMessage, checkPost, checkSpaceDetails, checkSpaceName } from "@/lib/google/rules";
 import { driveFolderUrl } from "@/lib/photos";
 import type { Database, Json } from "@/types/database";
 
@@ -21,7 +22,7 @@ const newSpaceName = () => `spaces/FAKE${crypto.randomUUID().replace(/-/g, "").s
 
 export class MemoryChatClient implements ChatClient {
   spaces = new Map<string, { displayName: string; description: string; guidelines: string; requestId: string; members: Set<string> }>();
-  messages = new Map<string, { space: string; text: string; edits: number; pinned?: boolean }>();
+  messages = new Map<string, { space: string; text: string; edits: number; pinned?: boolean; replyTo?: string | null }>();
   /** Fails the next n calls (retry tests). */
   failNext = 0;
 
@@ -69,11 +70,13 @@ export class MemoryChatClient implements ChatClient {
     this.space(space).members.delete(email);
   }
 
-  async postMessage(space: string, text: string, messageId: string) {
+  async postMessage(space: string, post: string | ChatPost, messageId: string, { replyTo }: PostOptions = {}) {
     this.maybeFail();
+    checkPost(post);
+    const text = postAsText(post);
     checkMessage(text, chatMessageId(messageId));
     const name = `${space}/messages/${chatMessageId(messageId)}`;
-    if (!this.messages.has(name)) this.messages.set(name, { space, text, edits: 0 });
+    if (!this.messages.has(name)) this.messages.set(name, { space, text, edits: 0, replyTo });
     return { name };
   }
 
@@ -92,6 +95,17 @@ export class MemoryChatClient implements ChatClient {
     return { ...(await this.postMessage(space, content.text, messageId)), postedAs: "user" as const };
   }
 
+  /** The fakes keep both forms in one message: nothing to replace. */
+  async upgradeStatus() {
+    return null;
+  }
+
+  async deleteMessage(messageName: string) {
+    this.maybeFail();
+    this.messages.delete(messageName);
+    return true;
+  }
+
   async updateStatus(messageName: string, _postedAs: PostedAs, content: StatusContent) {
     checkCard(content);
     return this.updateMessage(messageName, content.text);
@@ -102,8 +116,8 @@ export class MemoryChatClient implements ChatClient {
     this.messages.get(messageName)!.pinned = true;
   }
 
-  async notify(email: string, text: string, messageId: string) {
-    await this.postMessage(`dm:${email}`, text, messageId);
+  async notify(email: string, post: string | ChatPost, messageId: string) {
+    await this.postMessage(`dm:${email}`, post, messageId);
   }
 }
 
@@ -372,7 +386,9 @@ export class DbChatClient implements ChatClient {
     check(await this.db.from("fake_chat_members").delete().eq("space", space).eq("email", email));
   }
 
-  async postMessage(space: string, text: string, messageId: string) {
+  async postMessage(space: string, post: string | ChatPost, messageId: string) {
+    checkPost(post);
+    const text = postAsText(post);
     checkMessage(text, chatMessageId(messageId));
     const name = `${space}/messages/${chatMessageId(messageId)}`;
     check(await this.db.from("fake_chat_messages").upsert({ name, space, text }, { onConflict: "name", ignoreDuplicates: true }));
@@ -399,6 +415,16 @@ export class DbChatClient implements ChatClient {
     return { name, postedAs: "user" as const };
   }
 
+  /** The fakes keep both forms in one message: nothing to replace. */
+  async upgradeStatus() {
+    return null;
+  }
+
+  async deleteMessage(messageName: string) {
+    check(await this.db.from("fake_chat_messages").delete().eq("name", messageName));
+    return true;
+  }
+
   async updateStatus(messageName: string, _postedAs: PostedAs, content: StatusContent) {
     checkCard(content);
     if (!(await this.updateMessage(messageName, content.text))) return false;
@@ -410,8 +436,8 @@ export class DbChatClient implements ChatClient {
     check(await this.db.from("fake_chat_messages").update({ pinned: true }).eq("name", messageName));
   }
 
-  async notify(email: string, text: string, messageId: string) {
-    await this.postMessage(`dm:${email}`, text, messageId);
+  async notify(email: string, post: string | ChatPost, messageId: string) {
+    await this.postMessage(`dm:${email}`, post, messageId);
   }
 }
 

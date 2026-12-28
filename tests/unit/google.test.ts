@@ -287,6 +287,40 @@ describe("Chat API", () => {
     expect(patch.url).toBe("https://chat.googleapis.com/v1/spaces/A/messages/client-status-1?updateMask=cardsV2");
   });
 
+  it("the Chat app may not join: the status and buttons go out as text (2026-12-28)", async () => {
+    const { fn, fetch } = fetchReturning(json({ error: "unauthorized_client" }, 401), json({ access_token: "t" }), json({ name: "spaces/A/messages/s" }), json({ name: "spaces/A/messages/m" }));
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch, { cards: true });
+    expect(await chat.postStatus("spaces/A", { text: "📌 *Quiz*", card: {}, fallback: "Quiz" }, "s")).toEqual({ name: "spaces/A/messages/s", postedAs: "user" });
+    // Asked once: the second message goes straight to text.
+    await chat.postMessage("spaces/A", { text: "Hi <users/oc@esnmesa.org>", buttons: [{ label: "Open", url: "https://e/1" }] }, "m");
+    expect(calls(fn)).toHaveLength(4);
+    expect(JSON.parse(String(calls(fn)[3]!.init.body))).toEqual({ text: "Hi <users/oc@esnmesa.org>\n<https://e/1|Open>", markupSyntax: "MARKUP_SYNTAX_CHAT" });
+  });
+
+  it("an outage while joining is retried, not turned into text", async () => {
+    const { fetch } = fetchReturning(json({ access_token: "m" }), json({ error: "down" }, 503));
+    await expect(new GoogleChatClient(sa, "bot@esnmesa.org", fetch, { cards: true }).postStatus("spaces/A", { text: "x", card: {}, fallback: "x" }, "s")).rejects.toThrow("503");
+  });
+
+  it("a message with a button: in the status's thread, by the app, people mentioned by id", async () => {
+    const { fn, fetch } = fetchReturning(
+      json({ access_token: "user" }), json({ thread: { name: "spaces/A/threads/T" } }),
+      json({ access_token: "member" }), json({}),
+      json({ member: { name: "users/123" } }),
+      json({ access_token: "app" }), json({ name: "spaces/A/messages/m" })
+    );
+    const chat = new GoogleChatClient(sa, "bot@esnmesa.org", fetch, { cards: true });
+    await chat.postMessage("spaces/A", { text: "✍️ <users/oc@esnmesa.org> write", buttons: [{ label: "Write", url: "https://e/1" }] }, "m", { replyTo: "spaces/A/messages/status" });
+    const all = calls(fn);
+    expect(all[4]!.url).toBe("https://chat.googleapis.com/v1/spaces/A/members/oc%40esnmesa.org");
+    expect(all[6]!.url).toBe("https://chat.googleapis.com/v1/spaces/A/messages?messageId=client-m&messageReplyOption=REPLY_MESSAGE_FALLBACK_TO_NEW_THREAD");
+    expect((all[6]!.init.headers as Record<string, string>).Authorization).toBe("Bearer app");
+    expect(JSON.parse(String(all[6]!.init.body))).toEqual({
+      text: "✍️ <users/123> write", markupSyntax: "MARKUP_SYNTAX_CHAT", thread: { name: "spaces/A/threads/T" },
+      accessoryWidgets: [{ buttonList: { buttons: [{ text: "Write", type: "FILLED", onClick: { openLink: { url: "https://e/1" } } }] } }],
+    });
+  });
+
   it("fails on other errors (the job is retried)", async () => {
     const { fetch } = fetchReturning(json({ access_token: "t" }), json({ error: "boom" }, 500));
     await expect(new GoogleChatClient(sa, "bot@esnmesa.org", fetch).updateMessage("spaces/A/messages/1", "x")).rejects.toThrow("500");

@@ -39,8 +39,6 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/**": ["./legal/*.md", "./tools/esn-activities/*.js"],
     // The website's Open Graph images (lib/site/og.tsx) and its photo slots (content/site/photos.ts).
-    // The Wrapped share image (app/(internal)/(app)/wrapped/image/route.tsx) reads the Lato woff files.
-    "/wrapped/**": ["./node_modules/@fontsource/lato/files/lato-latin-*-normal.woff"],
     "/site/**": ["./node_modules/@fontsource/lato/files/lato-latin-{400,900}-normal.woff", "./public/esn-mesa-logo.png", "./public/site/photos/**"],
   },
   experimental: {

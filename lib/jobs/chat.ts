@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import type { Job, JobDeps, JobHandler } from "@/lib/jobs/runner";
 import { photosIn } from "@/lib/photos";
-import { refreshStatus } from "@/lib/jobs/chatStatus";
+import { refreshStatus, statusThread } from "@/lib/jobs/chatStatus";
 import { descriptionDueAt } from "@/lib/reminders";
 import { eventAddress, formatVenue } from "@/lib/address";
 import { eventMeeting, meetingLine } from "@/lib/meeting";
@@ -215,7 +215,7 @@ export const remindOc: JobHandler = async (job, deps) => {
   const text = remindOcMessage(p.about, event.title, ocs, eventUrl(deps, event.id), due, missing, sentBack);
   const id = `remind-${p.about}-${createHash("sha256").update(job.idempotency_key).digest("hex").slice(0, 32)}`;
   if (event.chat_space_name) {
-    await deps.google.chat.postMessage(event.chat_space_name, text, id);
+    await deps.google.chat.postMessage(event.chat_space_name, text, id, await statusThread(deps.admin, event.id));
     return { posted: true };
   }
   if (!ocs.length) return { skipped: "no space and no OC" };

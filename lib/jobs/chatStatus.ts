@@ -8,7 +8,7 @@ import { folderUsable } from "@/lib/driveProblems";
 import type { JobDeps, JobHandler } from "@/lib/jobs/runner";
 import { checklistInput } from "@/lib/checklistLoad";
 import { eventStatus } from "@/lib/chatStatus";
-import { eventAddress, formatVenue } from "@/lib/address";
+import { eventAddress, formatVenue, hasAddress } from "@/lib/address";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
 
 /** `deps`: only Chat of the Google clients – the demo seed (lib/staging/seed.ts) uses this too. */
@@ -37,13 +37,15 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
         const p = a.profiles as { full_name: string; email: string } | null;
         return p?.full_name || p?.email || "?";
       });
+  const address = eventAddress(event);
   const content = eventStatus(
     {
       title: event.title,
       startsAt: event.starts_at,
       endsAt: event.ends_at,
-      place: formatVenue(event.location, eventAddress(event)),
+      place: formatVenue(event.location, address),
       meeting: meetingShort(eventMeeting(event)),
+      mapUrl: hasAddress(address) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formatVenue(null, address))}` : null,
       url: `${deps.baseUrl}/events/${event.id}`,
       photosUrl: folderUsable(folder?.drive_problem) ? (folder?.folder_url ?? null) : null,
       ocs: names("oc"),
@@ -58,7 +60,19 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
   let postedAs = (posted?.posted_as ?? "user") as "user" | "app";
   let pinned = posted?.pinned ?? false;
   let what: "posted" | "updated" | "unchanged" = "unchanged";
-  if (name && posted!.content_hash !== hash) {
+  // Posted as text before the Chat app could send cards: the card takes its place (2026-12-28).
+  if (name && postedAs === "user") {
+    const card = await google.chat.upgradeStatus(event.chat_space_name, content, `card-${event.id}`);
+    if (card) {
+      // With replies Google keeps it: then it points to the card.
+      if (!(await google.chat.deleteMessage(name))) await google.chat.updateMessage(name, "📌 The status moved: it is the pinned card now.");
+      ({ name } = card);
+      postedAs = "app";
+      pinned = false;
+      what = "posted";
+    }
+  }
+  if (name && what === "unchanged" && posted!.content_hash !== hash) {
     if (await google.chat.updateStatus(name, postedAs, content)) what = "updated";
     // Deleted in Chat: a new one below.
     else name = null;
@@ -86,7 +100,18 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
       .upsert({ event_id: event.id, message_name: name, posted_as: postedAs, pinned, content_hash: hash, updated_at: new Date().toISOString() }, { onConflict: "event_id" });
     if (e) throw new Error(e.message);
   }
-  return { status: what, pinned, ...(pinError && { pinError }) };
+  return { status: what, as: postedAs === "app" ? "card" : "text", pinned, ...(pinError && { pinError }) };
+}
+
+/**
+ * Where the organising details go (2026-12-28): the thread below the pinned
+ * status. News for everybody – a dropout, a new date, a cancellation, photos –
+ * stays in the main conversation, where people see it without following a thread.
+ */
+export async function statusThread(admin: JobDeps["admin"], eventId: string) {
+  const { data, error } = await admin.from("event_chat_status").select("message_name").eq("event_id", eventId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return { replyTo: data?.message_name ?? null };
 }
 
 export const statusCard: JobHandler = async (job, deps) => {

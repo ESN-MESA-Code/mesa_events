@@ -3,6 +3,8 @@
 // direct messages to the OCs; new room requests go to HR directly.
 import type { JobHandler, JobDeps } from "@/lib/jobs/runner";
 import { budgetReviewMessage, roomRequestMessage } from "@/lib/chatMessages";
+import type { ChatPost } from "@/lib/chatMarkup";
+import { statusThread } from "@/lib/jobs/chatStatus";
 import { formatDateTime } from "@/lib/dates";
 
 const SIZE_LABELS: Record<string, string> = { small: "small (up to ~20)", medium: "medium (~20–50)", large: "large (~50–120)", hall: "lecture hall" };
@@ -13,9 +15,9 @@ async function ocsOf(deps: JobDeps, eventId: string): Promise<string[]> {
   return (data ?? []).filter((r) => r.kind === "oc").map((r) => r.email);
 }
 
-async function toEvent(deps: JobDeps, event: { chat_space_name: string | null }, ocs: string[], text: string, id: string) {
+async function toEvent(deps: JobDeps, event: { id: string; chat_space_name: string | null }, ocs: string[], text: ChatPost, id: string) {
   if (event.chat_space_name) {
-    await deps.google.chat.postMessage(event.chat_space_name, text, id);
+    await deps.google.chat.postMessage(event.chat_space_name, text, id, await statusThread(deps.admin, event.id));
     return "space";
   }
   for (const email of ocs) await deps.google.chat.notify(email, text, `${id}-${email}`);

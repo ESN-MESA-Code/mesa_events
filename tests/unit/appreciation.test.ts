@@ -13,7 +13,6 @@ import {
   semesterWeek,
   semesterWeeks,
   weekStart,
-  wrappedOpensOn,
 } from "@/lib/appreciation/semester";
 import { featureOverride } from "@/lib/features";
 import { LEVEL_LABELS, levelExplanation } from "@/lib/appreciation/visibility";
@@ -64,10 +63,6 @@ describe("semesters", () => {
     expect(weekStart("2026-2", 1)).toBe("2026-09-28");
     expect(weekStart("2026-2", 2)).toBe("2026-10-05");
     expect(semesterInfo("2026-1")).toEqual({ id: "2026-1", label: "Summer 2026", startsOn: "2026-04-01", endsOn: "2026-09-30", weeks: 27 });
-  });
-
-  it("opens Wrapped two weeks before the end", () => {
-    expect(wrappedOpensOn("2026-2")).toBe("2027-03-18");
   });
 });
 

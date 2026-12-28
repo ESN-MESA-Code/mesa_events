@@ -164,8 +164,6 @@ test("the ranking is gone", async ({ page, as }) => {
   await as(USERS.member);
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Ranking" })).toHaveCount(0);
-  await page.goto("/leaderboard");
-  await expect(page).toHaveURL(/:\d+\/$/);
 });
 
 test("the first-start steps show once: how visible, then Academy or app", async ({ page, as }) => {

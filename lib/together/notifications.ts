@@ -22,11 +22,6 @@ export function sugarDigestMessage(counts: { public: number; private: number }, 
   return `🍬 ${plural(total, "new sugar note")} landed on your board this week${privatePart}. ${link(boardUrl, "Open your board")}`;
 }
 
-/** Once per semester, when Wrapped opens. */
-export function wrappedReadyMessage(semesterLabel: string, wrappedUrl: string): string {
-  return `🎁 Your Semester Wrapped is here. ${link(wrappedUrl, `See what you made happen in ${semesterLabel}`)}`;
-}
-
 /** Participants' public thank-yous waiting for the event's OC. */
 export function participantNotesMessage(pending: number, eventTitle: string, boardUrl: string): string | null {
   if (pending <= 0) return null;

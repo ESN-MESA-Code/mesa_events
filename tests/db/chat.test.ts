@@ -1,5 +1,7 @@
 // Chat spaces through the jobs queue (database-backed fake Chat client), and
 // roster changes: dropouts, open slots, claiming.
+import { refreshStatus, statusThread } from "@/lib/jobs/chatStatus";
+import type { ChatClient } from "@/lib/google/types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { USERS, admin, as, createCycle, createEvent, daysFromNow, type SeedUser } from "../helpers/local";
 import { actionContext } from "./actionContext";
@@ -62,7 +64,7 @@ describe("Chat spaces and roster changes", () => {
     expect(status).toMatchObject({ pinned: true, edits: 0 });
     expect(status.text).toContain("👤 *OC:* Olga Organiser\n🙋 *Helpers:* Hugo Helper\n🚦 *Stage:* Roster confirmed (2 of 6)");
     expect(status.text).toContain(`<https://events.example/events/${eventId}|Open event>`);
-    expect(JSON.stringify(status.card)).toContain(`https://events.example/events/${eventId}/hand-in`);
+    expect(JSON.stringify(status.card)).toContain(`https://events.example/events/${eventId}/description`);
     expect(welcome.text).toContain("<users/oc@esnmesa.org> <users/helper@esnmesa.org>");
   });
 
@@ -94,7 +96,7 @@ describe("Chat spaces and roster changes", () => {
     await runJobs();
     const s = await space(eventId);
     expect(s.members).not.toContain("helper@esnmesa.org");
-    expect(s.messages.at(-1)!.text).toMatch(/^⚠️ Hugo Helper dropped out as helper of \*Karaoke night\*\. .*<users\/oc@esnmesa\.org>$/);
+    expect(s.messages.at(-1)!.text).toMatch(/^⚠️ Hugo Helper dropped out as helper of \*Karaoke night\*\.\n.*<users\/oc@esnmesa\.org>\n<https:.*\|Take the helper slot>$/);
     const { data: dm } = await admin.from("fake_chat_messages").select("text").eq("space", "dm:oc@esnmesa.org");
     expect(dm!.some((m) => m.text.includes("Hugo Helper dropped out"))).toBe(true);
   });
@@ -132,7 +134,7 @@ describe("Chat spaces and roster changes", () => {
     expect(s.messages[0].edits).toBeGreaterThan(0);
     expect(s.space.description).toContain("Helpers: Mia Member");
     const { data: dm } = await admin.from("fake_chat_messages").select("text").eq("space", "dm:oc@esnmesa.org");
-    expect(dm!.map((m) => m.text)).toContain(`✅ Mia Member took the open helper slot of *Karaoke night*. <https://events.example/events/${eventId}|Open event>`);
+    expect(dm!.map((m) => m.text)).toContain(`✅ Mia Member took the open helper slot of *Karaoke night*.\n<https://events.example/events/${eventId}|Open event>`);
     const { data: a } = await admin.from("assignments").select("source").eq("event_id", eventId).eq("profile_id", USERS.member.id).single();
     expect(a!.source).toBe("replacement");
   });
@@ -206,6 +208,32 @@ describe("Chat spaces and roster changes", () => {
     now = await pinned();
     expect(now.text).toContain("📍 Import Export");
     expect(now.edits).toBe(0);
+  });
+
+  it("a status posted as text is replaced by a card once the Chat app may post (2026-12-28)", async () => {
+    const row = async () => (await admin.from("event_chat_status").select("message_name, posted_as, pinned").eq("event_id", eventId).single()).data!;
+    const old = await row();
+    expect(old.posted_as).toBe("user");
+    const calls: string[] = [];
+    const chat = {
+      upgradeStatus: async (_space: string, _content: unknown, id: string) => (calls.push(`card ${id}`), { name: "spaces/X/messages/card" }),
+      deleteMessage: async (name: string) => (calls.push(`delete ${name}`), true),
+      pinMessage: async (name: string) => void calls.push(`pin ${name}`),
+      updateStatus: async () => (calls.push("update"), true),
+    } as unknown as ChatClient;
+    const deps = { admin, google: { chat }, baseUrl: "https://events.example" };
+    try {
+      expect(await refreshStatus(deps, eventId)).toMatchObject({ status: "posted", as: "card", pinned: true });
+      expect(calls).toEqual([`card card-${eventId}`, `delete ${old.message_name}`, "pin spaces/X/messages/card"]);
+      expect(await row()).toEqual({ message_name: "spaces/X/messages/card", posted_as: "app", pinned: true });
+      // Once is enough.
+      expect(await refreshStatus(deps, eventId)).toMatchObject({ status: "unchanged" });
+      expect(calls).toHaveLength(3);
+      // Reminders go into its thread.
+      expect(await statusThread(admin, eventId)).toEqual({ replyTo: "spaces/X/messages/card" });
+    } finally {
+      await admin.from("event_chat_status").update(old).eq("event_id", eventId);
+    }
   });
 
   it("only Events creates a space by hand", async () => {
@@ -340,7 +368,7 @@ describe("cancelling and reopening (review 2026-10-29 A2)", () => {
     const { data: messages } = await admin.from("fake_chat_messages").select("text").eq("space", (await ev()).chat_space_name!).like("text", "🚫%");
     expect(messages).toHaveLength(1);
     expect(messages![0].text).toContain("*Rooftop cinema*");
-    expect(messages![0].text).toContain("is cancelled. Reason: “Storm warning”");
+    expect(messages![0].text).toContain("is cancelled.\n*Reason:* “Storm warning”");
     expect(messages![0].text).toContain("stay valid");
     expect(messages![0].text).toContain("<users/oc@esnmesa.org>");
     expect(messages![0].text).toContain("<users/helper@esnmesa.org>");
@@ -446,7 +474,7 @@ describe("an event that moves takes its team along (2026-12-26)", () => {
     const [message, ...more] = await changes();
     expect(more).toEqual([]);
     expect(message.text).toMatch(new RegExp(`Now \\*\\w{3}, 14 .* \\(was \\w{3}, 10 `));
-    expect(message.text).toContain("<users/oc@esnmesa.org> please change the date in the <https://events.example/events/");
+    expect(message.text).toContain("<users/oc@esnmesa.org> please change the date in the description too.");
     expect(message.text).toContain("<users/helper@esnmesa.org>");
     const s = await space(eventId);
     expect(s.space.display_name).toMatch(/^Lantern walk 2 · \w{3}, 14 /);

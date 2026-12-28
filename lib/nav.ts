@@ -36,7 +36,7 @@ function sugarBadgeLabel({ unread, pending }: AppreciationNav): string {
  * cannot act); the executive board – every position – gets the shared Team dashboard.
  * Order (round 2026-11-03 (2)): the member's own things first – their events,
  * reimbursements, the open form – then the pages to browse.
- * The ranking ("Ranking", /leaderboard) is gone (appreciation M1, 2026-12-13);
+ * There is no ranking (appreciation M1, 2026-12-13);
  * with the appreciation features on, Sugar (unread badge) takes its place,
  * and Board/HR get the Sugar queue among the team pages. The Quilt and the
  * Constellation are on the public website only (2026-12-14).

@@ -61,7 +61,7 @@ describe("automatic reminders to the OC", () => {
     // In the space, mentioning the OC, with the due date and what happens after it.
     await runDueJobs(deps, HANDLERS, { worker: "remind-test" });
     const { data: inSpace } = await admin.from("fake_chat_messages").select("text").eq("space", space).eq("pinned", false);
-    expect(inSpace![0].text).toContain(`✍️ <users/${USERS.oc.email}> A reminder: please write the description of *Remind ahead* – due `);
+    expect(inSpace![0].text).toContain(`✍️ <users/${USERS.oc.email}> A reminder: please write the description of *Remind ahead*.\nDue *`);
     expect(inSpace![0].text).toContain("after that it is late and the Events team decides whether the event still runs");
   });
 
@@ -93,7 +93,7 @@ describe("automatic reminders to the OC", () => {
     await runDueJobs(deps, HANDLERS, { worker: "remind-test" });
     const { data: dm } = await admin.from("fake_chat_messages").select("text").eq("space", `dm:${USERS.oc.email}`).like("text", "%Remind past%");
     expect(dm).toHaveLength(1);
-    expect(dm![0].text).toContain("the hand-in of *Remind past* is still missing the signed-off attendance list, the photos and the event report");
+    expect(dm![0].text).toContain("the hand-in of *Remind past* is still missing:\n• the signed-off attendance list\n• the photos\n• the event report");
     expect(dm![0].text).toContain(`<http://mesa.test/events/${past}/hand-in|Open the hand-in>`);
   });
 

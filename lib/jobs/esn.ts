@@ -2,6 +2,7 @@
 // ESN activity is told in the event's Chat space, once (idempotency key
 // chat.esn_uploaded:<event>, fixed Chat message id).
 import type { JobHandler } from "@/lib/jobs/runner";
+import { statusThread } from "@/lib/jobs/chatStatus";
 import { esnUploadedMessage } from "@/lib/chatMessages";
 
 export const esnUploaded: JobHandler = async (job, deps) => {
@@ -15,6 +16,6 @@ export const esnUploaded: JobHandler = async (job, deps) => {
   if (!event) return { skipped: "event gone" };
   if (!upload) return { skipped: "link taken back" };
   if (!event.chat_space_name) return { skipped: "no Chat space" };
-  await deps.google.chat.postMessage(event.chat_space_name, esnUploadedMessage(event.title, upload.activity_url), `esn-uploaded-${event.id}`);
+  await deps.google.chat.postMessage(event.chat_space_name, esnUploadedMessage(event.title, upload.activity_url), `esn-uploaded-${event.id}`, await statusThread(deps.admin, event.id));
   return { posted: true };
 };

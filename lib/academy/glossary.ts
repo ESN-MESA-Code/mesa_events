@@ -29,5 +29,4 @@ export const GLOSSARY: GlossaryEntry[] = [
   { term: "Sugar", text: "Thank-you notes between members and to teams.", where: "Sugar" },
   { term: "Tuesday Talk", text: "An internal talk for members.", where: "Calendar → Internal" },
   { term: "Volunteer form", text: "Once a month: which of next month's events you'd like to OC or help with. You submit once.", where: "Volunteer → ESN events" },
-  { term: "Wrapped", text: "Your semester in MESA, opened at the end of the semester.", where: "Sugar → Your Semester Wrapped" },
 ];

@@ -6,7 +6,7 @@
 //   only their recipient / team; pending anonymous notes only the recipient
 //   until approved; reactions not on private/pending/own notes; rate limits;
 //   a report hides the note; the admin queue reveals authors to Board/HR only;
-// * a hidden member's name is absent from wrapped_me / site_*
+// * a hidden member's name is absent from site_*
 //   for every role including anon; public show mode and site_notes leave
 //   out notes whose recipient's screens setting is not Public; no attendee
 //   name, key or row in any of them;
@@ -444,16 +444,11 @@ describe("sugar notes", () => {
 });
 
 // ── Visibility in the visuals, show mode and the public site ────────────────
-describe("visibility in wrapped_me and site_* (round 2026-12-19: no Quilt, Constellation or show mode)", () => {
+describe("visibility in site_* (round 2026-12-19: no Quilt, Constellation or show mode)", () => {
   const helperTraces = [USERS.helper.id, "Hugo", "Helper", USERS.helper.email];
   const allResponses = async (role: (typeof ROLES)[number]) => {
     const c = await clientFor(role);
     const out: unknown[] = [];
-    for (const [fn, args] of [
-      ["wrapped_me", { semester }],
-    ] as const) {
-      out.push((await call(c, fn, args)).data);
-    }
     for (const view of ["site_events", "site_notes", "site_semester_stats"]) out.push((await c.from(view as "site_events").select("*")).data);
     return out;
   };
@@ -720,14 +715,3 @@ describe("participant feedback", () => {
   });
 });
 
-// ── Contributions and Wrapped ───────────────────────────────────────────────
-describe("contributions", () => {
-  it("wrapped_me is the member's own and opens at the end of the semester", async () => {
-    const past = semester.endsWith("-1") ? `${Number(semester.slice(0, 4)) - 1}-2` : `${semester.slice(0, 4)}-1`;
-    const wrapped = await ok<Json>(await as(USERS.oc), "wrapped_me", { semester: past });
-    expect(wrapped).toMatchObject({ available: true, name: USERS.oc.name });
-    const now = await ok<Json>(await as(USERS.oc), "wrapped_me", { semester: "2999-2" });
-    expect(now).toMatchObject({ available: false, opens_on: "3000-03-18" });
-    expect(now).not.toHaveProperty("events");
-  });
-});

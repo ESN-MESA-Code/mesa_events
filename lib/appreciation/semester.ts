@@ -1,5 +1,5 @@
 // Semesters of the appreciation features, as everywhere in the app
-// (lib/photos.ts semesterOf, the leaderboard): "2026-1" = summer
+// (lib/photos.ts semesterOf): "2026-1" = summer
 // (April–September), "2026-2" = winter (October–March), by the Berlin date.
 // Mirrors public.semester_of / semester_bounds / semester_label /
 // semester_week / semester_weeks (migration 20261213000100): week 1 is the
@@ -88,9 +88,4 @@ export function previousSemester(id: string): string {
 export function nextSemester(id: string): string {
   const year = Number(id.slice(0, 4));
   return id.endsWith("-1") ? `${year}-2` : `${year + 1}-1`;
-}
-
-/** Semester Wrapped opens in the semester's last 2 weeks (public.wrapped_me()). */
-export function wrappedOpensOn(id: string): string {
-  return new Date(utc(semesterBounds(id).endsOn) - 13 * DAY).toISOString().slice(0, 10);
 }

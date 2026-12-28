@@ -169,7 +169,7 @@ values are baked in at build time – change one, then deploy again.
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | only without federation (e.g. the Docker/VPS target): a JSON key's private key with `\n` line breaks – Sensitive | instead of the three above |
 | `GOOGLE_ADMIN_SUBJECT` | a Workspace admin the Directory API impersonates | required (role sync) |
 | `GOOGLE_CHAT_SUBJECT` | `events-bot@esnmesa.org` | required (Chat spaces) |
-| `GOOGLE_CHAT_CARDS` | `on` = the status message of each event's space is a card with buttons (section 2a, step 9); empty = text with links | optional |
+| `GOOGLE_CHAT_CARDS` | empty = the status of each event's space is a card and messages have buttons, once Google allows it (section 2a, step 9), text with links until then; `off` = always text | optional |
 | `GOOGLE_CALENDAR_SYNC` | `on` = members get a "MESA Events" calendar in their Google Calendar and the personal iCal links stop working (section 2a, step 10); empty = iCal links | optional |
 | `DRIVE_PHOTOS_FOLDER_ID` | the photo shared drive's own id – the app makes `Public Events` and `Internal Events` in it (before 2026-12-25 this was the `Public Events` folder; left like that, the app makes a second `Public Events` inside it) | required (photos) |
 | `DRIVE_WORKSPACES_FOLDER_ID` | root folder of the event-workspaces shared drive | required (Playbook workspaces) |
@@ -220,10 +220,11 @@ it from a laptop before the first production deploy:
 7. **Sign-in:** an OAuth client (Web, audience Internal) with the Supabase callback
    `https://<ref>.supabase.co/auth/v1/callback`.
 8. **Alerts:** a webhook in IT's Chat space (`ALERT_CHAT_WEBHOOK_URL`).
-9. **Status cards** (optional): add `https://www.googleapis.com/auth/chat.memberships.app` to the
+9. **Cards and buttons in Chat:** add `https://www.googleapis.com/auth/chat.memberships.app` to the
    delegation of step 4, make the Chat app available to the bot user (Chat API → Configuration →
-   Visibility), set `GOOGLE_CHAT_CARDS=on` in `.env.google-check` and run the check below; it posts
-   and pins one. Only then set it on Vercel.
+   Visibility) and run the check below: it posts and pins a card, and a message with a button in the
+   card's thread. If it says the status went out as text, the app may not join the space yet. Nothing
+   to set on Vercel: the app tries it by itself, and replaces a status it posted as text by the card.
 10. **Members' Google calendars** (optional): enable the Google Calendar API, add
    `https://www.googleapis.com/auth/calendar.app.created` to the delegation of step 4 (it covers
    only calendars the app creates, not members' own), set `GOOGLE_CALENDAR_SYNC=on` in

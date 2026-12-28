@@ -8,7 +8,7 @@ import { publishDescription } from "@/lib/jobs/descriptions";
 import { countPhotos, ensureFolder, photoReminder } from "@/lib/jobs/photos";
 import { esnUploaded } from "@/lib/jobs/esn";
 import { channelPublished } from "@/lib/jobs/publishing";
-import { participantNotes, sugarDigest, thankNudge, wrappedReady } from "@/lib/jobs/appreciation";
+import { participantNotes, sugarDigest, thankNudge } from "@/lib/jobs/appreciation";
 import { budgetReview, roomRequest } from "@/lib/jobs/orgNotes";
 import { enrolCalendars, syncCalendarItem, syncMemberCalendar } from "@/lib/jobs/googleCalendar";
 import { backupExport } from "@/lib/backup/job";
@@ -51,7 +51,6 @@ export const HANDLERS: Record<string, JobHandler> = {
   // Appreciation direct messages (migration 20261213003000).
   "chat.thank_nudge": thankNudge,
   "chat.sugar_digest": sugarDigest,
-  "chat.wrapped_ready": wrappedReady,
   "chat.participant_notes": participantNotes,
   // Round 2026-12-19: budgets, room bookings, backups.
   "chat.budget_review": budgetReview,

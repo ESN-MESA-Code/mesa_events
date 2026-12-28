@@ -66,11 +66,6 @@ export default async function MySugarPage({ searchParams }: { searchParams: Prom
         markSeen={{ board: "me", refresh: unread.unread > 0 }}
         empty={<EmptyBoard text={tab === "public" ? emptyBoardText(true, "") : "No private notes yet. Notes only for you will land here."} />}
       />
-      <p className="pt-2 text-center text-[13px] text-gray-500">
-        <Link href="/wrapped" className="font-medium text-esn underline-offset-2 hover:underline">
-          Your Semester Wrapped
-        </Link>
-      </p>
       <StickyThank href="/sugar/new" label="Pass some sugar on" />
     </div>
   );

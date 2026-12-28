@@ -69,15 +69,15 @@ test("report → ready to upload → link pasted by an executive → uploaded", 
 
   await runJobs(baseURL!);
   const { data: messages } = await admin.from("fake_chat_messages").select("text").eq("space", space);
-  expect(messages!.map((m) => m.text)).toContain(`<users/all> 📢 The executive board has uploaded *ESN quiz ${tag}* on ESN Activities. <https://activities.esn.org/activity/esn-quiz-${tag}-123|Open>`);
+  expect(messages!.map((m) => m.text)).toContain(`📢 The executive board has uploaded *ESN quiz ${tag}* on ESN Activities.\n<https://activities.esn.org/activity/esn-quiz-${tag}-123|Open on ESN Activities>`);
   await admin.from("fake_chat_messages").delete().eq("space", space);
 });
 
 test("ESN Activities page: a token is shown once and can be revoked; others are sent away", async ({ page, context, baseURL }) => {
-  // Members and IT are sent away (every position is on the executive board since round 2026-12-19); the old address leads to the new page.
+  // Members and IT are sent away (every position is on the executive board since round 2026-12-19).
   for (const u of [USERS.member, USERS.admin]) {
     await signInAs(context, baseURL!, u);
-    await page.goto("/team/comms/esn-activities");
+    await page.goto("/team/esn-activities");
     await expect(page).toHaveURL(/\/no-access/);
   }
 
