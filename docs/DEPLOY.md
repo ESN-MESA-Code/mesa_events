@@ -196,7 +196,7 @@ it from a laptop before the first production deploy:
 
 1. **Cloud project** (console.cloud.google.com, organization `esnmesa.org`): enable the Admin SDK
    API, Google Chat API and Google Drive API. Google Chat API → Configuration: name, avatar,
-   description, interactive features off, available to nobody.
+   description; the rest is step 9.
 2. **Service account** without project roles and **without a key** – production signs through
    workload identity federation (decided 2026-12-23):
    - enable the IAM Service Account Credentials API and the Security Token Service API;
@@ -221,8 +221,11 @@ it from a laptop before the first production deploy:
    `https://<ref>.supabase.co/auth/v1/callback`.
 8. **Alerts:** a webhook in IT's Chat space (`ALERT_CHAT_WEBHOOK_URL`).
 9. **Cards and buttons in Chat:** add `https://www.googleapis.com/auth/chat.memberships.app` to the
-   delegation of step 4, make the Chat app available to the bot user (Chat API → Configuration →
-   Visibility) and run the check below: it posts and pins a card, and a message with a button in the
+   delegation of step 4. Then Chat API → Configuration: interactive features **on** with "Join spaces and
+   group conversations", HTTP endpoint URL `https://events.esnmesa.org/api/chat`, visible only to the bot
+   user, App status **Live**. With interactive features off Google calls the app "disabled by the developer"
+   and lets it into no space (tried 2026-12-28). Nothing answers at that address: the app only sends, and
+   its buttons are links. Run the check below: it posts and pins a card, and a message with a button in the
    card's thread. If it says the status went out as text, the app may not join the space yet. Nothing
    to set on Vercel: the app tries it by itself, and replaces a status it posted as text by the card.
 10. **Members' Google calendars** (optional): enable the Google Calendar API, add

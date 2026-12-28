@@ -186,7 +186,8 @@ else {
       const isMember = async () => {
         const token = await accessToken(sa, CHAT_SCOPES, env.GOOGLE_CHAT_SUBJECT);
         const res = await fetch(`https://chat.googleapis.com/v1/${space.name}/members/${encodeURIComponent(args.member)}`, { headers: { Authorization: `Bearer ${token}` } });
-        return res.ok;
+        // Somebody taken out is still answered with 200, as NOT_A_MEMBER (seen 2026-12-28).
+        return res.ok && (await res.json()).state === "JOINED";
       };
       await chat.addMember(space.name, args.member);
       if (!(await isMember())) throw new Error(`${args.member} was added but is not in the space`);
@@ -211,7 +212,7 @@ else {
     await chat.pinMessage(status.name);
     if (status.postedAs === "app") ok("status card posted by the Chat app and pinned");
     else if (env.GOOGLE_CHAT_CARDS === "off") ok("status posted as text (GOOGLE_CHAT_CARDS=off) and pinned");
-    else bad("the status went out as text, not as a card: add the scope chat.memberships.app to the delegation and make the Chat app visible to the bot user (docs/DEPLOY.md, section 2a, step 9)");
+    else bad("the status went out as text, not as a card: add the scope chat.memberships.app to the delegation and switch the Chat app on (docs/DEPLOY.md, section 2a, step 9)");
     await chat.postMessage(
       space.name,
       { text: `*Button check*\nA reply under the status${args.member ? `, for <users/${args.member}>` : ""}.`, buttons: [{ label: "Open MESA Events", url: "https://events.esnmesa.org" }] },
