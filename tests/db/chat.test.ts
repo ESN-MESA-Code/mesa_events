@@ -139,6 +139,25 @@ describe("Chat spaces and roster changes", () => {
     expect(a!.source).toBe("replacement");
   });
 
+  it("whoever joined after the welcome is mentioned in the space once; the first team is not again (2026-12-28)", async () => {
+    const hellos = async () => (await space(eventId)).messages.filter((m) => m.text.includes("welcome! The pinned message")).map((m) => m.text);
+    const { data: waiting } = await admin.from("jobs").select("id, run_after").eq("event_id", eventId).eq("kind", "chat.joined");
+    expect(waiting).toHaveLength(1);
+    expect(Date.parse(waiting![0].run_after)).toBeGreaterThan(Date.now());
+    expect(await hellos()).toEqual([]);
+    for (let i = 0; i < 2; i++) {
+      await admin.from("jobs").update({ status: "pending", run_after: new Date(Date.now() - 1000).toISOString() }).eq("id", waiting![0].id);
+      await runJobs();
+    }
+    expect(await hellos()).toEqual([expect.stringMatching(/^👋 <users\/member@esnmesa\.org> is now helping with \*Karaoke night\*/)]);
+    // Placed by the Events team and taken off again within the two minutes: nothing is said.
+    const { data: a } = await admin.from("assignments").insert({ event_id: eventId, profile_id: USERS.volunteer2.id, role: "helper", source: "manual" }).select("id").single();
+    await admin.from("assignments").delete().eq("id", a!.id);
+    await admin.from("jobs").update({ run_after: new Date(Date.now() - 1000).toISOString() }).eq("event_id", eventId).eq("kind", "chat.joined").eq("status", "pending");
+    await runJobs();
+    expect(await hellos()).toHaveLength(1);
+  });
+
   it("the OC dropping out opens the OC slot; the claimer becomes OC", async () => {
     const { data: a } = await admin.from("assignments").select("id").eq("event_id", eventId).eq("profile_id", USERS.oc.id).single();
     expect((await R.dropOut(await actionContext(USERS.oc), { assignment_id: a!.id })).ok).toBe(true);

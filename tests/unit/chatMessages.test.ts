@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { link, plain, postAsText, quote } from "@/lib/chatMarkup";
 import { SPACE_DESCRIPTION_MAX } from "@/lib/google/types";
 import { checkCard, checkMessage } from "@/lib/google/rules";
-import { budgetReviewMessage, cancellationMessage, eventChangedMessage, eventStatusMessage, publishedPost, remindOcMessage, roomRequestMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
+import { budgetReviewMessage, cancellationMessage, eventChangedMessage, eventStatusMessage, joinedMessage, publishedPost, remindOcMessage, roomRequestMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
 
 const event = { id: "e1", title: "Pub quiz", starts_at: "2026-11-05T18:00:00Z" };
 const people: SpacePerson[] = [
@@ -42,6 +42,11 @@ describe("Chat texts", () => {
       buttons: [{ label: "Take the helper slot", url: "https://e/events/e1" }],
     });
     expect(postAsText(rosterMessage("claim", "Mia Member", "oc", null, "https://e/1", "Pub quiz"))).toBe("✅ Mia Member took the open OC slot of *Pub quiz*.\n<https://e/1|Open event>");
+  });
+
+  it("welcomes someone who joined later, by name", () => {
+    expect(joinedMessage("Pub quiz", "mia@esnmesa.org", "helper", "https://e/1").text).toBe("👋 <users/mia@esnmesa.org> is now helping with *Pub quiz* – welcome! The pinned message has everything you need.");
+    expect(joinedMessage("Pub quiz", "mia@esnmesa.org", "oc", "https://e/1").text).toContain("is now an OC of *Pub quiz*");
   });
 
   it("publishes descriptions with @all", () => {

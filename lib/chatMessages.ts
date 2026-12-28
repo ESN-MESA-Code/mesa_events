@@ -56,6 +56,11 @@ export function welcomeMessage(e: SpaceEvent, people: SpacePerson[]): string {
   return `👋 ${team.length ? `${team.map((p) => mention(p.email)).join(" ")} ` : ""}This is the space for ${bold(e.title)}. The pinned message always shows who is on the team, what is next and the links. Reminders and questions about the organising go into its thread.`;
 }
 
+/** Someone joined the team after the welcome (2026-12-28): the same hello, for them alone. */
+export function joinedMessage(title: string, email: string, role: "oc" | "helper", eventUrl: string): ChatPost {
+  return post([`👋 ${mention(email)} is now ${role === "oc" ? "an OC" : "helping"} ${role === "oc" ? "of" : "with"} ${bold(title)} – welcome! The pinned message has everything you need.`], { label: "Open event", url: eventUrl });
+}
+
 /** Someone left or took a slot. `ocEmail`: mentioned in the space; null in a direct message to the OC, who knows it is for them. */
 export function rosterMessage(kind: "dropout" | "claim", person: string, role: "oc" | "helper", ocEmail: string | string[] | null, eventUrl: string, title: string): ChatPost {
   const roleName = role === "oc" ? "OC" : "helper";

@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { folderUsable } from "@/lib/driveProblems";
 import type { JobDeps, JobHandler } from "@/lib/jobs/runner";
 import { checklistInput } from "@/lib/checklistLoad";
+import type { RoomStatus } from "@/lib/eventPlanning";
 import { eventStatus } from "@/lib/chatStatus";
 import { eventAddress, formatVenue, hasAddress } from "@/lib/address";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
@@ -14,18 +15,20 @@ import { eventMeeting, meetingShort } from "@/lib/meeting";
 /** `deps`: only Chat of the Google clients – the demo seed (lib/staging/seed.ts) uses this too. */
 export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & { google: Pick<JobDeps["google"], "chat"> }, eventId: string) {
   const { admin, google } = deps;
-  const { data: event, error } = await admin.from("events").select("*, planning_cycles(description_deadline)").eq("id", eventId).maybeSingle();
+  const { data: event, error } = await admin.from("events").select("*, planning_cycles(description_deadline), event_categories(emoji)").eq("id", eventId).maybeSingle();
   if (error) throw new Error(error.message);
   if (!event) return { skipped: "event gone" };
   if (!event.chat_space_name) return { skipped: "no space yet" };
   const deadline = event.description_deadline ?? (event.planning_cycles as { description_deadline: string | null } | null)?.description_deadline ?? null;
-  const [input, { data: team, error: e1 }, { data: folder }, { data: claims, error: e2 }, { data: posted, error: e3 }] = await Promise.all([
+  const [input, { data: team, error: e1 }, { data: folder }, { data: claims, error: e2 }, { data: posted, error: e3 }, { data: workspace }, { data: room }] = await Promise.all([
     checklistInput(admin, event, deadline),
     admin.from("assignments").select("role, profiles(full_name, email)").eq("event_id", eventId).eq("status", "active").order("created_at").order("id"),
     admin.from("event_photo_folders").select("folder_url, drive_problem").eq("event_id", eventId).maybeSingle(),
     // event_claims_summary() answers members only, not this job.
     admin.from("reimbursements").select("status").eq("event_id", eventId),
     admin.from("event_chat_status").select("*").eq("event_id", eventId).maybeSingle(),
+    admin.from("event_workspaces").select("folder_url, drive_problem").eq("event_id", eventId).maybeSingle(),
+    admin.from("room_requests").select("status").eq("event_id", eventId).neq("status", "cancelled").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const failed = e1 ?? e2 ?? e3;
   if (failed) throw new Error(failed.message);
@@ -41,12 +44,15 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
   const content = eventStatus(
     {
       title: event.title,
+      emoji: (event.event_categories as { emoji: string | null } | null)?.emoji ?? "",
       startsAt: event.starts_at,
       endsAt: event.ends_at,
       place: formatVenue(event.location, address),
       meeting: meetingShort(eventMeeting(event)),
       mapUrl: hasAddress(address) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formatVenue(null, address))}` : null,
       url: `${deps.baseUrl}/events/${event.id}`,
+      workspaceUrl: folderUsable(workspace?.drive_problem) ? (workspace?.folder_url ?? null) : null,
+      room: (room?.status ?? null) as RoomStatus | null,
       photosUrl: folderUsable(folder?.drive_problem) ? (folder?.folder_url ?? null) : null,
       ocs: names("oc"),
       helpers: names("helper"),

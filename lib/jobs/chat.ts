@@ -10,7 +10,7 @@ import { eventAddress, formatVenue } from "@/lib/address";
 import { eventMeeting, meetingLine } from "@/lib/meeting";
 import { eventDateMismatch } from "@/lib/description/prefill";
 import { coerceFields } from "@/lib/description/template";
-import { cancellationMessage, eventChangedMessage, eventStatusMessage, remindOcMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
+import { cancellationMessage, eventChangedMessage, eventStatusMessage, joinedMessage, remindOcMessage, rosterMessage, spaceDescription, spaceDisplayName, spaceGuidelines, welcomeMessage, type SpacePerson } from "@/lib/chatMessages";
 
 const eventIdOf = (job: Job) => {
   const id = (job.payload as { event_id?: string }).event_id;
@@ -90,6 +90,28 @@ export const syncSpaceMembers: JobHandler = async (job, deps) => {
   }
   const { added, removed } = await syncMembers(deps, event);
   return { added, removed };
+};
+
+/**
+ * Someone joined after the space was made (private.chat_on_joined(), 2026-12-28):
+ * mentioned in the main conversation, however they got the slot. The space's
+ * members first – a mention reaches only people who are in it.
+ */
+export const joined: JobHandler = async (job, deps) => {
+  const event = await loadEvent(deps, eventIdOf(job));
+  if (!event?.chat_space_name) return { skipped: "no space" };
+  if (!["confirmed", "understaffed"].includes(event.status) || Date.parse(event.starts_at) <= Date.now()) return { skipped: "event over or not running" };
+  const { data: a, error } = await deps.admin
+    .from("assignments")
+    .select("id, role, status, profiles(email)")
+    .eq("id", (job.payload as { assignment_id: string }).assignment_id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const email = (a?.profiles as { email: string } | null)?.email;
+  if (!a || a.status !== "active" || !email) return { skipped: "not on the team any more" };
+  await syncMembers(deps, event);
+  await deps.google.chat.postMessage(event.chat_space_name, joinedMessage(event.title, email, a.role as "oc" | "helper", eventUrl(deps, event.id)), `joined-${a.id}-${a.role}`);
+  return { welcomed: email };
 };
 
 export const rosterChange: JobHandler = async (job, deps) => {

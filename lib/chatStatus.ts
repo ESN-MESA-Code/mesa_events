@@ -1,10 +1,11 @@
 // The one status message of an event's Chat space (2026-12-25): what, when,
 // where, who, the stage and what is open next, with links to the event's
 // pages. Kept up to date by editing it (lib/jobs/chatStatus.ts) instead of
-// posting news. A card (2026-12-28): the next step with its button on top, then
-// the facts, a checklist to unfold and the pages that matter at this stage. The
+// posting news. A card (2026-12-28): the facts, what another team still has to
+// do, the next step with its button, and the pages that matter at this stage. The
 // text says the same where the Chat app cannot post cards. Pure (tests/unit/chatStatus.test.ts).
-import { eventChecklist, nextStep, type ChecklistInput, type ChecklistItem, type NextStep, type StepAnchor } from "@/lib/checklist";
+import { eventChecklist, nextStep, type ChecklistInput, type NextStep, type StepAnchor } from "@/lib/checklist";
+import type { RoomStatus } from "@/lib/eventPlanning";
 import { eventOver } from "@/lib/attendance/window";
 import { berlinDate, eventDays, eventTimeRange, formatDate, formatDateTime } from "@/lib/dates";
 import { bold, link, plain } from "@/lib/chatMarkup";
@@ -28,6 +29,8 @@ export function eventStage(i: ChecklistInput, endsAt: string | null): EventStage
 
 export interface StatusEvent {
   title: string;
+  /** The category's emoji, before the title; empty: none. */
+  emoji: string;
   startsAt: string;
   endsAt: string | null;
   /** "Import Export (Dachauer Straße 114, 80636 München)"; empty: not set. */
@@ -38,6 +41,10 @@ export interface StatusEvent {
   mapUrl: string | null;
   /** The event's page. */
   url: string;
+  /** The event's workspace in Drive, once it exists. */
+  workspaceUrl: string | null;
+  /** The latest room request; null: none, or taken back. */
+  room: RoomStatus | null;
   /** The photo folder, once it exists. */
   photosUrl: string | null;
   ocs: string[];
@@ -62,6 +69,8 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
   const ocs = e.ocs.map(plain).join(", ") || "open";
   const photos = i.photos && over ? `${i.photos} in the folder` : null;
 
+  const status = teamStatus(i, e.room, step);
+
   const facts: { icon: string; emoji: string; label: string; text: string }[] = [
     { icon: "event", emoji: "🗓️", label: "When", text: when },
     ...(e.place ? [{ icon: "location_on", emoji: "📍", label: "Where", text: e.place }] : []),
@@ -70,7 +79,8 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
     { icon: "group", emoji: "🙋", label: "Helpers", text: helpers },
     ...(photos ? [{ icon: "photo_library", emoji: "📸", label: "Photos", text: photos }] : []),
     { icon: "flag", emoji: stage === "Cancelled" ? "🚫" : stage === "Done" ? "✅" : "🚦", label: "Stage", text: stageLine },
-    ...(next ? [{ icon: "arrow_forward", emoji: "➡️", label: "Next", text: next }] : []),
+    ...(status ? [{ icon: status.icon, emoji: status.emoji, label: status.label, text: status.text }] : []),
+    ...(next && !(status && step.kind === "waiting") ? [{ icon: "arrow_forward", emoji: "➡️", label: "Next", text: next }] : []),
   ];
   const links = [
     { label: "Open event", url: e.url },
@@ -78,6 +88,7 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
     { label: "Attendance list", url: `${e.url}/attendance` },
     ...(e.photosUrl ? [{ label: "Photos", url: e.photosUrl }] : []),
     { label: "Hand in", url: `${e.url}/hand-in` },
+    ...(e.workspaceUrl ? [{ label: "Drive folder", url: e.workspaceUrl }] : []),
   ];
 
   const text = [
@@ -87,21 +98,28 @@ export function eventStatus(e: StatusEvent, i: ChecklistInput): StatusContent {
     links.map((l) => link(l.url, l.label)).join("  ·  "),
   ].join("\n");
 
+  // Everything once (2026-12-28): how far it is, the facts, where it hangs, the next step.
+  const open = !over && stage !== "Cancelled";
   const card = {
-    header: { title: e.title, subtitle: when },
+    // Google fixes the title's size: a picture, the emoji and no second line make it stand out.
+    header: {
+      title: `${stage === "Cancelled" ? "🚫" : e.emoji || "📌"} ${e.title}`,
+      imageUrl: new URL("/apple-icon.png", e.url).href,
+      imageType: "CIRCLE",
+      imageAltText: "MESA Events",
+    },
     sections: [
-      { widgets: progress(stage, n, step, i.now, e.url) },
+      { widgets: [stage === "Cancelled" ? row("event_busy", "Status", "This event is cancelled") : bar(stage, n)] },
       {
-        header: "Details",
         widgets: [
           row("event", "When", when),
           ...(e.place ? [row("location_on", "Where", e.place, e.mapUrl ? { text: "Map", url: e.mapUrl } : undefined)] : []),
           ...(e.meeting ? [row("handshake", "Meeting point", e.meeting)] : []),
-          row("person", "OC", e.ocs.join(", ") || "Nobody yet", !e.ocs.length && !over && stage !== "Cancelled" ? { text: "See slot", url: e.url } : undefined),
-          row("group", i.helpersNeeded ? `Helpers · ${i.helpers} of ${i.helpersNeeded}` : "Helpers", e.helpers.join(", ") || "Nobody yet", i.helpers < i.helpersNeeded && !over && stage !== "Cancelled" ? { text: "See slot", url: e.url } : undefined),
+          row("person", "OC", e.ocs.join(", ") || "Nobody yet", !e.ocs.length && open ? { text: "See slot", url: e.url } : undefined),
+          row("group", i.helpersNeeded ? `Helpers · ${i.helpers} of ${i.helpersNeeded}` : "Helpers", e.helpers.join(", ") || "Nobody yet", i.helpers < i.helpersNeeded && open ? { text: "See slot", url: e.url } : undefined),
         ],
       },
-      ...checklistSection(eventChecklist(i).filter((x) => x.key !== "chat")),
+      ...now(e, i, stage, step, status),
       { widgets: [{ buttonList: { buttons: pages(e, stage, step) } }] },
     ],
   };
@@ -132,35 +150,60 @@ const STEP_BUTTON: Record<StepAnchor, string> = {
 
 const stepUrl = (url: string, step: NextStep) => `${url}${step.tab ? `/${step.tab}` : ""}#${step.anchor}`;
 
-/** The top of the card: how far the event is, and the OC's next step with the one button that stands out. */
-function progress(stage: EventStage, n: number, step: NextStep, now: number, url: string) {
-  if (stage === "Cancelled") return [row("event_busy", "Status", "This event is cancelled")];
-  const bar = { decoratedText: { startIcon: { materialIcon: { name: stage === "Done" ? "check_circle" : "flag" } }, topLabel: `Step ${n + 1} of ${STAGES.length}`, text: `<b>${stage}</b>`, bottomLabel: STAGES.map((_, x) => (x <= n ? "●" : "○")).join(" ") } };
-  if (stage === "Done") return [bar];
-  const late = !!step.due && Date.parse(step.due) < now;
+/** How far the event is: "● ● ○ ○ ○ ○". */
+const bar = (stage: EventStage, n: number) => ({
+  decoratedText: { startIcon: { materialIcon: { name: stage === "Done" ? "check_circle" : "flag" } }, topLabel: `Step ${n + 1} of ${STAGES.length}`, text: `<b>${stage}</b>`, bottomLabel: STAGES.map((_, x) => (x <= n ? "●" : "○")).join(" ") },
+});
+
+/** What another team has to do, or answered: the one line that matters now. */
+export interface TeamStatus {
+  icon: string;
+  emoji: string;
+  label: string;
+  text: string;
+}
+
+/**
+ * Review, Finance and room in one line (2026-12-28). An answer that needs the
+ * team comes first; else everything still waited for. Null when nothing is
+ * open, or when the OC's next step says it already.
+ */
+export function teamStatus(i: ChecklistInput, room: RoomStatus | null, step: NextStep): TeamStatus | null {
+  if (["cancelled", "dropped"].includes(i.status) || Date.parse(i.startsAt) <= i.now) return null;
+  const own = step.kind === "action" ? step.anchor : null;
+  if (i.description === "changes_requested" && own !== "description") return { icon: "rate_review", emoji: "✍️", label: "Description", text: "Comms asked for changes" };
+  if (i.budget === "discussing" && own !== "budget") return { icon: "forum", emoji: "💶", label: "Budget", text: "Finance wants to talk about it" };
+  if (i.budget === "declined" && own !== "budget") return { icon: "euro", emoji: "💶", label: "Budget", text: "Not approved by Finance yet" };
+  if (room === "declined") return { icon: "meeting_room", emoji: "🏫", label: "Room", text: "HR could not book a room" };
+  const waiting = [
+    i.description === "submitted" && "Comms reviews the description",
+    i.budget === "submitted" && "Finance checks the budget",
+    room === "requested" && "HR books the room",
+  ].filter((x): x is string => !!x);
+  return waiting.length ? { icon: "hourglass_empty", emoji: "⏳", label: "Waiting for", text: waiting.join(" · ") } : null;
+}
+
+/** Where it hangs and the OC's next step, with the one button that stands out. */
+function now(e: StatusEvent, i: ChecklistInput, stage: EventStage, step: NextStep, status: TeamStatus | null) {
+  if (stage === "Cancelled" || stage === "Done") return [];
+  const late = !!step.due && Date.parse(step.due) < i.now;
   const next = {
     decoratedText: {
       startIcon: { materialIcon: { name: step.kind === "action" ? "arrow_forward" : step.kind === "waiting" ? "hourglass_empty" : "check" } },
-      topLabel: step.kind === "action" ? "Next for the OC" : step.kind === "waiting" ? "Waiting" : "Next",
+      topLabel: step.kind === "action" ? "Next step for the OC" : step.kind === "waiting" ? "Waiting" : "Next",
       text: `<b>${html(step.label)}</b>`,
       wrapText: true,
       ...(step.due && { bottomLabel: late ? `⚠️ Late – was due ${formatDateTime(step.due)}` : `Due ${formatDateTime(step.due)}` }),
     },
   };
-  return [bar, next, ...(step.kind === "action" ? [{ buttonList: { buttons: [button(STEP_BUTTON[step.anchor], stepUrl(url, step), "FILLED")] } }] : [])];
-}
-
-const MARK: Record<ChecklistItem["state"], string> = { done: "✅", todo: "⬜", late: "⚠️", later: "▫️" };
-
-/** "4 of 7 done", the items folded away below it. */
-function checklistSection(items: ChecklistItem[]) {
-  if (!items.length) return [];
-  const lines = items.map((x) => `${MARK[x.state]} ${html(x.label)}${x.state !== "done" && x.detail ? ` – <i>${html(x.detail)}</i>` : ""}`);
   return [
     {
-      collapsible: true,
-      uncollapsibleWidgetsCount: 1,
-      widgets: [row("checklist", "Checklist", `${items.filter((x) => x.state === "done").length} of ${items.length} done`), { textParagraph: { text: lines.join("<br>") } }],
+      widgets: [
+        ...(status ? [row(status.icon, status.label, status.text)] : []),
+        // "Description is with Comms" is what the status says.
+        ...(status && step.kind === "waiting" ? [] : [next]),
+        ...(step.kind === "action" ? [{ buttonList: { buttons: [button(STEP_BUTTON[step.anchor], stepUrl(e.url, step), "FILLED")] } }] : []),
+      ],
     },
   ];
 }
@@ -174,5 +217,5 @@ function pages(e: StatusEvent, stage: EventStage, step: NextStep) {
     : stage === "Event day" ? [button("Attendance list", `${e.url}/attendance`), button("Description", `${e.url}/description`), ...(e.photosUrl ? [button("Photos", e.photosUrl)] : [])]
     : stage === "Hand-in" || stage === "Done" ? after
     : [button("Description", `${e.url}/description`)];
-  return [button("Open event", e.url), ...now.filter((b) => b.onClick.openLink.url !== main)];
+  return [button("Open event", e.url), ...now.filter((b) => b.onClick.openLink.url !== main), ...(e.workspaceUrl ? [button("Drive folder", e.workspaceUrl)] : [])];
 }
