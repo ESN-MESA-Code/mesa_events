@@ -199,7 +199,7 @@ export async function seedAppreciationStaging(db: Db, o: { rng: Random; now: num
   note({ author_member_id: pid("amara"), recipient_member_id: pid("hannah"), visibility: "private", status: "visible", body: "Thanks for always saying yes when we are short of helpers. It does not go unnoticed!", created_at: iso(now - 2 * DAY) });
   // Reported, waiting for Board/HR.
   const reported = note({ author_member_id: pid("kwame"), recipient_member_id: pid("diego"), visibility: "public", status: "reported", status_before_report: "visible", body: "Thanks I guess, even though you were late again…", created_at: iso(now - 3 * DAY) });
-  // Older ones for earlier semesters (Wrapped, the Quilt's history).
+  // Older ones for earlier semesters (the website's history).
   for (const e of ran.filter((x) => Date.parse(x.startsAt) <= now - 120 * DAY).slice(-12)) {
     if (!e.helpers.length) continue;
     note({ author_member_id: pid(e.helpers[0]!), recipient_member_id: pid(e.oc!), body: rng.pick(MEMBER_NOTES), event_id: e.id, visibility: "public", status: "visible", created_at: iso(when(e, 3)) });

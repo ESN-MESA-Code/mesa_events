@@ -10,8 +10,8 @@ const input = (over: Partial<ChecklistInput> = {}): ChecklistInput => ({
   noPhotos: false, reportIn: false, receipts: 0, belegeMissing: 0, myBelegeMissing: 0, cashBox: "none", budget: "approved", ...over,
 });
 const event: StatusEvent = {
-  title: "Pub quiz", startsAt: "2026-11-05T18:00:00Z", endsAt: "2026-11-05T21:00:00Z", place: "Import Export (Dachauer Straße 114, 80636 München)", meeting: "",
-  url: "https://e/events/e1", photosUrl: null, ocs: ["Olga Organiser"], helpers: ["Hugo Helper", "Hana Helper"],
+  title: "Pub quiz", startsAt: "2026-11-05T18:00:00Z", endsAt: "2026-11-05T21:00:00Z", place: "Import Export (Dachauer Straße 114, 80636 München)", meeting: "", mapUrl: "https://maps/x",
+  url: "https://e/events/e1", photosUrl: null, workspaceUrl: null, room: null, ocs: ["Olga Organiser"], helpers: ["Hugo Helper", "Hana Helper"],
 };
 
 describe("the event's stage", () => {
@@ -71,10 +71,52 @@ describe("the status message", () => {
     expect(done.text).not.toContain("Next:");
     for (const s of [done, eventStatus(trip, input({ status: "cancelled" })), eventStatus({ ...event, place: "", ocs: [], helpers: [] }, input())]) expect(() => checkCard(s)).not.toThrow();
   });
-  it("the card has the same buttons as plain links", () => {
-    const card = eventStatus({ ...event, photosUrl: "https://drive/x" }, input()).card as { sections: { widgets: { buttonList?: { buttons: { text: string; onClick: { openLink: { url: string } } }[] } }[] }[] };
-    const buttons = card.sections.at(-1)!.widgets[0].buttonList!.buttons;
-    expect(buttons.map((b) => b.text)).toEqual(["Open event", "Description", "Attendance list", "Photos", "Hand in"]);
-    expect(buttons.every((b) => b.onClick.openLink.url.startsWith("https://"))).toBe(true);
+  type Button = { text: string; type?: string; onClick: { openLink: { url: string } } };
+  type Widget = { decoratedText?: { topLabel?: string; text: string; bottomLabel?: string; button?: Button }; buttonList?: { buttons: Button[] }; textParagraph?: { text: string } };
+  const sections = (over: Partial<ChecklistInput> = {}, e: Partial<StatusEvent> = {}) => {
+    const s = eventStatus({ ...event, ...e }, input(over));
+    expect(() => checkCard(s)).not.toThrow();
+    return (s.card as { sections: { header?: string; collapsible?: boolean; widgets: Widget[] }[] }).sections;
+  };
+  const buttons = (w: Widget[]) => w.flatMap((x) => x.buttonList?.buttons ?? []);
+
+  const labels = (over: Partial<ChecklistInput> = {}, e: Partial<StatusEvent> = {}) => buttons(sections(over, e).at(-1)!.widgets).map((b) => b.text);
+  /** The section between the facts and the pages. */
+  const middle = (over: Partial<ChecklistInput> = {}, e: Partial<StatusEvent> = {}) => sections(over, e)[3]!.widgets.map((w) => w.decoratedText).filter((d) => !!d);
+
+  it("says everything once: the title, how far it is, the facts, then the next step (2026-12-28)", () => {
+    const { card } = eventStatus(event, input());
+    expect(sections()[0]!.widgets).toMatchObject([{ decoratedText: { text: "<b>Pub quiz</b>", startIcon: { iconUrl: "https://e/apple-icon.png" } } }]);
+    expect(sections()[1]!.widgets).toMatchObject([{ decoratedText: { topLabel: "Step 2 of 6", text: "<b>Roster confirmed</b>", bottomLabel: "● ● ○ ○ ○ ○" } }]);
+    expect(JSON.stringify(card).match(/5 Nov 2026/g)).toHaveLength(1);
+    expect(sections()[2]!.widgets.map((w) => w.decoratedText!.topLabel)).toEqual(["When", "Where", "OC", "Helpers · 2 of 2"]);
+    const next = sections()[3]!.widgets;
+    expect(next[0]!.decoratedText).toMatchObject({ topLabel: "Next step for the OC", text: "<b>Write the description</b>", bottomLabel: "Due Wed, 28 Oct 2026, 23:59" });
+    expect(buttons(next)).toEqual([{ text: "Open the description", type: "FILLED", onClick: { openLink: { url: "https://e/events/e1/description#description" } } }]);
+    expect(middle({ now: at("2026-10-30T10:00:00Z") })[0]!.bottomLabel).toContain("Late – was due");
+  });
+  it("facts have a map and open slots a button beside them", () => {
+    const facts = sections({ helpers: 1 }, { helpers: ["Hugo <Helper>"] })[2]!.widgets.map((w) => w.decoratedText!);
+    expect(facts.find((f) => f.topLabel === "Where")!.button).toMatchObject({ text: "Map", onClick: { openLink: { url: "https://maps/x" } } });
+    expect(facts.find((f) => f.topLabel === "Helpers · 1 of 2")).toMatchObject({ text: "Hugo &lt;Helper&gt;", button: { text: "See slot" } });
+    expect(sections({}, { mapUrl: null })[2]!.widgets.every((w) => !w.decoratedText!.button)).toBe(true);
+  });
+  it("review, Finance and room in one line: an answer first, else all that is waited for", () => {
+    const line = (over: Partial<ChecklistInput>, e: Partial<StatusEvent> = {}) => middle(over, e).map((d) => `${d.topLabel}: ${d.text}`);
+    expect(line({ description: "submitted", budget: "submitted" }, { room: "requested" })).toEqual(["Waiting for: Comms reviews the description · Finance checks the budget · HR books the room"]);
+    expect(line({ description: "submitted" }, { room: "declined" })).toEqual(["Room: HR could not book a room"]);
+    // What the OC has to do about it is the next step, not said twice.
+    expect(line({ description: "changes_requested", budget: "submitted" })).toEqual(["Waiting for: Finance checks the budget", "Next step for the OC: <b>Fix the description (Comms asked for changes)</b>"]);
+    expect(line({ description: "submitted", budget: "declined" })).toEqual(["Waiting for: Comms reviews the description", "Next step for the OC: <b>Change the budget (Finance declined it)</b>"]);
+    expect(line({ description: "published" }, { room: "booked" })).toEqual(["Next: <b>All set – the attendance list opens on the day</b>"]);
+    expect(eventStatus({ ...event, room: "requested" }, input()).text).toContain("⏳ *Waiting for:* HR books the room\n➡️ *Next:* Write the description");
+  });
+  it("the last buttons follow the stage; the Drive folder is always there", () => {
+    expect(labels()).toEqual(["Open event"]); // the description has its button above
+    expect(labels({ description: "published" }, { workspaceUrl: "https://drive/w" })).toEqual(["Open event", "Description", "Drive folder"]);
+    const done = { now: at("2026-11-07T10:00:00Z"), listSignedOff: true, photosIn: true, reportIn: true };
+    expect(labels(done, { photosUrl: "https://drive/x" })).toEqual(["Open event", "Hand-in", "Photos"]);
+    expect(sections(done)).toHaveLength(4);
+    expect(labels({ status: "cancelled" })).toEqual(["Open event"]);
   });
 });

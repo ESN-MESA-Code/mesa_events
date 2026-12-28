@@ -7,8 +7,9 @@ import { createHash } from "node:crypto";
 import { folderUsable } from "@/lib/driveProblems";
 import type { JobDeps, JobHandler } from "@/lib/jobs/runner";
 import { checklistInput } from "@/lib/checklistLoad";
+import type { RoomStatus } from "@/lib/eventPlanning";
 import { eventStatus } from "@/lib/chatStatus";
-import { eventAddress, formatVenue } from "@/lib/address";
+import { eventAddress, formatVenue, hasAddress } from "@/lib/address";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
 
 /** `deps`: only Chat of the Google clients – the demo seed (lib/staging/seed.ts) uses this too. */
@@ -19,13 +20,15 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
   if (!event) return { skipped: "event gone" };
   if (!event.chat_space_name) return { skipped: "no space yet" };
   const deadline = event.description_deadline ?? (event.planning_cycles as { description_deadline: string | null } | null)?.description_deadline ?? null;
-  const [input, { data: team, error: e1 }, { data: folder }, { data: claims, error: e2 }, { data: posted, error: e3 }] = await Promise.all([
+  const [input, { data: team, error: e1 }, { data: folder }, { data: claims, error: e2 }, { data: posted, error: e3 }, { data: workspace }, { data: room }] = await Promise.all([
     checklistInput(admin, event, deadline),
     admin.from("assignments").select("role, profiles(full_name, email)").eq("event_id", eventId).eq("status", "active").order("created_at").order("id"),
     admin.from("event_photo_folders").select("folder_url, drive_problem").eq("event_id", eventId).maybeSingle(),
     // event_claims_summary() answers members only, not this job.
     admin.from("reimbursements").select("status").eq("event_id", eventId),
     admin.from("event_chat_status").select("*").eq("event_id", eventId).maybeSingle(),
+    admin.from("event_workspaces").select("folder_url, drive_problem").eq("event_id", eventId).maybeSingle(),
+    admin.from("room_requests").select("status").eq("event_id", eventId).neq("status", "cancelled").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   const failed = e1 ?? e2 ?? e3;
   if (failed) throw new Error(failed.message);
@@ -37,14 +40,18 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
         const p = a.profiles as { full_name: string; email: string } | null;
         return p?.full_name || p?.email || "?";
       });
+  const address = eventAddress(event);
   const content = eventStatus(
     {
       title: event.title,
       startsAt: event.starts_at,
       endsAt: event.ends_at,
-      place: formatVenue(event.location, eventAddress(event)),
+      place: formatVenue(event.location, address),
       meeting: meetingShort(eventMeeting(event)),
+      mapUrl: hasAddress(address) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(formatVenue(null, address))}` : null,
       url: `${deps.baseUrl}/events/${event.id}`,
+      workspaceUrl: folderUsable(workspace?.drive_problem) ? (workspace?.folder_url ?? null) : null,
+      room: (room?.status ?? null) as RoomStatus | null,
       photosUrl: folderUsable(folder?.drive_problem) ? (folder?.folder_url ?? null) : null,
       ocs: names("oc"),
       helpers: names("helper"),
@@ -58,7 +65,19 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
   let postedAs = (posted?.posted_as ?? "user") as "user" | "app";
   let pinned = posted?.pinned ?? false;
   let what: "posted" | "updated" | "unchanged" = "unchanged";
-  if (name && posted!.content_hash !== hash) {
+  // Posted as text before the Chat app could send cards: the card takes its place (2026-12-28).
+  if (name && postedAs === "user") {
+    const card = await google.chat.upgradeStatus(event.chat_space_name, content, `card-${event.id}`);
+    if (card) {
+      // With replies Google keeps it: then it points to the card.
+      if (!(await google.chat.deleteMessage(name))) await google.chat.updateMessage(name, "📌 The status moved: it is the pinned card now.");
+      ({ name } = card);
+      postedAs = "app";
+      pinned = false;
+      what = "posted";
+    }
+  }
+  if (name && what === "unchanged" && posted!.content_hash !== hash) {
     if (await google.chat.updateStatus(name, postedAs, content)) what = "updated";
     // Deleted in Chat: a new one below.
     else name = null;
@@ -86,7 +105,18 @@ export async function refreshStatus(deps: Pick<JobDeps, "admin" | "baseUrl"> & {
       .upsert({ event_id: event.id, message_name: name, posted_as: postedAs, pinned, content_hash: hash, updated_at: new Date().toISOString() }, { onConflict: "event_id" });
     if (e) throw new Error(e.message);
   }
-  return { status: what, pinned, ...(pinError && { pinError }) };
+  return { status: what, as: postedAs === "app" ? "card" : "text", pinned, ...(pinError && { pinError }) };
+}
+
+/**
+ * Where the organising details go (2026-12-28): the thread below the pinned
+ * status. News for everybody – a dropout, a new date, a cancellation, photos –
+ * stays in the main conversation, where people see it without following a thread.
+ */
+export async function statusThread(admin: JobDeps["admin"], eventId: string) {
+  const { data, error } = await admin.from("event_chat_status").select("message_name").eq("event_id", eventId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return { replyTo: data?.message_name ?? null };
 }
 
 export const statusCard: JobHandler = async (job, deps) => {

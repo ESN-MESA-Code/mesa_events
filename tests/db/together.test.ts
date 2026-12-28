@@ -1,17 +1,17 @@
 // Appreciation M3/M4 (Together): together_details() and the notification
 // selection in send_appreciation_notifications() (nudges, weekly digest,
-// Wrapped is here, participants' notes for the OC), plus the job handlers
+// participants' notes for the OC), plus the job handlers
 // with a stand-in Chat client. Every call names its members (`members`) so
 // other people's data on the shared local database stays out of it; what the
 // tests create is deleted again.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { USERS, admin, as, createEvent, TEST_TAG } from "../helpers/local";
 import { semesterIdOf } from "@/lib/appreciation/semester";
-import { participantNotes, sugarDigest, thankNudge, wrappedReady } from "@/lib/jobs/appreciation";
+import { participantNotes, sugarDigest, thankNudge } from "@/lib/jobs/appreciation";
 import type { Job, JobDeps } from "@/lib/jobs/runner";
 
 const DAY = 86_400_000;
-const KINDS = ["chat.thank_nudge", "chat.sugar_digest", "chat.wrapped_ready", "chat.participant_notes"];
+const KINDS = ["chat.thank_nudge", "chat.sugar_digest", "chat.participant_notes"];
 let before = new Set<number>(); // jobs of these kinds that were there already
 const mine: string[] = [USERS.volunteer2.id, USERS.helper.id];
 let flagBefore: unknown = false;
@@ -108,22 +108,6 @@ describe("send_appreciation_notifications", () => {
     expect(await sugarDigest(digest as unknown as Job, deps)).toMatchObject({ notified: USERS.helper.email });
     expect(sent[0]!.text).not.toContain("Together digest test");
     expect(sent[0]!.text).toContain("http://app.test/sugar");
-  });
-
-  it("tells members their Wrapped is here once per semester, from two weeks before its end", async () => {
-    await cleanJobs();
-    const sem = semesterIdOf(noon);
-    const { data: bounds } = await admin.rpc("semester_bounds", { semester: sem });
-    const endsOn = (Array.isArray(bounds) ? bounds[0] : bounds) as { ends_on: string };
-    const end = berlinNoon(new Date(`${endsOn.ends_on}T12:00:00Z`));
-    expect((await send(new Date(end.getTime() - 20 * DAY), [USERS.volunteer2.id])).wrapped).toBe(0);
-    expect((await send(new Date(end.getTime() - 5 * DAY), [USERS.volunteer2.id])).wrapped).toBe(1);
-    expect((await send(new Date(end.getTime() - 4 * DAY), [USERS.volunteer2.id])).wrapped).toBe(0);
-    const [job] = await jobs("chat.wrapped_ready");
-    expect(job!.idempotency_key).toBe(`chat.wrapped_ready:${USERS.volunteer2.id}:${sem}`);
-    const sent: { email: string; text: string }[] = [];
-    expect(await wrappedReady(job as unknown as Job, fakeDeps(sent))).toMatchObject({ notified: USERS.volunteer2.email });
-    expect(sent[0]!.text).toMatch(/Your Semester Wrapped is here\./);
   });
 
   it("tells the OC about participants' notes waiting, once per new batch", async () => {

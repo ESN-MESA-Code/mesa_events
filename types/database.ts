@@ -2287,11 +2287,6 @@ isOneToOne: false
 "keep_series_text":
 { Args: { "event": string }; Returns: undefined
                            },
-"leaderboard":
-{ Args: { "semester": string }; Returns: {
-              "full_name": string,"helper_count": number,"newbie": boolean,"oc_count": number,"office_hour_count": number,"profile_id": string
-            }[]
-                           },
 "mark_beleg_received":
 { Args: { "claim": string }; Returns: undefined
                            },
@@ -2702,9 +2697,6 @@ isOneToOne: false
                            },
 "workspace_domain":
 { Args: Record<PropertyKey, never>; Returns: string
-                           },
-"wrapped_me":
-{ Args: { "semester"?: string }; Returns: Json
                            }
           }
           Enums: {

@@ -174,7 +174,7 @@ else {
 section(`Google Chat (acting as ${env.GOOGLE_CHAT_SUBJECT || "?"})`);
 if (!env.GOOGLE_CHAT_SUBJECT) bad("GOOGLE_CHAT_SUBJECT not set (the bot user, e.g. events-bot@esnmesa.org)");
 else {
-  const chat = new GoogleChatClient(sa, env.GOOGLE_CHAT_SUBJECT, fetch, { cards: env.GOOGLE_CHAT_CARDS === "on" });
+  const chat = new GoogleChatClient(sa, env.GOOGLE_CHAT_SUBJECT, fetch, { cards: env.GOOGLE_CHAT_CARDS !== "off" });
   try {
     await accessToken(sa, CHAT_SCOPES, env.GOOGLE_CHAT_SUBJECT);
     ok("token with the three Chat scopes");
@@ -186,7 +186,8 @@ else {
       const isMember = async () => {
         const token = await accessToken(sa, CHAT_SCOPES, env.GOOGLE_CHAT_SUBJECT);
         const res = await fetch(`https://chat.googleapis.com/v1/${space.name}/members/${encodeURIComponent(args.member)}`, { headers: { Authorization: `Bearer ${token}` } });
-        return res.ok;
+        // Somebody taken out is still answered with 200, as NOT_A_MEMBER (seen 2026-12-28).
+        return res.ok && (await res.json()).state === "JOINED";
       };
       await chat.addMember(space.name, args.member);
       if (!(await isMember())) throw new Error(`${args.member} was added but is not in the space`);
@@ -209,7 +210,16 @@ else {
       `check-status-${stamp}`
     );
     await chat.pinMessage(status.name);
-    ok(`status message posted as ${status.postedAs === "app" ? "a card by the Chat app" : "text by the bot user"} and pinned – look in the space whether the line breaks are there`);
+    if (status.postedAs === "app") ok("status card posted by the Chat app and pinned");
+    else if (env.GOOGLE_CHAT_CARDS === "off") ok("status posted as text (GOOGLE_CHAT_CARDS=off) and pinned");
+    else bad("the status went out as text, not as a card: add the scope chat.memberships.app to the delegation and switch the Chat app on (docs/DEPLOY.md, section 2a, step 9)");
+    await chat.postMessage(
+      space.name,
+      { text: `*Button check*\nA reply under the status${args.member ? `, for <users/${args.member}>` : ""}.`, buttons: [{ label: "Open MESA Events", url: "https://events.esnmesa.org" }] },
+      `check-button-${stamp}`,
+      { replyTo: status.name }
+    );
+    ok("message with a button posted in the status message's thread – look whether the button and the mention work");
     console.log("      Delete the space in Chat afterwards (⋮ → Delete) – the app is not allowed to delete spaces.");
   } catch (e) {
     bad("Chat", e);

@@ -8,6 +8,8 @@ export interface DirectoryClient {
   isGroupMember(group: string, email: string): Promise<boolean>;
 }
 
+import type { ChatPost } from "@/lib/chatMarkup";
+
 export interface ChatSpace {
   /** Resource name, e.g. "spaces/AAAA1234" */
   name: string;
@@ -21,6 +23,11 @@ export interface StatusContent {
   card: Record<string, unknown>;
   /** What a phone's notification says for the card. */
   fallback: string;
+}
+
+/** Where a message goes: a reply in the thread of `replyTo` (a message's name), or – without it – the main conversation. */
+export interface PostOptions {
+  replyTo?: string | null;
 }
 
 /** Who wrote a status message – only the author can edit it. */
@@ -37,17 +44,21 @@ export interface ChatClient {
   addMember(space: string, email: string): Promise<void>;
   removeMember(space: string, email: string): Promise<void>;
   /** Posts a message; the same messageId posts it only once. Returns its resource name. */
-  postMessage(space: string, text: string, messageId: string): Promise<{ name: string }>;
+  postMessage(space: string, post: string | ChatPost, messageId: string, options?: PostOptions): Promise<{ name: string }>;
   /** Edits a message; false when somebody deleted it (post it again). */
   updateMessage(messageName: string, text: string): Promise<boolean>;
   /** Posts a space's status message: a card from the Chat app where that is set up, otherwise text from the bot user. */
   postStatus(space: string, content: StatusContent, messageId: string): Promise<{ name: string; postedAs: PostedAs }>;
+  /** The status as a card, in place of one posted as text; null where the Chat app cannot post. */
+  upgradeStatus(space: string, content: StatusContent, messageId: string): Promise<{ name: string } | null>;
+  /** Deletes a message of the bot user. False when Google refuses (it has replies); one already gone is fine. */
+  deleteMessage(messageName: string): Promise<boolean>;
   /** Edits it; false when somebody deleted it (post it again). */
   updateStatus(messageName: string, postedAs: PostedAs, content: StatusContent): Promise<boolean>;
   /** Pins a message in its space; one already pinned is not an error. */
   pinMessage(messageName: string): Promise<void>;
   /** Sends a direct message to a person (notifications); idempotent per messageId. */
-  notify(email: string, text: string, messageId: string): Promise<void>;
+  notify(email: string, post: string | ChatPost, messageId: string): Promise<void>;
 }
 
 /** A named colour of a calendar; its entries refer to it by id. */

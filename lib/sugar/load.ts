@@ -95,11 +95,6 @@ export async function loadSugarBoard(supabase: Db, board: BoardRef, tab: "public
   return { notes, next: notes.length === limit && last ? { before_at: last.created_at, before_id: last.id } : null };
 }
 
-/** The newest public notes across MESA (homepage "Latest sugar"; at most 12). */
-export async function loadLatestSugar(supabase: Db, count = 3): Promise<SugarNote[]> {
-  return rows<SugarNote>(await supabase.rpc("sugar_latest", { max_rows: count }), "latest sugar");
-}
-
 /** Notes waiting for the viewer's OK ("Waiting for your OK"; participant notes of events they are OC of). */
 export async function loadPendingSugar(supabase: Db): Promise<SugarNote[]> {
   return rows<SugarNote>(await supabase.rpc("sugar_pending_for_me"), "pending sugar");

@@ -56,7 +56,7 @@ export function sessionCookies(session, baseURL) {
 }
 
 const PLAN = {
-  member: ["/", "/me", "/me/reimbursements", "/me/payout", "/volunteer", "/volunteer/duties", "/volunteer/big", "/ideas", "/calendar", "/sugar", "/sugar/new", "/profile", "/wrapped", "/feedback"],
+  member: ["/", "/me", "/me/reimbursements", "/me/payout", "/volunteer", "/volunteer/duties", "/volunteer/big", "/ideas", "/calendar", "/sugar", "/sugar/new", "/profile", "/feedback"],
   oc: ["/", "/me", "/me/reimbursements", "@first-event"],
   helper: ["/", "/me", "@first-event"],
   events: ["/", "/team/events"],

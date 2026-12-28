@@ -131,14 +131,12 @@ test("a member signs up, finds no ranking and subscribes to the calendar", async
     await expect(page.getByTestId("sign-ups")).toContainText("You are signed up");
     await expect(page.getByTestId("sign-ups")).toContainText(USERS.member.name);
 
-    // Home lists it under "Coming up in MESA"; the leaderboard has its own page (round 2026-11-02).
+    // Home lists it under "Coming up in MESA".
     await page.goto("/");
     await expect(page.getByTestId("home-internal")).toContainText("E2E bowling");
     await expect(page.getByTestId("home-leaderboard")).toHaveCount(0);
-    // The ranking is gone (appreciation M1): no nav link, old links lead Home.
+    // There is no ranking (appreciation M1).
     await expect(page.getByRole("link", { name: "Ranking" })).toHaveCount(0);
-    await page.goto("/leaderboard");
-    await expect(page).toHaveURL(/:\d+\/$/);
 
     await page.goto("/calendar?show=internal");
     await page.getByRole("button", { name: "Subscribe", exact: true }).click(); // a button in the top row (round 2026-11-03 (2))
@@ -186,7 +184,7 @@ test("HR shows the check-in code, a member scans it, HR reviews the activity", a
     const list = page.getByTestId("attendance-list");
     await expect(list).toContainText(USERS.member.name);
     await expect(list).toContainText("scanned");
-    await page.goto("/team/internal/activity");
+    await page.goto("/team/shared");
     await expect(page.getByTestId(`activity-${USERS.member.email}`)).toBeVisible();
 
     // HR takes it back; it is kept as such.

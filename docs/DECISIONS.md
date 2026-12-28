@@ -2796,3 +2796,31 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
   idea form): opens the text of the series, else the approved description of the last run. Fetched on opening.
 - **"Copy for Telegram / pretix"** beside an approved post (2026-12-27): pretix gets Markdown, Telegram formatted text
   (with the addresses as a fallback). No Instagram button: captions cannot link, and Comms writes them by hand.
+
+## 2026-12-28 – Chat: a real status card, buttons, one thread for the organising; Wrapped is gone
+
+- **The status is a card by default** (`lib/chatStatus.ts`; replaces "Text now, a card when switched on" of
+  2026-12-25). Everything once: the title in bold
+  beside our icon (not in Google's card header, which takes no formatting), how far the event is, then the facts with "Map" and "See slot" beside them,
+  then one line on what another team has to do or answered (Comms' review, Finance, HR's room), the OC's next step
+  with the only filled button, and the pages of this stage with the Drive folder. No checklist: the app has it.
+- **Messages have buttons** (`ChatPost`): text says what happened, the button what to do. Only the Chat app may send
+  cards and buttons, and it may mention people only by id: the app looks the id up among the space's members.
+  Direct messages stay text with links, as the Chat app is not in them.
+- **Whoever joins later is welcomed too** (`chat.joined`): the welcome mentions the team once, when the space is
+  made. Someone who takes a slot, is placed or gets another role after that is mentioned in the main conversation,
+  two minutes later, so that a wrong click stays unseen.
+- **Where Google refuses** (scope not delegated, app not available) the same goes out as text; an outage is
+  retried instead. A status posted as text is replaced by the card as soon as that works. `GOOGLE_CHAT_CARDS=off`
+  keeps text.
+- **Main conversation or thread:** what everybody has to see stays in the main conversation – welcome, description,
+  dropouts, a new date or place, cancellation and the request for it, photos. The organising goes into the thread
+  under the status: reminders to the OC, Finance on the budget, rooms, pretix, ESN Activities. All in one thread
+  would hide a cancellation from helpers who do not follow it; all in the main one buries the team's own talk.
+  pretix and ESN Activities no longer mention @all.
+- **No buttons that act inside Chat** ("Take the slot" opens the event page): that needs a public endpoint Google
+  calls and its own sign-in checks.
+- **Semester Wrapped is removed**, with its page, image, message and `wrapped_me()`. Sugar stays as it is.
+- **`public.leaderboard()` is dropped:** without a page since 2026-12-13, but every member could still ask the API
+  for everybody's counts. The redirects of old addresses (`/leaderboard`, `/team/reliability`,
+  `/team/internal/activity`, `/team/comms/esn-activities`) go too.

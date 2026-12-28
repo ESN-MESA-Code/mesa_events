@@ -7,11 +7,10 @@
 // ids are derived from the job's key, so a retry never sends twice.
 import { createHash } from "node:crypto";
 import type { Job, JobDeps, JobHandler } from "@/lib/jobs/runner";
-import { semesterLabel } from "@/lib/appreciation/semester";
 import { featureEnabledInDb } from "@/lib/features";
-import { isUnreachable, participantNotesMessage, sugarDigestMessage, thankNudgeMessage, wrappedReadyMessage } from "@/lib/together/notifications";
+import { isUnreachable, participantNotesMessage, sugarDigestMessage, thankNudgeMessage } from "@/lib/together/notifications";
 
-type Payload = { profile_id?: string; event_id?: string; semester?: string; since?: string; until?: string };
+type Payload = { profile_id?: string; event_id?: string; since?: string; until?: string };
 
 const messageId = (job: Job, suffix = "") => `appr-${createHash("sha256").update(job.idempotency_key + suffix).digest("hex").slice(0, 40)}`;
 
@@ -71,18 +70,6 @@ export const sugarDigest: JobHandler = async (job, deps) => {
   );
   if (!text) return { skipped: "no new notes" };
   return (await dm(deps, person.email, text, messageId(job))) ? { notified: person.email, notes: notes.length } : { unreachable: person.email };
-};
-
-/** "Your Semester Wrapped is here." once per semester. */
-export const wrappedReady: JobHandler = async (job, deps) => {
-  const p = job.payload as Payload;
-  if (!(await switchedOn(deps))) return { skipped: "appreciation off" };
-  const person = await profile(deps, p.profile_id);
-  if (!person) return { skipped: "member gone" };
-  const sem = p.semester && /^\d{4}-[12]$/.test(p.semester) ? p.semester : null;
-  if (!sem) throw new Error("Job without semester");
-  const text = wrappedReadyMessage(semesterLabel(sem), `${deps.baseUrl}/wrapped?semester=${sem}`);
-  return (await dm(deps, person.email, text, messageId(job))) ? { notified: person.email } : { unreachable: person.email };
 };
 
 /** Participants' thank-yous waiting for the event's OC (the in-app badge is the Sugar Board's). */

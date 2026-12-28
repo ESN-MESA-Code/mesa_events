@@ -2,7 +2,7 @@
 
 // After the event (2026-11-07): the OC reports who of the team was missing
 // and why. No report = was there. HR and the Events team see it on the
-// Reliability page (/team/reliability).
+// Reliability page (/team/shared?tab=reliability).
 import { useState } from "react";
 import { Badge, Button, Select, Textarea } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";

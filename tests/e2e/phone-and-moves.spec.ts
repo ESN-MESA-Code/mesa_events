@@ -21,7 +21,7 @@ test("no page of a month, a team or a member scrolls sideways on a phone", async
   const visits = {
     events: [`${month}/dates`, `${month}/ideas`, `${month}/schedule`, `${month}/form`, `${month}/roster`, `${month}/descriptions`, `${month}/hand-in`, "/team/events", "/team/events/big", "/team/events/formats", "/team/shared"],
     finance: ["/team/finance", "/team/finance/claims", "/team/finance/budgets", "/team/finance/cash", "/team/finance/policies"],
-    hr: ["/team/internal", "/team/internal/rooms", "/team/internal/activity", "/team/internal/roster", "/team/internal/events"],
+    hr: ["/team/internal", "/team/internal/rooms", "/team/internal/roster", "/team/internal/events"],
     comms: ["/team/comms", "/team/comms/pretix", "/team/comms/todo", "/team/esn-activities"],
     admin: ["/admin"],
     member: ["/", "/me", "/calendar", "/ideas", "/volunteer", "/volunteer/duties", "/me/reimbursements", "/academy"],

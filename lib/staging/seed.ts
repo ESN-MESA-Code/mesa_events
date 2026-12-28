@@ -34,6 +34,7 @@ import {
   welcomeMessage,
   type SpacePerson,
 } from "@/lib/chatMessages";
+import { postAsText, type ChatPost } from "@/lib/chatMarkup";
 import { chatMessageId } from "@/lib/google/chat";
 import { DbChatClient, DbDriveClient, FAKE_DRIVE_ROOT } from "@/lib/google/fakes";
 import { refreshStatus } from "@/lib/jobs/chatStatus";
@@ -699,8 +700,8 @@ export async function seedStaging(db: Db, opts: SeedOptions): Promise<SeedSummar
   const members: Database["public"]["Tables"]["fake_chat_members"]["Insert"][] = [];
   const messages: Database["public"]["Tables"]["fake_chat_messages"]["Insert"][] = [];
   const jobs: Database["public"]["Tables"]["jobs"]["Insert"][] = [];
-  const msg = (space: string, key: string, text: string, when: number, edits = 0) => {
-    messages.push({ name: `${space}/messages/${chatMessageId(key)}`, space, text, created_at: iso(when), updated_at: iso(when), edits });
+  const msg = (space: string, key: string, post: string | ChatPost, when: number, edits = 0) => {
+    messages.push({ name: `${space}/messages/${chatMessageId(key)}`, space, text: postAsText(post), created_at: iso(when), updated_at: iso(when), edits });
     return `${space}/messages/${chatMessageId(key)}`;
   };
   const doneJob = (kind: string, key: string, event: string | null, when: number, payload: Record<string, unknown> = {}) => {
