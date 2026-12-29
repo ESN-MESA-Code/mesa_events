@@ -56,6 +56,12 @@ describe("seed:staging", () => {
     expect(lists.length).toBe(eventIds.length);
   });
 
+  it("no event without its place in Drive: nobody would be asked for it (2026-12-29)", async () => {
+    const all = await rows(admin.from("events").select("title, event_workspaces!event_workspaces_event_id_fkey(series_id)").eq("created_by", TAG).eq("source", "platform").not("status", "in", "(cancelled,dropped)"));
+    expect(all.length).toBeGreaterThan(20);
+    expect(all.filter((e) => !([e.event_workspaces].flat()[0] as { series_id: string | null } | undefined)?.series_id).map((e) => e.title)).toEqual([]);
+  });
+
   it("has every cycle phase: last month done, now, next (adjusting), after (form open)", () => {
     expect(Object.values(first.cycles)).toEqual(["confirmed", "confirmed", "allocated", "form_open"]);
   });
@@ -360,8 +366,10 @@ describe("the wipe (Reset demo data)", () => {
 
   // Inside a transaction that is rolled back, straight in the database
   // container: nothing is lost on the shared local stack.
-  const psql = (sql: string) => spawnSync("docker", ["exec", "-i", "supabase_db_mesa-events", "psql", "-q", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-tA"], { input: sql, encoding: "utf8" });
-  const docker = spawnSync("docker", ["inspect", "supabase_db_mesa-events"], { encoding: "utf8" }).status === 0;
+  /** The database behind the API the tests use, never another stack's (as in driveSeriesScript.test.ts). */
+  const container = spawnSync("docker", ["ps", "--filter", `publish=${Number(new URL(SUPABASE_URL).port) + 1}`, "--format", "{{.Names}}"], { encoding: "utf8" }).stdout?.trim() ?? "";
+  const psql = (sql: string) => spawnSync("docker", ["exec", "-i", container, "psql", "-q", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-tA"], { input: sql, encoding: "utf8" });
+  const docker = /^supabase_db_[\w-]+$/.test(container);
 
   it.skipIf(!docker)("empties the workflow tables and keeps members (rolled back)", () => {
     const res = psql(`begin;

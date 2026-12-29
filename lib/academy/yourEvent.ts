@@ -22,9 +22,9 @@ export const YOUR_EVENT: Stage[] = [
     where: "Event page: Overview, Playbook, Description",
     items: [
       { who: "all", text: "Open **My events**. It shows your next step for each event." },
-      { who: "all", text: "Say hi in the event's Chat space. The link is on the event's page, under **Team**." },
+      { who: "all", text: "Say hi in the event's **Chat space**. The button is at the top of the event's page, next to **Drive folder**." },
       { who: "helper", text: "Read the **Description** and check where and when the team meets." },
-      { who: "oc", text: "Start with the **Playbook**. If the event ran before, you'll see what the last team learned. **Copy checklist** brings their tasks and things to bring into your event." },
+      { who: "oc", text: "Start with the **Playbook**. If the event ran before, you'll see what the last team learned. **Copy checklist** brings their tasks, things to bring and notes into your event." },
       { who: "oc", text: "Write the **Description**. It saves as you type, and you can start from an earlier event." },
       { who: "oc", text: "Set the price in the **Pricing** step, even if the event is free. Finance has to approve it." },
       { who: "oc", text: "Is it risky, a hike for example? Fill in the **Risk notice**. Participants accept it when they sign in." },
@@ -48,7 +48,7 @@ export const YOUR_EVENT: Stage[] = [
     title: "After, best the same evening or the next day",
     where: "Event page: Hand-in, Feedback",
     items: [
-      { who: "all", text: "Put your photos in the event's Drive folder, and register your own receipts under **Hand-in**. Then bring Finance the paper." },
+      { who: "all", text: "Put your photos in the event's **Drive folder**, and register your own receipts under **Hand-in**. Then bring Finance the paper." },
       { who: "oc", text: "Post the feedback link in the event's WhatsApp group the next day: **Feedback**, then **Copy message**." },
       { who: "oc", text: "Fill in **Report & debrief**. **What went well?** is shown publicly on ESN Activities. The rest is for the next team." },
     ],
@@ -60,7 +60,7 @@ export const YOUR_EVENT: Stage[] = [
     items: [
       { who: "all", text: "Can't come? Press **Drop out** next to your name as early as you can, and help find someone in the Chat space." },
       { who: "oc", text: "Too few people? MESA asks you. **Run it anyway**, or ask the Events team to cancel." },
-      { who: "oc", text: "It can't take place, or needs a new date? The Events team decides that. You can ask them to cancel on the event's page." },
+      { who: "oc", text: "It can't take place, or needs a new date? The Events team decides that. You can ask them to cancel on the event's page, under **Manage event**." },
     ],
   },
 ];
@@ -69,6 +69,6 @@ export const YOUR_EVENT: Stage[] = [
 export const YOUR_EVENT_QUESTIONS: Array<{ q: string; a: string }> = [
   { q: "Where is the Cash or Feedback page?", a: "Cash is for the event's team, Events, Finance and the Board. Feedback is for the OC and the Board, once the event has started." },
   { q: "The hand-in isn't open yet.", a: "It opens on the day of the event." },
-  { q: "The Playbook is empty.", a: "Either the event is new, or MESA doesn't know which earlier events belong to it. The OC and the Events team can choose the series on the Overview." },
+  { q: "The Playbook is empty.", a: "The event is probably new. If it ran before under another name, tell the Events team." },
   { q: "I'm on the team, but not in the Chat space.", a: "MESA adds you shortly after you join. If it doesn't, tell the OC or the Events team." },
 ];

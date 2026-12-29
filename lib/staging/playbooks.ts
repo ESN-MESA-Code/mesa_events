@@ -20,6 +20,8 @@ type Notes = Pick<Insert, "materials" | "prep"> & {
   helpers_recommended: number | null;
   contacts: string;
   money_note: string;
+  /** The Playbook's free text. */
+  notes?: string;
 };
 
 /** The team's own material in the run's Drive workspace (fake Drive): file name and type. */
@@ -36,6 +38,7 @@ const NOTES: { match: RegExp; notes: Notes }[] = [
   {
     match: /board game/i,
     notes: {
+      notes: "The café closes the back room at 23:00, so start packing at 22:30. The light switch for the back room is behind the bar.\nThe games box is heavy: two people, or take the trolley from the office.",
       verdict: "changes",
       went_well: "Great mix of people – lots of newcomers stayed until the end. Werewolf with 14 players was the highlight.",
       went_wrong: "We ran out of tables by 20:30 and people stood around. Two games were missing pieces. Nobody explained the rules of the bigger games, so they stayed in the box.",
@@ -130,7 +133,7 @@ export async function seedPlaybooks(db: SupabaseClient<Database>, opts: { now: n
     const notes = NOTES.find((n) => n.match.test(last.title))?.notes ?? GENERIC;
     const by = opts.authorOf(last.id);
     const at = new Date(Math.min(opts.now - 3_600_000, Date.parse(last.starts_at) + 2 * 86_400_000)).toISOString();
-    rows.push({ materials: notes.materials, prep: notes.prep, event_id: last.id, created_by: by, updated_by: by, created_at: at, updated_at: at });
+    rows.push({ materials: notes.materials, prep: notes.prep, notes: notes.notes ?? "", event_id: last.id, created_by: by, updated_by: by, created_at: at, updated_at: at });
     debriefs.push({ eventId: last.id, by, at, notes });
   }
   // Every series (table event_formats) has its place in the workspace drive; its planned events belong there.

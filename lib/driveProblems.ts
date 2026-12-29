@@ -16,7 +16,7 @@ export const DRIVE_PROBLEMS: Record<DriveProblem, string> = {
   guests: "The event is for members only, but its photo folder is shared with others. The app neither counts nor links the photos until that is undone in Drive.",
   restricted: "Not everybody who can open the event's workspace can open the photo folder. The app neither counts nor links the photos until that is undone in Drive.",
   place: "The photo folder is not where the event's photos belong: “Public Events”, or “Internal Events” for members only. The app neither counts nor links the photos until somebody moves it there in Drive.",
-  series: "The app does not know yet where the workspace belongs. Choose a series, then it is made.",
+  series: "The app does not know yet where the workspace belongs. Please tell the Events team.",
   series_folder: "Drive already has a folder with the name of this series that the app did not make. IT checks whether it is the right folder.",
 };
 

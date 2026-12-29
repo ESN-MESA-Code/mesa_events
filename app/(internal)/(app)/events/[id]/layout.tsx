@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui";
 import { DateTile } from "@/components/DateTile";
 import { EventStatusBadge } from "@/components/status";
 import { EventTabs } from "./EventTabs";
+import { EventLinks } from "./EventLinks";
 import { eventMeeting, meetingShort } from "@/lib/meeting";
 import { venue } from "@/lib/calendarView";
 import { eventAddress, formatVenue } from "@/lib/address";
@@ -27,7 +28,7 @@ import { loadEarlierRuns } from "@/lib/playbook";
  */
 export default async function EventLayout({ params, children }: { params: Promise<{ id: string }>; children: React.ReactNode }) {
   const { id } = await params;
-  const { event, myAssignment, supabase, viewer, isEvents, isOc, descriptionDeadline } = await loadEventForPage(id);
+  const { event, myAssignment, supabase, viewer, isEvents, isOc, isStaff, isTeam, descriptionDeadline } = await loadEventForPage(id);
   const cash = !!myAssignment || isEvents || hasRole(viewer.roles, "finance") || isBoard(viewer.roles);
   // Participant feedback (appreciation): the OC and executives, with a note when thank-yous wait for an OK.
   // Only once the event has started: before, there is nothing to read or ask (overhaul 2026-12-20).
@@ -45,6 +46,8 @@ export default async function EventLayout({ params, children }: { params: Promis
   }
   if (waiting) notes.Feedback = waiting === 1 ? "A thank-you waits for your OK" : `${waiting} thank-yous wait for your OK`;
   const off = event.status === "cancelled" || event.status === "dropped";
+  // Its Chat space and Drive folder, one click away on every tab (2026-12-29; before, below the team on the overview).
+  const { data: workspace } = isStaff || isTeam ? await supabase.from("event_workspaces").select("folder_url, folder_path, series_id, drive_problem").eq("event_id", id).maybeSingle() : { data: null };
   const meeting = meetingShort(eventMeeting(event));
   // The full address in the header (round 2026-12-20: the overview no longer repeats it).
   const place = formatVenue(event.location, eventAddress(event)) || venue(event.location);
@@ -53,7 +56,7 @@ export default async function EventLayout({ params, children }: { params: Promis
     <div className="space-y-5">
       {/* No "← back" link above the header (round 2026-12-20): the menu does it, and it took a row. */}
       <header className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex gap-3 px-4 py-2.5 sm:gap-4 sm:px-5">
+        <div className="flex flex-wrap gap-3 px-4 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-5">
           <DateTile iso={event.starts_at} endIso={event.ends_at} tone={off ? "muted" : "default"} className="self-center" />
           <div className="min-w-0 flex-1">
             {/* The title and its badges on one line (2026-12-21: a row less above every tab). */}
@@ -112,6 +115,9 @@ export default async function EventLayout({ params, children }: { params: Promis
               )}
             </p>
           </div>
+          {(isStaff || isTeam) && (
+            <EventLinks id={id} status={event.status} upcoming={!started} isEvents={isEvents} chat={{ url: event.chat_space_url, requested: !!event.chat_space_requested_at }} workspace={workspace} />
+          )}
         </div>
         <div className="border-t border-gray-100">
           <Suspense>

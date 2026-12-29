@@ -45,7 +45,7 @@ export const createBigEvent = defineAction(
     description_deadline: localDateTime.nullable().default(null),
     ...seriesFields,
   }),
-  async (ctx, { comes_back, drive_category, ...i }) => {
+  async (ctx, { drive_category, ...i }) => {
     requireRole(ctx, "events");
     if (i.ends_at && i.ends_at < i.starts_at) throw new ActionError("failed", "The end is before the start.");
     if (i.description_deadline && i.description_deadline > i.starts_at) throw new ActionError("failed", "The description is due after the event starts.");
@@ -55,7 +55,7 @@ export const createBigEvent = defineAction(
       .select("id")
       .single();
     dbError(error);
-    await settleSeries(ctx, data!.id, { comes_back, drive_category });
+    await settleSeries(ctx, data!.id, { drive_category });
     return { id: data!.id };
   },
   { revalidate: REVALIDATE }
@@ -186,6 +186,7 @@ export const repeatEvent = defineAction(
     await requireTrackPlanner(ctx, i.event_id);
     const { data, error } = await ctx.supabase.rpc("repeat_event", { event: i.event_id, starts_at: i.starts_at });
     dbError(error);
+    await settleSeries(ctx, data as string);
     return { id: data as string };
   },
   { revalidate: REVALIDATE }

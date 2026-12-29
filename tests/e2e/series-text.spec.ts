@@ -52,7 +52,7 @@ test("a description becomes the series' text, and the next run starts from it", 
     await page.getByLabel("Search series").fill(name);
     const theirs = page.getByTestId(`format-${name}`);
     await theirs.getByRole("button", { name }).first().click();
-    await expect(theirs.getByRole("button", { name: /Edit details|Merge|Hide|Take/ })).toHaveCount(0);
+    await expect(theirs.getByRole("button", { name: /Edit details|Merge|Hide|Move/ })).toHaveCount(0);
     await expect(page.getByTestId("sorting-tabs")).toHaveCount(0);
     await theirs.getByRole("button", { name: "Edit text" }).click();
     await theirs.getByLabel("Intro").fill("Join us at the lake.");

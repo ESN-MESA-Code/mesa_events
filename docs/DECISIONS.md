@@ -2761,6 +2761,50 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **Not in this step:** the app does not list semesters or tags, and
   shows no imported editions. It never changes what people put into the folders.
 
+## 2026-12-29 – The series is settled with the idea, never on the event's page
+
+- OCs and helpers were asked which series their event belongs to; it confused them. The event's pages show and ask
+  nothing about it any more: not the overview, the Playbook, the description's side box, the checklist or the Chat card.
+- `settle_event_series()` settles it when the event is made: an accepted idea, an event added to the plan, a big or
+  internal event (HR and the Board could not before), "Run it again". A correction is the Events team's: the month's
+  schedule, or Team → Events → Series.
+- **Every event is in a series.** The first time nobody knows whether an event comes back, so nobody is asked: it joins
+  the series of its name, or starts one. Only the same name joins by itself (a merged series' name leads to the one that
+  took it over, `event_formats.merged_into`); for one that looks alike the form asks, because the wrong series brings the
+  wrong checklist and folder. A town's name counts only in the same kind of event: the hike there is not the weekend.
+  Imported events of the name without a series join along.
+- The series page lists those with a single event and no text apart ("Only one event so far"), and asks no text for them;
+  the second event moves it up. The description page does not ask about the text after a first event either.
+- "Take out" is "Move": to another series, or one of its own. A series started for that one event and left empty is merged
+  into the other. "To sort" is for imported events.
+- One picker for series everywhere: what looks like the title first, the rest by category, searched by typing.
+- `scripts/clean-test-data.mjs` removes the empty series the tests' events started.
+- `choose_event_series()` stays in the database without a page that calls it.
+- The staging demo settles its events the same way, so none is without a place.
+- The overview: decisions on top, then "Status" with the next step on top, "Good to know" (last run, internal, big event), the
+  team, and one card "Manage event" (date, cover, cancelling). Before, each of these was a box of its own.
+
+## 2026-12-29 – Notes in the Playbook, carried from event to event
+
+- One free text beside the lists (`event_playbooks.notes`), for what fits neither a task nor an item. The debrief alone
+  is not enough: it is the last team's only, and a team that writes none leaves the next one nothing.
+- "Copy checklist" takes the note along; it is then the new event's own, to edit. While it is word for word an earlier
+  one, the page says where it is from and asks to check it. A note already written is never replaced.
+- Lists and note may come from different events: each from the last one that has any, however far back.
+- Lists and note are saved apart, so a tick does not write over a note. Every member can read it, and the box says so.
+- Not in the Doc "Event plan and handover": that one is for planning a single event, and starts empty each time.
+
+## 2026-12-29 – Chat space and Drive folder in the event's header
+
+- Two buttons in the header, on every tab, for the event's team and the teams. They were lines at the foot of the
+  overview's Team card, below the fold, and simply missing while there was nothing to open; that card has them no more.
+- Nothing to open yet: a few words say why (`lib/eventLinks.ts`). A folder the app stopped at gives no link, only the way
+  to the Playbook, which explains it.
+- **The Playbook has no workspace card any more**: no second link, no list of files, no "Refresh", "Create it now" or
+  "Copy files" from the last run (that folder lies next to the new one in Drive). Only when somebody has to put
+  something right does a warning show there, to the event's team, the Events team and IT. `copyWorkspaceMaterial` and
+  its job stay without a button.
+
 ## 2026-12-29 – The app's Docs in Drive are not read-only any more
 
 - **Drive refuses new content for a Doc that was locked once**, also 20 seconds after unlocking it (403

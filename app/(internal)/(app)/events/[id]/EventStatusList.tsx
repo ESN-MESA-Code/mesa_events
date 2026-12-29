@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, ListChecks } from "lucide-react";
+import { ArrowRight, ChevronRight, ListChecks } from "lucide-react";
 import { Panel } from "@/components/Panel";
 import { StepIcon } from "@/components/StepIcon";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ export interface StatusGroup {
  * where it is done. It replaced the pricing, rooms and "published on" panels:
  * the details are on their tabs, the overview only says how things stand.
  */
-export function EventStatusList({ groups }: { groups: StatusGroup[] }) {
+export function EventStatusList({ groups, next }: { groups: StatusGroup[]; /** What the viewer does next, or waits for. */ next?: { label: string; href: string; waiting: boolean; due?: string } | null }) {
   const rows = groups.flatMap((g) => g.rows);
   const done = rows.filter((r) => r.state === "done").length;
   return (
@@ -45,7 +45,17 @@ export function EventStatusList({ groups }: { groups: StatusGroup[] }) {
         </span>
       }
     >
-      <div className="-mt-1 space-y-3">
+      {next && (
+        <Link href={next.href} className="group mb-4 flex items-center gap-3 rounded-xl bg-esn/5 px-4 py-3 text-sm hover:bg-esn/10" data-testid="overview-next-step">
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold text-esn">{next.waiting ? "Right now" : "Your next step"}</span>
+            <span className="font-medium text-gray-900">{next.label}</span>
+            {next.due && <span className="text-gray-600"> · due {next.due}</span>}
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-esn" aria-hidden="true" />
+        </Link>
+      )}
+      <div className="-mt-1 space-y-4">
         {groups
           .filter((g) => g.rows.length > 0)
           .map((g) => (
@@ -56,9 +66,9 @@ export function EventStatusList({ groups }: { groups: StatusGroup[] }) {
                   const inner = (
                     <>
                       <StepIcon kind={r.state} />
-                      <span className={cn("min-w-0 flex-1 font-medium", r.state === "later" ? "text-gray-500" : "text-gray-900")}>{r.label}</span>
+                      <span className={cn("shrink-0 grow font-medium", r.state === "later" ? "text-gray-500" : "text-gray-900")}>{r.label}</span>
                       {r.detail && (
-                        <span className={cn("min-w-0 max-w-[65%] text-right text-xs sm:truncate", r.state === "late" ? "font-semibold text-red-700" : "text-gray-500")} title={r.detail}>
+                        <span className={cn("min-w-0 text-right text-xs sm:truncate", r.state === "late" ? "font-semibold text-red-700" : "text-gray-500")} title={r.detail}>
                           {r.detail}
                         </span>
                       )}

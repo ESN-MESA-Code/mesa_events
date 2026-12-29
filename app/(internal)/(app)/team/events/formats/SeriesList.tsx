@@ -7,12 +7,12 @@ import { Alert, Badge, Button, Card, EmptyState, Field, Input, Select } from "@/
 import { ActionButton, useAction } from "@/components/ActionButton";
 import { CategorySelect, FormatSelect } from "@/components/Sorting";
 import { SeriesTextForm } from "@/components/SeriesText";
-import { createFormat, mergeFormats, setFormatActive, unlinkEvents, updateFormat } from "@/app/actions/formats";
+import { createFormat, mergeFormats, moveEvent, setFormatActive, updateFormat } from "@/app/actions/formats";
 import { ALBUM_TYPES, albumTypeOf, type AlbumType } from "@/lib/albumType";
 import { emptyFields, openGaps, seriesText, type DescriptionFields } from "@/lib/description/template";
 import { searchFold } from "@/lib/description/search";
 import { formatDate } from "@/lib/dates";
-import { type Category, type Format } from "@/lib/formats";
+import { similarSeries, type Category, type Format } from "@/lib/formats";
 import { EVENT_TYPES, EVENT_TYPE_LABELS, type EventType } from "@/lib/labels";
 import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
@@ -134,10 +134,13 @@ const SHOW = {
   hidden: "Hidden",
 } as const;
 type Show = keyof typeof SHOW;
+/** One event and no text: nobody knows yet whether it comes back. Listed apart, and no text is asked for (2026-12-29). */
+const single = (f: FormatRow) => f.active && f.runs.length === 1 && !f.text;
+const ran = (f: FormatRow) => (f.stats.runs ? `ran ${plural(f.stats.runs, "time")}` : "no run yet");
 const shows: Record<Show, (f: FormatRow) => boolean> = {
   all: (f) => f.active,
   text: (f) => f.active && !!f.text,
-  notext: (f) => f.active && !f.text,
+  notext: (f) => f.active && !f.text && !single(f),
   ahead: (f) => f.active && f.runs.some((r) => r.ahead),
   noplace: (f) => f.active && !f.place,
   hidden: (f) => !f.active,
@@ -165,6 +168,7 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
   const [limit, setLimit] = useState(PAGE);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [singles, setSingles] = useState(false);
   const categoryOf = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   const words = searchFold(query, true).split(" ").filter(Boolean);
@@ -178,7 +182,11 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
       return words.every((w) => hay.includes(w));
     });
   // An opened one stays in sight when its last change takes it out of the filter (a text written under "Without a text").
-  const list = found.filter((f) => shows[show](f) || f.id === open).sort(ORDER[order][1]);
+  const matching = found.filter((f) => shows[show](f) || f.id === open).sort(ORDER[order][1]);
+  const list = matching.filter((f) => !single(f));
+  const once = matching.filter(single);
+  // A search looks everywhere: what it finds is not behind another click.
+  const showOnce = singles || !!words.length || !list.length || once.some((f) => f.id === open);
   const filtered = !!words.length || !!category || show !== "all";
   const reset = () => {
     setQuery("");
@@ -186,6 +194,10 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
     setShow("all");
     setLimit(PAGE);
   };
+
+  const row = (f: FormatRow) => (
+    <SeriesRow key={f.id} f={f} formats={formats} categories={categories} category={f.category_id ? (categoryOf.get(f.category_id) ?? null) : null} canEdit={canEdit} canEditText={canEditText} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} />
+  );
 
   return (
     <Card data-testid="formats">
@@ -236,14 +248,14 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
         </div>
       )}
       <p className="flex items-center gap-3 px-4 pt-3 text-xs text-gray-500 sm:px-5" role="status">
-        {plural(list.length, "series", "series")}
+        {plural(matching.length, "series", "series")}
         {filtered && (
           <button type="button" className="font-semibold text-esn hover:underline" onClick={reset}>
             Clear filters
           </button>
         )}
       </p>
-      {!list.length ? (
+      {!matching.length ? (
         filtered ? (
           <EmptyState title="No series found" icon={Search}>
             Try another word, or clear the filters.
@@ -253,9 +265,7 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
         )
       ) : (
         <ul className="divide-y divide-gray-100 pt-1" data-testid="format-list">
-          {list.slice(0, limit).map((f) => (
-            <SeriesRow key={f.id} f={f} formats={formats} categories={categories} category={f.category_id ? (categoryOf.get(f.category_id) ?? null) : null} canEdit={canEdit} canEditText={canEditText} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} />
-          ))}
+          {list.slice(0, limit).map(row)}
         </ul>
       )}
       {list.length > limit && (
@@ -264,6 +274,17 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
             Show more ({list.length - limit} left)
           </Button>
         </div>
+      )}
+      {once.length > 0 && (
+        <section className="border-t border-gray-200" data-testid="single-series">
+          <h2>
+            <button type="button" className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-gray-700 hover:bg-gray-50 sm:px-5" aria-expanded={showOnce} onClick={() => setSingles(!showOnce)}>
+              <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", !showOnce && "-rotate-90")} aria-hidden="true" />
+              Only one event so far ({once.length})
+            </button>
+          </h2>
+          {showOnce && <ul className="divide-y divide-gray-100 border-t border-gray-100">{once.map(row)}</ul>}
+        </section>
       )}
     </Card>
   );
@@ -293,10 +314,10 @@ function SeriesRow({ f, formats, categories, category, canEdit, canEditText, ope
               {!f.active && <Badge tone="amber">hidden</Badge>}
             </span>
             <span className="mt-0.5 block text-xs font-normal text-gray-500">
-              {[category?.name ?? "No category", f.stats.runs ? `ran ${plural(f.stats.runs, "time")}` : "no run yet", f.stats.last && `last ${formatDate(f.stats.last)}`].filter(Boolean).join(" · ")}
+              {[category?.name ?? "No category", ran(f), f.stats.last && `last ${formatDate(f.stats.last)}`].filter(Boolean).join(" · ")}
             </span>
           </span>
-          {!f.text && <span className="shrink-0 text-xs font-normal text-gray-500">No text</span>}
+          {!f.text && !single(f) && <span className="shrink-0 text-xs font-normal text-gray-500">No text</span>}
           <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", open && "rotate-180")} aria-hidden="true" />
         </button>
       </h3>
@@ -311,6 +332,7 @@ function SeriesRow({ f, formats, categories, category, canEdit, canEditText, ope
 
 function SeriesDetails({ f, formats, categories, category, canEdit, canEditText }: { f: FormatRow; formats: FormatRow[]; categories: Category[]; category: Category | null; canEdit: boolean; canEditText: boolean }) {
   const [mode, setMode] = useState<Mode>("view");
+  const [target, setTarget] = useState("");
   const back = () => setMode("view");
   if (mode === "edit")
     return (
@@ -327,12 +349,23 @@ function SeriesDetails({ f, formats, categories, category, canEdit, canEditText 
   if (mode === "merge")
     return (
       <Box title={`Merge ${f.name} into another series`}>
-        <MergeForm f={f} formats={formats} categories={categories} onDone={back} />
+        <MergeForm f={f} initial={target} formats={formats} categories={categories} onDone={back} />
       </Box>
     );
   const album = albumType(f, category?.name ?? null);
+  const near = canEdit && single(f) ? similarSeries(f.name, formats.filter((x) => x.id !== f.id), 1)[0] : undefined;
   return (
     <div className="space-y-4">
+      {near && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-esn/[0.05] px-4 py-3 text-sm text-gray-900" data-testid="looks-like">
+          <span>
+            Looks like <strong>{near.name}</strong>. Is it the same event?
+          </span>
+          <Button size="sm" variant="outline" onClick={() => { setTarget(near.id); setMode("merge"); }}>
+            Merge them
+          </Button>
+        </div>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Box title="Description text" action={canEditText && f.text && <Button size="sm" variant="secondary" onClick={() => setMode("text")}>Edit text</Button>}>
           {f.text ? <TextPreview text={f.text} /> : (
@@ -356,10 +389,10 @@ function SeriesDetails({ f, formats, categories, category, canEdit, canEditText 
           </dl>
         </Box>
       </div>
-      <Runs f={f} canEdit={canEdit} />
+      <Runs f={f} formats={formats} categories={categories} canEdit={canEdit} />
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => setMode("merge")}>
+          <Button size="sm" variant="outline" onClick={() => { setTarget(""); setMode("merge"); }}>
             Merge into another series
           </Button>
           <ActionButton action={setFormatActive} input={{ id: f.id, active: !f.active }} variant="ghost" done={f.active ? `${f.name} hidden.` : `${f.name} shown again.`}>
@@ -410,12 +443,11 @@ function TextPreview({ text }: { text: DescriptionFields }) {
   );
 }
 
-function Runs({ f, canEdit }: { f: FormatRow; canEdit: boolean }) {
-  const { run, pending, error } = useAction();
+function Runs({ f, formats, categories, canEdit }: { f: FormatRow; formats: FormatRow[]; categories: Category[]; canEdit: boolean }) {
+  const [moving, setMoving] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   return (
     <Box title="Runs" action={f.stats.avgHeadcount !== null && <span className="text-xs text-gray-500">about {plural(f.stats.avgHeadcount, "person", "people")} each</span>}>
-      {error && <Alert tone="error">{error}</Alert>}
       {!f.runs.length ? (
         <p className="text-sm text-gray-600">No event belongs to this series yet.</p>
       ) : (
@@ -427,11 +459,13 @@ function Runs({ f, canEdit }: { f: FormatRow; canEdit: boolean }) {
                 {r.title}
               </Link>
               {r.ahead ? <Badge tone="blue">ahead</Badge> : r.headcount !== null && <span className="text-xs text-gray-500">{plural(r.headcount, "person", "people")}</span>}
-              {canEdit && (
-                <button type="button" className="rounded text-xs font-semibold text-gray-500 hover:text-red-700 hover:underline" disabled={pending} aria-label={`Take ${r.title}, ${formatDate(r.startsAt)}, out of the series`} onClick={() => run(unlinkEvents, { event_ids: [r.id] }, undefined, "Taken out of the series.")}>
-                  Take out
+              {/* The only one: the whole series is merged instead. */}
+              {canEdit && f.runs.length > 1 && moving !== r.id && (
+                <button type="button" className="rounded text-xs font-semibold text-gray-500 hover:text-esn hover:underline max-sm:min-h-11" aria-label={`Move ${r.title}, ${formatDate(r.startsAt)}`} onClick={() => setMoving(r.id)}>
+                  Move
                 </button>
               )}
+              {moving === r.id && <MoveForm run={r} from={f} formats={formats} categories={categories} onDone={() => setMoving(null)} />}
             </li>
           ))}
         </ul>
@@ -445,9 +479,39 @@ function Runs({ f, canEdit }: { f: FormatRow; canEdit: boolean }) {
   );
 }
 
-function MergeForm({ f, formats, categories, onDone }: { f: FormatRow; formats: FormatRow[]; categories: Category[]; onDone: () => void }) {
+/** One event to another series, or to one of its own. */
+function MoveForm({ run: r, from, formats, categories, onDone }: { run: FormatRow["runs"][number]; from: FormatRow; formats: FormatRow[]; categories: Category[]; onDone: () => void }) {
   const { run, pending, error } = useAction();
   const [into, setInto] = useState("");
+  return (
+    <form
+      className="basis-full space-y-2 rounded-xl bg-gray-50 p-3"
+      data-testid="move-event"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(moveEvent, { event_id: r.id, format_id: into || null }, onDone, `${r.title} moved.`);
+      }}
+    >
+      <div className="max-w-md">
+        <FormatSelect aria-label={`Move ${r.title} to`} formats={formats.filter((x) => x.id !== from.id)} categories={categories} value={into} onChange={setInto} empty="A series of its own" like={r.title} detail={(x) => ran(x as FormatRow)} />
+      </div>
+      {r.ahead && <p className="text-xs text-gray-600">Its folder in Drive moves along.</p>}
+      {error && <Alert tone="error">{error}</Alert>}
+      <div className="flex gap-2">
+        <Button size="sm" disabled={pending}>
+          Move
+        </Button>
+        <Button size="sm" type="button" variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function MergeForm({ f, initial, formats, categories, onDone }: { f: FormatRow; initial: string; formats: FormatRow[]; categories: Category[]; onDone: () => void }) {
+  const { run, pending, error } = useAction();
+  const [into, setInto] = useState(initial);
   const target = formats.find((x) => x.id === into);
   return (
     <form
@@ -459,7 +523,7 @@ function MergeForm({ f, formats, categories, onDone }: { f: FormatRow; formats: 
     >
       <p className="text-sm text-gray-600">All runs and ideas of {f.name} move to the series you pick, and {f.name} is hidden.</p>
       <div className="max-w-md">
-        <FormatSelect aria-label={`Merge ${f.name} into`} formats={formats.filter((x) => x.id !== f.id)} categories={categories} value={into} onChange={setInto} empty="Pick a series" />
+        <FormatSelect aria-label={`Merge ${f.name} into`} formats={formats.filter((x) => x.id !== f.id)} categories={categories} value={into} onChange={setInto} empty={null} like={f.name} detail={(x) => ran(x as FormatRow)} />
       </div>
       {target && <MergeEffect from={f} into={target} />}
       {error && <Alert tone="error">{error}</Alert>}

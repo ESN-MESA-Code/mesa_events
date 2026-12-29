@@ -42,67 +42,33 @@ test("a stopped workspace and photo folder: reason, new folder, taking over", as
   }
 });
 
-test("an event without a series: said on its page, the team picks one there is or a new one, and may change it", async ({ as }) => {
+test("the event's pages never ask for a series, whoever looks; a title that contradicts the date is said", async ({ as }) => {
   const tag = Date.now();
-  const e = await createEvent({ title: `Berlin ${tag}x`, type: "weekend_trip", starts_at: hoursFromNow(24 * 20), oc: USERS.oc, helpers: [USERS.helper] });
-  const { data: place } = await admin.from("drive_series").insert({ category: "Day Trips", name: `Salt mine ${tag}x` }).select("id").single();
-  await admin.from("event_formats").insert({ name: `Salt mine ${tag}x`, type: "day_trip", drive_series_id: place!.id });
-  const row = async () => (await admin.from("events").select("event_formats(name, drive_series(category, name))").eq("id", e.id).single()).data;
+  const e = await createEvent({ title: `Berlin ${tag}x`, type: "weekend_trip", starts_at: hoursFromNow(24 * 20), helpers_needed: 1, oc: USERS.oc, helpers: [USERS.helper] });
   try {
+    for (const who of [USERS.oc, USERS.helper, USERS.events]) {
+      const page = await as(who);
+      for (const path of ["", "/playbook", "/description"]) {
+        await page.goto(`/events/${e.id}${path}`);
+        await expect(page.getByTestId("event-title")).toContainText(`Berlin ${tag}x`);
+        await expect(page.getByRole("main").getByText(/(choose|change|event) (the |event )?series/i)).toHaveCount(0);
+      }
+    }
     const oc = await as(USERS.oc);
     await oc.goto(`/events/${e.id}`);
-    await oc.getByText("Choose event series").click();
-    const form = oc.getByTestId("series-form");
-    await expect(form).toBeVisible();
-    await expect(form.getByLabel("No, but it may come again")).toBeChecked();
-    await expect(form.getByLabel("Where in Drive?")).toHaveValue("Weekend Trips");
-    await expect(form.getByLabel("Name of the series")).toHaveValue(`Berlin ${tag}x`);
-    if (process.env.SHOTS) await oc.getByTestId("event-series").screenshot({ path: `${process.env.SHOTS}/series-form.png` });
-    await form.getByRole("button", { name: "Save" }).click();
-    await expect(oc.getByTestId("series")).toContainText(`Weekend Trips / Berlin ${tag}x`);
-    expect((await row())?.event_formats).toEqual({ name: `Berlin ${tag}x`, drive_series: { category: "Weekend Trips", name: `Berlin ${tag}x` } });
-    if (process.env.SHOTS) await oc.getByTestId("event-series").screenshot({ path: `${process.env.SHOTS}/series-set.png` });
-
-    // One there is: its place comes with it, no second question.
-    await oc.getByTestId("series").getByRole("button", { name: "Change" }).click();
-    await form.getByLabel("Yes, it is a run of …").check();
-    await form.getByRole("combobox", { name: "Series" }).fill(`Salt mine ${tag}`);
-    await form.getByRole("option", { name: new RegExp(`Salt mine ${tag}x`) }).click();
-    await expect(form.getByLabel("Where in Drive?")).toHaveCount(0);
-    await form.getByRole("button", { name: "Save" }).click();
-    await expect(oc.getByTestId("series")).toContainText(`Day Trips / Salt mine ${tag}x`);
-
-    // Only once: a place, no series.
-    await oc.getByTestId("series").getByRole("button", { name: "Change" }).click();
-    await form.getByLabel("No, it happens only once").check();
-    await form.getByLabel("Name in Drive").fill(`Jubilee ${tag}x`);
-    // No folder yet: nothing moves, nothing is said about it.
-    await expect(form.getByTestId("series-moves")).toHaveCount(0);
-    await form.getByRole("button", { name: "Save" }).click();
-    await expect(oc.getByTestId("series")).toContainText("it happens once");
-    expect((await row())?.event_formats).toBeNull();
-    // The description does not ask again.
-    await oc.goto(`/events/${e.id}/description`);
-    await expect(oc.getByTestId("description-meta").or(oc.getByTestId("template-start")).first()).toBeVisible();
-    await expect(oc.getByTestId("event-series")).toHaveCount(0);
-    await oc.goto(`/events/${e.id}`);
-
-    // A title that contradicts the date: said, not changed.
+    await expect(oc.getByTestId("overview-next-step")).toContainText("Write the description");
     await expect(oc.getByTestId("title-doubt")).toHaveCount(0);
     await admin.from("events").update({ title: `Berlin ${tag}x – 01.01.2020` }).eq("id", e.id);
     await oc.reload();
     await expect(oc.getByTestId("title-doubt")).toContainText("The title says “01.01.2020”");
-
-    // Who does not run the event is not asked.
+    // Not the business of who does not run the event.
     const member = await as(USERS.member);
     await member.goto(`/events/${e.id}`);
-    await expect(member.getByTestId("event-series")).toHaveCount(0);
     await expect(member.getByTestId("title-doubt")).toHaveCount(0);
+    await expect(member.getByTestId("event-links")).toHaveCount(0);
   } finally {
     await admin.from("jobs").delete().eq("event_id", e.id);
     await admin.from("events").delete().eq("id", e.id);
-    await admin.from("event_formats").delete().like("name", `%${tag}x`);
-    await admin.from("drive_series").delete().like("name", `%${tag}x`);
   }
 });
 
@@ -113,12 +79,14 @@ test("a workspace that is another event's too: no way into it for the team, IT g
   try {
     await admin.from("event_workspaces").upsert({ event_id: e.id, folder_id: `both-${e.id}`, folder_url: url, folder_path: "Day Trips/Berlin/December", files });
     const helper = await as(USERS.helper);
-    await helper.goto(`/events/${e.id}/playbook`);
-    await expect(helper.getByTestId("workspace-folder")).toHaveAttribute("href", url);
-    await expect(helper.getByTestId("workspace-folder")).toContainText("Day Trips / Berlin / December");
-    await helper.goto(`/events/${e.id}`);
-    await helper.getByRole("link", { name: /View files in Playbook/ }).click();
-    await expect(helper.getByTestId("workspace").getByRole("link", { name: /plan\.pdf/ })).toBeVisible();
+    // In the header, on every tab, and nowhere else.
+    for (const tab of ["", "/description", "/playbook"]) {
+      await helper.goto(`/events/${e.id}${tab}`);
+      await expect(helper.getByTestId("event-drive")).toHaveAttribute("href", url);
+      await expect(helper.getByTestId("event-drive")).toHaveAttribute("title", "Day Trips / Berlin / December");
+      await expect(helper.locator(`a[href="${url}"]`)).toHaveCount(1);
+      await expect(helper.getByTestId("workspace")).toHaveCount(0);
+    }
     await admin.from("event_workspaces").update({ drive_problem: "conflict" }).eq("event_id", e.id);
     for (const who of [USERS.helper, USERS.oc]) {
       const page = await as(who);
@@ -181,8 +149,12 @@ test("the team says which document is the plan: one the app found, or another by
     await oc.getByRole("button", { name: "This is the plan: Handover Berlin" }).click();
     await expect.poll(row).toEqual({ plan_doc_id: "nested-plan-1", plan_found: [], file_problems: {} });
 
+    // Settled: nothing about Drive is left on the tab. It comes back with the next question.
     await oc.reload();
-    await oc.getByTestId("workspace").locator("summary").first().click();
+    await expect(oc.getByTestId("playbook")).toBeVisible();
+    await expect(oc.getByTestId("workspace")).toHaveCount(0);
+    await admin.from("event_workspaces").update({ file_problems: { plan: "readonly" } }).eq("event_id", e.id);
+    await oc.reload();
     const picker = oc.getByTestId("plan-picker");
     await picker.getByText("Your plan is another document?").click();
     await picker.getByLabel("Link of the document").fill("nonsense!");
@@ -192,10 +164,11 @@ test("the team says which document is the plan: one the app found, or another by
     await picker.getByRole("button", { name: "Use this document" }).click();
     await expect.poll(async () => (await row())!.plan_doc_id).toBe("another-plan-2");
 
+    await admin.from("event_workspaces").update({ file_problems: { plan: "readonly" } }).eq("event_id", e.id);
     const member = await as(USERS.member);
     await member.goto(`/events/${e.id}/playbook`);
-    await expect(member.getByTestId("workspace")).toBeVisible();
-    await expect(member.getByTestId("plan-picker")).toHaveCount(0);
+    await expect(member.getByTestId("event-title")).toBeVisible();
+    await expect(member.getByTestId("workspace")).toHaveCount(0);
   } finally {
     await admin.from("jobs").delete().eq("event_id", e.id);
     await admin.from("events").delete().eq("id", e.id);
@@ -211,13 +184,10 @@ test("a members' event with an album open to guests: only the OC and IT get to i
     await admin.from("event_photo_folders").upsert({ event_id: e.id, folder_id: `guests-${e.id}`, folder_url: url, folder_path: "Internal Events/x" });
     await admin.from("event_workspaces").upsert({ event_id: e.id, folder_id: `f-${e.id}`, folder_url: "https://drive.google.com/drive/folders/f", files: [shortcut] });
     const helper = await as(USERS.helper);
-    await helper.goto(`/events/${e.id}/playbook`);
-    await helper.getByTestId("workspace").locator("summary").first().click();
-    await expect(helper.getByTestId("workspace-app-docs").getByRole("link", { name: /Photos/ })).toBeVisible();
     await admin.from("event_photo_folders").update({ drive_problem: "guests" }).eq("event_id", e.id);
 
-    await helper.reload();
-    await expect(helper.getByTestId("workspace")).toBeVisible();
+    await helper.goto(`/events/${e.id}/playbook`);
+    await expect(helper.getByTestId("event-drive")).toBeVisible();
     expect(await helper.content()).not.toContain(url);
     await helper.goto(`/events/${e.id}/hand-in#photos`);
     await expect(helper.getByTestId("drive-problem-photos")).toContainText("shared with others");

@@ -9,7 +9,8 @@
 //   npm run dev:local -- -p 3111
 //   node scripts/academy-screenshots.mjs [base URL]
 // ACADEMY_SHOTS_ONLY=home,expenses limits it. Read-only: it opens pages, menus
-// and dialogs, never submits a form or presses an action button.
+// and dialogs, never submits a form or presses an action button (only
+// through a demo person's first start).
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
@@ -43,7 +44,7 @@ async function eventFrom(page, path, match) {
 const cafe = (page) => eventFrom(page, "/me", /Language Café/);
 
 // Who, where, what to open first, and what each step points at. `from`: where
-// the picture starts, when the middle of the markers would cut a line. `vw`: the
+// the picture starts, when the middle of the markers would cut a line (`above`: how far over it). `vw`: the
 // window's width (below 1024 the app is one column, which reads best small);
 // `width`: how much of it the picture shows.
 const SHOTS = [
@@ -52,6 +53,8 @@ const SHOTS = [
     who: "member",
     path: "/",
     vw: 1184,
+    from: tid("home-stats"),
+    above: 20,
     marks: [heading("Your priorities"), heading("Help wanted"), heading("Coming up in MESA")],
   },
   {
@@ -59,7 +62,7 @@ const SHOTS = [
     who: "helper",
     path: cafe,
     vw: 1184,
-    marks: [(p) => p.locator('header a[href="/volunteer"]').first(), link("Chat space")],
+    marks: [(p) => p.locator('header a[href="/volunteer"]').first(), tid("event-chat")],
   },
   {
     key: "account",
@@ -100,6 +103,7 @@ const SHOTS = [
     who: "oc",
     path: cafe,
     vw: 1184,
+    from: (p) => p.locator("main h1").first(),
     marks: [tid("roster"), tid("event-status-list")],
   },
   {
@@ -187,6 +191,15 @@ async function main() {
     await context.addCookies(sessionCookies(sessions[shot.who], base));
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
+    // Fresh demo data: the first-start steps come first, once per person.
+    await page.goto(base, { waitUntil: "networkidle" });
+    if (new URL(page.url()).pathname === "/welcome") {
+      const start = page.getByTestId("start-app");
+      const skip = page.getByTestId("onboarding-skip");
+      if (await skip.isVisible()) await skip.click();
+      await start.click();
+      await page.waitForURL((u) => u.pathname !== "/welcome");
+    }
     const path = typeof shot.path === "function" ? await shot.path(page) : shot.path;
     await page.goto(base + path, { waitUntil: "networkidle" });
     if (shot.before) await shot.before(page);
@@ -211,7 +224,7 @@ async function main() {
     const within = (v, max, snap = 0) => (v < snap ? 0 : Math.max(0, Math.min(Math.round(v), max)));
     const left = within((x1 + x2 - width) / 2, vw - width);
     const start = shot.from && (await boxOf(page, shot.from));
-    const top = within(start ? start.y - 32 : Math.min((y1 + y2 - height) / 2, y1 - 24), full - height, HEADER);
+    const top = within(start ? start.y - (shot.above ?? 32) : Math.min((y1 + y2 - height) / 2, y1 - 24), full - height, HEADER);
     if (y2 > top + height) console.warn(`  ${shot.key}: a marker is below the picture`);
     const pct = (v, of) => Math.round((v / of) * 1000) / 10;
     const marks = boxes.map((b) => ({ x: pct(b.x - left, width), y: pct(b.y - top, height), w: pct(b.w, width), h: pct(Math.min(b.h, top + height - b.y), height) }));

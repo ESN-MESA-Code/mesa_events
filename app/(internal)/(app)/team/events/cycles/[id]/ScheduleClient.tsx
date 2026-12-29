@@ -145,7 +145,8 @@ export function ScheduleRow({ event, canEdit, canMark = canEdit, categories, for
               formats={formats}
               categories={categories}
               value={v.formatId}
-              empty="None – it happens once"
+              empty="A series of its own"
+              like={v.title}
               onChange={(id) => setV({ ...v, formatId: id, categoryId: formats.find((f) => f.id === id)?.category_id ?? v.categoryId })}
             />
           </Field>

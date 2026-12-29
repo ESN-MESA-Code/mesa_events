@@ -3,6 +3,7 @@
 // events), and sorts past events into them. RLS and the RPCs check again.
 import { z } from "zod";
 import { dbError, defineAction, forbidden, notFound, PAGES, requireRole, uuid, ActionError } from "@/lib/actions/core";
+import { moveToSeries, settleOpen } from "@/lib/actions/series";
 import { ALBUM_TYPES } from "@/lib/albumType";
 import { SERIES_TEXT_FIELDS } from "@/lib/description/template";
 import { EVENT_TYPES } from "@/lib/labels";
@@ -156,12 +157,12 @@ export const sortPastEvents = defineAction(z.object({ items: z.array(sortItem).m
   requireRole(ctx, "events");
   const { data, error } = await ctx.supabase.rpc("sort_past_events", { items: i.items });
   duplicate(error, "series");
+  await settleOpen(ctx, i.items.flatMap((x) => x.event_ids));
   return { sorted: data as number };
 }, { revalidate: SORTED });
 
-/** Takes events out of their format (they keep their category). */
-export const unlinkEvents = defineAction(z.object({ event_ids: z.array(uuid).min(1).max(500) }), async (ctx, i) => {
+/** One event to another series, or – null – to one of its own. */
+export const moveEvent = defineAction(z.object({ event_id: uuid, format_id: uuid.nullable() }), async (ctx, i) => {
   requireRole(ctx, "events");
-  const { error } = await ctx.supabase.from("events").update({ format_id: null }).in("id", i.event_ids);
-  dbError(error);
+  await moveToSeries(ctx, i.event_id, i.format_id);
 }, { revalidate: SORTED });

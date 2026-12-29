@@ -63,7 +63,7 @@ export const MISSIONS: Mission[] = [
         purpose: "MESA has no inbox. News comes in two places, so it's worth knowing both.",
         steps: [
           "In MESA: on Home, and as a small badge next to **Volunteer** or **Sugar** in the navigation.",
-          "In Google Chat: your event's Chat space, and direct messages from MESA, for example reminders.",
+          "In Google Chat: your event's **Chat space**, with its button at the top of the event, and direct messages from MESA.",
         ],
         shot: "news",
         tasks: [

@@ -87,7 +87,7 @@ describe("planning cycle end to end", () => {
     expect(data!.map((r) => r.title)).toEqual(["Ghost tour", "Hike", "Pub quiz (planning test)"]);
   });
 
-  it("the series is settled with the idea: one there is, a new one, or none – with its place in Drive", async () => {
+  it("the series is settled with the idea: one there is, or a new one – with its place in Drive", async () => {
     const e = await ctx(USERS.events);
     const tag = `settle${Date.now()}`;
     const of = async (id: string) =>
@@ -106,19 +106,18 @@ describe("planning cycle end to end", () => {
       const { data: place } = await admin.from("drive_series").insert({ category: "Day Trips", name: `${tag} mine` }).select("id").single();
       const { data: known } = await admin.from("event_formats").insert({ name: `${tag} mine`, drive_series_id: place!.id }).select("id").single();
       expect(await accept("Off to the mine", {}, { format_id: known!.id })).toEqual({ event_formats: { name: `${tag} mine` }, event_workspaces: { drive_series: { category: "Day Trips", name: `${tag} mine` } } });
-      // "None" takes the idea's series back.
-      expect((await accept(`${tag} other`, { format_id: null }, { format_id: known!.id })).event_formats).toBeNull();
+      // Not that one after all: one of its own.
+      expect((await accept(`${tag} other`, { format_id: null }, { format_id: known!.id })).event_formats).toEqual({ name: `${tag} other` });
       // One without a place gets the picked one.
       const { data: bare } = await admin.from("event_formats").insert({ name: `${tag} bare` }).select("id").single();
       expect((await accept(`${tag} x`, { format_id: bare!.id, drive_category: "Hikes" })).event_workspaces?.drive_series).toEqual({ category: "Hikes", name: `${tag} bare` });
-      // It may come again: a new series by its name, in the place suggested from the event.
-      expect(await accept(`Day trip to ${tag}burg`, { type: "day_trip", comes_back: true })).toEqual({ event_formats: { name: `${tag}burg` }, event_workspaces: { drive_series: { category: "Day Trips", name: `${tag}burg` } } });
-      // Nothing said: it happens once.
-      expect(await accept(`${tag} jubilee`, {})).toEqual({ event_formats: null, event_workspaces: { drive_series: { category: "Local Events", name: `${tag} jubilee` } } });
-      // A name another one-off has in Drive: the event is made all the same, the question stays open.
-      expect((await accept(`${tag} jubilee`, {})).event_workspaces?.drive_series ?? null).toBeNull();
+      // A new series by its name, in the place suggested from the event.
+      expect(await accept(`Day trip to ${tag}burg`, { type: "day_trip" })).toEqual({ event_formats: { name: `${tag}burg` }, event_workspaces: { drive_series: { category: "Day Trips", name: `${tag}burg` } } });
+      // Nothing picked: its own series, and the next of that name joins it.
+      expect(await accept(`${tag} jubilee`, {})).toEqual({ event_formats: { name: `${tag} jubilee` }, event_workspaces: { drive_series: { category: "Local Events", name: `${tag} jubilee` } } });
+      expect(await accept(`${tag} Jubilee`, {})).toEqual({ event_formats: { name: `${tag} jubilee` }, event_workspaces: { drive_series: { category: "Local Events", name: `${tag} jubilee` } } });
       // Added by the Events team itself.
-      const own = await P.createEvent(e, { cycle_id: cycleId, title: `${tag} own`, type: "standard", helpers_needed: 1, ocs_needed: 1, starts_at: `${Y}-12-10T19:00`, comes_back: true });
+      const own = await P.createEvent(e, { cycle_id: cycleId, title: `${tag} own`, type: "standard", helpers_needed: 1, ocs_needed: 1, starts_at: `${Y}-12-10T19:00` });
       if (!own.ok) throw new Error(own.message);
       expect((await of(own.data.id)).event_formats).toEqual({ name: `${tag} own` });
     } finally {

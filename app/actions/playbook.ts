@@ -16,10 +16,6 @@ export async function resolveEventFolder(input: unknown) {
   return run(A.resolveEventFolder, input);
 }
 
-export async function chooseEventSeries(input: unknown) {
-  return run(A.chooseEventSeries, input);
-}
-
 export async function chooseSeriesFolder(input: unknown) {
   return run(A.chooseSeriesFolder, input);
 }

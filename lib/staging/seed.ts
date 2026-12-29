@@ -44,6 +44,7 @@ import { DEMO_PEOPLE, RETIRED_DEMO_PEOPLE, demoEmail, person, type DemoPerson } 
 import { demoPassword } from "@/lib/staging/password";
 import { importArchive } from "@/scripts/bot-archive.mjs";
 import { applySuggestedSorting } from "@/lib/formatsApply";
+import { settleSeries } from "@/lib/actions/series";
 import { seedPlaybooks } from "@/lib/staging/playbooks";
 import { EVENTS, FIRST_NAMES, LAST_NAMES, NATIONALITIES, PROGRAMS, UNIVERSITIES, type EventKey, type EventType } from "@/lib/staging/content";
 import { removeInternalStaging, seedInternalStaging, type InternalSummary } from "@/lib/staging/internal";
@@ -1173,6 +1174,13 @@ We can’t wait to ${plan.closing}! ✨`;
     ]), "internal events' pricing");
   }
 
+  const count = <T,>(rows: T[], key: (r: T) => string) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [key(r)]: (m[key(r)] ?? 0) + 1 }), {});
+  // 15a'. Every event has its series, with its place in Drive: as when an idea is accepted (2026-12-29).
+  {
+    const all = check(await db.from("events").select("id, title").eq("created_by", TAG).eq("source", "platform").not("status", "in", "(cancelled,dropped)").order("starts_at"), "events for their series");
+    for (const e of all ?? []) await settleSeries({ supabase: db }, e.id);
+  }
+
   // 15b. Appreciation (2026-12-13): the feature on, visibility choices, Sugar notes, reactions, feedback.
   const appreciation = await seedAppreciationStaging(db, {
     rng: new Rng(SEED + 2), now,
@@ -1183,7 +1191,6 @@ We can’t wait to ${plan.closing}! ✨`;
   // 16. The activity log, as the people did it (the triggers wrote "now" and no one).
   await writeActivity(db, { built, cycleRows, ideaRows, descRows, reviews, claims, events, comms: comms[0]!, finance, email, keyOf, eventIds: built.map((b) => b.id), cycleIds: cycleRows.map((c) => c.id), now });
 
-  const count = <T,>(rows: T[], key: (r: T) => string) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [key(r)]: (m[key(r)] ?? 0) + 1 }), {});
   // The pinned status message of every event space (2026-12-25), written by the
   // app's own job code, last: it reads the lists, photos, reports and claims above.
   const chat = new DbChatClient(db);

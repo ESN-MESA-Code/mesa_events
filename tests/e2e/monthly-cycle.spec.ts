@@ -146,7 +146,7 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
   await test.step("the OC runs the under-staffed event anyway", async () => {
     await as(USERS.member);
     await page.goto(`/events/${quizId}`);
-    await expect(page.getByTestId("chat-space")).toContainText("Open the event's Chat space");
+    await expect(page.getByTestId("event-chat")).toHaveAttribute("href", /./);
     await page.getByTestId("understaffed-banner").getByRole("button", { name: "Run it anyway" }).click();
     await expect(page.getByTestId("event-status")).toHaveText("Confirmed");
   });

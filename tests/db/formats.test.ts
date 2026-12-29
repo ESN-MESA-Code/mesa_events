@@ -72,7 +72,7 @@ describe("only the Events team sorts events", () => {
     const r = await P.updateEvent(await actionContext(USERS.oc), { id: ev.id, format_id: format });
     expect(r.ok).toBe(false);
     const e = await P.updateEvent(await actionContext(USERS.events), { id: ev.id, format_id: format });
-    expect(e.ok).toBe(true);
+    if (!e.ok) throw new Error(e.message);
     expect((await admin.from("events").select("category_id").eq("id", ev.id).single()).data!.category_id).toBe(hiking);
   });
 
@@ -106,7 +106,7 @@ describe("accepting an idea", () => {
     const a = await P.acceptIdea(await actionContext(USERS.events), { idea_id: r.data.id, cycle_id: cycle.id, type: "standard", starts_at: `${cycle.month.slice(0, 7)}-11T20:00`, category_id: party });
     if (!a.ok) throw new Error(a.message);
     events.push(a.data.event_id);
-    expect((await admin.from("events").select("category_id, format_id").eq("id", a.data.event_id).single()).data).toEqual({ category_id: party, format_id: null });
+    expect((await admin.from("events").select("category_id, event_formats(name)").eq("id", a.data.event_id).single()).data).toEqual({ category_id: party, event_formats: { name: name("a party") } });
   });
 });
 
