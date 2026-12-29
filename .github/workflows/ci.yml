@@ -23,9 +23,35 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
+  # After a merge: is this exactly the code that passed in the pull request? Then the checks
+  # below are skipped (docs/DEPLOY.md). Only a clear "true" skips them: `!cancelled()` runs them
+  # also when this job failed or was skipped (pull requests), where GitHub would skip them, too –
+  # and a skipped check counts as passed.
+  already-tested:
+    name: Same code as in the pull request
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      same: ${{ steps.compare.outputs.same }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-already-tested.mjs
+
   checks:
     name: Lint, types, unit tests, generated files
-    if: github.ref_type != 'tag'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.ref_type != 'tag' && needs.already-tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -44,7 +70,8 @@ jobs:
 
   db:
     name: Database and RLS tests
-    if: github.ref_type != 'tag'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.ref_type != 'tag' && needs.already-tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -65,7 +92,8 @@ jobs:
 
   e2e:
     name: End-to-end (production build) and bundle scan
-    if: github.ref_type != 'tag'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.ref_type != 'tag' && needs.already-tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -102,7 +130,8 @@ jobs:
 
   docker:
     name: Docker image
-    if: github.ref_type != 'tag'
+    needs: [already-tested]
+    if: ${{ !cancelled() && github.ref_type != 'tag' && needs.already-tested.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -139,18 +168,22 @@ jobs:
           set -e
           test "$code" = "1"
 
-  # Deploys (docs/DEPLOY.md), only once everything above is green.
+  # Deploys (docs/DEPLOY.md), only once everything above is green – here, or on the same code in the pull request.
   deploy-staging:
     name: Staging
-    needs: [checks, db, e2e, docker]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [already-tested, checks, db, e2e, docker]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (
+      (needs.checks.result == 'success' && needs.db.result == 'success' && needs.e2e.result == 'success' && needs.docker.result == 'success') ||
+      (needs.already-tested.result == 'success' && needs.already-tested.outputs.same == 'true') ) }}
     uses: ./.github/workflows/deploy.yml
     with:
       environment: staging
     secrets: inherit
 
   # A release tag does not run the checks again: the tagged commit must already have a green
-  # CI run on main (the push after its merge), which ran the same checks on the same commit.
+  # CI run on main (the push after its merge), which ran the same checks on the same commit or
+  # found that this code had passed them in the pull request.
   main-green:
     name: Tagged commit passed CI on main
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
