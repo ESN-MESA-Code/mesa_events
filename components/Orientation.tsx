@@ -4,7 +4,7 @@
 // (usability review #14). Dismissed per browser – a convenience, so it
 // shows again where storage is unavailable.
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 
 const KEY = "mesa-orientation-dismissed";
 

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, ChevronRight, ListChecks } from "lucide-react";
 import { Panel } from "@/components/Panel";
 import { StepIcon } from "@/components/StepIcon";

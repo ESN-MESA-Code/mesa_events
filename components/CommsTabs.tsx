@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowUpRight, ClipboardList, ListChecks, Repeat, Ticket } from "lucide-react";
 import { TabBar } from "@/components/TabBar";
 

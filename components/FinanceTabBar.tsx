@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Calculator, ListTodo, Receipt, Wallet, type LucideIcon } from "lucide-react";
 import { TabBar } from "@/components/TabBar";
 import type { FinanceTab } from "@/components/FinanceTabs";

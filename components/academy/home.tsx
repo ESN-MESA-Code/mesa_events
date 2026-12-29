@@ -5,7 +5,7 @@
 // Everything reads the progress in this browser (lib/academy/progress.ts); the
 // server renders the "new member" state.
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, Check } from "lucide-react";
 import { MISSIONS } from "@/lib/academy/missions";
 import { overall, useAcademyProgress } from "@/lib/academy/progress";

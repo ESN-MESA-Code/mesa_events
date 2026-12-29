@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Download } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { formatShortDate } from "@/lib/dates";

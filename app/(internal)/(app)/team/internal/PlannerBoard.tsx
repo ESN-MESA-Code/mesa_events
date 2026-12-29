@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { ArrowRight, CalendarDays, Eye, MousePointerClick, Plus, Repeat2, Settings2, Users } from "lucide-react";
 import { Alert, Badge, Button, Field, Input, Select, Textarea } from "@/components/ui";

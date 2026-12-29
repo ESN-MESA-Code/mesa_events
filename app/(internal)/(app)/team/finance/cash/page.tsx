@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { berlinDate, berlinInputToIso, formatCents, formatDate, formatDateTime, nowMs } from "@/lib/dates";

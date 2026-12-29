@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Check, Minus } from "lucide-react";
 import { DateTile } from "@/components/DateTile";
 import { PanelGroup } from "@/components/Panel";

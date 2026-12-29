@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { CalendarDays, ChevronLeft, ChevronRight, DoorOpen, PartyPopper, UserCheck } from "lucide-react";
 import { Badge, PageHeader, buttonVariants } from "@/components/ui";
 import { MonthSelector } from "@/components/MonthSelector";

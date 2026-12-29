@@ -3,7 +3,7 @@
 // (docs/AUDIT-2026-12-20-redesign.md): the "happening now" hero, the
 // priority rows, the volunteer opportunities, the team cards and the
 // section headings.
-import Link from "next/link";
+import Link from "@/components/Link";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight, ChevronRight, Clock, MapPin, QrCode, Users } from "lucide-react";
 import { berlinTime, dueUrgency, formatShortDate } from "@/lib/dates";

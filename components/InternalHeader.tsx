@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Badge } from "@/components/ui";
 import { berlinTime, formatDateTime } from "@/lib/dates";
 import { INTERNAL_KIND_LABELS, INTERNAL_KIND_TONES, type InternalKind } from "@/lib/internal";

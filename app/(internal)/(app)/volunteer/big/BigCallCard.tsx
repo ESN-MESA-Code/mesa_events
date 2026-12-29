@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Bus, Check, Mail, PartyPopper } from "lucide-react";
 import { Alert, Badge, Button, Card, Field, Textarea } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";

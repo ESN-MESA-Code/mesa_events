@@ -6,7 +6,7 @@
 // the mission part that explains it. The workshop's slide tells the same phase
 // by phase (PhaseSlide below).
 import { Fragment, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, MapPin, X } from "lucide-react";
 import { LANES, PHASES, lane, stepsIn, type FlowStep, type LaneId, type Phase } from "@/lib/academy/bigPicture";
 import { MISSIONS } from "@/lib/academy/missions";

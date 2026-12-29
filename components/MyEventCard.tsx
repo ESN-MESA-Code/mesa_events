@@ -1,6 +1,6 @@
 // One of the member's events with its next step (round 2026-11-03 (2)):
 // the card on My events, a short row on Home. Moved out of Home.
-import Link from "next/link";
+import Link from "@/components/Link";
 import { berlinTime, formatCents, formatShortDate } from "@/lib/dates";
 import { DateTile } from "@/components/DateTile";
 import type { NextStep } from "@/lib/checklist";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ExternalLink, FolderOpen, MessageSquare, type LucideIcon } from "lucide-react";
 import { requestChatSpace } from "@/app/actions/roster";
 import { ActionButton } from "@/components/ActionButton";

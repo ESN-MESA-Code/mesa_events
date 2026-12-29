@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Banknote, BookOpen, Calculator, CheckCircle2, ChevronRight, ClipboardCheck, History, Landmark, MessagesSquare, Receipt, ShieldCheck, Users, Wallet } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";

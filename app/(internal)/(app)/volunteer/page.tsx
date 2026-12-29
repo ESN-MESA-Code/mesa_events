@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { CalendarClock, CheckCircle2 } from "lucide-react";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { berlinTime, cycleLabel, dueUrgency, formatDateTime, monthLabel, nowMs } from "@/lib/dates";

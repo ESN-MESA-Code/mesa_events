@@ -6,7 +6,7 @@
 // browser's storage – no server, nothing to break between workshops.
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowLeft, ArrowRight, Check, Expand, MessagesSquare, MonitorPlay, RotateCcw, Sparkles, Timer, UserCog } from "lucide-react";
 import { figtree } from "@/components/fonts";
 import { PhaseSlide } from "@/components/academy/BigPicture";

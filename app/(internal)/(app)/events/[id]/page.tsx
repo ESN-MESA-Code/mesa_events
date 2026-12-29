@@ -5,7 +5,7 @@ import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
 import { titleDoubts } from "@/lib/folderName";
 import { CalendarClock, Ban, CalendarX2, ChevronDown, History, Info, Settings2, TriangleAlert, UserPlus, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { EmptyState } from "@/components/ui";
 import { isMembersOnly, onBigTrack, onOwnTrack } from "@/lib/bigEvents";
 import { Avatar, Callout } from "@/components/EventKit";

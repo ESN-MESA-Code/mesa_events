@@ -4,7 +4,7 @@ import { safeNext } from "@/lib/auth";
 import { CONFIDENTIALITY_VERSION } from "@/lib/legal";
 import { legalHtml } from "@/lib/legalContent";
 import { getViewer } from "@/lib/supabase/session";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { BrandMark } from "@/components/BrandMark";
 import { LangTabs } from "@/components/LangTabs";
 

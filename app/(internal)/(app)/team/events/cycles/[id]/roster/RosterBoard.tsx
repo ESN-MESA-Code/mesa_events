@@ -16,7 +16,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Check, Lightbulb, Star, TriangleAlert, UserPlus, UserX, UsersRound, X } from "lucide-react";
 import { Alert, Badge } from "@/components/ui";
 import { describeError, useAction, type ServerAction } from "@/components/ActionButton";

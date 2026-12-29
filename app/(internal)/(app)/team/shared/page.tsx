@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { z } from "zod";
 import { BarChart3, ChevronLeft, ChevronRight, ShieldCheck, Users } from "lucide-react";
 import { requirePageRole } from "@/lib/access";

@@ -71,3 +71,16 @@ test("resting on a menu link loads its page ahead; passing over it does not, and
   await expect(page).toHaveURL(/\/me$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("My events");
 });
+
+test("opening a page asks the server for this page only, not for every link on it", async ({ as }) => {
+  const page = await as(USERS.events);
+  const ahead: string[] = [];
+  page.on("request", (r) => r.headers()["rsc"] && ahead.push(new URL(r.url()).pathname));
+  for (const path of ["/", "/calendar", "/team/events"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(300);
+  }
+  expect(ahead).toEqual([]);
+});

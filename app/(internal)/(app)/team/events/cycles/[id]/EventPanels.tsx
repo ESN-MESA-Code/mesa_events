@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useOptimistic, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Megaphone } from "lucide-react";
 import { Alert, Button, buttonVariants, Field, Input, Select, Textarea } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";

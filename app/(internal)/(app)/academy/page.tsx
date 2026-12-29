@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { BookOpen, FileText } from "lucide-react";
 import { getViewer } from "@/lib/supabase/session";
 import { AcademyHero, MissionJourney, StartOver } from "@/components/academy/home";

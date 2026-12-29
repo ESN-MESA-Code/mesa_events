@@ -3,7 +3,7 @@
 import { DriveProblemNote } from "@/components/DriveProblemNote";
 import { folderUsable } from "@/lib/driveProblems";
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useRouter } from "next/navigation";
 import { ExternalLink, FolderOpen } from "lucide-react";
 import { Alert, Button, Field, Input, Select, buttonVariants } from "@/components/ui";

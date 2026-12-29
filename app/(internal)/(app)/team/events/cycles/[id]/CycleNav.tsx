@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { usePathname } from "next/navigation";
 import { Check, ChevronLeft } from "lucide-react";
 import { MonthSelector } from "@/components/MonthSelector";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { TZDate } from "@date-fns/tz";
 import { format, startOfISOWeek } from "date-fns";
 import { createSessionClient } from "@/lib/supabase/session";

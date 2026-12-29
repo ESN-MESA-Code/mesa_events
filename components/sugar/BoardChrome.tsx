@@ -3,7 +3,7 @@
 // screens and the sticky "Pass some sugar on" / "Thank <name>" button on
 // phones – the only places to give sugar from (besides Home's reminder).
 // Server component.
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowLeft, Plus } from "lucide-react";
 import { TabBar } from "@/components/TabBar";
 import { buttonVariants } from "@/components/ui";

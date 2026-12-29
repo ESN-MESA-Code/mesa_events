@@ -1,5 +1,5 @@
 // The same status chips and step displays on every page (review C11).
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Check, X } from "lucide-react";
 import { Badge } from "@/components/ui";
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, type EventStatus } from "@/lib/labels";

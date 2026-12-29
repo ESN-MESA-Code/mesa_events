@@ -10,6 +10,11 @@ feature branch ──PR, CI──▶ main ──CI green──▶ staging       
 - **`main` is what comes next.** Every push to `main` runs CI (`.github/workflows/ci.yml`); when
   every job is green, `deploy-staging` migrates the staging database and deploys the app to the
   staging Vercel project.
+- **The same code is not tested twice** (since 2026-12-29). After a merge the job `already-tested`
+  (`scripts/ci-already-tested.mjs`) compares the code on `main` with the code that passed in the pull
+  request. Is it the same, the checks are skipped and staging is deployed at once. Was something else
+  merged in between, was it pushed directly, or can it not find out, all checks run as before.
+  To run them all by hand: a pull request, or an empty commit pushed to `main`.
 - **Production is a version tag on a commit of `main`.** Pushing `v2026.12.22` does not run the checks
   again (since 2026-12-24): the job `main-green` only confirms that the tagged commit already has a
   green CI run on `main`, so tag a commit once its run on `main` has passed. Then `deploy-production` waits for an approval on the GitHub
