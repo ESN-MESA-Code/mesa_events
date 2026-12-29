@@ -2761,6 +2761,14 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **Not in this step:** the app does not list semesters or tags, and
   shows no imported editions. It never changes what people put into the folders.
 
+## 2026-12-29 – The app's Docs in Drive are not read-only any more
+
+- **Drive refuses new content for a Doc that was locked once**, also 20 seconds after unlocking it (403
+  `insufficientFilePermissions`, found by `npm run proof:drive`); one that was never locked can be written over. So the
+  exports would have stayed on their first version. They are not locked now, and say at the top that the next update
+  replaces what is typed into them. This replaces "read-only in Drive" (2026-12-21).
+- Not taken: a new Doc per update (links would lead to the bin); the Docs API (not enabled, untested, and no HTML there).
+
 ## 2026-12-27 – Reusing a description
 
 - **"Start from a previous event" copies the words only.** Date, time, place, meeting point and price are the new

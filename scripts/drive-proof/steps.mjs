@@ -49,13 +49,14 @@ export async function proveDrive(drive, t) {
 
   const info = { ...stamp, kind: "info" };
   const doc = await drive.createDoc(event.id, "Event info", "<p>First.</p>", info);
-  await drive.lockDoc(doc.id);
   await drive.replaceDoc(doc.id, "<p>Second.</p>", info);
+  await drive.replaceDoc(doc.id, "<p>Third.</p>", info);
+  must(!(await drive.getNode(doc.id))?.locked, "the Doc is read-only: Drive would refuse the next update");
   must(same((await drive.getNode(doc.id))?.stamp, info), "the Doc lost its stamp");
   const link = await drive.createShortcut(event.id, "Photos", t.elsewhere, { ...stamp, kind: "photos_link" });
   must((await drive.getNode(link.id))?.targetId === t.elsewhere, "the shortcut does not lead to its folder");
   const late = await listed("Doc and folder by their stamps", async () => (await drive.findStamped(info, event.id)).length === 1 && (await drive.findStamped(stamp)).length === 1);
-  await t.step(`a Doc is written, locked and written again; it and the folder are found by their stamps (after about ${late} s)`);
+  await t.step(`a Doc is written and written over twice; it and the folder are found by their stamps (after about ${late} s)`);
 
   const contents = async () => (await drive.listFiles(event.id)).map((f) => f.id).sort();
   await listed("the folder's files", async () => (await contents()).length === 2);

@@ -65,7 +65,6 @@ class NotConfigured implements ChatClient, DriveClient {
   patchNode = async () => this.fail();
   readers = async () => this.fail();
   createDoc = async () => this.fail();
-  lockDoc = async () => this.fail();
   replaceDoc = async () => this.fail();
   createShortcut = async () => this.fail();
 }

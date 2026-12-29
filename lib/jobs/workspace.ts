@@ -1,6 +1,6 @@
 // The event's workspace in Drive (2026-12-21), see lib/workspace.ts:
 // * drive.workspace_sync – the event's folder (lib/jobs/driveFolders.ts), the
-//   two Docs the app writes exported again (read-only in Drive), a shortcut
+//   two Docs the app writes exported again (over whatever was typed into them), a shortcut
 //   "Photos" to the event's photo folder, the folder's files listed into
 //   event_workspaces (coalescing: saves in a row make one sync). A cancelled
 //   event keeps its folder; the info Doc says so;
@@ -203,9 +203,7 @@ function appFiles(deps: JobDeps, claim: Claim, eventId: string, folderId: string
         await claim.hold();
         return client.replaceDoc(node.id, html, stamp);
       }
-      const doc = await make(kind, () => client.createDoc(folderId, LABEL[kind], html, stamp));
-      await client.lockDoc(doc.id);
-      return doc;
+      return make(kind, () => client.createDoc(folderId, LABEL[kind], html, stamp));
     },
   };
 }

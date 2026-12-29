@@ -530,7 +530,7 @@ export const MISSIONS: Mission[] = [
           "**Before the event**: **Lessons from the last run** on top – Do this next time, What went wrong, What went well, the prep work, the materials, team size, contacts and money. Then this run's **Prep work** (each step with how long before the event it starts, turned into a date) and **Materials** – tick them as you go. **Take over the lists** copies the last run's lists, nothing ticked. The Overview shows “This event ran before” with a link.",
           "**After the event**: **This run in numbers** (from what MESA knows) and this run's debrief – the OC writes it with the report, the hand-in's last step **Report & debrief**. Fix the prep list and materials for next time, then **Save the lists**.",
           "The event's team and the Events team write the lists; everyone who can open the event reads them and the debrief. No participant names.",
-          "**Workspace in Drive**: a folder per event, with the description and an info Doc that MESA keeps in it (read-only – change them in MESA). Put your own material next to them, so the next team can copy it over.",
+          "**Workspace in Drive**: a folder per event, with the description and an info Doc that MESA keeps in it (change them in MESA: what is typed into those Docs is replaced). Put your own material next to them, so the next team can copy it over.",
           "On the Overview, Status lists **Report & debrief** last under After.",
         ],
         shot: "playbook",
