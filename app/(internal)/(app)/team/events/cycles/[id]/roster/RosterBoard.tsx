@@ -259,6 +259,15 @@ export function RosterBoard({
     setSheet(true);
   };
 
+  const lead = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = lead.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() => el.parentElement?.style.setProperty("--lead", `${el.offsetHeight}px`));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
   // Leaving with a change still waiting would lose it.
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -364,9 +373,9 @@ export function RosterBoard({
           <PeoplePanel sheet={sheet} onClose={closeSlot} />
 
           <section aria-label="Events" className="@container min-w-0 [--roster-cols:3.25rem_minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(0,1.65fr)_1.75rem]">
-            <div className={cn("mb-1.5 rounded-xl border bg-white px-3 py-2 shadow-sm", picked ? "sticky top-2 z-20 border-esn shadow-md" : "border-gray-200")}>
-              {/* With someone picked, phones keep the space for the events. */}
-              <div className={cn("mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2", picked && "max-md:hidden")}>
+            <div className={cn("mb-1.5 rounded-xl border bg-white px-3 py-2 shadow-sm", picked ? "sticky top-2 z-20 border-esn shadow-md max-lg:top-[calc(0.25rem-var(--lead,0px))]" : "border-gray-200")}>
+              {/* Narrow screens: with someone picked this line scrolls away and only the person stays in view (--lead). */}
+              <div ref={lead} className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-1.5">
                 <div className="mr-auto inline-flex max-w-full flex-wrap rounded-lg bg-gray-100 p-0.5" role="group" aria-label="Show events">
                   {(
                     [

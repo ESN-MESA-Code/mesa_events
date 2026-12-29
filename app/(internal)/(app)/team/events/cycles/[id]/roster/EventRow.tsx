@@ -295,7 +295,7 @@ function PersonChip({ a, ev }: { a: BoardAssignment; ev: BoardEvent }) {
           type="button"
           aria-pressed={chosen}
           onClick={() => pick(chosen ? null : person.id)}
-          className={cn("inline-flex min-h-5.5 min-w-0 items-center gap-1 rounded-full pl-2.5 text-left leading-tight", RING, removable ? "pr-0.5" : "pr-2.5", removable && !inline && "can-hover:pr-2.5")}
+          className={cn("inline-flex min-h-5.5 min-w-0 items-center gap-1 rounded-full pl-2.5 max-md:min-h-8.5 text-left leading-tight", RING, removable ? "pr-0.5" : "pr-2.5", removable && !inline && "can-hover:pr-2.5")}
         >
           {me && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
           {a.pending && confirmed && <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
