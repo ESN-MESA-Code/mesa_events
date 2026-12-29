@@ -1,4 +1,4 @@
-// The reimbursement rules in force, for the Academy's receipt studio: the
+// The reimbursement rules in force, for the Academy's receipt calculator: the
 // newest version whose effective_from has passed (members may read them,
 // RLS "Members read policies"); the spec's rules if none can be read.
 import { createSessionClient } from "@/lib/supabase/session";

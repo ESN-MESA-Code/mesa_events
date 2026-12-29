@@ -72,9 +72,11 @@ export default async function AppLayout({ children, modal }: { children: React.R
           </div>
         </div>
       </header>
-      <main id="content" tabIndex={-1} className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8 focus:outline-none">{children}</main>
-      {/* MESA Academy: the current task while a member practises in the app (browser-only, renders nothing otherwise). */}
-      <MissionBar />
+      <main id="content" tabIndex={-1} className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8 focus:outline-none">
+        {/* MESA Academy: the task a member came here for (browser-only, renders nothing otherwise). */}
+        <MissionBar />
+        {children}
+      </main>
       {appreciation && modal}
       <BottomTabs nav={nav} />
     </>

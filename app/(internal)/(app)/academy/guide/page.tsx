@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import QRCode from "qrcode";
 import { TriangleAlert } from "lucide-react";
 import { appBaseUrl } from "@/lib/env";
@@ -6,15 +7,17 @@ import { EXPENSE_KIND_LABELS, ruleText } from "@/lib/reimbursement";
 import { EVENT_TYPE_LABELS } from "@/lib/labels";
 import { rulesInForce } from "@/lib/academy/rules";
 import { ACADEMY_CONFIG, HELP_IN_APP } from "@/lib/academy/config";
+import { LOOKUP } from "@/lib/academy/quickReference";
+import { WHO, YOUR_EVENT, YOUR_EVENT_QUESTIONS } from "@/lib/academy/yourEvent";
+import { cn } from "@/lib/utils";
 import { PrintButton } from "@/components/academy/client";
-import { PrintStyles, ToFillIn } from "@/components/academy/ui";
-import { BrandMark } from "@/components/BrandMark";
+import { PrintStyles, Questions, Rich, ToFillIn } from "@/components/academy/ui";
 
 export const metadata: Metadata = { title: "Quick Reference – MESA Academy" };
 
-function Sheet({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Sheet({ n, id, title, children }: { n: number; id: string; title: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`sheet-${n}`} className={`print-avoid rounded-3xl border border-gray-200 bg-white p-5 shadow-card print:rounded-none print:border-0 print:p-0 print:shadow-none sm:p-8 ${n > 1 ? "print-break" : ""}`} data-testid={`guide-page-${n}`}>
+    <section id={id} aria-labelledby={`sheet-${n}`} className={`scroll-mt-4 print-avoid rounded-3xl border border-gray-200 bg-white p-5 shadow-card print:rounded-none print:border-0 print:p-0 print:shadow-none sm:p-8 ${n > 1 ? "print-break" : ""}`} data-testid={`guide-page-${n}`}>
       <div className="flex items-center justify-between gap-3 border-b-2 border-esn pb-3">
         <h2 id={`sheet-${n}`} className="text-xl font-extrabold tracking-tight text-esn sm:text-2xl">
           {title}
@@ -54,10 +57,21 @@ export default async function GuidePage() {
       <div className="flex flex-wrap items-end gap-3" data-no-print>
         <div className="mr-auto">
           <h1 className="text-[1.75rem] font-bold tracking-tight text-gray-900">MESA Quick Reference</h1>
-          <p className="mt-1 text-[15px] text-gray-500">Three pages to keep. Print it, or “Save as PDF” in the print dialog.</p>
+          <p className="mt-1 text-[15px] text-gray-500">Three pages to look things up, on your phone or on paper.</p>
         </div>
         <PrintButton label="Print or save as PDF" />
       </div>
+      <nav aria-label="On this page" className="flex flex-wrap gap-2" data-no-print>
+        {[
+          ["find", "Where do I…?"],
+          ["your-event", "When you have an event"],
+          ["money", "Your money back"],
+        ].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-esn hover:bg-esn/[0.06]">
+            {label}
+          </a>
+        ))}
+      </nav>
       {local && (
         <p className="flex gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" role="status">
           <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -65,108 +79,73 @@ export default async function GuidePage() {
         </p>
       )}
 
-      <Sheet n={1} title="Getting started">
-        <div className="flex items-center gap-3 md:col-span-2 print:col-span-2">
-          <BrandMark tone="dark" />
-          <p className="text-sm text-gray-600">Your mission. Your team. Your MESA.</p>
-        </div>
-        <Box title="🔑 Signing in">
-          <ol>
-            <li>
-              Open <b>{base.replace(/^https?:\/\//, "")}</b> → <b>Sign in with Google</b> with your <b>@esnmesa.org</b> account.
-            </li>
-            <li>First time: accept the <b>Confidentiality</b> rules, then choose how visible your thank-you notes are (changeable under your initials → Profile &amp; visibility), and where to start: the Academy or the app.</li>
-            <li>Phone: add a shortcut to your home screen.</li>
-          </ol>
-        </Box>
-        <Box title="🏕️ Home – your basecamp">
+      <Sheet n={1} id="find" title="Where do I…?">
+        {LOOKUP.map((g) => (
+          <Box key={g.title} title={g.title} wide>
+            <dl className="divide-y divide-gray-100">
+              {g.rows.map((r) => (
+                <div key={r.want} className="grid gap-x-4 py-1.5 sm:grid-cols-[17rem_minmax(0,1fr)] print:grid-cols-[17rem_minmax(0,1fr)] print:py-1">
+                  <dt className="text-gray-600">{r.want}</dt>
+                  <dd>
+                    {r.href ? (
+                      <Link href={r.href} className="text-esn [&_strong]:text-inherit underline decoration-esn/30 underline-offset-2 hover:decoration-esn print:text-gray-900 print:no-underline">
+                        <Rich text={r.where} />
+                      </Link>
+                    ) : (
+                      <Rich text={r.where} />
+                    )}
+                    {r.note && <span className="text-gray-500"> · {r.note}</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </Box>
+        ))}
+        <Box title="Where to find help" wide>
           <ul>
-            <li>
-              <b>Three figures</b>: your to-dos, open volunteer slots, your upcoming events.
-            </li>
-            <li>
-              <b>Your priorities</b>: what needs you, most urgent first. Empty = you’re up to date.
-            </li>
-            <li>
-              <b>Help wanted</b>: open slots anyone can claim. <b>Coming up in MESA</b>: the next weeks.
-            </li>
+            {HELP_IN_APP.map((h) => (
+              <li key={h.what}>
+                <b>{h.what}</b> → {h.where}
+              </li>
+            ))}
+            {ACADEMY_CONFIG.contacts.map((c) => (
+              <li key={c.topic}>
+                <b>{c.topic}</b> → {c.who ?? <ToFillIn what="who" />}
+                {": "}
+                {c.how ?? <ToFillIn what="how to reach them" />}
+              </li>
+            ))}
           </ul>
-        </Box>
-        <Box title="🔔 Tasks and news">
-          <ul>
-            <li>
-              No inbox in MESA. News comes as: <b>Your priorities</b> on Home, <b>badges</b> in the navigation (Volunteer, Sugar), and <b>Google Chat</b> – your event’s Chat space and direct messages from MESA.
-            </li>
-            <li>Turn on Google Chat notifications on your phone.</li>
-            <li>
-              <b>Calendar</b>: also shows how your events get into your own calendar.
-            </li>
-          </ul>
-        </Box>
-        <Box title="🧭 Finding events">
-          <ul>
-            <li>
-              <b>Calendar</b>: Everything · ESN events · Internal · Mine; Month or List.
-            </li>
-            <li>
-              <b>Event page</b>: date, place, capacity, price, status; <b>Team</b> (OC and helpers); <b>Open the event’s Chat space</b>.
-            </li>
-            <li>
-              <b>My events</b>: everything you’re OC or helper of, with your next step.
-            </li>
-          </ul>
-        </Box>
-        <Box title="📱 Phone or laptop?" wide>
-          Both work. On a phone the bottom bar has <b>Home, My events, Calendar, Sugar</b>; <b>Menu</b> opens every other page. On a laptop everything is in the top bar; your team pages are under <b>Team</b>.
         </Box>
       </Sheet>
 
-      <Sheet n={2} title="Everyday MESA">
-        <Box title="🙋 Volunteering – three ways">
+      <Sheet n={2} id="your-event" title="When you have an event">
+        {YOUR_EVENT.map((st) => (
+          <Box key={st.id} title={st.title} wide>
+            <ul className="!list-none !pl-0">
+              {st.items.map((i) => (
+                <li key={i.text} className="grid grid-cols-[4.75rem_minmax(0,1fr)] gap-x-2">
+                  <span className={cn("mt-0.5 h-fit w-fit rounded-md px-1.5 py-px text-xs font-semibold", i.who === "oc" ? "bg-esn text-white print:bg-white print:text-esn print:ring-1 print:ring-esn" : i.who === "helper" ? "bg-success-soft text-emerald-900" : "bg-gray-100 text-gray-700")}>{WHO[i.who]}</span>
+                  <Rich text={i.text} />
+                </li>
+              ))}
+            </ul>
+          </Box>
+        ))}
+      </Sheet>
+
+      <Sheet n={3} id="money" title="Your money back">
+        <Box title="In four steps" wide>
           <ol>
             <li>
-              <b>Monthly form</b> (Volunteer → ESN events): how keen you are to be OC or helper per event, how many events you can do. <b>You submit once</b> – then it’s locked.
+              <b>Keep the paper receipt.</b> A photo isn&apos;t enough.
             </li>
             <li>
-              <b>Office hours &amp; Stammtisch</b>: <b>Help</b> on a free date. Drop out up to 48 h before.
+              Register it on the event&apos;s <b>Hand-in</b> page. Not for an event: <b>Expenses → Expense not for an event</b>. Add your <b>Payout details</b> once.
             </li>
+            <li>The paper: {ACADEMY_CONFIG.receiptDropOff ? <b>{ACADEMY_CONFIG.receiptDropOff}</b> : <ToFillIn what="where receipts are handed in" />}.</li>
             <li>
-              <b>Trips &amp; big events</b>: <b>I’d like to help</b> – the Events team picks.
-            </li>
-          </ol>
-          <p className="mt-1.5">
-            Missed the form? Claim an <b>open slot</b> on the event page (Home → Help wanted).
-          </p>
-        </Box>
-        <Box title="🤝 Your event team">
-          <ul>
-            <li>
-              <b>OC</b> owns the event: description, attendance list, hand-in. <b>Helper</b> helps on the day.
-            </li>
-            <li>
-              The <b>Chat space</b> opens when the month’s roster is confirmed – questions go there.
-            </li>
-            <li>
-              <b>Status</b> on the event’s Overview: Before · On the day · After.
-            </li>
-            <li>
-              Can’t make it? <b>Drop out</b> on the event page, early. No health details needed.
-            </li>
-          </ul>
-        </Box>
-        <Box title="🧾 Getting your money back" wide>
-          <ol>
-            <li>
-              <b>Keep the paper receipt (Beleg).</b> No photos – Finance needs the original.
-            </li>
-            <li>
-              Register it: event → <b>Hand-in → Receipts</b>. Not for an event: <b>Expenses → Expense not for an event</b>. Add your <b>payout details</b> once.
-            </li>
-            <li>
-              Hand the paper receipt to Finance: {ACADEMY_CONFIG.receiptDropOff ? <b>{ACADEMY_CONFIG.receiptDropOff}</b> : <ToFillIn what="where receipts are handed in" />}
-            </li>
-            <li>
-              Follow it on <b>Expenses</b>: Registered → Paper receipt received → Checked → Paid (monthly payouts).
+              <b>Expenses</b> shows where it stands. Payouts are monthly.
             </li>
           </ol>
           <p className="mt-2 text-xs text-gray-500">What MESA pays back (rules {source}; Finance confirms each amount):</p>
@@ -204,65 +183,24 @@ export default async function GuidePage() {
             </table>
           </div>
         </Box>
-      </Sheet>
-
-      <Sheet n={3} title="Community and support">
-        <Box title="💜 Sugar – say thank you">
-          <ul>
-            <li>
-              <b>Sugar → Thank someone</b>: to a member or a whole team; public or private, signed or anonymous, with a drawing if you like.
-            </li>
-            <li>Be specific: what they did, and what difference it made.</li>
-            <li>Anonymous public notes wait for the recipient’s OK.</li>
-          </ul>
-        </Box>
-        <Box title="💡 Ideas – shape next month">
-          <ul>
-            <li>
-              <b>Ideas → Propose an idea</b>: what is it, why would internationals love it, rough costs?
-            </li>
-            <li>You become the OC by default; you can run it with up to five people.</li>
-            <li>
-              Stuck? <b>Get inspired</b>: earlier events to propose again.
-            </li>
-          </ul>
-        </Box>
-        <Box title="🆘 Where to find help" wide>
-          <ul>
-            {HELP_IN_APP.map((h) => (
-              <li key={h.what}>
-                <b>{h.what}</b> → {h.where}
-              </li>
-            ))}
-            {ACADEMY_CONFIG.contacts.map((c) => (
-              <li key={c.topic}>
-                <b>{c.topic}</b> → {c.who ?? <ToFillIn what="who" />}
-                {": "}
-                {c.how ?? <ToFillIn what="how to reach them" />}
-              </li>
-            ))}
-          </ul>
-        </Box>
-        <Box title="✅ Useful reminders">
-          <ul>
-            <li>Answer the volunteer form every month – before its deadline.</li>
-            <li>Keep every paper receipt; hand it in soon.</li>
-            <li>Drop out early – an open slot a week ahead is easy to fill.</li>
-            <li>Check Your priorities once a week.</li>
-            <li>Something confusing in the app? Press Feedback.</li>
-          </ul>
-        </Box>
-        <Box title="🎓 MESA Academy – anytime">
+        <Box title="MESA Academy">
           <div className="flex items-center gap-4">
             <div className="h-28 w-28 shrink-0 rounded-lg bg-white p-1.5 ring-1 ring-gray-200 [&_svg]:h-full [&_svg]:w-full" role="img" aria-label={`QR code for ${academyUrl}`} dangerouslySetInnerHTML={{ __html: qr }} data-testid="guide-qr" />
             <p>
-              The five missions, the role paths and the glossary, at your own pace:
+              The big picture, the missions and the glossary:
               <br />
               <b className="break-all">{academyUrl.replace(/^https?:\/\//, "")}</b>
             </p>
           </div>
         </Box>
       </Sheet>
+
+      <section aria-labelledby="questions-title" data-no-print>
+        <h2 id="questions-title" className="text-lg font-bold text-gray-900">
+          Something about your event not as described?
+        </h2>
+        <Questions items={YOUR_EVENT_QUESTIONS} />
+      </section>
     </div>
   );
 }

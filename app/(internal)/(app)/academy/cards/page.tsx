@@ -10,7 +10,8 @@ export const metadata: Metadata = { title: "Mission cards – MESA Academy" };
 
 // Operation MESA's five mission cards: readable on a phone, printable (two to
 // an A4 page). The boxes are for ticking with a pen or a finger – they are
-// not the Academy's saved progress.
+// not the Academy's saved progress. A card is its mission's tasks and questions
+// (lib/academy/missions.ts), so there is nothing of its own to keep up to date.
 export default function CardsPage() {
   return (
     <div className="mx-auto max-w-3xl print:max-w-none">
@@ -33,19 +34,25 @@ export default function CardsPage() {
             </div>
             <div className="p-5">
               <p className="text-[15px] font-semibold text-gray-900">🎯 {m.objective}</p>
-              <ol className="mt-3 space-y-2">
-                {m.card.actions.map((a, j) => (
-                  <li key={a} className="flex items-start gap-3 text-[15px] text-gray-800">
-                    <input type="checkbox" aria-label={`Done: ${a}`} className="mt-0.5 h-5 w-5 shrink-0 accent-esn" />
-                    <span>
-                      <span className="font-semibold text-esn">{j + 1}.</span> {a}
-                    </span>
-                  </li>
+              {m.parts.some((p) => p.tasks.length > 0) && (
+                <>
+                  <h3 className="mt-3 text-sm font-bold text-esn">Have a look in MESA</h3>
+                  <ul className="mt-2 space-y-2">
+                    {m.parts.flatMap((p) => p.tasks).map((t) => (
+                      <li key={t.id} className="flex items-start gap-3 text-[15px] text-gray-800">
+                        <input type="checkbox" aria-label={`Done: ${t.text}`} className="mt-0.5 h-5 w-5 shrink-0 accent-esn" />
+                        {t.text}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <h3 className="mt-4 text-sm font-bold text-esn">Answer together</h3>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px] text-gray-800">
+                {m.parts.map((p) => (
+                  <li key={p.id}>{p.check.question}</li>
                 ))}
-              </ol>
-              <p className="mt-4 rounded-xl bg-warning-soft px-3.5 py-2.5 text-sm text-gray-800">
-                <strong>⭐ Bonus:</strong> {m.card.bonus}
-              </p>
+              </ul>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-gray-300 pt-3 text-sm text-gray-600">
                 <span>Name: ____________________</span>
                 <span className="flex items-center gap-2">
@@ -54,7 +61,7 @@ export default function CardsPage() {
                 </span>
               </div>
               <p className="mt-2 text-xs text-gray-500" data-no-print>
-                Stuck? The full mission with screenshots:{" "}
+                The answers are in the mission:{" "}
                 <Link href={`/academy/${m.id}`} className="text-esn underline">
                   Mission {m.number} in the Academy
                 </Link>

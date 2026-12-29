@@ -2832,3 +2832,17 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **`public.leaderboard()` is dropped:** without a page since 2026-12-13, but every member could still ask the API
   for everybody's counts. The redirects of old addresses (`/leaderboard`, `/team/reliability`,
   `/team/internal/activity`, `/team/comms/esn-activities`) go too.
+
+## 2026-12-29 – MESA Academy: shorter, and doable without an event
+
+- **Every mission can be finished by every member.** Much of Mission 03 needed an event of one's own
+  (My events, Status, Playbook, Hand-in), yet every task counted for the badge. Those steps are now a
+  checklist in the Quick Reference, "When you have an event".
+- **The big picture comes first** (asked for by the user): the start button leads there, but nothing is
+  locked, because a member with a concrete question shouldn't have to click through it.
+- **Role paths and "Your first 30 days" are gone** (asked for by the user). Who does what is on the
+  big picture. Scenarios, XP, bonus tasks, the MESA Ready page, the guided overlay and the practice
+  studios (except the receipt calculator) went too: the same facts stood in up to six places, and each
+  copy went out of date by itself. Old links redirect; earned badges stay.
+- **Labels are tested.** Text in **bold** must be a label in the app's code
+  (`tests/unit/academyContent.test.ts`), so a renamed button fails a test instead of misleading members.

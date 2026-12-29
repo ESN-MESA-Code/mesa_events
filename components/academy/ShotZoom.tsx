@@ -5,7 +5,14 @@
 // scrolled and zoomed. A native <dialog>: Esc closes it, focus stays inside.
 import { useRef } from "react";
 import { Maximize2, X } from "lucide-react";
-import type { ShotData } from "./Scenario";
+
+export interface ShotData {
+  src: string;
+  srcSm: string;
+  width: number;
+  height: number;
+  marks: Array<{ n: number; label: string; x: number; y: number; w: number; h: number }>;
+}
 
 export function ShotZoom({ shot, caption, mobile }: { shot: ShotData; caption: string; mobile?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -41,7 +48,7 @@ export function ShotZoom({ shot, caption, mobile }: { shot: ShotData; caption: s
             <div className="min-w-0 overflow-auto bg-gray-100 p-3">
               <div className={`relative mx-auto w-full overflow-hidden rounded-lg bg-white shadow ${mobile ? "max-w-[420px]" : "min-w-[640px] max-w-[1200px]"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={shot.src} alt={`Screenshot of MESA: ${caption} (demo data). The numbered markers are listed beside it.`} width={shot.width} height={shot.height} className="block h-auto w-full" />
+                <img loading="lazy" src={shot.src} alt={`Screenshot of MESA: ${caption} (demo data). The numbered markers are listed beside it.`} width={shot.width} height={shot.height} className="block h-auto w-full" />
                 {shot.marks.map((m) => (
                   <span key={m.n} aria-hidden="true">
                     <span className="pointer-events-none absolute rounded-md outline-2 outline-offset-2 outline-[#F39A3C] outline-dashed" style={{ left: `${m.x}%`, top: `${m.y}%`, width: `${m.w}%`, height: `${m.h}%` }} />

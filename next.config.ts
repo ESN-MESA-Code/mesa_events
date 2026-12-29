@@ -47,6 +47,16 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "1mb",
     },
   },
+  // Academy pages that were merged into others (2026-12-29): old links and bookmarks still arrive.
+  async redirects() {
+    return [
+      { source: "/academy/first-30-days", destination: "/academy", permanent: false },
+      { source: "/academy/complete", destination: "/academy", permanent: false },
+      { source: "/academy/paths", destination: "/academy/big-picture", permanent: false },
+      { source: "/academy/paths/:path(helper|organizer)", destination: "/academy/guide#your-event", permanent: false },
+      { source: "/academy/paths/:path", destination: "/academy/big-picture", permanent: false },
+    ];
+  },
   // Static files skip proxy.ts; they get the basic headers here.
   async headers() {
     return [

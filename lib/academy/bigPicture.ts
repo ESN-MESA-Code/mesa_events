@@ -66,7 +66,7 @@ export const STEPS: FlowStep[] = [
     lane: "members",
     phase: "ideas",
     title: "Propose an idea",
-    detail: "Any member pitches an event for next month – what it is, why internationals would love it, rough costs. You become its OC by default.",
+    detail: "Any member pitches an event: what it is, why internationals would love it, rough costs. By default you become its OC.",
     where: "Ideas → Propose an idea",
     mission: "events",
   },
@@ -134,7 +134,7 @@ export const STEPS: FlowStep[] = [
     lane: "finance",
     phase: "description",
     title: "Approve the price",
-    detail: "Finance approves the event's budget and price – or asks for changes. Finance has the final say.",
+    detail: "Finance approves the event's pricing, declines it, or discusses it with the team in the Chat space.",
     where: "Team → Finance → Event budgets",
   },
   {
@@ -229,7 +229,7 @@ export const SIDE_TRACKS: Array<{ title: string; emoji: string; who: string; ste
     who: "HR · every member",
     steps: [
       "HR plans the semester's internal events: office hours, Stammtisch, talks.",
-      "Members take a duty – Help or Full – and can drop out up to 48 h before.",
+      "Members put themselves down with Be OC or Help, and can drop out up to 48 h before.",
     ],
     where: "Volunteer → Office hours & Stammtisch",
     mission: "events",
@@ -241,9 +241,8 @@ export const stepsIn = (laneId: LaneId, phaseId: string) => STEPS.filter((s) => 
 
 /**
  * The life of one event, in nine stages – the simple view above the month's
- * swimlanes (round 2026-12-21). Each stage says what happens, which teams
- * take part (LANES), where it lives in MESA and which part of which mission
- * practises it. Same facts as STEPS above and the missions; nothing new.
+ * swimlanes. Each stage says what happens, which teams take part (LANES),
+ * where it lives in MESA and which mission part explains it.
  */
 export interface Stage {
   id: string;
@@ -252,8 +251,7 @@ export interface Stage {
   what: string;
   teams: LaneId[];
   where: string;
-  /** The mission part that practises it: "teamwork#playbook". */
-  learn?: { mission: MissionId; part?: string; label: string };
+  learn: { mission: MissionId; part: string };
 }
 
 export const LIFECYCLE: Stage[] = [
@@ -261,81 +259,81 @@ export const LIFECYCLE: Stage[] = [
     id: "idea",
     name: "Idea",
     emoji: "💡",
-    what: "A member proposes an event for next month – what it is, why internationals would love it, rough costs – and becomes its OC by default. The Events team accepts, merges or says “Not this time”.",
+    what: "A member proposes an event and usually becomes its OC. The Events team accepts it, moves it, merges it or says “Not this time”.",
     teams: ["members", "events"],
-    where: "Ideas → Propose an idea",
-    learn: { mission: "events", part: "idea", label: "Propose an event idea" },
+    where: "Ideas",
+    learn: { mission: "events", part: "idea" },
   },
   {
     id: "planning",
-    name: "Planning",
+    name: "Schedule",
     emoji: "🗓️",
-    what: "The Events team builds the month's schedule from the ideas and sets each event's type. Trips and big events are planned on their own, often months ahead.",
+    what: "The Events team builds next month's schedule from the ideas. Trips and big events are planned separately, often months ahead.",
     teams: ["events"],
-    where: "Team → Events → the month",
-    learn: { mission: "events", part: "browse", label: "The month takes shape: find events" },
+    where: "Calendar",
+    learn: { mission: "events", part: "browse" },
   },
   {
     id: "volunteers",
-    name: "Volunteer sign-up",
+    name: "Volunteers",
     emoji: "🙋",
-    what: "The volunteer form opens on the 10th: members say how keen they are to be OC or helper. After the 15th the allocation places people and the Events team confirms the roster. Open slots stay claimable for everyone.",
+    what: "The monthly form asks who wants to be OC or helper. After its deadline the Events team confirms the teams. Places that stay free can be claimed by any member.",
     teams: ["members", "events"],
-    where: "Volunteer · Home → Help wanted",
-    learn: { mission: "events", part: "form", label: "Fill in the monthly volunteer form" },
+    where: "Volunteer, and Help wanted on Home",
+    learn: { mission: "events", part: "form" },
   },
   {
     id: "preparation",
     name: "Preparation",
     emoji: "📝",
-    what: "The team forms and its Chat space opens. The OC reads the Playbook of earlier runs, writes the description and sets the price; Comms reviews it, Finance approves the price. Then it's posted to the Chat space and Comms advertises it.",
+    what: "The team gets its Chat space. The OC writes the description and sets the price. Comms approves the text and Finance the price, then MESA posts it and Comms advertises.",
     teams: ["staff", "comms", "finance"],
-    where: "Event → Playbook · Description · Chat space",
-    learn: { mission: "teamwork", part: "description", label: "The description: what participants read" },
+    where: "Event page: Playbook and Description",
+    learn: { mission: "teamwork", part: "description" },
   },
   {
     id: "day",
     name: "Event day",
     emoji: "🎯",
-    what: "Participants sign in on the attendance list from the QR code – it counts for ESN's funding. If the team sells something, it runs the cash box. At the end the OC signs both off.",
+    what: "Participants sign in from a QR code, which counts towards ESN's funding. If the team sells something, it counts the cash box. The OC signs both off.",
     teams: ["staff"],
-    where: "Event → Attendance · Cash",
-    learn: { mission: "teamwork", part: "event-day", label: "On the day: attendance list and cash box" },
+    where: "Event page: Attendance and Cash",
+    learn: { mission: "teamwork", part: "event-day" },
   },
   {
     id: "handin",
     name: "Hand-in",
     emoji: "📦",
-    what: "The same evening or the next day: the signed-off list, photos in Drive, the OC's event report, who was missing, everyone's receipts. Comms and the board then upload it to ESN Activities.",
+    what: "Photos, receipts and the OC's report. Afterwards the event goes on ESN Activities.",
     teams: ["staff", "comms", "board"],
-    where: "Event → Hand-in",
-    learn: { mission: "teamwork", part: "hand-in", label: "After the event: the hand-in and the feedback" },
-  },
-  {
-    id: "feedback",
-    name: "Feedback",
-    emoji: "⭐",
-    what: "The day after, the OC posts the participants' feedback link (Copy message) in the event's WhatsApp group. The ratings show from 3 responses.",
-    teams: ["staff"],
-    where: "Event → Feedback",
-    learn: { mission: "teamwork", part: "hand-in", label: "After the event: the hand-in and the feedback" },
+    where: "Event page: Hand-in",
+    learn: { mission: "teamwork", part: "hand-in" },
   },
   {
     id: "playbook",
-    name: "Playbook",
+    name: "Lessons learned",
     emoji: "📘",
-    what: "The OC's debrief, the hand-in's last step with the report, is for the next team that runs the event – would you run it again, what went well, what should change. The next run reads it on the Playbook and starts from its lists.",
+    what: "The OC asks participants for feedback and writes down what the next team should know. It shows up in the Playbook when the event runs again.",
     teams: ["staff", "events"],
-    where: "Event → Playbook",
-    learn: { mission: "teamwork", part: "playbook", label: "For the next team: the Playbook" },
+    where: "Event page: Feedback and Playbook",
+    learn: { mission: "teamwork", part: "hand-in" },
   },
   {
     id: "money",
-    name: "Reimbursement & thanks",
+    name: "Money back",
     emoji: "💶",
-    what: "Everyone registers their own receipts and hands in the paper receipt; Finance checks each claim and pays it with the monthly payout, and checks the cash box. And someone says thank you – with Sugar.",
+    what: "Finance checks each paper receipt and pays it back with the monthly payout.",
     teams: ["members", "finance"],
-    where: "Expenses · Team → Finance · Sugar",
-    learn: { mission: "money", part: "follow", label: "Hand it in and follow it" },
+    where: "Expenses",
+    learn: { mission: "money", part: "register" },
+  },
+  {
+    id: "thanks",
+    name: "Thank you",
+    emoji: "💜",
+    what: "Someone made it a good evening? Thank them with a sugar note. Then it starts again, with the next idea.",
+    teams: ["members"],
+    where: "Sugar",
+    learn: { mission: "community", part: "sugar" },
   },
 ];

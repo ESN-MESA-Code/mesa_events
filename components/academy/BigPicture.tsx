@@ -70,7 +70,7 @@ function Details({ step, onClose }: { step: FlowStep; onClose: () => void }) {
       </p>
       {m && (
         <Link href={`/academy/${m.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-esn hover:underline">
-          Practise it: Mission {m.number} – {m.title} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          Mission {m.number}: {m.title} <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       )}
     </div>
@@ -196,7 +196,8 @@ export function Lifecycle() {
   const [sel, setSel] = useState(0);
   const stage = LIFECYCLE[sel];
   const detail = (s: Stage) => {
-    const m = s.learn && missionOf(s.learn.mission);
+    const m = missionOf(s.learn.mission)!;
+    const part = m.parts.find((p) => p.id === s.learn.part)!;
     return (
       <div className="rounded-xl border border-esn/15 bg-white p-4 shadow-card sm:p-5" data-testid="stage-details">
         <p className="text-xs font-bold uppercase tracking-[0.08em] text-esn-secondary">
@@ -219,11 +220,9 @@ export function Lifecycle() {
             <span className="font-semibold">In MESA:</span> {s.where}
           </span>
         </p>
-        {m && s.learn && (
-          <Link href={`/academy/${m.id}${s.learn.part ? `#${s.learn.part}` : ""}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-esn hover:underline" data-testid="stage-learn">
-            Practise it: Mission {m.number} – {s.learn.label} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        )}
+        <Link href={`/academy/${m.id}#${part.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-esn hover:underline" data-testid="stage-learn">
+          Mission {m.number}: {part.title} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
       </div>
     );
   };

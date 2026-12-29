@@ -23,7 +23,7 @@ export const BEFORE_THE_WORKSHOP = [
   "Invite people: “Bring a charged phone.” Nothing to install or sign up for: everyone gets a practice account at the start, with the access code you say in the room.",
   "Try the demo sign-in once, in a private window on the practice site: Events team, OC (organiser), Finance team. Then press “Get my practice account” once yourself, to see what the room will see. The access code opens the shared roles too: say it in the room, don't put it on a slide, and change it afterwards.",
   "More than 60 people? That is the most practice accounts at a time – the rest watch with a neighbour.",
-  "No teams: everyone works on their own phone. Whoever is stuck raises a hand, or opens the mission in MESA Academy (every step, with screenshots). With 30–40 people, a second person walking around helps – anyone who has done the Academy beforehand.",
+  "No teams: everyone works on their own phone. Whoever is stuck raises a hand, or opens the mission in MESA Academy (what it's about, with pictures). With 30–40 people, a second person walking around helps – anyone who has done the Academy beforehand.",
   "Paper receipts are handed in at the ESN MESA office (also in the Quick Reference) – the question comes in Mission 04.",
   "Optional: print this kit (the mission cards only for the read-only version).",
 ];
@@ -42,7 +42,7 @@ export const AFTERWARDS = [
 
 /** If the practice site is down. */
 export const FALLBACK =
-  "Practice site down? Run it on the live MESA, read-only: the room does the mission cards' read-only actions, and instead of playing a team you show that mission's screenshots in the Academy. Nobody submits anything real – no form, no receipt, no attendance sign-in.";
+  "Practice site down? Run it on the live MESA, read-only: the room goes through the mission cards, which only look at things, and instead of playing a team you show that mission's screenshots in the Academy. Nobody submits anything real – no form, no receipt, no attendance sign-in.";
 
 export const SURPRISE_CHALLENGES: Array<{ title: string; scenario: string; answer: string }> = [
   {
@@ -77,22 +77,22 @@ export const SURPRISE_CHALLENGES: Array<{ title: string; scenario: string; answe
   },
   {
     title: "Trip money",
-    scenario: "On the weekend trip, a helper wants to buy museum tickets for the group. What first?",
-    answer: "Ask Finance for pre-approval before buying – further expenses on weekend trips need it; helpers then get 50 %.",
+    scenario: "On the weekend trip, a helper wants to buy museum tickets for the group. They aren't in the trip's budget. What first?",
+    answer: "Ask Finance before buying. Only what the approved budget covers can be bought without asking.",
   },
 ];
 
 /**
  * No points and no score sheet: with 30–40 people, a facilitator
  * who also presents and plays three teams can't keep score. The game is in the
- * Academy (badges, XP, missions complete – counted by itself, never for speed);
+ * Academy (a badge per mission, counted by itself);
  * the workshop thanks the helpers with a shout-out in the debrief (docs/academy/README.md).
  */
-export const NO_SCORING = "No points, no score sheet – nobody has to keep count, and nobody races. The game is the work itself: real buttons, a real event day. In the debrief, a shout-out: who helped you today? (Badges and XP are in the self-guided Academy, for afterwards.)";
+export const NO_SCORING = "No points, no score sheet – nobody has to keep count, and nobody races. The game is the work itself: real buttons, a real event day. In the debrief, a shout-out: who helped you today? (The badges are in the self-guided Academy, for afterwards.)";
 
 export const RUNNING_LATE = [
   "Skip the surprise challenges.",
-  "Mission 01: only the three places news reaches you.",
+  "Mission 01: only the two places news reaches you.",
   "Event day: you click through the cash box and the hand-in while you explain; the room only signs in and gives feedback.",
   "Mission 02: skip the idea – you show the Ideas page while the room fills in the form.",
   "Mission 03: open the Description tab together instead of writing in it.",

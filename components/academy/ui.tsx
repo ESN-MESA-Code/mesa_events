@@ -1,10 +1,10 @@
 // MESA Academy's presentational pieces (server-safe): rich text, the
-// annotated screenshots, the practice-mode labels, placeholders.
+// annotated screenshots, placeholders.
 import { useId } from "react";
-import { FlaskConical, Hand, Search, PencilLine } from "lucide-react";
+import { PencilLine } from "lucide-react";
 import shots from "@/lib/academy/shots.json";
 import { ShotZoom } from "./ShotZoom";
-import type { PracticeMode, ShotKey } from "@/lib/academy/types";
+import type { ShotKey } from "@/lib/academy/types";
 import { cn } from "@/lib/utils";
 
 /** Text with **bold** – the only markup the Academy's content uses. */
@@ -13,23 +13,6 @@ export function Rich({ text, className }: { text: string; className?: string }) 
   return (
     <span className={className}>
       {parts.map((p, i) => (p.startsWith("**") && p.endsWith("**") ? <strong key={i} className="font-semibold text-gray-900">{p.slice(2, -2)}</strong> : p))}
-    </span>
-  );
-}
-
-export const MODE: Record<PracticeMode, { label: string; long: string; icon: typeof Search; className: string }> = {
-  explore: { label: "Explore", long: "Look around in MESA – nothing changes.", icon: Search, className: "bg-esn/[0.07] text-esn ring-esn/15" },
-  real: { label: "Real action", long: "A real step you'd take anyway – only do it if you mean it.", icon: Hand, className: "bg-warning-soft text-[#9A4F06] ring-[#F39A3C]/30" },
-  studio: { label: "Practice studio", long: "Practise right here – nothing is saved or sent.", icon: FlaskConical, className: "bg-success-soft text-emerald-800 ring-emerald-200" },
-};
-
-export function ModeBadge({ mode, className }: { mode: PracticeMode; className?: string }) {
-  const m = MODE[mode];
-  const Icon = m.icon;
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset", m.className, className)} title={m.long}>
-      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      {m.label}
     </span>
   );
 }
@@ -53,7 +36,7 @@ export function AnnotatedShot({ shot, caption, className, priority }: { shot: Sh
         <img
           src={s.src}
           srcSet={`${s.srcSm} ${Math.round(s.width / 2)}w, ${s.src} ${s.width}w`}
-          sizes={mobile ? "300px" : "(min-width: 1280px) 560px, (min-width: 1024px) 800px, 100vw"}
+          sizes={mobile ? "300px" : "(min-width: 768px) 720px, 100vw"}
           alt={`Screenshot of MESA: ${caption ?? shot} (demo data). The numbered markers are explained below.`}
           width={s.width}
           height={s.height}
@@ -126,5 +109,24 @@ export function PrintStyles() {
   .print-avoid { break-inside: avoid; }
   a { text-decoration: none !important; }
 }`}</style>
+  );
+}
+
+/** Questions that open to their answer. */
+export function Questions({ items }: { items: Array<{ q: string; a: string }> }) {
+  return (
+    <div className="mt-3 divide-y divide-gray-200 rounded-2xl border border-gray-200 bg-white">
+      {items.map((t) => (
+        <details key={t.q} className="group px-4 py-3">
+          <summary className="cursor-pointer list-none font-medium text-gray-900 marker:hidden">
+            <span className="mr-2 inline-block text-esn transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">
+              ›
+            </span>
+            {t.q}
+          </summary>
+          <p className="mt-1.5 pl-5 text-sm text-gray-700">{t.a}</p>
+        </details>
+      ))}
+    </div>
   );
 }
