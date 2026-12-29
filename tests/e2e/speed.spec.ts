@@ -84,3 +84,26 @@ test("opening a page asks the server for this page only, not for every link on i
   }
   expect(ahead).toEqual([]);
 });
+
+test("resting on a link to an event loads it ahead; its click needs the server no more", async ({ as }) => {
+  const page = await as(USERS.events);
+  const whole: string[] = [];
+  let answered = 0;
+  // Next.js asks for the page's structure around it, one after the other: small, and marked by a header.
+  const isWhole = (r: import("@playwright/test").Request) => r.headers()["rsc"] && !r.headers()["next-router-prefetch"];
+  const done = (r: import("@playwright/test").Request) => isWhole(r) && answered++;
+  page.on("request", (r) => isWhole(r) && whole.push(new URL(r.url()).pathname));
+  page.on("requestfinished", done);
+  page.on("requestfailed", done);
+  await page.goto("/calendar?view=list");
+  await page.waitForLoadState("networkidle");
+  const link = page.locator('main a[href^="/events/"]').first();
+  const path = new URL((await link.getAttribute("href"))!, page.url()).pathname;
+  await link.hover();
+  await expect.poll(() => answered).toBe(1);
+  expect(whole).toEqual([path]);
+  await page.route(`**${path}?**`, (route) => route.abort());
+  await link.click();
+  await expect(page).toHaveURL((u) => u.pathname === path);
+  await expect(page.getByRole("navigation", { name: "Event" })).toBeVisible();
+});
