@@ -5,8 +5,10 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { SUPABASE_URL, admin, createEvent, hoursFromNow } from "../helpers/local";
 
-/** The database behind the API the tests use: its container is named after the project. */
-const container = SUPABASE_URL.includes(":55421") ? "supabase_db_mesa-iso" : "supabase_db_mesa-events";
+/** The database behind the API the tests use: the container on the port next to it. Never another one. */
+const dbPort = Number(new URL(SUPABASE_URL).port) + 1;
+const container = spawnSync("docker", ["ps", "--filter", `publish=${dbPort}`, "--format", "{{.Names}}"], { encoding: "utf8" }).stdout.trim();
+if (!/^supabase_db_[\w-]+$/.test(container)) throw new Error(`No local database on port ${dbPort}`);
 const psql = (sql: string) => {
   const r = spawnSync("docker", ["exec", "-i", container, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-qAt", "-f", "-"], { input: sql, encoding: "utf8" });
   return { ok: r.status === 0, out: r.stdout.trim(), error: r.stderr };

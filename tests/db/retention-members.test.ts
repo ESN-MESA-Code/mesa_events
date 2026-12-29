@@ -35,7 +35,7 @@ describe("delete_expired_member_records", () => {
     const old = await claim();
     const recent = await claim();
     const open = await claim();
-    const settled = ago(11 * YEAR);
+    const settled = ago(12 * YEAR); // the period runs from the end of the year
     expect((await admin.from("reimbursements").update({ status: "paid", paid_at: settled, approved_cents: 500 }).eq("id", old.id)).error).toBeNull();
     expect((await admin.from("reimbursements").update({ status: "paid", paid_at: new Date().toISOString(), approved_cents: 500 }).eq("id", recent.id)).error).toBeNull();
 
