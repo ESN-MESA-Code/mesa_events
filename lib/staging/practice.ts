@@ -154,8 +154,8 @@ export async function createPracticeAccount(
     ...HELPERS.map((h) => ({ event_id: eventId, profile_id: person(h).id, role: "helper", source: "auto", status: "active", created_by: events })),
   ]);
   if (rosterError) throw new Error(`Practice accounts – roster: ${rosterError.message}`);
-  // Its series, as when an idea is accepted: here it happens once.
-  await settleSeries({ supabase: db }, eventId);
+  // Its series, as when an idea is accepted: one per account, so that nobody works in another one's.
+  await settleSeries({ supabase: db }, eventId, { name: `${plan.title}, practice ${pad2(account.n)}` });
 
   return { email: account.email, password: demoPassword(account.email, opts.serviceRoleKey), eventId };
 }

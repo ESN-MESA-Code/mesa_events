@@ -66,7 +66,7 @@ export default async function FormatsPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title={onlyTexts ? "Comms" : "Categories and series"}
-        description="A series is an event that comes back, such as Karaoke or a trip to Salzburg. It keeps the text, the usual details and the past runs for the next organisers."
+        description="Every event belongs to a series, such as Karaoke or a trip to Salzburg. It keeps the text, the usual details and the past events for the next organisers."
       >
         {!onlyTexts && (
           <Link href="/team/events" className={buttonVariants({ variant: "outline" })}>

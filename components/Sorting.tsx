@@ -2,9 +2,10 @@
 
 // Category badge and the category / series pickers of the idea, schedule and
 // event forms (round 2026-11-01).
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { Badge, Select } from "@/components/ui";
-import { categoryLabel, sortedCategories, type Category, type Format } from "@/lib/formats";
+import { categoryLabel, similarSeries, sortedCategories, type Category, type Format } from "@/lib/formats";
 import { searchFold } from "@/lib/description/search";
 import { cn } from "@/lib/utils";
 
@@ -28,11 +29,12 @@ export function CategorySelect({ categories, value, onChange, id, empty = "No ca
   );
 }
 
+type Row = { id: string; label: string; emoji: string; detail: string; group: string; plain?: boolean };
+
 /**
- * "Is this a new run of …?": the active formats by name, plus the current one
- * if it is hidden. Type to search (the list of formats keeps growing): the
- * name and the category match, accents and umlauts folded ("munchen" and
- * "muenchen" find "München"). The first row is always `empty` (no series).
+ * The series picker, for lists of a hundred and more (2026-12-29): what looks like `like` (the event's title) comes first,
+ * the rest stands under its category. Typing searches name, category and place, accents and umlauts folded ("munchen" and
+ * "muenchen" find "München"), names that begin with the words first. The rows of `first` stay on top until somebody types.
  */
 export function FormatSelect({
   formats,
@@ -40,8 +42,10 @@ export function FormatSelect({
   value,
   onChange,
   id,
-  empty = "No – something new",
-  size = "default",
+  empty = "New – it starts its own series",
+  first,
+  like = "",
+  detail,
   className,
   disabled,
   "aria-label": ariaLabel,
@@ -51,9 +55,14 @@ export function FormatSelect({
   value: string;
   onChange: (id: string) => void;
   id?: string;
-  empty?: string;
-  /** "sm": the 32 px high inline bars (description, merge). */
-  size?: "default" | "sm";
+  /** The row for "no earlier series"; null: there has to be one. */
+  empty?: string | null;
+  /** More rows of this kind, by their own ids. */
+  first?: { id: string; label: string }[];
+  /** A title or name: the series that look like it are suggested. */
+  like?: string;
+  /** What tells two apart besides the category, e.g. "ran 3 times". */
+  detail?: (f: Format) => string;
   className?: string;
   disabled?: boolean;
   "aria-label"?: string;
@@ -63,23 +72,24 @@ export function FormatSelect({
     () =>
       formats
         .filter((f) => f.active || f.id === value)
-        .sort((a, b) => a.name.localeCompare(b.name))
         .map((f) => {
           const c = f.category_id ? categoryOf.get(f.category_id) : undefined;
-          const text = `${f.name} ${c?.name ?? ""}`;
+          const text = `${f.name} ${c?.name ?? ""} ${f.location ?? ""}`;
           // Both foldings: "muenchen" and "munchen" find "München".
-          return { f, emoji: c?.emoji ?? "", category: c?.name ?? "", hay: `${searchFold(text)} ${searchFold(text, true)}` };
-        }),
+          return { f, emoji: c?.emoji ?? "", category: c?.name ?? "", sort: c?.sort ?? 1e6, name: `${searchFold(f.name)} | ${searchFold(f.name, true)}`, hay: `${searchFold(text)} ${searchFold(text, true)}` };
+        })
+        .sort((a, b) => a.sort - b.sort || a.category.localeCompare(b.category) || a.f.name.localeCompare(b.f.name)),
     [formats, value, categoryOf]
   );
+  const fixed: Row[] = [...(empty === null ? [] : [{ id: "", label: empty }]), ...(first ?? [])].map((r) => ({ ...r, emoji: "", detail: "", group: "", plain: true }));
   const selected = choices.find((c) => c.f.id === value);
-  const labelOf = (c: (typeof choices)[number] | undefined) => (c ? [c.emoji, c.f.name].filter(Boolean).join(" ") : "");
+  const shown = selected ? [selected.emoji, selected.f.name].filter(Boolean).join(" ") : (fixed.find((r) => r.id === value)?.label ?? "");
+  const nothing = empty ?? "Pick a series";
 
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
-  const listRef = useRef<HTMLUListElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   // A click or tap anywhere else closes the list (besides blur, which touch browsers do not always send).
   useEffect(() => {
@@ -92,20 +102,31 @@ export function FormatSelect({
   }, [open]);
 
   // While the list is open the input holds the query; closed, it shows the pick.
-  const query = open ? text : "";
-  const words = searchFold(query, true).split(" ").filter(Boolean);
-  const hits = words.length ? choices.filter((c) => words.every((w) => c.hay.includes(w))) : choices;
-  // Row 0 is "no series"; it stays out of a search that typed something.
-  const rows: { id: string; label: string; emoji: string; category: string }[] = [
-    ...(words.length ? [] : [{ id: "", label: empty, emoji: "", category: "" }]),
-    ...hits.map((c) => ({ id: c.f.id, label: c.f.name, emoji: c.emoji, category: c.category })),
-  ];
+  const words = searchFold(open ? text : "", true).split(" ").filter(Boolean);
+  const row = (c: (typeof choices)[number], group: string): Row => ({ id: c.f.id, label: c.f.name, emoji: c.emoji, group, detail: [group === c.category ? "" : c.category, detail?.(c.f)].filter(Boolean).join(" · ") });
+  let rows: Row[] = [];
+  if (open && words.length) {
+    // 0: the name begins with it, 1: a word of the name does, 2: elsewhere.
+    const rank = (c: (typeof choices)[number]) => (c.name.split(" | ").some((n) => n.startsWith(words[0]!)) ? 0 : words.every((w) => ` ${c.name}`.includes(` ${w}`)) ? 1 : 2);
+    rows = choices
+      .filter((c) => words.every((w) => c.hay.includes(w)))
+      .map((c) => ({ c, r: rank(c) }))
+      .sort((a, b) => a.r - b.r || a.c.f.name.localeCompare(b.c.f.name))
+      .map(({ c }) => row(c, ""));
+  } else if (open) {
+    const near = new Set(similarSeries(like, choices.map((c) => c.f)).map((f) => f.id));
+    rows = [
+      ...fixed,
+      ...choices.filter((c) => near.has(c.f.id)).map((c) => row(c, "Looks similar")),
+      ...choices.filter((c) => !near.has(c.f.id)).map((c) => row(c, c.category || "No category")),
+    ];
+  }
 
   function show() {
     if (disabled) return;
     setText("");
     setOpen(true);
-    setActive(Math.max(0, rows.findIndex((r) => r.id === value)));
+    setActive(0);
   }
   function pick(next: string) {
     onChange(next);
@@ -114,16 +135,12 @@ export function FormatSelect({
   }
   function move(next: number) {
     setActive(next);
-    listRef.current?.children[next]?.scrollIntoView({ block: "nearest" });
+    document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: "nearest" });
   }
 
-  const sm = size === "sm";
   return (
-    <div ref={boxRef} className={cn("relative", sm ? "w-64 max-w-full" : "w-full", className)}>
-      <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" className={cn("pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400", sm ? "h-3.5 w-3.5" : "h-4 w-4")}>
-        <circle cx="9" cy="9" r="5.5" />
-        <path d="m13.5 13.5 3.5 3.5" strokeLinecap="round" />
-      </svg>
+    <div ref={boxRef} className={cn("relative w-full", className)}>
+      <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
       <input
         id={id}
         type="text"
@@ -136,12 +153,11 @@ export function FormatSelect({
         autoComplete="off"
         spellCheck={false}
         disabled={disabled}
-        value={open ? text : labelOf(selected)}
-        placeholder={open ? "Search earlier events…" : empty}
+        value={open ? text : shown}
+        placeholder={open ? `Search ${choices.length} series` : nothing}
         className={cn(
-          "w-full rounded-md border border-gray-300 bg-white pr-8 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-gray-50",
-          sm ? "h-8 pl-8 text-xs" : "py-2 pl-9",
-          !open && !selected && "placeholder:text-gray-700"
+          "w-full rounded-md border border-gray-300 bg-white py-2 pl-9 pr-8 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-gray-50 max-sm:min-h-11 max-sm:text-base",
+          !open && !shown && "placeholder:text-gray-700"
         )}
         onFocus={show}
         onClick={() => !open && show()}
@@ -168,55 +184,50 @@ export function FormatSelect({
           }
         }}
       />
-      {value && !open && !disabled ? (
-        <button
-          type="button"
-          aria-label={`Clear – ${empty}`}
-          title={empty}
-          className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-          onClick={() => onChange("")}
-        >
-          <svg aria-hidden viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="m5 5 10 10M15 5 5 15" />
-          </svg>
+      {selected && !open && !disabled ? (
+        <button type="button" aria-label={`Clear – ${nothing}`} title={nothing} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-700" onClick={() => onChange("")}>
+          <X aria-hidden="true" className="h-3.5 w-3.5" />
         </button>
       ) : (
-        <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400">
-          <path d="M5.2 7.7a.75.75 0 0 1 1.06.04L10 11.7l3.74-3.96a.75.75 0 1 1 1.1 1.02l-4.3 4.55a.75.75 0 0 1-1.08 0L5.16 8.76a.75.75 0 0 1 .04-1.06Z" />
-        </svg>
+        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
       )}
       {open && (
-        <ul ref={listRef} id={listId} role="listbox" className="absolute z-30 mt-1 max-h-64 w-full min-w-64 overflow-auto rounded-lg border border-gray-200 bg-white py-1 text-sm shadow-lg">
+        // The mouse keeps the focus in the input, so that a tap is not lost to blur.
+        <ul id={listId} role="listbox" aria-label="Series" onMouseDown={(e) => e.preventDefault()} className="absolute z-30 mt-1 max-h-80 w-full min-w-72 overflow-auto rounded-lg border border-gray-200 bg-white pb-1 text-sm shadow-lg">
           {rows.map((r, i) => (
-            <li
-              key={r.id || "none"}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={r.id === value}
-              // Keeps the focus in the input, so the tap is not lost to blur.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => pick(r.id)}
-              onMouseEnter={() => setActive(i)}
-              className={cn("flex cursor-pointer items-center gap-2 px-3 py-2", i === active ? "bg-esn/10 text-esn-dark" : "text-gray-800", !r.id && "border-b border-gray-100 italic text-gray-600")}
-            >
-              <span className="w-5 shrink-0 text-center" aria-hidden>
-                {r.emoji}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{r.label}</span>
-              {r.category && <span className="shrink-0 text-xs text-gray-400">{r.category}</span>}
-              {r.id === value && (
-                <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4 shrink-0 text-esn" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="m4.5 10.5 3.5 3.5 7.5-8" />
-                </svg>
+            <Fragment key={r.id || "none"}>
+              {r.group && r.group !== rows[i - 1]?.group && (
+                <li role="presentation" className="sticky top-0 z-10 border-b border-gray-100 bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-600">
+                  {r.group}
+                </li>
               )}
-            </li>
+              <li
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={r.id === value}
+                onClick={() => pick(r.id)}
+                onMouseMove={() => i !== active && setActive(i)}
+                className={cn("flex min-h-10 scroll-mt-8 cursor-pointer items-center gap-2 px-3 py-1.5", i === active ? "bg-esn/10 text-esn-dark" : "text-gray-900")}
+              >
+                {!r.plain && (
+                  <span className="w-5 shrink-0 text-center" aria-hidden="true">
+                    {r.emoji}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block break-words", r.plain && "text-gray-600")}>{r.label}</span>
+                  {r.detail && <span className="block text-xs text-gray-500">{r.detail}</span>}
+                </span>
+                {r.id === value && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-esn" />}
+              </li>
+            </Fragment>
           ))}
-          {rows.length === 0 && <li className="px-3 py-3 text-center text-xs text-gray-500">Nothing matches “{query.trim()}” – clear the search for “{empty}”.</li>}
+          {rows.length === 0 && <li className="px-3 py-3 text-center text-sm text-gray-600">No series matches “{text.trim()}”.</li>}
         </ul>
       )}
-      {open && words.length > 0 && hits.length > 0 && (
+      {open && words.length > 0 && rows.length > 0 && (
         <span className="sr-only" aria-live="polite">
-          {hits.length} matches
+          {rows.length} matches
         </span>
       )}
     </div>

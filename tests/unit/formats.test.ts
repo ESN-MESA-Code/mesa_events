@@ -5,6 +5,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { formatKey, formatName, formatStats, suggestCategory, unsortedGroups, type Category, type SortableEvent } from "@/lib/formats";
+import { similarSeries } from "@/lib/formats";
+import { seriesFor } from "@/lib/workspace";
 
 // The categories exactly as the migration seeds them.
 const SQL = readFileSync("supabase/migrations/20261101000100_categories_formats.sql", "utf8");
@@ -138,5 +140,36 @@ describe("unsortedGroups", () => {
   it("formatStats: runs, average headcount of the counted runs, last run", () => {
     expect(formatStats([{ starts_at: "2026-01-01", headcount: 20 }, { starts_at: "2026-03-01", headcount: null }, { starts_at: "2026-02-01", headcount: 31 }])).toEqual({ runs: 3, avgHeadcount: 26, last: "2026-03-01" });
     expect(formatStats([])).toEqual({ runs: 0, avgHeadcount: null, last: null });
+  });
+});
+
+describe("which series a new event belongs to (2026-12-29)", () => {
+  const f = (id: string, name: string, more: Partial<{ active: boolean; merged_into: string; place: { category: string; name: string } }> = {}) => ({ id, name, active: true, merged_into: null, place: null, ...more });
+  const all = [
+    f("quiz", "Pub Quiz"),
+    f("burg", "Salzburg", { place: { category: "Day Trips", name: "Salzburg" } }),
+    f("klamm", "Leutaschklamm"),
+    f("old", "Leutasch", { active: false, merged_into: "klamm" }),
+    f("karaoke", "Karaoke Night"),
+    f("board", "Board Game Night"),
+    f("blood", "Blood Donation (Social Impact)"),
+  ];
+  it("by its name alone: the same one, never a likely one", () => {
+    const of = (title: string, category = "Local Events") => seriesFor(title, category, all);
+    expect(of("ESN MESA pub quiz – Oct WiSe26").series?.id).toBe("quiz");
+    expect(of("Day trip to Salzburg", "Day Trips").series?.id).toBe("burg");
+    expect(of("Hike to Salzburg", "Hikes")).toEqual({ series: null, name: "Hike to Salzburg" });
+    expect(of("Leutasch").series?.id).toBe("klamm");
+    expect(of("Blood Donation").series?.id).toBe("blood");
+    expect(of("Music Quiz")).toEqual({ series: null, name: "Music Quiz" });
+  });
+  it("asks about names that look alike, not about those that share a word such as night", () => {
+    const like = (title: string) => similarSeries(title, all).map((x) => x.id);
+    expect(like("Hiking trip to Leutasch")).toEqual(["klamm"]);
+    expect(like("Quiz")).toEqual(["quiz"]);
+    expect(like("Board Games Evening")).toEqual(["board"]);
+    expect(like("Salsa Night")).toEqual([]);
+    expect(like("Movie Night with friends")).toEqual([]);
+    expect(like("")).toEqual([]);
   });
 });

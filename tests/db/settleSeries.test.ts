@@ -29,23 +29,44 @@ afterAll(async () => {
 });
 
 describe("settling the series", () => {
-  it("happens once: a place of its own, with a number when the name is taken; settled stays settled", async () => {
-    const [a, b] = [await make(name("Quiz")), await make(name("Quiz"))];
+  it("a new event starts its own; the next of that name joins it, also written another way; settled stays settled", async () => {
+    const a = await make(name("Quiz"));
     await settleSeries(await db(), a);
+    const b = await make(`ESN MESA ${name("quiz")} – WiSe 26/27`);
     await settleSeries(await db(), b);
-    expect([await lies(a), await lies(b)]).toEqual([`Local Events/${name("Quiz")}`, `Local Events/${name("Quiz")} (2)`]);
-    expect((await placeOf(b)).format_id).toBeNull();
-    await settleSeries(await db(), a, { comes_back: true, drive_category: "Hikes" });
-    expect([await lies(a), (await placeOf(a)).format_id]).toEqual([`Local Events/${name("Quiz")}`, null]);
+    expect([await lies(a), await lies(b)]).toEqual([`Local Events/${name("Quiz")}`, `Local Events/${name("Quiz")}`]);
+    expect((await placeOf(a)).event_formats).toEqual({ name: name("Quiz") });
+    expect((await placeOf(b)).format_id).toBe((await placeOf(a)).format_id);
+    await settleSeries(await db(), a, { drive_category: "Hikes", apart: true });
+    expect([await lies(a), (await placeOf(a)).event_formats]).toEqual([`Local Events/${name("Quiz")}`, { name: name("Quiz") }]);
   });
 
-  it("comes back: a new series, and the one of before is a run of it too", async () => {
-    const [a, b] = [await make(name("Choir")), await make(name("Choir"))];
-    await settleSeries(await db(), a);
-    await settleSeries(await db(), b, { comes_back: true });
-    expect(await lies(b)).toBe(await lies(a));
-    expect((await placeOf(b)).event_formats).toEqual({ name: name("Choir") });
-    expect((await placeOf(a)).format_id).toBe((await placeOf(b)).format_id);
+  it("the weekend in a town is not the hike or the day trip there", async () => {
+    const [day, hike, again] = [await make(`Day trip to ${name("Burg")}`, { type: "day_trip" }), await make(`Hike to ${name("Burg")}`, { type: "day_trip" }), await make(name("Burg"), { type: "day_trip" })];
+    for (const id of [day, hike, again]) await settleSeries(await db(), id);
+    expect([await lies(day), await lies(hike), await lies(again)]).toEqual([`Day Trips/${name("Burg")}`, `Hikes/Hike to ${name("Burg")}`, `Day Trips/${name("Burg")}`]);
+  });
+
+  it("imported events of the name without a series join it, others do not", async () => {
+    const [old, other] = [await make(`ESN MESA ${name("Choir")}`, { starts_at: hoursFromNow(-24 * 200) }), await make(name("Chess"), { starts_at: hoursFromNow(-24 * 200) })];
+    await admin.from("events").update({ source: "import", status: "completed" }).in("id", [old, other]);
+    const id = await make(name("Choir"));
+    await settleSeries(await db(), id);
+    expect((await placeOf(old)).event_formats).toEqual({ name: name("Choir") });
+    expect((await placeOf(other)).format_id).toBeNull();
+    // Nothing is made in Drive for them.
+    expect(await lies(old)).toBeNull();
+  });
+
+  it("a merged series' name leads to the one that took it over", async () => {
+    const [a, b] = [await make(name("Leutasch")), await make(name("Leutaschklamm"))];
+    for (const id of [a, b]) await settleSeries(await db(), id);
+    const into = (await placeOf(b)).format_id!;
+    expect((await F.mergeFormats(await actionContext(USERS.events), { from: (await placeOf(a)).format_id!, into })).ok).toBe(true);
+    const c = await make(name("Leutasch"));
+    await settleSeries(await db(), c);
+    expect([(await placeOf(a)).format_id, (await placeOf(c)).format_id]).toEqual([into, into]);
+    expect(await lies(c)).toBe(`Local Events/${name("Leutaschklamm")}`);
   });
 
   it("a series whose place is another one's gets a number", async () => {
@@ -73,11 +94,30 @@ describe("settling the series", () => {
     expect((await placeOf(again.data.id)).event_formats).toEqual({ name: name("Retreat") });
   });
 
-  it("taken out of its series, an event ahead gets a place of its own", async () => {
-    const id = await make(name("Salsa"));
-    await settleSeries(await db(), id, { comes_back: true });
-    expect((await F.unlinkEvents(await actionContext(USERS.events), { event_ids: [id] })).ok).toBe(true);
-    expect([await lies(id), (await placeOf(id)).format_id]).toEqual([`Local Events/${name("Salsa")} (2)`, null]);
+  it("moved: to one of its own, with a number; back again, and the empty one goes along", async () => {
+    const events = await actionContext(USERS.events);
+    const [a, b] = [await make(name("Salsa")), await make(name("Salsa"))];
+    for (const id of [a, b]) await settleSeries(await db(), id);
+    expect((await F.moveEvent(events, { event_id: b, format_id: null })).ok).toBe(true);
+    expect([await lies(b), (await placeOf(b)).event_formats]).toEqual([`Local Events/${name("Salsa")} (2)`, { name: `${name("Salsa")} (2)` }]);
+    const own = (await placeOf(b)).format_id!;
+    // Its only event: it stays on its own.
+    expect((await F.moveEvent(events, { event_id: b, format_id: null })).ok).toBe(true);
+    expect((await placeOf(b)).format_id).toBe(own);
+    const into = (await placeOf(a)).format_id!;
+    expect((await F.moveEvent(events, { event_id: b, format_id: into })).ok).toBe(true);
+    expect([await lies(b), (await placeOf(b)).format_id]).toEqual([`Local Events/${name("Salsa")}`, into]);
+    expect((await admin.from("event_formats").select("active, merged_into").eq("id", own).single()).data).toEqual({ active: false, merged_into: into });
+    expect(await F.moveEvent(await actionContext(USERS.comms), { event_id: b, format_id: null })).toMatchObject({ ok: false, error: "forbidden" });
+  });
+
+  it("a series that was there before, or has a text, is not merged away with its last event", async () => {
+    const { data: f } = await admin.from("event_formats").insert({ name: name("Tango"), created_at: "2026-01-01T00:00:00Z" }).select("id").single();
+    const [a, b] = [await make(name("Tango")), await make(name("Milonga"))];
+    for (const id of [a, b]) await settleSeries(await db(), id);
+    expect((await F.moveEvent(await actionContext(USERS.events), { event_id: a, format_id: (await placeOf(b)).format_id })).ok).toBe(true);
+    expect((await placeOf(a)).format_id).toBe((await placeOf(b)).format_id);
+    expect((await admin.from("event_formats").select("active").eq("id", f!.id).single()).data!.active).toBe(true);
   });
 
   it("only the planners: not the event's OC, nor a member", async () => {

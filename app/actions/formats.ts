@@ -48,6 +48,6 @@ export async function sortPastEvents(input: unknown) {
   return run(A.sortPastEvents, input);
 }
 
-export async function unlinkEvents(input: unknown) {
-  return run(A.unlinkEvents, input);
+export async function moveEvent(input: unknown) {
+  return run(A.moveEvent, input);
 }

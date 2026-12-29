@@ -10,7 +10,7 @@ import { seriesTitle } from "@/lib/folderName";
 import { formatKey, formatName, type Category, type Format } from "@/lib/formats";
 import { loadSorting } from "@/lib/sortingLoad";
 import { berlinDate } from "@/lib/dates";
-import { destinationOf, likelySeries, suggestSeriesCategory, type Series, type SeriesCategory, type WorkspaceFile } from "@/lib/workspace";
+import { CAUSE, destinationOf, likelySeries, suggestSeriesCategory, type Series, type SeriesCategory, type WorkspaceFile } from "@/lib/workspace";
 import type { Db } from "@/lib/supabase/session";
 
 export type Verdict = "again" | "changes" | "not_again";
@@ -241,10 +241,19 @@ export async function loadFacts(supabase: Db, eventId: string): Promise<Playbook
 
 /** Earlier runs of the event, newest first: its format's, or – without a format – the same name's (formatKey). */
 async function earlierRunsOf(supabase: Db, event: { id: string; title: string; starts_at: string; format_id: string | null }) {
-  const base = supabase.from("events").select("id, title, starts_at").neq("id", event.id).lt("starts_at", event.starts_at).neq("status", "dropped").order("starts_at", { ascending: false });
+  const base = supabase.from("events").select("id, title, type, audience, starts_at, ends_at").neq("id", event.id).lt("starts_at", event.starts_at).neq("status", "dropped").order("starts_at", { ascending: false });
   const { data: candidates } = event.format_id ? await base.eq("format_id", event.format_id).limit(200) : await base.is("format_id", null).limit(2000);
   const key = formatKey(event.title);
   return (candidates ?? []).filter((e) => event.format_id || formatKey(e.title) === key);
+}
+
+/** Past events of the same name that are in no series yet (imported ones): they join the one the event gets. */
+export async function unsortedRuns(supabase: Db, event: { id: string; title: string; type: string; audience: string; starts_at: string; ends_at: string | null }): Promise<string[]> {
+  const runs = await earlierRunsOf(supabase, { ...event, format_id: null });
+  // A hike to a place is not the weekend there, though both names boil down to it.
+  const placeOf = (e: { title: string; type: string; audience: string; starts_at: string; ends_at: string | null }) => suggestSeriesCategory({ title: e.title, type: e.type, audience: e.audience, startsAt: e.starts_at, endsAt: e.ends_at, category: null });
+  const wanted = placeOf(event);
+  return runs.flatMap((e) => (wanted === placeOf(e) ? [e.id] : [])).slice(0, 200);
 }
 
 /** What the team chooses from when it says which series the event is a run of, and so where its workspace lies (2026-12-27). */
@@ -291,7 +300,7 @@ export async function loadSeriesChoice(
     unsure,
     category: likely,
     // Causes say so in Drive, as the reviewed ones there: "Blood Donation (Social Impact)".
-    name: name && suggestAlbumType({ ...input, place: likely }) === "Social Impact" ? `${name} (Social Impact)` : name,
+    name: name && suggestAlbumType({ ...input, place: likely }) === "Social Impact" ? name + CAUSE : name,
     formats,
     categories,
   };

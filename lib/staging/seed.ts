@@ -1175,11 +1175,10 @@ We can’t wait to ${plan.closing}! ✨`;
   }
 
   const count = <T,>(rows: T[], key: (r: T) => string) => rows.reduce<Record<string, number>>((m, r) => ({ ...m, [key(r)]: (m[key(r)] ?? 0) + 1 }), {});
-  // 15a'. Every event has its series, or happens once, with its place in Drive: as when an idea is accepted (2026-12-29).
+  // 15a'. Every event has its series, with its place in Drive: as when an idea is accepted (2026-12-29).
   {
     const all = check(await db.from("events").select("id, title").eq("created_by", TAG).eq("source", "platform").not("status", "in", "(cancelled,dropped)").order("starts_at"), "events for their series");
-    const runs = count(all ?? [], (e) => e.title);
-    for (const e of all ?? []) await settleSeries({ supabase: db }, e.id, { comes_back: runs[e.title]! > 1 });
+    for (const e of all ?? []) await settleSeries({ supabase: db }, e.id);
   }
 
   // 15b. Appreciation (2026-12-13): the feature on, visibility choices, Sugar notes, reactions, feedback.

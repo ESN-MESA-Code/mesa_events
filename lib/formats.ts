@@ -37,6 +37,8 @@ export interface Format {
   /** The usual meeting point when it is not the location (round 2026-11-02). */
   meeting_point: string | null;
   active: boolean;
+  /** Hidden by a merge: the series that took it over. */
+  merged_into?: string | null;
   /** Where its runs lie in Drive; null until somebody said so. */
   place?: { category: string; name: string } | null;
   /** The type in the names of its public photo albums; null: as suggested (lib/albumType.ts). */
@@ -95,6 +97,47 @@ export function formatKey(title: string): string {
   const base = searchFold(formatName(title));
   const words = base.split(" ").filter((w) => w && !/^\d+$/.test(w) && !/^(wise|sose)\d*$/.test(w) && !MONTHS.test(w) && !FILLERS.has(w));
   return words.map(searchStem).join("") || base.replace(/ /g, "");
+}
+
+/** The series of exactly one of these names, or null; one merged into another is that other one. */
+export function seriesNamed<F extends Pick<Format, "id" | "name" | "active" | "merged_into">>(names: readonly string[], formats: readonly F[]): F | null {
+  const wanted = new Set(names.map((n) => searchFold(n)).filter(Boolean));
+  const hits = formats.filter((f) => wanted.has(searchFold(f.name)));
+  let hit: F | null = hits.find((f) => f.active) ?? hits[0] ?? null;
+  for (let i = 0; i < 20 && hit && !hit.active && hit.merged_into; i++) {
+    const next: string = hit.merged_into;
+    hit = formats.find((f) => f.id === next) ?? null;
+  }
+  return hit;
+}
+
+/** Words that say nothing about which event it is. */
+const GENERIC = new Set(["night", "evening", "party", "visit", "tour", "city", "event", "weekend", "international", "with", "our", "for", "on", "by", "munich", "muenchen", "munchen", "social", "impact"].map(searchStem));
+const tellingWords = (name: string) =>
+  searchFold(formatName(name))
+    .split(" ")
+    .filter((w) => w.length > 1 && !/^\d+$/.test(w) && !MONTHS.test(w) && !FILLERS.has(w))
+    .map(searchStem)
+    .filter((w) => !GENERIC.has(w));
+const meets = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 5 && (a.startsWith(b) || b.startsWith(a)));
+
+/** Series that may be the same event under another name, the likeliest first: a person decides, the app only asks. */
+export function similarSeries<F extends Pick<Format, "id" | "name" | "active">>(title: string, formats: readonly F[], limit = 3): F[] {
+  const words = tellingWords(title);
+  const key = formatKey(title);
+  if (!title.trim()) return [];
+  return formats
+    .filter((f) => f.active)
+    .map((f) => {
+      const other = tellingWords(f.name);
+      const shared = words.filter((w) => other.some((o) => meets(w, o))).length;
+      const score = formatKey(f.name) === key ? 2 : shared ? shared / Math.min(words.length, other.length) + shared / Math.max(words.length, other.length) / 10 : 0;
+      return { f, score };
+    })
+    .filter((x) => x.score > 0.6)
+    .sort((a, b) => b.score - a.score || a.f.name.localeCompare(b.f.name))
+    .slice(0, limit)
+    .map((x) => x.f);
 }
 
 export interface SortableEvent {

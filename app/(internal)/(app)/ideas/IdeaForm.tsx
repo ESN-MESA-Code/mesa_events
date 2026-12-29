@@ -193,7 +193,7 @@ export function IdeaForm({
         </Field>
         {formats.length > 0 && (
           <Field label="Series" htmlFor="idea-series" hint={formatId ? undefined : "Only if this event ran before, such as Karaoke or a trip to Salzburg. Otherwise leave it."}>
-            <FormatSelect id="idea-series" formats={formats} categories={categories} value={formatId ?? ""} onChange={pickSeries} empty="None – something new" />
+            <FormatSelect id="idea-series" formats={formats} categories={categories} value={formatId ?? ""} onChange={pickSeries} like={title ?? ""} empty="None – something new" />
             {formatId && <DescriptionPeek formatId={formatId} title={formats.find((f) => f.id === formatId)?.name ?? "this event"} />}
           </Field>
         )}

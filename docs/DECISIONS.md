@@ -2766,9 +2766,19 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - OCs and helpers were asked which series their event belongs to; it confused them. The event's pages show and ask
   nothing about it any more: not the overview, the Playbook, the description's side box, the checklist or the Chat card.
 - `settle_event_series()` settles it when the event is made: an accepted idea, an event added to the plan, a big or
-  internal event (HR and the Board could not before), "Run it again". It always finds an answer: a taken name gets a
-  number, an event that comes back under the name of a one-off makes both a series. A correction is the Events team's:
-  the month's schedule, or Team → Events → Series.
+  internal event (HR and the Board could not before), "Run it again". A correction is the Events team's: the month's
+  schedule, or Team → Events → Series.
+- **Every event is in a series.** The first time nobody knows whether an event comes back, so nobody is asked: it joins
+  the series of its name, or starts one. Only the same name joins by itself (a merged series' name leads to the one that
+  took it over, `event_formats.merged_into`); for one that looks alike the form asks, because the wrong series brings the
+  wrong checklist and folder. A town's name counts only in the same kind of event: the hike there is not the weekend.
+  Imported events of the name without a series join along.
+- The series page lists those with a single event and no text apart ("Only one event so far"), and asks no text for them;
+  the second event moves it up. The description page does not ask about the text after a first event either.
+- "Take out" is "Move": to another series, or one of its own. A series started for that one event and left empty is merged
+  into the other. "To sort" is for imported events.
+- One picker for series everywhere: what looks like the title first, the rest by category, searched by typing.
+- `scripts/clean-test-data.mjs` removes the empty series the tests' events started.
 - `choose_event_series()` stays in the database without a page that calls it.
 - The staging demo settles its events the same way, so none is without a place.
 - The overview: decisions on top, then "Status" with the next step on top, "Good to know" (last run, internal, big event), the

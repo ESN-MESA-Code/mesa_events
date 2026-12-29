@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Alert, Button, Card, CardContent, CardHeader, CardTitle, EmptyState, Field, Input, Select, Textarea } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";
-import { CategorySelect } from "@/components/Sorting";
+import { CategorySelect, FormatSelect } from "@/components/Sorting";
 import {
   addEventCategory,
   setEventCategoryActive,
@@ -33,7 +33,7 @@ export interface SortGroup {
   events: Array<{ id: string; title: string; startsAt: string }>;
 }
 
-/** "new" = a new format named after the group, "" = one-offs (category only), else an existing format. */
+/** "new" = a new series named after the group, "" = none (category only), else one there is. */
 type Choice = { name: string; categoryId: string; target: string };
 
 const initialChoice = (g: SortGroup): Choice => ({ name: g.name, categoryId: g.categoryId ?? "", target: g.formatId ?? (g.events.length > 1 ? "new" : "") });
@@ -103,11 +103,11 @@ export function SortCard({ groups, categories, formats, canEdit }: { groups: Sor
           )}
         </div>
         <p className="text-xs text-gray-500">
-          The app suggests a category from the name, and a new series for events that ran more than once. Change what is wrong, then save one row or all.
+          Mostly imported events: new ones get their series when they are planned. The app suggests a category from the name, and a new series for events that ran more than once. Change what is wrong, then save one row or all.
         </p>
         {error && <Alert tone="error">{error}</Alert>}
         {!shown.length ? (
-          <EmptyState title="All sorted" icon={CheckCircle2}>New events appear here when they have no category, or come back without a series.</EmptyState>
+          <EmptyState title="All sorted" icon={CheckCircle2}>Imported events appear here until they have a category and, if they ran more than once, a series.</EmptyState>
         ) : (
           <ul className="divide-y divide-gray-100" data-testid="sort-groups">
             {shown.map((g) => {
@@ -137,18 +137,17 @@ export function SortCard({ groups, categories, formats, canEdit }: { groups: Sor
                     )}
                   </div>
                   <CategorySelect aria-label={`Category of ${g.name}`} categories={categories} value={c.categoryId} onChange={(id) => set(g, { categoryId: id })} disabled={!canEdit} />
-                  <Select aria-label={`Series of ${g.name}`} value={c.target} onChange={(e) => set(g, { target: e.target.value })} disabled={!canEdit}>
-                    <option value="">{g.events.length > 1 ? "One-offs – no series" : "A one-off – no series"}</option>
-                    <option value="new">New series “{c.name.trim() || g.name}”</option>
-                    {formats
-                      .filter((f) => f.active || f.id === c.target)
-                      .sort((a, b) => a.name.localeCompare(b.name))
-                      .map((f) => (
-                        <option key={f.id} value={f.id}>
-                          Add to {f.name}
-                        </option>
-                      ))}
-                  </Select>
+                  <FormatSelect
+                    aria-label={`Series of ${g.name}`}
+                    formats={formats}
+                    categories={categories}
+                    value={c.target}
+                    onChange={(target) => set(g, { target })}
+                    empty="Leave without a series"
+                    first={[{ id: "new", label: `New series “${c.name.trim() || g.name}”` }]}
+                    like={g.name}
+                    disabled={!canEdit}
+                  />
                   {canEdit && (
                     <Button size="sm" variant="outline" disabled={pending || !item} onClick={() => item && run(sortPastEvents, { items: [item] }, undefined, `${g.name} sorted.`)}>
                       Save

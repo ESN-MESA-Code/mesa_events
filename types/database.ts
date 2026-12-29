@@ -633,14 +633,14 @@ isOneToOne: false
                   ]
                 },"event_formats": {
                   Row: {
-                    "active": boolean,"album_type": string | null,"category_id": string | null,"created_at": string,"created_by": string | null,"drive_series_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_point": string | null,"name": string,"type": Database["public"]['Enums']["event_type"]
+                    "active": boolean,"album_type": string | null,"category_id": string | null,"created_at": string,"created_by": string | null,"drive_series_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_point": string | null,"merged_into": string | null,"name": string,"type": Database["public"]['Enums']["event_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name": string,"type"?: Database["public"]['Enums']["event_type"]
+                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"merged_into"?: string | null,"name": string,"type"?: Database["public"]['Enums']["event_type"]
                   }
                   Update: {
-                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name"?: string,"type"?: Database["public"]['Enums']["event_type"]
+                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"merged_into"?: string | null,"name"?: string,"type"?: Database["public"]['Enums']["event_type"]
                   }
                   Relationships: [
                     {
@@ -654,6 +654,12 @@ isOneToOne: false
       columns: ["drive_series_id"]
 isOneToOne: false
       referencedRelation: "drive_series"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_formats_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "event_formats"
       referencedColumns: ["id"]
     }
                   ]
@@ -2577,7 +2583,7 @@ isOneToOne: false
 { Args: { "event_date": string }; Returns: string
                            },
 "settle_event_series":
-{ Args: { "comes_back"?: boolean,"event": string,"new_category": string,"new_name": string }; Returns: string
+{ Args: { "apart"?: boolean,"earlier"?: string[],"event": string,"new_category": string,"new_name": string }; Returns: string
                            },
 "sort_past_events":
 { Args: { "items": Json }; Returns: number

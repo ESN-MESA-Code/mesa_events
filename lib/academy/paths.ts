@@ -167,7 +167,7 @@ export const PATHS: LearningPath[] = [
           "**Volunteer form**: opens and closes by itself on the configured days; you can clear a member's response so they can answer again.",
           "**Roster**: MESA allocates after the deadline (OCs first, everyone one event before anyone gets two). Adjust by drag and drop, then **confirm** – the Chat spaces are created then.",
           "**Descriptions** and **hand-in** for the whole month at a glance; trips and big events are staffed by hand.",
-          "An event that ran before under another name? Give it its **series** (Team → Events → Series), so its **Playbook** shows the earlier runs' notes. You can write in every event's Playbook.",
+          "Every event belongs to a **series**. Did it run before under another name? Move it to that series (Team → Events → Series), so its **Playbook** shows the earlier runs' notes. You can write in every event's Playbook.",
         ],
         practice: { mode: "explore", text: "Open Team → Events and follow one month's steps.", href: "/team/events" },
       },

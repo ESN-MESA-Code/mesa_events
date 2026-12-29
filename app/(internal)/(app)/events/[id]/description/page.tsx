@@ -97,7 +97,10 @@ export default async function DescriptionPage({ params, searchParams }: { params
       : { data: null };
   // Use this description for the next runs? Asked after each approval, until somebody saves a text or keeps the old one (2026-12-27).
   const { data: decision } = format && (isEvents || isComms) && description?.approved_at ? await supabase.from("event_series_text_decisions").select("decided_at").eq("event_id", id).maybeSingle() : { data: null };
+  // A first event is not asked about: nobody knows yet whether it comes back ("Save as the text" is there all the same).
+  const { count: others } = format && !seriesRow ? await supabase.from("events").select("id", { count: "exact", head: true }).eq("format_id", format.id).neq("id", id).not("status", "in", "(dropped,cancelled)") : { count: 1 };
   const askSeriesText =
+    !!others &&
     !!description?.approved_at &&
     event.source === "platform" &&
     (isEvents || isComms) &&

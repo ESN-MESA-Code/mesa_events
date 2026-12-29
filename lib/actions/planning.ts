@@ -8,7 +8,7 @@ import { EVENT_TYPES } from "@/lib/labels";
 import { hasRole, isInternalPlanner } from "@/lib/roles";
 import { validateAddress } from "@/lib/address";
 import { verifyAddress } from "@/lib/geocode";
-import { seriesFields, settleOpen, settleSeries } from "@/lib/actions/series";
+import { moveToSeries, seriesFields, settleSeries } from "@/lib/actions/series";
 
 export const localDateTime = z
   .string()
@@ -154,7 +154,7 @@ const eventFields = {
   ...sorting,
 };
 
-export const createEvent = defineAction(z.object({ cycle_id: uuid, ...eventFields, ...seriesFields }), async (ctx, { comes_back, drive_category, ...i }) => {
+export const createEvent = defineAction(z.object({ cycle_id: uuid, ...eventFields, ...seriesFields }), async (ctx, { drive_category, ...i }) => {
   requireRole(ctx, "events");
   const { data: cycle } = await ctx.supabase.from("planning_cycles").select("status, month").eq("id", i.cycle_id).single();
   if (!cycle) throw notFound();
@@ -167,7 +167,7 @@ export const createEvent = defineAction(z.object({ cycle_id: uuid, ...eventField
     .select("id")
     .single();
   dbError(error);
-  await settleSeries(ctx, data!.id, { comes_back, drive_category });
+  await settleSeries(ctx, data!.id, { drive_category });
   return { id: data!.id };
 }, { revalidate: [PAGES.eventsTeam, PAGES.calendar, PAGES.home] });
 
@@ -211,7 +211,7 @@ export const updateEvent = defineAction(
     meeting: meeting.nullable().optional(),
     ...sorting,
   }),
-  async (ctx, { id, address: a, meeting: m, meeting_point: point, ...rest }) => {
+  async (ctx, { id, address: a, meeting: m, meeting_point: point, format_id, ...rest }) => {
     // Checked against the address lookup like a delivery address (round 2026-10-30); a lookup that cannot answer does not block.
     for (const [which, x] of [["This address", a], ["The meeting point's address", m?.address]] as const) {
       if (x && (await verifyAddress({ country: x.country, street: x.street, postalCode: x.postal_code, city: x.city })) === "not_found") {
@@ -244,17 +244,23 @@ export const updateEvent = defineAction(
     // HR and the Board plan their internal events as the Events team plans the others (private.plans_event()).
     if (!hasRole(ctx.viewer.roles, "events") && !(await plansMembersOnly(ctx, id))) {
       await requireEventOc(ctx, id);
-      if (patch.title !== undefined || patch.type !== undefined || patch.helpers_needed !== undefined || patch.category_id !== undefined || patch.format_id !== undefined) {
+      if (patch.title !== undefined || patch.type !== undefined || patch.helpers_needed !== undefined || patch.category_id !== undefined || format_id !== undefined) {
         throw forbidden("Only the Events team changes the title, type, category, series and number of helpers.");
       }
       if (patch.starts_at !== undefined || patch.ends_at !== undefined) {
         throw forbidden("Only the Events team changes the date – ask them in the Chat space.");
       }
     }
-    const { error, count } = await ctx.supabase.from("events").update(patch, { count: "exact" }).eq("id", id);
-    dbError(error);
-    if (!count) throw notFound();
-    if (rest.format_id !== undefined) await settleOpen(ctx, [id]);
+    if (Object.values(patch).some((v) => v !== undefined)) {
+      const { error, count } = await ctx.supabase.from("events").update(patch, { count: "exact" }).eq("id", id);
+      dbError(error);
+      if (!count) throw notFound();
+    }
+    if (format_id !== undefined) {
+      await moveToSeries(ctx, id, format_id);
+      // Another series brings its category; the one picked in the form wins.
+      if (rest.category_id !== undefined) dbError((await ctx.supabase.from("events").update({ category_id: rest.category_id }).eq("id", id)).error);
+    }
   },
   { revalidate: [PAGES.event, PAGES.eventsTeam, PAGES.internalEvents, PAGES.calendar, PAGES.me, PAGES.home] }
 );

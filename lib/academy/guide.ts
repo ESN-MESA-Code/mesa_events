@@ -218,7 +218,7 @@ export const GUIDE: Record<string, Guide> = {
       ["Signing off the attendance list", "The OC signs the list off."],
     ),
   },
-  "teamwork:playbook:playbook-tab": { tell: "Runs belong together by the event's series – or, without one, by the same name. Before the event the last run's lessons are on top." },
+  "teamwork:playbook:playbook-tab": { tell: "Runs belong together by the event's series. Before the event the last run's lessons are on top." },
   "teamwork:playbook:playbook-before": {
     ask: choice(
       "Which button is it?",

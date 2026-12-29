@@ -32,9 +32,9 @@ export async function removeTestData(db) {
   const cycleIds = check(await db.from("planning_cycles").select("id").or(inTestMonths), "cycles").map((c) => c.id);
 
   const events = new Map();
-  for (const e of check(await db.from("events").select("id, title, starts_at, chat_space_name").eq("created_by", TEST_TAG), "tagged events")) events.set(e.id, e);
+  for (const e of check(await db.from("events").select("id, title, starts_at, chat_space_name, format_id, created_at").eq("created_by", TEST_TAG), "tagged events")) events.set(e.id, e);
   for (const part of chunks(cycleIds)) {
-    for (const e of check(await db.from("events").select("id, title, starts_at, chat_space_name").in("cycle_id", part), "cycle events")) events.set(e.id, e);
+    for (const e of check(await db.from("events").select("id, title, starts_at, chat_space_name, format_id, created_at").in("cycle_id", part), "cycle events")) events.set(e.id, e);
   }
   const eventIds = [...events.keys()];
   const ideaIds = check(
@@ -85,6 +85,15 @@ export async function removeTestData(db) {
   for (const part of chunks(cycleIds)) {
     check(await db.from("activity_log").delete().in("cycle_id", part), "cycle log");
     check(await db.from("planning_cycles").delete().in("id", part), "cycles");
+  }
+
+  // The series these events started (every new event does, 2026-12-29): not older than the event, and empty now.
+  const startedBy = new Map();
+  for (const e of events.values()) if (e.format_id && !(startedBy.get(e.format_id) <= e.created_at)) startedBy.set(e.format_id, e.created_at);
+  for (const part of chunks([...startedBy.keys()])) {
+    const series = check(await db.from("event_formats").select("id, created_at, events(id), event_ideas(id), event_series_texts(format_id)").in("id", part), "series");
+    const own = series.filter((f) => f.created_at >= startedBy.get(f.id) && ![f.events, f.event_ideas, f.event_series_texts].some((x) => [x ?? []].flat().length));
+    if (own.length) check(await db.from("event_formats").delete().in("id", own.map((f) => f.id)), "delete series");
   }
 
   const orphans = await removeOrphans(db);

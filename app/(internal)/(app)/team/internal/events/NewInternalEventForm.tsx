@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
+import { SeriesHint } from "@/components/SeriesField";
 import { FormatSelect } from "@/components/Sorting";
 import type { Category, Format } from "@/lib/formats";
 import { createInternalEvent } from "@/app/actions/bigEvents";
@@ -23,6 +24,10 @@ export function NewInternalEventForm({ categories, formats }: { categories: Cate
   const [f, setF] = useState({ title: "", type: "standard", starts: "", ends: "", location: "", ocs: "1", helpers: "2", capacity: "", deadline: "", series: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
+  const pickSeries = (id: string) => {
+    const s = formats.find((x) => x.id === id);
+    setF((x) => (s ? { ...x, series: id, title: x.title || s.name, type: s.type, location: x.location || s.location || "" } : { ...x, series: "" }));
+  };
   if (!open) {
     return (
       <Button onClick={() => setOpen(true)} data-testid="new-internal-event">
@@ -62,11 +67,8 @@ export function NewInternalEventForm({ categories, formats }: { categories: Cate
           formats={formats}
           categories={categories}
           value={f.series}
-          empty="None – something new"
-          onChange={(id) => {
-            const s = formats.find((x) => x.id === id);
-            setF((x) => (s ? { ...x, series: id, title: x.title || s.name, type: s.type, location: x.location || s.location || "" } : { ...x, series: "" }));
-          }}
+          like={f.title}
+          onChange={pickSeries}
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -82,6 +84,7 @@ export function NewInternalEventForm({ categories, formats }: { categories: Cate
           </Select>
         </Field>
       </div>
+      {!f.series && <SeriesHint title={f.title} category="Internal Events" formats={formats} onPick={pickSeries} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Starts" htmlFor="ie-starts">
           <Input id="ie-starts" type="datetime-local" value={f.starts} onChange={set("starts")} required />
