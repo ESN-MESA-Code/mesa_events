@@ -110,15 +110,19 @@ export function RosterBoard({
     setChanges((list) => list.filter((c) => c.id !== id));
   };
 
-  /** Runs the steps one after the other; the first that fails ends it with its message. */
-  function send(steps: Steps, change: number | null, done?: () => void) {
+  /**
+   * Runs the steps one after the other; the first that fails ends it with its
+   * message. What the steps are is found before the transition: React holds
+   * back the server's new data while one runs, and placeOf() waits for that.
+   */
+  async function send(steps: Steps, change: number | null, done?: () => void) {
+    const list = await steps();
+    if (!list) {
+      setError("This could not be undone: the roster has changed in the meantime. Please check the event.");
+      router.refresh();
+      return;
+    }
     startTransition(async () => {
-      const list = await steps();
-      if (!list) {
-        setError("This could not be undone: the roster has changed in the meantime. Please check the event.");
-        router.refresh();
-        return;
-      }
       for (const [action, input] of list) {
         const r = await callAction(() => action(input));
         if (!r.ok) {
