@@ -65,7 +65,7 @@ describe("the Academy's content", () => {
     for (const { p, key } of PARTS) {
       expect(p.steps.length, key).toBeLessThanOrEqual(4);
       expect(p.tasks.length, key).toBeLessThanOrEqual(1);
-      expect(words([p.purpose, ...p.steps].join(" ")), key).toBeLessThanOrEqual(120);
+      expect(words([p.purpose, ...p.steps].join(" ")), key).toBeLessThanOrEqual(80);
     }
     for (const m of MISSIONS) expect(m.parts.length, m.id).toBeLessThanOrEqual(5);
   });
@@ -114,10 +114,23 @@ describe("the Academy's content", () => {
   });
 
   it("has every picture it shows, and shows every picture it has", () => {
-    const used = new Set([...PARTS.flatMap(({ p }) => (p.shot ? [p.shot] : []))]);
-    expect([...used].sort()).toEqual(Object.keys(shots).sort());
+    const used = PARTS.flatMap(({ p }) => (p.shot ? [p.shot] : []));
+    expect(used.sort()).toEqual(Object.keys(shots).sort());
     const files = Object.values(shots).flatMap((s) => [s.src, s.srcSm].map((f) => f.replace("/academy/", "")));
     expect(readdirSync("public/academy").sort()).toEqual(files.sort());
+  });
+
+  it("shows one picture in every part, always the same shape, and explains each of its markers in a step", () => {
+    for (const { p, key } of PARTS) {
+      expect(Boolean(p.shot), key).toBe(!p.calculator);
+      if (!p.shot) continue;
+      const s = shots[p.shot];
+      expect(s.width / s.height, key).toBeCloseTo(1.6, 2);
+      expect(s.marks.length, key).toBeGreaterThanOrEqual(2);
+      expect(s.marks.length, key).toBeLessThanOrEqual(p.steps.length);
+      // Every marker is inside the picture.
+      for (const m of s.marks) expect(m.x >= 0 && m.y >= 0 && m.x + m.w <= 100.5 && m.y + m.h <= 100.5 && m.h > 0, `${key} ${JSON.stringify(m)}`).toBe(true);
+    }
   });
 
   it("keeps the glossary in order", () => {

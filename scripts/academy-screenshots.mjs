@@ -1,14 +1,16 @@
 // Screenshots for MESA Academy (docs/academy/README.md): the real app with
-// the staging demo data (fictional members only), at 1440 and 390 px, into
-// public/academy/, and where each annotation sits in lib/academy/shots.json
-// (percent of the image, so the numbered markers follow the picture at any
-// width). Retake them after a redesign:
+// the staging demo data (fictional members only), into public/academy/, and
+// where the markers sit in lib/academy/shots.json (percent of the picture).
+// One picture per mission part, all in the same shape. Marker 1 shows what the
+// part's first step says, marker 2 the second (lib/academy/missions.ts), so a
+// picture needs no words of its own. Each is cut around its markers. Retake
+// them after a redesign:
 //   npm run seed:staging            # the demo data (local stack only)
 //   npm run dev:local -- -p 3111
 //   node scripts/academy-screenshots.mjs [base URL]
-// ACADEMY_SHOTS_ONLY=home,expenses limits it. Read-only: it opens pages and
-// folds, never submits a form or presses an action button.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// ACADEMY_SHOTS_ONLY=home,expenses limits it. Read-only: it opens pages, menus
+// and dialogs, never submits a form or presses an action button.
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
@@ -18,14 +20,16 @@ const base = (process.argv[2] || "http://localhost:3111").replace(/\/+$/, "");
 const OUT = join(process.cwd(), "public/academy");
 const JSON_OUT = join(process.cwd(), "lib/academy/shots.json");
 const ONLY = process.env.ACADEMY_SHOTS_ONLY ? new Set(process.env.ACADEMY_SHOTS_ONLY.split(",")) : null;
-const VIEWPORTS = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
+/** Every picture is 16:10. */
+const RATIO = 10 / 16;
+/** The app's header, in pixels. */
+const HEADER = 56;
 
 const heading = (name) => (page) => page.getByRole("heading", { name, exact: false }).first();
 const text = (t) => (page) => page.getByText(t, { exact: false }).first();
 const tid = (id) => (page) => page.getByTestId(id).first();
 const link = (name) => (page) => page.getByRole("link", { name, exact: false }).first();
 const button = (name) => (page) => page.getByRole("button", { name, exact: false }).first();
-const mainEl = (page) => page.locator("main").first();
 
 /** The first event page linked from `path` whose link text matches. */
 async function eventFrom(page, path, match) {
@@ -36,94 +40,120 @@ async function eventFrom(page, path, match) {
   return hit.href.split("?")[0];
 }
 
-// Each shot: who, where, the clip (from the top of an element, so tall), the marks.
+const cafe = (page) => eventFrom(page, "/me", /Language Café/);
+
+// Who, where, what to open first, and what each step points at. `from`: where
+// the picture starts, when the middle of the markers would cut a line. `vw`: the
+// window's width (below 1024 the app is one column, which reads best small);
+// `width`: how much of it the picture shows.
 const SHOTS = [
   {
     key: "home",
     who: "member",
     path: "/",
-    clip: { from: "top", height: 980 },
-    marks: [
-      { label: "Your priorities: what waits for you", locate: tid("home-needs-you") },
-      { label: "Help wanted: free places anyone can take", locate: heading("Help wanted") },
-      { label: "Feedback: tell IT what to improve", locate: button("Feedback") },
-    ],
+    vw: 1184,
+    marks: [heading("Your priorities"), heading("Help wanted"), heading("Coming up in MESA")],
   },
   {
-    key: "event-open-slot",
+    key: "news",
+    who: "helper",
+    path: cafe,
+    vw: 1184,
+    marks: [(p) => p.locator('header a[href="/volunteer"]').first(), link("Chat space")],
+  },
+  {
+    key: "account",
+    who: "events",
+    path: "/",
+    vw: 1184,
+    width: 640,
+    before: (p) => p.getByTestId("profile-button").click(),
+    marks: [(p) => p.getByTestId("profile-menu").locator("p").nth(2), tid("profile-link")],
+  },
+  {
+    key: "ideas",
     who: "member",
-    path: async (page) => eventFrom(page, "/", /Board Game|Ice Skating|View and claim/),
-    clip: { from: "main", height: 470 },
-    marks: [
-      { label: "When, where, how much", locate: (p) => p.locator("main h1").first() },
-      { label: "Open slots, with a button to claim one", locate: button("Claim a helper slot") },
-      { label: "Team: the OC and the helpers", locate: (p) => p.getByRole("heading", { name: "Team" }).or(p.getByText("Team", { exact: true })).first() },
-    ],
+    path: "/ideas",
+    marks: [(p) => p.getByRole("link", { name: "Propose an idea" }).or(p.getByRole("button", { name: "Propose an idea" })).first(), tid("ideas-deadline")],
   },
   {
-    key: "event-oc",
-    who: "oc",
-    path: async (page) => eventFrom(page, "/me", /Language Café/),
-    clip: { from: "main", height: 600 },
-    marks: [
-      { label: "The event's pages", locate: (p) => p.getByRole("navigation", { name: "Event", exact: true }) },
-      { label: "The link to its Chat space", locate: link("Chat space") },
-      { label: "Status: what's done and what comes next", locate: tid("event-status-list") },
-    ],
+    key: "event",
+    who: "member",
+    path: (page) => eventFrom(page, "/", /Board Game|Ice Skating|View and claim/),
+    marks: [(p) => p.locator("main h1").first(), tid("open-slots"), (p) => p.getByRole("navigation", { name: "Event", exact: true }).getByRole("link", { name: /Description/ })],
   },
   {
     key: "volunteer",
     who: "member",
     path: "/volunteer",
-    clip: { from: "main", height: 900 },
-    marks: [
-      { label: "Three ways to volunteer", locate: (p) => p.getByRole("link", { name: "Office hours & Stammtisch" }).first() },
-      { label: "The month and its deadline", locate: text("Open until") },
-      { label: "For each event: how much you'd like to be OC or helper", locate: text("Top choice") },
-    ],
+    marks: [text("Open until"), text("Top choice")],
   },
   {
-    key: "expenses",
+    key: "duties",
+    who: "member",
+    path: "/volunteer/duties",
+    from: link("ESN events"),
+    marks: [button("Help"), link("Trips & big events")],
+  },
+  {
+    key: "team",
     who: "oc",
-    path: "/me/reimbursements",
-    clip: { from: "main", height: 960 },
-    marks: [
-      { label: "Your turn: paper receipts you still have to hand in", locate: text("Your turn") },
-      { label: "Each receipt with its next step", locate: text("Hand the paper receipt to Finance") },
-      { label: "For anything that isn't for an event", locate: text("Expense not for an event") },
-    ],
+    path: cafe,
+    vw: 1184,
+    marks: [tid("roster"), tid("event-status-list")],
+  },
+  {
+    key: "description",
+    who: "oc",
+    path: async (page) => `${await eventFrom(page, "/me", /Photo Walk/)}/description`,
+    from: (p) => p.locator("main h1").first(),
+    marks: [tid("stage-bar"), tid("description-status")],
   },
   {
     key: "attendance",
     who: "oc",
-    path: async (page) => `${await eventFrom(page, "/me", /Language Café/)}/attendance`,
-    clip: { from: "main", height: 880 },
-    marks: [
-      { label: "The Attendance page", locate: (p) => p.getByRole("link", { name: /Attendance/ }).first() },
-      { label: "The QR code participants scan", locate: text("Attendance QR code") },
-      { label: "How many have signed in", locate: text("Sign-ins") },
-    ],
+    path: async (page) => `${await cafe(page)}/attendance`,
+    // The address under the QR code is this computer's.
+    before: (p) => p.getByText(/^https?:\/\/\S+\/event\//).first().evaluate((el) => (el.style.visibility = "hidden")),
+    marks: [text("Attendance QR code"), link("Sign in on this device")],
   },
   {
     key: "handin",
     who: "oc",
-    path: async (page) => `${await eventFrom(page, "/me", /Language Café/)}/hand-in`,
-    clip: { from: "main", height: 760 },
-    marks: [
-      { label: "The Hand-in page", locate: (p) => p.getByRole("link", { name: /Hand-in/ }).first() },
-      { label: "Every step and where it stands", locate: tid("handin-steps") },
-    ],
+    path: async (page) => `${await cafe(page)}/hand-in`,
+    from: (p) => p.locator("main h1").first(),
+    marks: [button("Photos"), button("Receipts"), button("Report")],
   },
   {
-    key: "sugar-new",
+    key: "drop-out",
+    who: "helper",
+    // Not one that is on already: nobody can drop out of that.
+    path: (page) => eventFrom(page, "/me", /Photo Walk/),
+    before: (p) => p.getByRole("button", { name: "Drop out" }).first().click(),
+    from: heading("Team"),
+    marks: [(p) => p.getByRole("button", { name: /^Drop out/ }).first(), (p) => p.getByPlaceholder("Reason (optional)").first()],
+  },
+  {
+    key: "expenses",
+    who: "helper",
+    path: "/me/reimbursements",
+    marks: [text("Expense not for an event"), heading("Payout details"), text("Paper receipt received")],
+  },
+  {
+    key: "sugar",
     who: "member",
-    path: "/sugar/new",
-    clip: { from: "main", height: 900 },
-    marks: [
-      { label: "To: a member or a whole team", locate: (p) => p.getByText(/^To$/i).first() },
-      { label: "Your message", locate: tid("compose-message") },
-      { label: "Public or private. The line below says who sees it", locate: text("Public on board") },
-    ],
+    path: "/sugar",
+    vw: 1184,
+    before: (p) => p.getByRole("link", { name: "Thank someone" }).first().click(),
+    marks: [tid("compose-message"), text("Public on board"), tid("signature-signed")],
+  },
+  {
+    key: "feedback",
+    who: "member",
+    path: "/",
+    width: 640,
+    before: (p) => p.getByTestId("app-feedback-button").click(),
+    marks: [tid("app-feedback-kind-idea"), tid("app-feedback-message")],
   },
 ];
 
@@ -150,63 +180,57 @@ async function main() {
   const result = Object.fromEntries(Object.entries(existing).filter(([k]) => SHOTS.some((s) => s.key === k)));
   for (const shot of SHOTS) {
     if (ONLY && !ONLY.has(shot.key)) continue;
-    const vp = VIEWPORTS[shot.viewport ?? "desktop"];
+    const vw = shot.vw ?? 840;
+    const vp = { width: vw, height: 900 };
     const context = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, reducedMotion: "reduce" });
     sessions[shot.who] ??= await sessionFor(PEOPLE[shot.who]);
     await context.addCookies(sessionCookies(sessions[shot.who], base));
     const page = await context.newPage();
+    page.setDefaultTimeout(8000);
     const path = typeof shot.path === "function" ? await shot.path(page) : shot.path;
     await page.goto(base + path, { waitUntil: "networkidle" });
     if (shot.before) await shot.before(page);
     // No toasts, no Next.js dev badge, no caret in the pictures.
-    await page.addStyleTag({ content: "nextjs-portal,[data-nextjs-toast],[data-sonner-toaster]{display:none!important}*{caret-color:transparent!important}" });
-    await page.waitForTimeout(400);
+    await page.addStyleTag({ content: "nextjs-portal,[data-nextjs-toast],[data-sonner-toaster]{display:none!important}nav[aria-label=Tabs]{visibility:hidden!important}*{caret-color:transparent!important}" });
+    await page.waitForTimeout(600);
 
-    const full = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight }));
-    let top = 0;
-    let left = 0;
-    let width = vp.width;
-    if (shot.clip.from !== "top") {
-      const anchor = shot.clip.from === "main" ? mainEl : shot.clip.from;
-      const b = await boxOf(page, anchor);
-      top = Math.max(0, (b?.y ?? 0) - (shot.clip.above ?? 0));
-      if (shot.viewport !== "mobile") {
-        const m = await boxOf(page, mainEl);
-        left = Math.max(0, Math.floor(m.x));
-        width = Math.min(vp.width - left, Math.ceil(m.w));
-      }
+    const full = await page.evaluate(() => document.documentElement.scrollHeight);
+    const boxes = [];
+    for (const [i, locate] of shot.marks.entries()) {
+      const b = await boxOf(page, locate);
+      if (!b) throw new Error(`${shot.key}: nothing found for step ${i + 1}`);
+      boxes.push(b);
     }
-    const height = Math.min(shot.clip.height, full.h - top);
-    const marks = [];
-    for (const [i, m] of shot.marks.entries()) {
-      const b = await boxOf(page, m.locate);
-      if (!b) {
-        console.warn(`  ${shot.key}: mark ${i + 1} not found – ${m.label}`);
-        continue;
-      }
-      // Clamp into the clip; marks outside it are dropped.
-      const y1 = Math.max(b.y, top);
-      const y2 = Math.min(b.y + b.h, top + height);
-      if (y2 <= y1) {
-        console.warn(`  ${shot.key}: mark ${i + 1} outside the picture – ${m.label}`);
-        continue;
-      }
-      const pct = (v, of) => Math.round((v / of) * 1000) / 10;
-      marks.push({ n: marks.length + 1, label: m.label, x: pct(Math.max(b.x, left) - left, width), y: pct(y1 - top, height), w: pct(Math.min(b.w, width), width), h: pct(y2 - y1, height) });
-    }
+    // The cut: around all markers, inside the page.
+    const width = Math.min(shot.width ?? vw, vw);
+    const height = Math.round(width * RATIO);
+    const [x1, y1] = [Math.min(...boxes.map((b) => b.x)), Math.min(...boxes.map((b) => b.y))];
+    const [x2, y2] = [Math.max(...boxes.map((b) => b.x + b.w)), Math.max(...boxes.map((b) => b.y + b.h))];
+    if (y2 - y1 > height || x2 - x1 > width) console.warn(`  ${shot.key}: the markers don't fit in one picture (${Math.round(x2 - x1)}×${Math.round(y2 - y1)} in ${width}×${height})`);
+    // Never through the app's header: with all of it, or without.
+    const within = (v, max, snap = 0) => (v < snap ? 0 : Math.max(0, Math.min(Math.round(v), max)));
+    const left = within((x1 + x2 - width) / 2, vw - width);
+    const start = shot.from && (await boxOf(page, shot.from));
+    const top = within(start ? start.y - 32 : Math.min((y1 + y2 - height) / 2, y1 - 24), full - height, HEADER);
+    if (y2 > top + height) console.warn(`  ${shot.key}: a marker is below the picture`);
+    const pct = (v, of) => Math.round((v / of) * 1000) / 10;
+    const marks = boxes.map((b) => ({ x: pct(b.x - left, width), y: pct(b.y - top, height), w: pct(b.w, width), h: pct(Math.min(b.h, top + height - b.y), height) }));
     await page.evaluate(() => window.scrollTo(0, 0));
     const png = await page.screenshot({ fullPage: true, clip: { x: left, y: top, width, height } });
     const file = `${shot.key}.webp`;
-    const img = sharp(png).resize({ width: Math.min(width * 2, shot.viewport === "mobile" ? 780 : 2000) }).webp({ quality: 78 });
+    const img = sharp(png).resize({ width: Math.min(width * 2, 1600) }).webp({ quality: 78 });
     const meta = await img.toFile(join(OUT, file));
     // A half-size copy for phones (srcset); the pictures are served as files, behind the sign-in like every member page.
     const small = `${shot.key}-sm.webp`;
     await sharp(png).resize({ width: Math.round(meta.width / 2) }).webp({ quality: 78 }).toFile(join(OUT, small));
-    result[shot.key] = { src: `/academy/${file}`, srcSm: `/academy/${small}`, width: meta.width, height: meta.height, viewport: shot.viewport ?? "desktop", marks };
-    console.log(`${shot.key}: ${meta.width}×${meta.height}, ${marks.length}/${shot.marks.length} marks`);
+    result[shot.key] = { src: `/academy/${file}`, srcSm: `/academy/${small}`, width: meta.width, height: meta.height, marks };
+    console.log(`${shot.key}: ${meta.width}×${meta.height}, ${marks.length} markers`);
     await context.close();
   }
   await browser.close();
+  // Pictures nobody shows any more go.
+  const kept = new Set(Object.values(result).flatMap((r) => [r.src, r.srcSm]));
+  for (const f of readdirSync(OUT)) if (f.endsWith(".webp") && !kept.has(`/academy/${f}`)) rmSync(join(OUT, f));
   writeFileSync(JSON_OUT, JSON.stringify(result, null, 2) + "\n");
 }
 

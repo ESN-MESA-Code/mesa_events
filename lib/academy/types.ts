@@ -45,8 +45,9 @@ export interface Part {
   title: string;
   /** Why it matters, in one or two sentences. */
   purpose: string;
-  /** How it works: at most four short steps. */
+  /** How it works: at most four short steps, first the ones the picture points at, in its order. */
   steps: string[];
+  /** The part's one picture. Only a part with the calculator has none. */
   shot?: ShotKey;
   /** The receipt calculator (runs MESA's own rules, saves nothing). */
   calculator?: boolean;

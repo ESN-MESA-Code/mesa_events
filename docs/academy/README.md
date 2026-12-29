@@ -81,8 +81,15 @@ guide says so in red – print it from the live MESA.
 
 ## Screenshots
 
-Eight real screenshots of MESA with the demo data (fictional people), with numbered markers whose
-positions are measured, so they stay on target after a retake:
+**Every mission part has exactly one picture, in the same place and shape:** why → picture → steps →
+the guide. Marker 1 in the picture is step 1, marker 2 step 2; steps without a marker come last, with
+a dot. The one part without a picture is the one with the calculator, which stands in its place. Pages
+for looking things up (big picture, Quick Reference, glossary, cards) have no pictures.
+`tests/unit/academyContent.test.ts` checks all this for the missions. A new part therefore needs an
+entry in `SHOTS` in the script.
+
+They are the real app with the demo data (fictional people), cut around the markers, whose positions
+are measured, so they stay on target after a retake:
 
 ```bash
 npm run seed:staging                 # demo data, local stack only

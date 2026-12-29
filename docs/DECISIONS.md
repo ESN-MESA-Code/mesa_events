@@ -2853,5 +2853,9 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
   before the debrief, with the four that matter in real life. Dropped: thanking a team, wishes for the
   app and the Status steps, which the missions show already. The minutes come from the briefing and
   Missions 01, 03 and 05, so it stays at 40.
+- **One picture per mission part, always** (asked for by the user: some parts had one, some were only
+  text). It sits between the why and the steps, and its numbers are the steps, so the separate
+  captions are gone and the steps are shorter. The calculator stands in for the picture in its part.
+  Pages for looking things up have none.
 - **Labels are tested.** Text in **bold** must be a label in the app's code
   (`tests/unit/academyContent.test.ts`), so a renamed button fails a test instead of misleading members.

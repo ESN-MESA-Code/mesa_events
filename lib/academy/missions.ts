@@ -4,6 +4,8 @@
 //   - every task works for every member, on any day: no event of your own, no
 //     open form, no free slot needed. What needs an event is in yourEvent.ts;
 //   - a part has at most four steps and at most one task and exactly one question;
+//   - every part has one picture (the calculator is one too). Its marker 1 is
+//     the first step, marker 2 the second (scripts/academy-screenshots.mjs);
 //   - **bold** is a label exactly as the app shows it, and nothing else. The
 //     test looks each one up in the app's code, so a renamed button fails it;
 //   - no numbers the team can change in MESA (rates, dates, deadlines).
@@ -61,8 +63,9 @@ export const MISSIONS: Mission[] = [
         purpose: "MESA has no inbox. News comes in two places, so it's worth knowing both.",
         steps: [
           "In MESA: on Home, and as a small badge next to **Volunteer** or **Sugar** in the navigation.",
-          "In Google Chat: every event team has its own Chat space, and MESA sends you direct messages, for example reminders.",
+          "In Google Chat: your event's Chat space, and direct messages from MESA, for example reminders.",
         ],
+        shot: "news",
         tasks: [
           {
             id: "chat",
@@ -93,10 +96,10 @@ export const MISSIONS: Mission[] = [
         title: "Your account and your roles",
         purpose: "You sign in with your @esnmesa.org Google account, on phone and laptop. There's no extra password.",
         steps: [
-          "The menu behind your initials (top right) shows your roles. They decide which team pages you see.",
-          "They usually come from the Google groups you're in. You can't change them yourself.",
-          "**Profile & visibility**, in the same menu: choose whether thank-you notes to or from you may appear on our website.",
+          "Below your name are your roles. They decide which team pages you see, and usually come from your Google groups.",
+          "**Profile & visibility**: choose whether thank-you notes to or from you may appear on our website.",
         ],
+        shot: "account",
         tasks: [
           {
             id: "roles",
@@ -143,10 +146,11 @@ export const MISSIONS: Mission[] = [
         title: "It starts with an idea",
         purpose: "The Events team builds each month from members' ideas. Anyone can propose one.",
         steps: [
-          "**Ideas** → **Propose an idea**: a title, a date, and a short pitch. What is it, why would internationals love it, what does it roughly cost?",
-          "The page shows until when ideas for next month are due. Later ones go into the month after.",
+          "**Propose an idea**: a title, a date, and a short pitch. Why would internationals love it, and what does it roughly cost?",
+          "Here you see until when ideas for next month are due. Later ones go into the month after.",
           "The Events team accepts it, moves it, merges it with another one, or says “Not this time”.",
         ],
+        shot: "ideas",
         tasks: [
           {
             id: "inspire",
@@ -178,14 +182,13 @@ export const MISSIONS: Mission[] = [
       {
         id: "browse",
         title: "Find an event and read its page",
-        purpose: "Every event has one page that says when, where, how much and who.",
+        purpose: "The **Calendar** lists every event. Each one has a page that says when, where, how much and who.",
         steps: [
-          "The **Calendar** lists everything. Filter it to **ESN events**, **Internal** or **Mine**.",
-          "At the top of an event: date, place, price, and whether it's confirmed.",
+          "At the top: date, place, price, and whether it's confirmed.",
           "**Team** shows the OC and the helpers. If someone is missing, you see **Open slots** there.",
           "**Description** is the text participants read.",
         ],
-        shot: "event-open-slot",
+        shot: "event",
         tasks: [
           {
             id: "pick",
@@ -217,8 +220,8 @@ export const MISSIONS: Mission[] = [
         title: "The monthly volunteer form",
         purpose: "This is how most events get their team. One form a month, open for a few days.",
         steps: [
-          "When it opens, it shows on Home with its deadline.",
-          "For each event, say how much you'd like to be OC or helper, from **No** to **Top choice**. Then say how many events you can do.",
+          "When the form opens, it shows on Home too. This is its deadline.",
+          "For each event, say how much you'd like to be OC or helper, from **No** to **Top choice**.",
           "You submit once. After that your answers are locked.",
           "After the deadline the Events team confirms who does what. Your events then appear on **My events**.",
         ],
@@ -253,10 +256,11 @@ export const MISSIONS: Mission[] = [
         title: "Three more ways to help",
         purpose: "Missed the form, or want to do more? These are open all month.",
         steps: [
-          "An open slot: on the event's page, claim it. MESA asks you to confirm, then tells the OC and adds you to the Chat space.",
-          "**Office hours & Stammtisch**, under Volunteer: press **Help** on a date that still needs someone.",
-          "**Trips & big events**, under Volunteer: press **I'd like to help**. The Events team picks the team.",
+          "**Office hours & Stammtisch**: press **Help** on a date that still needs someone.",
+          "**Trips & big events**: press **I'd like to help**. The Events team picks the team.",
+          "An open slot: claim it on the event's page. MESA tells the OC and adds you to the Chat space.",
         ],
+        shot: "duties",
         tasks: [
           {
             id: "duty-find",
@@ -307,10 +311,10 @@ export const MISSIONS: Mission[] = [
         purpose: "An event has a small team of its own, and four teams that support every event.",
         steps: [
           "The OC owns the event from its description to the hand-in. Helpers help on the day.",
-          "The Events team plans the month. Comms checks the texts and advertises. Finance approves prices and pays people back. HR looks after office hours and internal events.",
-          "The event's own team sees a list of steps on its page: what's done, and what comes next.",
+          "The event's own team sees on its page what's done and what comes next.",
+          "Events plans the month, Comms checks the texts, Finance looks after the money, HR after office hours and internal events.",
         ],
-        shot: "event-oc",
+        shot: "team",
         tasks: [],
         check: {
           id: "m3-ask",
@@ -327,10 +331,11 @@ export const MISSIONS: Mission[] = [
         title: "Before: the description",
         purpose: "Participants decide by the description whether they come. It needs two approvals before it goes out.",
         steps: [
-          "The OC writes the text and sets the price.",
-          "Comms approves the text, Finance approves the price.",
+          "The OC writes the text and sets the price, one section after the other.",
+          "Comms approves the text, Finance approves the price. The page shows where it stands.",
           "Then MESA posts it to the event's Chat space by itself, and Comms advertises the event.",
         ],
+        shot: "description",
         tasks: [
           {
             id: "read",
@@ -381,11 +386,11 @@ export const MISSIONS: Mission[] = [
       {
         id: "hand-in",
         title: "After: the hand-in",
-        purpose: "An event is finished once its hand-in is. The funding, everyone's money and the next team depend on it.",
+        purpose: "An event is finished once its **Hand-in** page is. The funding, everyone's money and the next team depend on it.",
         steps: [
-          "The event's **Hand-in** page shows each step: the attendance list, photos, receipts and the report.",
-          "Everyone registers their own receipts and adds their photos.",
-          "The OC writes the report and notes for the next team. They'll find those in the **Playbook** of their event.",
+          "Photos: everyone adds their own.",
+          "Receipts: everyone registers their own.",
+          "Report: the OC writes it, with notes for the next team. They'll find those in the **Playbook** of their event.",
         ],
         shot: "handin",
         tasks: [],
@@ -404,10 +409,11 @@ export const MISSIONS: Mission[] = [
         title: "When you can't make it",
         purpose: "Plans change. What counts is that your team knows early enough to find someone else.",
         steps: [
-          "On the event's page, press **Drop out** next to your name.",
+          "On the event's page, press **Drop out** next to your name, then confirm.",
           "A reason is optional, and only the OC and the Events team see it. Please don't write about your health.",
           "Your place becomes an open slot that any member can take. Help look for someone in the Chat space.",
         ],
+        shot: "drop-out",
         tasks: [],
         note: "You can leave office hours and Stammtisch yourself until 48 hours before. After that, tell HR.",
         check: {
@@ -461,10 +467,9 @@ export const MISSIONS: Mission[] = [
         title: "Get your money back",
         purpose: "Two things are up to you: register the receipt in MESA, and hand in the paper.",
         steps: [
-          "Bought for an event? Register it on that event's **Hand-in** page. Anything else goes under **Expenses** → **Expense not for an event**.",
+          "Bought for an event? Register it on that event's **Hand-in** page. Anything else goes under **Expense not for an event**.",
           "Add your **Payout details** once: IBAN or PayPal.",
-          `Then the paper receipt: ${ACADEMY_CONFIG.receiptDropOff ?? "ask Finance where to hand it in"}.`,
-          "**Expenses** shows where it stands: **Registered**, **Paper receipt received**, **Checked**, **Paid**.",
+          `Then the paper receipt: ${ACADEMY_CONFIG.receiptDropOff ?? "ask Finance where to hand it in"}. From then on you see here where it stands, up to **Paid**.`,
         ],
         shot: "expenses",
         tasks: [
@@ -513,10 +518,11 @@ export const MISSIONS: Mission[] = [
         title: "Pass some sugar on",
         purpose: "Sugar is MESA's thank-you note. Everyone here volunteers, so it means a lot.",
         steps: [
-          "**Sugar** → **Thank someone**: pick a member or a whole team, and write what they did.",
-          "It can be public or private, and signed or anonymous. The line below your choice says who will see it.",
+          "**Thank someone**: pick a member or a whole team, and write what they did.",
+          "Choose whether everyone can see it, or only the person or team you thank.",
+          "Sign it, or stay anonymous.",
         ],
-        shot: "sugar-new",
+        shot: "sugar",
         tasks: [
           {
             id: "look",
@@ -549,9 +555,11 @@ export const MISSIONS: Mission[] = [
         title: "Tell us what to improve",
         purpose: "IT can only fix what they hear about. You don't need to know why something is broken.",
         steps: [
-          "**Feedback** in the header opens a short form, on every page.",
-          "Pick **Idea or wish** or **Something's not working**, and say what you tried. It goes to IT with the page you were on.",
+          "Press **Feedback** in the header, on any page. Then pick **Idea or wish** or **Something's not working**.",
+          "Say what you tried and what happened.",
+          "It goes to IT, together with the page you were on.",
         ],
+        shot: "feedback",
         tasks: [
           {
             id: "fb",

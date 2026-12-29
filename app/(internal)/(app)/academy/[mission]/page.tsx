@@ -8,31 +8,27 @@ import { ticketQuestion } from "@/lib/academy/ticket";
 import type { MissionId, Part } from "@/lib/academy/types";
 import { BigPictureFirst, MissionEnd, MissionMeter, PartFold, StartPart } from "@/components/academy/client";
 import { ReceiptStudio } from "@/components/academy/Calculator";
-import { AnnotatedShot, Kicker, Questions, Rich } from "@/components/academy/ui";
+import { AnnotatedShot, Kicker, Questions, Rich, Steps, marksOf } from "@/components/academy/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ mission: string }> }): Promise<Metadata> {
   const m = findMission((await params).mission);
   return { title: m ? `Mission ${m.number}: ${m.title} – MESA Academy` : "MESA Academy" };
 }
 
-/** What a part says: why, how, a picture. Doing it happens in the guide (components/academy/MissionBar.tsx). */
+/** What a part says: why, a picture, how. Doing it happens in the guide (components/academy/MissionBar.tsx). */
 async function PartBody({ missionId, part }: { missionId: MissionId; part: Part }) {
   const rules = part.calculator ? await rulesInForce() : null;
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-[15px] leading-relaxed text-gray-800">{part.purpose}</p>
-        <ul className="mt-4 space-y-2.5">
-          {part.steps.map((s) => (
-            <li key={s} className="flex gap-3 text-[15px] leading-relaxed text-gray-700">
-              <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-esn" aria-hidden="true" />
-              <Rich text={s} />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <p className="text-[15px] leading-relaxed text-gray-800">
+        <Rich text={part.purpose} />
+      </p>
 
-      {part.shot && <AnnotatedShot shot={part.shot} />}
+      {/* The same place in every part: MESA's page, or the calculator where that is what the part is about. */}
+      {part.shot && <AnnotatedShot shot={part.shot} title={part.title} steps={part.steps} />}
+      {rules && <ReceiptStudio rules={rules.rules} source={rules.source} />}
+
+      <Steps steps={part.steps} marked={part.shot ? marksOf(part.shot) : 0} />
 
       {(part.note || part.forReal) && (
         <div className="space-y-3 text-sm text-gray-600">
@@ -54,8 +50,6 @@ async function PartBody({ missionId, part }: { missionId: MissionId; part: Part 
         </div>
       )}
 
-      {rules && <ReceiptStudio rules={rules.rules} source={rules.source} />}
-
       <StartPart missionId={missionId} part={{ id: part.id, title: part.title, check: part.check, tasks: rules ? part.tasks.map((t) => ({ ...t, ask: ticketQuestion(rules.rules) })) : part.tasks }} />
     </div>
   );
@@ -75,6 +69,7 @@ export default async function MissionPage({ params }: { params: Promise<{ missio
           {m.title}
         </h1>
         <p className="mt-2 text-lg text-gray-600">{m.objective}</p>
+        <p className="mt-1 text-sm text-gray-500">The numbers in a picture are the steps below it. The people in it are made up.</p>
         <MissionMeter missionId={m.id} />
         <BigPictureFirst />
         {m.note && (
