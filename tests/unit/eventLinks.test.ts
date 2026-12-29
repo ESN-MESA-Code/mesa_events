@@ -23,7 +23,7 @@ describe("the event header's links", () => {
     const none = { ...ws, folder_url: null };
     expect(driveLink({ ...base, workspace: none })).toMatchObject({ text: "Drive folder is being created" });
     expect(driveLink({ ...base, workspace: none, status: "scheduled" })).toMatchObject({ text: "Drive folder comes with the confirmed roster" });
-    expect(driveLink({ ...base, workspace: null })).toMatchObject({ text: "Set up Drive folder", href: "/events/e#series" });
+    expect(driveLink({ ...base, workspace: null })).toMatchObject({ text: "Drive folder is being created" });
     expect(driveLink({ ...base, workspace: null, upcoming: false })).toBeNull();
     expect(driveLink({ ...base, workspace: null, status: "cancelled" })).toBeNull();
   });

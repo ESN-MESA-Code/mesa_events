@@ -4,8 +4,6 @@
 // report since 2026-12-21, later (saveEventReport).
 import { hasRole } from "@/lib/roles";
 import { z } from "zod";
-import { flatName, seriesTitle } from "@/lib/folderName";
-import { SERIES_CATEGORIES } from "@/lib/workspace";
 import { dbError, defineAction, PAGES, requireEventStaff, requireRole, uuid } from "@/lib/actions/core";
 
 const material = z.object({
@@ -60,27 +58,6 @@ export const resolveEventFolder = defineAction(
     dbError((await ctx.supabase.rpc("resolve_event_folder", { event: i.event_id, folder_kind: i.kind, choice: i.choice })).error);
   },
   { revalidate: [PAGES.event, PAGES.admin] }
-);
-
-/** Which series the event is a run of, and with it its place in Drive (2026-12-27): one there is, a new one, or none (it happens once). */
-export const chooseEventSeries = defineAction(
-  z.object({
-    event_id: uuid,
-    series_id: uuid.nullable().default(null),
-    category: z.enum(SERIES_CATEGORIES).optional(),
-    once: z.boolean().default(false),
-    // The same name for all its runs.
-    name: z
-      .string()
-      .trim()
-      .max(100, "At most 100 characters.")
-      .optional(),
-  }).refine((i) => i.once || !i.name || seriesTitle(i.name) === flatName(i.name), { message: "The name of a series has no date and no semester: it is the same for all its runs.", path: ["name"] }),
-  async (ctx, i) => {
-    await requireEventStaff(ctx, i.event_id);
-    dbError((await ctx.supabase.rpc("choose_event_series", { event: i.event_id, series: i.series_id ?? undefined, new_category: i.category, new_name: i.name, once: i.once })).error);
-  },
-  { revalidate: [PAGES.event, PAGES.eventsTeam, PAGES.ideas] }
 );
 
 /** Drive has a folder of the series' name: IT says that it is the one. */

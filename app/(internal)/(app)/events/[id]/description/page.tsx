@@ -57,7 +57,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
     );
   }
 
-  const [{ data: reviews }, { data: published }, { categories, formats }, { count: runs }, { data: list }, { data: summary }] = await Promise.all([
+  const [{ data: reviews }, { data: published }, { categories, formats }, { data: list }, { data: summary }] = await Promise.all([
     supabase.from("reviews").select("id, reviewer, decision, comment, created_at").eq("event_id", id).order("created_at", { ascending: false }),
     supabase
       .from("descriptions")
@@ -66,16 +66,6 @@ export default async function DescriptionPage({ params, searchParams }: { params
       .neq("event_id", id)
       .limit(500),
     loadSorting(supabase),
-    // Earlier runs of the format that took place (round 2026-11-01).
-    event.format_id
-      ? supabase
-          .from("events")
-          .select("id", { count: "exact", head: true })
-          .eq("format_id", event.format_id)
-          .neq("id", id)
-          .lte("starts_at", new Date(nowMs()).toISOString())
-          .not("status", "in", "(dropped,cancelled)")
-      : Promise.resolve({ count: 0 }),
     // A notice written on the attendance list before 2026-12-25, for an event without a description yet.
     supabase.from("attendance_lists").select("risk_notice").eq("event_id", id).maybeSingle(),
     supabase.rpc("event_summary", { event: id }),
@@ -134,7 +124,7 @@ export default async function DescriptionPage({ params, searchParams }: { params
         templates={templates}
         lastRun={lastRun ? { eventId: lastRun.eventId, format: format?.name ?? lastRun.published.title, date: lastRun.published.dateIso } : null}
         series={format ? { id: format.id, name: format.name, text: seriesRow ? coerceFields(seriesRow.fields) : null, updated: seriesRow ? formatDate(seriesRow.updated_at) : null, canSave: isEvents || isComms, ask: askSeriesText } : null}
-        sorting={{ categoryId: event.category_id, formatId: event.format_id, runs: runs ?? 0, canEdit: isEvents, categories, formats }}
+        sorting={{ categoryId: event.category_id, canEdit: isEvents, categories }}
         reviews={(reviews ?? []).map((r) => ({ ...r, when: formatDateTime(r.created_at) }))}
         place={{ location: event.location ?? "", address: hasAddress(eventAddress(event)) ? eventAddress(event) : null, meeting: eventMeeting(event), canSaveEvent: isOc || isEvents }}
         budgetStatus={budget?.status ?? null}

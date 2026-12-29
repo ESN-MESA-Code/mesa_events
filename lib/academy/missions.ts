@@ -599,7 +599,7 @@ export const MISSIONS: Mission[] = [
       { q: "My event has no Chat space link.", a: "The space is created when the month's roster is confirmed. Until then My events says so." },
       { q: "I'm not in the Chat space although I'm on the team.", a: "MESA adds you shortly after you join the team. If not, tell the OC or the Events team." },
       { q: "I don't see the Cash or Feedback tab.", a: "Cash is for the event's team, Events, Finance and the board; Feedback for the OC and the board, once the event has started." },
-      { q: "The Playbook says there are no notes from an earlier run.", a: "Either the event is new, or its earlier runs left no playbook. Runs belong together by series, or else by name – the Events team can give an event its series on Description → Basics." },
+      { q: "The Playbook says there are no notes from an earlier run.", a: "Either the event is new, or its earlier runs left no playbook. Runs belong together by series, or else by name – the Events team can give an event its series under Team → Events → Series." },
       { q: "The Hand-in tab says it opens later.", a: "It opens on the event's day – receipts and photos only make sense from then on." },
       { q: "Where are the tasks of my team?", a: "Per event: Status on the Overview and the next step on My events. Teams with a position have their own pages under Team." },
     ],

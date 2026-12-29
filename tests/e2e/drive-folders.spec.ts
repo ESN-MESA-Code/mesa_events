@@ -42,67 +42,33 @@ test("a stopped workspace and photo folder: reason, new folder, taking over", as
   }
 });
 
-test("an event without a series: said on its page, the team picks one there is or a new one, and may change it", async ({ as }) => {
+test("the event's pages never ask for a series, whoever looks; a title that contradicts the date is said", async ({ as }) => {
   const tag = Date.now();
   const e = await createEvent({ title: `Berlin ${tag}x`, type: "weekend_trip", starts_at: hoursFromNow(24 * 20), oc: USERS.oc, helpers: [USERS.helper] });
-  const { data: place } = await admin.from("drive_series").insert({ category: "Day Trips", name: `Salt mine ${tag}x` }).select("id").single();
-  await admin.from("event_formats").insert({ name: `Salt mine ${tag}x`, type: "day_trip", drive_series_id: place!.id });
-  const row = async () => (await admin.from("events").select("event_formats(name, drive_series(category, name))").eq("id", e.id).single()).data;
   try {
+    for (const who of [USERS.oc, USERS.helper, USERS.events]) {
+      const page = await as(who);
+      for (const path of ["", "/playbook", "/description"]) {
+        await page.goto(`/events/${e.id}${path}`);
+        await expect(page.getByTestId("event-title")).toContainText(`Berlin ${tag}x`);
+        await expect(page.getByRole("main").getByText(/(choose|change|event) (the |event )?series/i)).toHaveCount(0);
+      }
+    }
     const oc = await as(USERS.oc);
     await oc.goto(`/events/${e.id}`);
-    await oc.getByText("Choose event series").click();
-    const form = oc.getByTestId("series-form");
-    await expect(form).toBeVisible();
-    await expect(form.getByLabel("No, but it may come again")).toBeChecked();
-    await expect(form.getByLabel("Where in Drive?")).toHaveValue("Weekend Trips");
-    await expect(form.getByLabel("Name of the series")).toHaveValue(`Berlin ${tag}x`);
-    if (process.env.SHOTS) await oc.getByTestId("event-series").screenshot({ path: `${process.env.SHOTS}/series-form.png` });
-    await form.getByRole("button", { name: "Save" }).click();
-    await expect(oc.getByTestId("series")).toContainText(`Weekend Trips / Berlin ${tag}x`);
-    expect((await row())?.event_formats).toEqual({ name: `Berlin ${tag}x`, drive_series: { category: "Weekend Trips", name: `Berlin ${tag}x` } });
-    if (process.env.SHOTS) await oc.getByTestId("event-series").screenshot({ path: `${process.env.SHOTS}/series-set.png` });
-
-    // One there is: its place comes with it, no second question.
-    await oc.getByTestId("series").getByRole("button", { name: "Change" }).click();
-    await form.getByLabel("Yes, it is a run of …").check();
-    await form.getByRole("combobox", { name: "Series" }).fill(`Salt mine ${tag}`);
-    await form.getByRole("option", { name: new RegExp(`Salt mine ${tag}x`) }).click();
-    await expect(form.getByLabel("Where in Drive?")).toHaveCount(0);
-    await form.getByRole("button", { name: "Save" }).click();
-    await expect(oc.getByTestId("series")).toContainText(`Day Trips / Salt mine ${tag}x`);
-
-    // Only once: a place, no series.
-    await oc.getByTestId("series").getByRole("button", { name: "Change" }).click();
-    await form.getByLabel("No, it happens only once").check();
-    await form.getByLabel("Name in Drive").fill(`Jubilee ${tag}x`);
-    // No folder yet: nothing moves, nothing is said about it.
-    await expect(form.getByTestId("series-moves")).toHaveCount(0);
-    await form.getByRole("button", { name: "Save" }).click();
-    await expect(oc.getByTestId("series")).toContainText("it happens once");
-    expect((await row())?.event_formats).toBeNull();
-    // The description does not ask again.
-    await oc.goto(`/events/${e.id}/description`);
-    await expect(oc.getByTestId("description-meta").or(oc.getByTestId("template-start")).first()).toBeVisible();
-    await expect(oc.getByTestId("event-series")).toHaveCount(0);
-    await oc.goto(`/events/${e.id}`);
-
-    // A title that contradicts the date: said, not changed.
+    await expect(oc.getByTestId("overview-next-step")).toContainText("Write the description");
     await expect(oc.getByTestId("title-doubt")).toHaveCount(0);
     await admin.from("events").update({ title: `Berlin ${tag}x – 01.01.2020` }).eq("id", e.id);
     await oc.reload();
     await expect(oc.getByTestId("title-doubt")).toContainText("The title says “01.01.2020”");
-
-    // Who does not run the event is not asked.
+    // Not the business of who does not run the event.
     const member = await as(USERS.member);
     await member.goto(`/events/${e.id}`);
-    await expect(member.getByTestId("event-series")).toHaveCount(0);
     await expect(member.getByTestId("title-doubt")).toHaveCount(0);
+    await expect(member.getByTestId("event-links")).toHaveCount(0);
   } finally {
     await admin.from("jobs").delete().eq("event_id", e.id);
     await admin.from("events").delete().eq("id", e.id);
-    await admin.from("event_formats").delete().like("name", `%${tag}x`);
-    await admin.from("drive_series").delete().like("name", `%${tag}x`);
   }
 });
 

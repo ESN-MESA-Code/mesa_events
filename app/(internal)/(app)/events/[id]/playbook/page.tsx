@@ -55,7 +55,6 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
   const { data: candidateUrl } =
     isAdmin && ws?.drive_problem ? await supabase.rpc("folder_candidate", { event: id, folder_kind: "workspace" }) : { data: null };
   const running = ["confirmed", "understaffed", "completed"].includes(event.status);
-  const needsSeries = canEdit && event.status !== "cancelled" && !ws?.folder_path && !ws?.series_id && (isOc || isEvents || !over);
   const { data: heldUrl } =
     isAdmin && ws?.drive_problem === "conflict" ? await supabase.rpc("held_workspace_folder", { event: id }) : { data: null };
   const playbook = coercePlaybook(row as unknown as Record<string, unknown> | null);
@@ -157,7 +156,6 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
         isAdmin={isAdmin}
         canRepair={running && (isAdmin || (isStaff && (!over || isOc)))}
         running={running}
-        needsSeries={needsSeries}
         showFiles={files === "open"}
         over={over}
         organiser={isOc || isEvents}
@@ -179,12 +177,6 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
   return (
     <div className="mx-auto max-w-[960px] space-y-6 [overflow-wrap:anywhere]" data-testid="playbook">
       {!started && drive}
-      {needsSeries && !usable && (!ws?.drive_problem || ws.drive_problem === "series") && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-gray-200 bg-white px-5 py-2 text-sm">
-          <span>Event workspace · Waiting for the event series</span>
-          <Link className="inline-flex min-h-11 items-center font-medium text-esn hover:underline" href={`/events/${id}#series`}>Choose it on the Overview →</Link>
-        </div>
-      )}
       {ownDebrief}
       {started && facts && hasFacts(facts) && <FactsStrip facts={facts} startsAt={event.starts_at} title="Event numbers" />}
       {(canEdit || !started || editor) && (

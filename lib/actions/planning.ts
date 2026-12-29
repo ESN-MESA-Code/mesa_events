@@ -8,7 +8,7 @@ import { EVENT_TYPES } from "@/lib/labels";
 import { hasRole, isInternalPlanner } from "@/lib/roles";
 import { validateAddress } from "@/lib/address";
 import { verifyAddress } from "@/lib/geocode";
-import { seriesFields, settleSeries } from "@/lib/actions/series";
+import { seriesFields, settleOpen, settleSeries } from "@/lib/actions/series";
 
 export const localDateTime = z
   .string()
@@ -254,7 +254,7 @@ export const updateEvent = defineAction(
     const { error, count } = await ctx.supabase.from("events").update(patch, { count: "exact" }).eq("id", id);
     dbError(error);
     if (!count) throw notFound();
-    if (rest.format_id) await settleSeries(ctx, id);
+    if (rest.format_id !== undefined) await settleOpen(ctx, [id]);
   },
   { revalidate: [PAGES.event, PAGES.eventsTeam, PAGES.internalEvents, PAGES.calendar, PAGES.me, PAGES.home] }
 );

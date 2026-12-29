@@ -30,9 +30,7 @@ export function driveLink({ id, status, upcoming, workspace: w }: EventLinksInpu
   const problem = w?.drive_problem ?? null;
   if (w?.folder_url && folderUsable(problem)) return { state: "open", href: w.folder_url, title: w.folder_path?.split("/").filter(Boolean).join(" / ") };
   if (OFF.includes(status)) return null;
-  if (problem && problem !== "series") return { state: "waiting", text: "Drive folder needs attention", href: `/events/${id}/playbook#workspace`, title: problemText(problem) ?? undefined };
+  if (problem) return { state: "waiting", text: "Drive folder needs attention", href: `/events/${id}/playbook#workspace`, title: problemText(problem) ?? undefined };
   if (!upcoming) return null;
-  // Settled when the idea is accepted (lib/actions/series.ts); open only for events from before 2026-12-27 and names taken in Drive.
-  if (!w?.series_id) return { state: "waiting", text: "Set up Drive folder", href: `/events/${id}#series` };
   return { state: "waiting", text: ["confirmed", "understaffed"].includes(status) ? "Drive folder is being created" : "Drive folder comes with the confirmed roster" };
 }

@@ -2576,6 +2576,9 @@ isOneToOne: false
 "signins_open_at":
 { Args: { "event_date": string }; Returns: string
                            },
+"settle_event_series":
+{ Args: { "comes_back"?: boolean,"event": string,"new_category": string,"new_name": string }; Returns: string
+                           },
 "sort_past_events":
 { Args: { "items": Json }; Returns: number
                            },

@@ -2761,13 +2761,25 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **Not in this step:** the app does not list semesters or tags, and
   shows no imported editions. It never changes what people put into the folders.
 
+## 2026-12-29 – The series is settled with the idea, never on the event's page
+
+- OCs and helpers were asked which series their event belongs to; it confused them. The event's pages show and ask
+  nothing about it any more: not the overview, the Playbook, the description's side box, the checklist or the Chat card.
+- `settle_event_series()` settles it when the event is made: an accepted idea, an event added to the plan, a big or
+  internal event (HR and the Board could not before), "Run it again". It always finds an answer: a taken name gets a
+  number, an event that comes back under the name of a one-off makes both a series. A correction is the Events team's:
+  the month's schedule, or Team → Events → Series.
+- `choose_event_series()` stays in the database without a page that calls it.
+- The staging demo settles its events the same way, so none is without a place.
+- The overview: decisions on top, then "Status" with the next step on top, "Good to know" (last run, internal, big event), the
+  team, and one card "Manage event" (date, cover, cancelling). Before, each of these was a box of its own.
+
 ## 2026-12-29 – Chat space and Drive folder in the event's header
 
 - Two buttons in the header, on every tab, for the event's team and the teams. They were lines at the foot of the
   overview's Team card, below the fold, and simply missing while there was nothing to open; that card has them no more.
 - Nothing to open yet: a few words say why (`lib/eventLinks.ts`). A folder the app stopped at gives no link, only the way
-  to the Playbook, which explains it. "Set up Drive folder" is for events without a series: those from before 2026-12-27
-  and names taken in Drive; for others it is settled when the idea is accepted.
+  to the Playbook, which explains it.
 
 ## 2026-12-29 – The app's Docs in Drive are not read-only any more
 

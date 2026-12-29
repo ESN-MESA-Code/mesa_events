@@ -59,7 +59,6 @@ export function WorkspacePanel({
   isAdmin,
   canRepair,
   running,
-  needsSeries,
   showFiles,
   over,
   organiser,
@@ -73,7 +72,6 @@ export function WorkspacePanel({
   /** Confirmed, under-staffed or done: the workspace is made for these. */
   running: boolean;
   /** For the event's team while it runs. */
-  needsSeries: boolean;
   showFiles: boolean;
   /** It has started: a folder is made only when somebody asks for it. */
   over: boolean;
@@ -96,7 +94,7 @@ export function WorkspacePanel({
           earlier && !copied && <span className="block pl-4 text-sm sm:ml-2 sm:inline sm:pl-0 font-normal text-gray-600">Previous files available</span>}
       </summary>
       <header className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        {running && (canRetry || (canEdit && (workspace?.folder_url || (mayMake && !needsSeries)))) && (
+        {running && (canRetry || (canEdit && (workspace?.folder_url || mayMake))) && (
           <ActionButton action={syncWorkspace} input={{ event_id: eventId }} variant="ghost" className="ml-auto" done={workspace?.drive_problem ? "Looking in Drive – this updates in a moment." : workspace?.folder_url ? "Exporting again – the list updates in a moment." : "The workspace is being made – it shows here in a moment."}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> {workspace?.drive_problem ? "Look again" : workspace?.folder_url ? "Refresh" : "Create it now"}
           </ActionButton>
@@ -141,8 +139,7 @@ export function WorkspacePanel({
 
       {!usable || !workspace ? (
         workspace?.drive_problem ? null : <p className="py-3 text-sm text-gray-500">
-          {needsSeries ? "Files will appear here once the workspace is ready." :
-            over && running ? (organiser ? "Create a workspace if you still need one." : "The organiser can create a workspace.") :
+          {over && running ? (organiser ? "Create a workspace if you still need one." : "The organiser can create a workspace.") :
             running ? "The workspace is being prepared." : "The workspace is created when the event is confirmed."}
         </p>
       ) : (

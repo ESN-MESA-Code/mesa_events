@@ -186,6 +186,8 @@ export const repeatEvent = defineAction(
     await requireTrackPlanner(ctx, i.event_id);
     const { data, error } = await ctx.supabase.rpc("repeat_event", { event: i.event_id, starts_at: i.starts_at });
     dbError(error);
+    // It has come back: a series, if it was none.
+    await settleSeries(ctx, data as string, { comes_back: true });
     return { id: data as string };
   },
   { revalidate: REVALIDATE }

@@ -142,7 +142,6 @@ const STEP_BUTTON: Record<StepAnchor, string> = {
   "your-receipts": "Open the hand-in",
   event: "Open event",
   "cash-box": "Open the cash box",
-  series: "Choose the series",
 };
 
 const stepUrl = (url: string, step: NextStep) => `${url}${step.tab ? `/${step.tab}` : ""}#${step.anchor}`;

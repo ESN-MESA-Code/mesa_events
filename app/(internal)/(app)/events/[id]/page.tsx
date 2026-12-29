@@ -1,13 +1,12 @@
-import { SeriesPicker } from "./SeriesPicker";
 import type { Metadata } from "next";
 import { loadEventForPage } from "@/lib/events";
 import { berlinDate, formatCents, formatDate, formatDateTime, formatShortDate, isoToBerlinInput, monthLabel, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
 import { titleDoubts } from "@/lib/folderName";
-import { BookOpenCheck, CalendarClock, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, TriangleAlert, UserPlus, Users } from "lucide-react";
+import { CalendarClock, Ban, CalendarX2, ChevronDown, History, Info, Settings2, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
-import { EmptyState, buttonVariants } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { isMembersOnly, onBigTrack, onOwnTrack } from "@/lib/bigEvents";
 import { Avatar, Callout } from "@/components/EventKit";
 import { Panel } from "@/components/Panel";
@@ -22,8 +21,8 @@ import { hasRole, isBoard, isInternalPlanner } from "@/lib/roles";
 import { EventCover } from "@/components/EventCover";
 import { budgetPriceText, loadBudget, loadRooms, ROOM_STATUS } from "@/lib/eventPlanning";
 import { checklistInput } from "@/lib/eventStatus";
-import { eventChecklist, type ChecklistItem } from "@/lib/checklist";
-import { loadEarlierRuns, loadSeriesChoice } from "@/lib/playbook";
+import { eventChecklist, nextStep, type ChecklistItem } from "@/lib/checklist";
+import { loadEarlierRuns } from "@/lib/playbook";
 import { EventStatusList, type StatusGroup, type StatusRow, type StatusState } from "./EventStatusList";
 
 /** The description's state in a few words for the status list. */
@@ -40,7 +39,7 @@ export const metadata: Metadata = { title: "Event" };
 
 export default async function EventOverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { event, cycle, supabase, viewer, isOc, isEvents, isPlanner, canManage, isStaff, isTeam, descriptionDeadline } = await loadEventForPage(id);
+  const { event, cycle, supabase, viewer, isOc, isEvents, isPlanner, canManage, isStaff, isTeam, descriptionDeadline, myAssignment } = await loadEventForPage(id);
 
   // After the start the OC (or the Events team) reports who was missing (2026-11-07).
   const [{ data: roster }, { data: slots }, { data: log }, { data: reasons }, { data: published }, { data: requests }] = await Promise.all([
@@ -57,7 +56,7 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
       : Promise.resolve({ data: [] }),
   ]);
   // The cover photo for the public website: Events and Comms – it follows the ESN visual identity, not the OC's job (round 2026-12-19).
-  const mayCover = (isEvents || hasRole(viewer.roles, "comms")) && !["dropped", "draft"].includes(event.status);
+  const mayCover = !isMembersOnly(event) && (isEvents || hasRole(viewer.roles, "comms")) && !["dropped", "draft"].includes(event.status);
   const { data: listed } = mayCover ? await supabase.from("site_events").select("id").eq("id", id).maybeSingle() : { data: null };
   // Budget for Finance and university rooms from HR (round 2026-12-19).
   const planning = (isStaff || isTeam) && !["dropped"].includes(event.status);
@@ -65,12 +64,6 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   // The Playbook (2026-12-21): before the event, what its last run left for the next team.
   const upcomingRun = Date.parse(event.starts_at) > nowMs();
   const [lastRun] = (isStaff || isTeam) && upcomingRun && event.status !== "dropped" ? await loadEarlierRuns(supabase, event, 1, false) : [];
-  const { data: workspace } = isStaff || isTeam ? await supabase.from("event_workspaces").select("folder_url, folder_path, series_id, drive_problem").eq("event_id", id).maybeSingle() : { data: null };
-  // A folder from before the series keeps its place. Helpers may say the series the first time, before the event.
-  const series =
-    (isStaff || isEvents) && !["draft", "cancelled", "dropped"].includes(event.status) && (!workspace?.folder_path || workspace.series_id) && (isOc || isEvents || upcomingRun || workspace?.series_id)
-      ? await loadSeriesChoice(supabase, event, workspace?.series_id ?? null)
-      : null;
   const doubts = titleDoubts(event.title, { start: berlinDate(event.starts_at), end: event.ends_at && berlinDate(event.ends_at) });
   const reasonOf = new Map((reasons ?? []).map((r) => [r.assignment_id, r.reason]));
   const active = (roster ?? []).filter((a) => a.status === "active");
@@ -98,10 +91,9 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
     .filter((l) => l.text)
     .slice(0, 8);
 
-  // Overhaul 2026-12-20: what needs a decision on top, full width; then the team at the left and
-  // the facts for others (pricing, rooms, cover, where it is published, activity) at the right.
   // Where the event stands, in a few words per part (overhaul 2026-12-20): for its team and the teams.
-  const statusGroups = isStaff || isTeam ? buildStatus(await checklistInput(supabase, event, descriptionDeadline, viewer.id)) : null;
+  const checklist = isStaff || isTeam ? await checklistInput(supabase, event, descriptionDeadline, viewer.id) : null;
+  const statusGroups = checklist && buildStatus(checklist);
   function buildStatus(input: Awaited<ReturnType<typeof checklistInput>>): StatusGroup[] {
     const base = `/events/${id}`;
     const items = new Map(eventChecklist(input).map((i) => [i.key, i]));
@@ -159,68 +151,44 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
       },
     ];
   }
-  const rightSide = !!statusGroups || mayCover;
+  // The one thing to do next, for the event's own team; what waits for a decision is said above already.
+  const step = myAssignment && checklist ? nextStep(checklist, myAssignment.role as "oc" | "helper") : null;
+  const next = step && step.kind !== "done" && step.anchor !== "decide" ? step : null;
+  // Facts that ask for nothing: they were boxes above everything else (until 2026-12-29).
+  const toKnow: { testId: string; title: string; text: string; href?: string; link?: string }[] = [];
+  if (lastRun) {
+    const { prep, materials } = lastRun.playbook;
+    const lesson = lastRun.debrief?.recommendations.trim();
+    toKnow.push({
+      testId: "last-run-notes",
+      title: `It ran before, on ${formatDate(lastRun.startsAt)}`,
+      text: lesson ? `“${lesson}”` : prep.length || materials.length ? `Its team left ${plural(prep.length, "prep step")} and ${plural(materials.length, "material")} to take over.` : "Its team left notes on what went well and wrong.",
+      href: `/events/${id}/playbook`,
+      link: "Read the playbook",
+    });
+  }
+  if (isMembersOnly(event)) {
+    toKnow.push({
+      testId: "members-only-banner",
+      title: "An internal event, for MESA members only",
+      text: "It is never on the website or ESN Activities, and its pretix page is hidden: share the link with members only.",
+      ...(isTeam && { href: `/team/internal/events/${id}`, link: isEvents || isInternalPlanner(viewer.roles) ? "Plan and staff it" : "See its staffing" }),
+    });
+  } else if (isTeam && onBigTrack(event)) {
+    toKnow.push({
+      testId: "big-event-banner",
+      title: "A big event, staffed by hand",
+      text: "The Events team picks its OCs and helpers. Finance approves its budget.",
+      href: `/team/events/big/${id}`,
+      link: isEvents ? "Plan and staff it" : "See its staffing",
+    });
+  }
   // The schedule (a month still being planned) edits its events itself.
   const told = ["confirmed", "understaffed"].includes(event.status);
   const mayMove = isPlanner && upcoming && (told || (onOwnTrack(event) && ["draft", "scheduled"].includes(event.status)));
   const mayCancel = (isPlanner && upcoming && ["confirmed", "understaffed"].includes(event.status)) || (mayAsk && upcoming && event.status === "confirmed");
   return (
     <div className="space-y-6">
-        {/* A weekend trip or special event on its own track (round 2026-12-20): the Events team staffs it on Big events. */}
-        {/* An internal event (round 2026-12-21): members only, planned by HR and the Board on their own tab. */}
-        {isMembersOnly(event) && (
-          <Callout
-            tone="info"
-            icon={Lock}
-            title="An internal event – for MESA members only."
-            data-testid="members-only-banner"
-            actions={
-              isTeam ? (
-                <Link href={`/team/internal/events/${id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                  {isEvents || isInternalPlanner(viewer.roles) ? "Plan and staff it" : "See its staffing"}
-                </Link>
-              ) : undefined
-            }
-          >
-            Everything works as for any event – description, pricing for Finance, Chat space, attendance, hand-in, Playbook – but it is never on the website or ESN Activities, and
-            its pretix page is hidden: share the link with members only.
-          </Callout>
-        )}
-        {isTeam && onBigTrack(event) && !isMembersOnly(event) && (
-          <Callout tone="info" icon={Sparkles} title="A big event, staffed by hand." data-testid="big-event-banner"
-            actions={
-              <Link href={`/team/events/big/${id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                {isEvents ? "Plan and staff it" : "See its staffing"}
-              </Link>
-            }
-          >
-            The Events team picks its OCs and helpers (a call to everyone or to the people it invites). Finance approves its budget.
-          </Callout>
-        )}
-        {lastRun && (
-          <Callout
-            tone="info"
-            icon={BookOpenCheck}
-            title={`This event ran before – ${lastRun.title} left notes for you (${formatShortDate(lastRun.startsAt)}).`}
-            data-testid="last-run-notes"
-            actions={
-              <Link href={`/events/${id}/playbook`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                Read the playbook
-              </Link>
-            }
-          >
-            {lastRun.debrief?.recommendations.trim() ? (
-              <p className="line-clamp-3 whitespace-pre-line">“{lastRun.debrief.recommendations.trim()}”</p>
-            ) : (
-              <p>What went well and wrong, the prep work and the materials it takes.</p>
-            )}
-            {(lastRun.playbook.prep.length > 0 || lastRun.playbook.materials.length > 0) && (
-              <p className="mt-1 text-xs">
-                {plural(lastRun.playbook.prep.length, "prep step")} and {plural(lastRun.playbook.materials.length, "material")} to take over.
-              </p>
-            )}
-          </Callout>
-        )}
         {event.status === "understaffed" && !onOwnTrack(event) && (
           <Callout
             tone="warning"
@@ -302,11 +270,40 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
           </Callout>
         )}
 
-      {/* Two even columns (overhaul 2026-12-20): the people and where it is published at the left, the money,
-          rooms and cover at the right. One column when a viewer only gets one side. */}
-      <div className={cn("grid items-start gap-6", rightSide && "lg:grid-cols-2")}>
+        {/* The folders in Drive keep it in their name until somebody says which is right (2026-12-27). */}
+        {(isStaff || isEvents) && !["draft", "cancelled", "dropped"].includes(event.status) && doubts.length > 0 && (
+          <Callout tone="warning" icon={CalendarClock} title="The title and the date do not match." data-testid="title-doubt">
+            The title says “{doubts.join("”, “")}”, but the event is on {formatDate(event.starts_at)}. Please check which is right.
+          </Callout>
+        )}
+
+      {/* What is left to do at the left; what to know below it; the people and the rare actions at the right (2026-12-29). A
+          viewer without the to-do list sees the team alone. On a phone: to do, what to know, team, the rest. */}
+      <div className={cn("grid items-start gap-6", statusGroups && "lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]")}>
+        {(statusGroups || toKnow.length > 0) && (
+          <div className="min-w-0 space-y-6">
+            {statusGroups && <EventStatusList groups={statusGroups} next={next && { label: next.label, href: `/events/${id}${next.tab ? `/${next.tab}` : ""}#${next.anchor}`, waiting: next.kind === "waiting", due: next.due ? formatShortDate(next.due) : undefined }} />}
+            {toKnow.length > 0 && (
+              <Panel title="Good to know" icon={Info} testId="good-to-know">
+                <ul className="divide-y divide-gray-100">
+                  {toKnow.map((k) => (
+                    <li key={k.testId} className="py-3 text-sm first:pt-0 last:pb-0" data-testid={k.testId}>
+                      <p className="font-medium text-gray-900">{k.title}</p>
+                      <p className="mt-0.5 line-clamp-3 text-gray-600">{k.text}</p>
+                      {k.href && (
+                        <Link href={k.href} className="mt-1 inline-flex min-h-8 items-center font-medium text-esn hover:underline max-sm:min-h-11">
+                          {k.link} →
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+          </div>
+        )}
         <div className="min-w-0 space-y-6">
-          {/* Compact (overhaul 2026-12-20): small rows, the count in the title, the Chat space as one line. */}
+          {/* Compact (overhaul 2026-12-20): small rows, the count in the title. */}
           <Panel
             title="Team"
             icon={Users}
@@ -388,95 +385,89 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
                 Dropped out: {dropped.map((a) => `${name(a)} (${a.role}${reasonOf.get(a.id) ? `: ${reasonOf.get(a.id)}` : ""})`).join("; ")}
               </p>
             )}
-          {/* The folders in Drive keep it in their name until somebody says which is right (2026-12-27). */}
-          {(isStaff || isEvents) && !["draft", "cancelled", "dropped"].includes(event.status) && doubts.length > 0 && (
-            <p className="mt-3 flex items-start gap-3 border-t border-gray-100 pt-3 text-sm text-gray-700" data-testid="title-doubt">
-              <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-              <span>
-                The title says “{doubts.join("”, “")}”, but the event is on {formatDate(event.starts_at)}. Please check which is right.
-              </span>
-            </p>
-          )}
-          {/* Its series and place in Drive: said when the event is made, corrected here; never silently without one (2026-12-27). */}
-          {series && (
-            <div className="mt-3 border-t border-gray-100 pt-3" data-testid="event-series">
-              <SeriesPicker key={id} eventId={id} choice={series} mayChange={(isOc || isEvents) && (upcomingRun || !workspace?.folder_url)} folder={!!workspace?.folder_url} />
-            </div>
-          )}
           </Panel>
 
-          {mayMove && (
-            <section aria-label="New date or time?" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm sm:px-5 [&>form]:basis-full" data-testid="move-event">
-              <CalendarClock className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-              <p className="min-w-[12rem] flex-1 text-sm">
-                <span className="font-semibold text-gray-900">New date or time?</span> <span className="text-gray-500">{when}</span>
-              </p>
-              <MoveEventForm
-                key={`${event.starts_at}${event.ends_at}`}
-                eventId={id}
-                title={event.title}
-                starts={isoToBerlinInput(event.starts_at)}
-                ends={event.ends_at ? isoToBerlinInput(event.ends_at) : ""}
-                month={cycle ? monthLabel(cycle.month) : null}
-                told={!!event.chat_space_url && told}
-              />
-            </section>
+          {/* Needed now and then: one card instead of a box each. */}
+          {(mayMove || mayCancel || mayCover) && (
+            <Panel title="Manage event" icon={Settings2} testId="manage-event">
+              <div className="divide-y divide-gray-100">
+                {mayMove && (
+                  <section aria-label="Date and time" className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm first:pt-0 last:pb-0 [&>form]:basis-full" data-testid="move-event">
+                    <p className="min-w-[9rem] flex-1">
+                      <span className="block font-medium text-gray-900">Date and time</span>
+                      <span className="text-gray-500">{when}</span>
+                    </p>
+                    <MoveEventForm
+                      key={`${event.starts_at}${event.ends_at}`}
+                      eventId={id}
+                      title={event.title}
+                      starts={isoToBerlinInput(event.starts_at)}
+                      ends={event.ends_at ? isoToBerlinInput(event.ends_at) : ""}
+                      month={cycle ? monthLabel(cycle.month) : null}
+                      told={!!event.chat_space_url && told}
+                    />
+                  </section>
+                )}
+                {mayCover && (
+                  <details className="group py-3 text-sm first:pt-0 last:pb-0">
+                    <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-gray-900">Cover photo</span>
+                        <span className="text-gray-500">{event.cover_image_path ? "Added, for the public website" : "None yet, for the public website"}</span>
+                      </span>
+                      <ChevronDown className="h-4 w-4 shrink-0 text-gray-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+                    </summary>
+                    <div id="cover" className="scroll-mt-4 pt-3">
+                      <EventCover eventId={id} path={event.cover_image_path} listed={!!listed} />
+                    </div>
+                  </details>
+                )}
+                {mayCancel && (
+                  <section aria-label="Cancel the event" className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 text-sm first:pt-0 last:pb-0 [&>form]:basis-full" data-testid="event-actions">
+                    <p className="min-w-[9rem] flex-1">
+                      <span className="block font-medium text-gray-900">Can&apos;t take place?</span>
+                      <span className="text-gray-500">{isPlanner ? "The team and the Chat space are told." : "It stays on until the Events team decides."}</span>
+                    </p>
+                    {isPlanner ? <CancelEventForm eventId={id} title={event.title} when={when} /> : <RequestCancellationForm eventId={id} title={event.title} when={when} />}
+                  </section>
+                )}
+              </div>
+            </Panel>
           )}
-          {/* Cancelling, in a box of its own under the team (round 2026-12-20; a quiet line before). */}
-          {mayCancel && (
-            <section aria-label="Can't take place?" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm sm:px-5 [&>form]:basis-full" data-testid="event-actions">
-              <CalendarX2 className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-              <p className="min-w-[12rem] flex-1 text-sm">
-                <span className="font-semibold text-gray-900">Can&apos;t take place?</span>{" "}
-                <span className="text-gray-500">{isPlanner ? "The team and the Chat space are told." : "It stays on until the Events team decides."}</span>
-              </p>
-              {isPlanner ? <CancelEventForm eventId={id} title={event.title} when={when} /> : <RequestCancellationForm eventId={id} title={event.title} when={when} />}
-            </section>
-          )}
-          {(activity.length > 0 || (rawLog && (log ?? []).length > 0)) && (
-            // Folded (round 2026-12-20): looked at now and then, not every visit.
-            <details className="group rounded-2xl border border-gray-200 bg-white shadow-sm">
-              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-sm font-semibold text-gray-900 sm:px-5 [&::-webkit-details-marker]:hidden">
-                <History className="h-4 w-4 text-esn" aria-hidden="true" />
-                Recent activity
-                <ChevronDown className="ml-auto h-4 w-4 text-gray-400 transition-transform group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <div className="border-t border-gray-100 px-4 py-4 sm:px-5">
-              <ul className="space-y-3 text-sm text-gray-700" data-testid="activity">
-                {activity.map((l) => (
-                  <li key={l.id} className="relative flex gap-3 pl-4 before:absolute before:left-0 before:top-1.5 before:h-2 before:w-2 before:rounded-full before:bg-esn/30">
-                    <span className="min-w-0 flex-1">{l.text}</span>
-                    <span className="shrink-0 text-xs text-gray-500">{formatShortDate(l.at)}</span>
+        </div>
+      </div>
+      {(activity.length > 0 || (rawLog && (log ?? []).length > 0)) && (
+        // Folded (round 2026-12-20): looked at now and then, not every visit.
+        <details className="group rounded-2xl border border-gray-200 bg-white shadow-sm">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3.5 text-sm font-semibold text-gray-900 sm:px-5 [&::-webkit-details-marker]:hidden">
+            <History className="h-4 w-4 text-esn" aria-hidden="true" />
+            Recent activity
+            <ChevronDown className="ml-auto h-4 w-4 text-gray-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="border-t border-gray-100 px-4 py-4 sm:px-5">
+          <ul className="space-y-3 text-sm text-gray-700" data-testid="activity">
+            {activity.map((l) => (
+              <li key={l.id} className="relative flex gap-3 pl-4 before:absolute before:left-0 before:top-1.5 before:h-2 before:w-2 before:rounded-full before:bg-esn/30">
+                <span className="min-w-0 flex-1">{l.text}</span>
+                <span className="shrink-0 text-xs text-gray-500">{formatShortDate(l.at)}</span>
+              </li>
+            ))}
+          </ul>
+          {rawLog && (
+            <details className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-600">
+              <summary className="cursor-pointer font-medium text-esn">Raw log</summary>
+              <ul className="mt-1 space-y-1 break-all font-mono" data-testid="raw-log">
+                {(log ?? []).map((l) => (
+                  <li key={l.id}>
+                    {formatDateTime(l.at)} · {l.actor_email ?? "system"} · {l.entity} {l.action}
                   </li>
                 ))}
               </ul>
-              {rawLog && (
-                <details className="mt-3 border-t border-gray-100 pt-3 text-xs text-gray-600">
-                  <summary className="cursor-pointer font-medium text-esn">Raw log</summary>
-                  <ul className="mt-1 space-y-1 break-all font-mono" data-testid="raw-log">
-                    {(log ?? []).map((l) => (
-                      <li key={l.id}>
-                        {formatDateTime(l.at)} · {l.actor_email ?? "system"} · {l.entity} {l.action}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-              </div>
             </details>
           )}
-        </div>
-        {rightSide && (
-          <div className="min-w-0 space-y-6">
-            {statusGroups && <EventStatusList groups={statusGroups} />}
-            {mayCover && (
-              <Panel title="Cover photo for the public website" icon={ImageIcon} id="cover">
-                <EventCover eventId={id} path={event.cover_image_path} listed={!!listed} />
-              </Panel>
-            )}
           </div>
-        )}
-      </div>
+        </details>
+      )}
     </div>
   );
 }

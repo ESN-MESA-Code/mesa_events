@@ -16,6 +16,7 @@ import type { Database } from "@/types/database";
 import { addMonths, berlinInputToIso, monthOf } from "@/lib/dates";
 import { demoEmail, person } from "@/lib/staging/people";
 import { demoPassword } from "@/lib/staging/password";
+import { settleSeries } from "@/lib/actions/series";
 import { EVENTS, type EventKey } from "@/lib/staging/content";
 
 type Db = SupabaseClient<Database>;
@@ -153,6 +154,8 @@ export async function createPracticeAccount(
     ...HELPERS.map((h) => ({ event_id: eventId, profile_id: person(h).id, role: "helper", source: "auto", status: "active", created_by: events })),
   ]);
   if (rosterError) throw new Error(`Practice accounts – roster: ${rosterError.message}`);
+  // Its series, as when an idea is accepted: here it happens once.
+  await settleSeries({ supabase: db }, eventId);
 
   return { email: account.email, password: demoPassword(account.email, opts.serviceRoleKey), eventId };
 }
