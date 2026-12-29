@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isWorkspaceUser, safeNext } from "@/lib/auth";
+import { isWorkspaceUser, safeNext, signedInUser } from "@/lib/auth";
 import { clientIp } from "@/lib/clientIp";
 import {
   LOCKED_ROBOTS_TXT,
@@ -83,29 +83,31 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (isPublicPath(pathname)) {
     // Keep the session fresh on the login pages too.
-    if (pathname === "/login" || pathname.startsWith("/auth/")) await supabase.auth.getUser();
+    if (pathname === "/login" || pathname.startsWith("/auth/")) await signedInUser(supabase);
     return finish(response);
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await signedInUser(supabase);
 
   if (!isWorkspaceUser(user)) {
     if (pathname.startsWith("/api/")) return finish(NextResponse.json({ error: "Unauthorized" }, { status: 401 }));
     return finish(redirectTo(request, "/login", pathname + search));
   }
 
-  // Members see nothing before they accepted the confidentiality rules (the
-  // database refuses them too, see public.is_workspace_member()).
-  if (!pathname.startsWith("/confidentiality")) {
-    const { data: accepted } = await supabase.rpc("is_workspace_member");
-    if (accepted !== true) {
-      if (pathname.startsWith("/api/")) {
-        return finish(NextResponse.json({ error: "Confidentiality rules not accepted" }, { status: 403 }));
-      }
-      return finish(redirectTo(request, "/confidentiality", pathname + search));
+  // The token is genuine; whether its session still exists and the account is
+  // not blocked only the database knows (public.entry_check()). Members see
+  // nothing before they accepted the confidentiality rules (the database
+  // refuses them too, see public.is_workspace_member()).
+  const { data: entry } = await supabase.rpc("entry_check");
+  if (entry === "signed_out") {
+    if (pathname.startsWith("/api/")) return finish(NextResponse.json({ error: "Unauthorized" }, { status: 401 }));
+    return finish(redirectTo(request, "/login", pathname + search));
+  }
+  if (entry !== "ok" && !pathname.startsWith("/confidentiality")) {
+    if (pathname.startsWith("/api/")) {
+      return finish(NextResponse.json({ error: "Confidentiality rules not accepted" }, { status: 403 }));
     }
+    return finish(redirectTo(request, "/confidentiality", pathname + search));
   }
 
   return finish(response);

@@ -18,7 +18,8 @@ export interface ActionContext {
 }
 
 export type ActionResult<T> =
-  | { ok: true; data: T }
+  /** `refreshed`: the answer already carries the current page's new data (run()). */
+  | { ok: true; data: T; refreshed?: true }
   | { ok: false; error: "unauthenticated" | "forbidden" | "invalid_input" | "not_found" | "failed"; message: string; issues?: string[] };
 
 export class ActionError extends Error {
@@ -81,7 +82,7 @@ export function dbError(error: { code?: string; message: string } | null): never
 /** A page path ("/calendar") or a route pattern with its type (["/events/[id]", "layout"]). */
 export type RevalidateTarget = string | readonly [string, "page" | "layout"];
 
-/** Pages actions change. The client refreshes the page it is on itself (useAction). */
+/** Pages actions change. The page the member is on comes back with the action's answer (run()). */
 export const PAGES = {
   /** Every page (the navigation shows the open volunteer form and the roles). */
   all: ["/", "layout"],

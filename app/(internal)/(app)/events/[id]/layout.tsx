@@ -7,6 +7,7 @@ import { TAB_LABEL, nextStep } from "@/lib/checklist";
 import { checklistInput } from "@/lib/eventStatus";
 import { hasRole, isBoard } from "@/lib/roles";
 import { Badge } from "@/components/ui";
+import { PageFrame } from "@/components/PageFrame";
 import { DateTile } from "@/components/DateTile";
 import { EventStatusBadge } from "@/components/status";
 import { EventTabs } from "./EventTabs";
@@ -125,7 +126,9 @@ export default async function EventLayout({ params, children }: { params: Promis
           </Suspense>
         </div>
       </header>
-      {children}
+      <PageFrame within={`/events/${id}`} className="space-y-5">
+        {children}
+      </PageFrame>
     </div>
   );
 }

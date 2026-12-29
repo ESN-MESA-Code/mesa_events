@@ -12,6 +12,8 @@ export async function run<R>(action: Action<R>, raw: unknown): Promise<ActionRes
       if (typeof target === "string") revalidatePath(target);
       else revalidatePath(target[0], target[1]);
     }
+    // After any revalidatePath() Next.js sends the current page along: the client need not ask for it again.
+    if (action.revalidate.length) return { ...result, refreshed: true };
   }
   return result;
 }

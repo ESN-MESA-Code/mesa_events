@@ -2131,6 +2131,9 @@ isOneToOne: false
 "ensure_cash_report":
 { Args: { "box"?: string,"event"?: string,"internal_event"?: string }; Returns: string
                            },
+"entry_check":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "esn_api_link":
 { Args: { "event": string,"hash": string,"url": string }; Returns: undefined
                            },

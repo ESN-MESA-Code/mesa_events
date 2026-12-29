@@ -2,7 +2,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isWorkspaceUser } from "@/lib/auth";
+import { isWorkspaceUser, signedInUser } from "@/lib/auth";
 import type { AppRole } from "@/lib/roles";
 import type { Database } from "@/types/database";
 
@@ -43,9 +43,7 @@ export interface Viewer {
 /** The signed-in Workspace member and their roles, or null. Cached per request. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createSessionClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await signedInUser(supabase);
   if (!isWorkspaceUser(user)) return null;
   const { data } = await supabase.rpc("my_context");
   const ctx = (data ?? {}) as { accepted?: boolean; roles?: AppRole[]; first_start?: string | null };

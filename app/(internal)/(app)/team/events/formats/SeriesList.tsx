@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, FileText, Folder, Image as ImageIcon, MapPin, Plus, Search, Users } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, Select } from "@/components/ui";
+import { useBackground } from "@/components/useBackground";
 import { ActionButton, useAction } from "@/components/ActionButton";
 import { CategorySelect, FormatSelect } from "@/components/Sorting";
 import { SeriesTextForm } from "@/components/SeriesText";
 import { createFormat, mergeFormats, moveEvent, setFormatActive, updateFormat } from "@/app/actions/formats";
 import { ALBUM_TYPES, albumTypeOf, type AlbumType } from "@/lib/albumType";
-import { emptyFields, openGaps, seriesText, type DescriptionFields } from "@/lib/description/template";
+import { coerceFields, emptyFields, openGaps, seriesText, type DescriptionFields } from "@/lib/description/template";
 import { searchFold } from "@/lib/description/search";
 import { formatDate } from "@/lib/dates";
 import { similarSeries, type Category, type Format } from "@/lib/formats";
@@ -18,8 +19,8 @@ import { plural } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 export interface FormatRow extends Format {
-  /** The description text it keeps for new runs. */
-  text: DescriptionFields | null;
+  /** Whether it keeps a description text for new runs. */
+  hasText: boolean;
   /** Albums that follow another type. */
   albums: number;
   stats: { runs: number; avgHeadcount: number | null; last: string | null };
@@ -133,11 +134,11 @@ const SHOW = {
 } as const;
 type Show = keyof typeof SHOW;
 /** One event and no text: nobody knows yet whether it comes back. Listed apart, and no text is asked for (2026-12-29). */
-const single = (f: FormatRow) => f.active && f.runs.length === 1 && !f.text;
+const single = (f: FormatRow) => f.active && f.runs.length === 1 && !f.hasText;
 const ran = (f: FormatRow) => (f.stats.runs ? `ran ${plural(f.stats.runs, "time")}` : "no run yet");
 const shows: Record<Show, (f: FormatRow) => boolean> = {
   all: (f) => f.active,
-  notext: (f) => f.active && !f.text && !single(f),
+  notext: (f) => f.active && !f.hasText && !single(f),
   ahead: (f) => f.active && f.runs.some((r) => r.ahead),
   hidden: (f) => !f.active,
 };
@@ -158,7 +159,8 @@ const RUNS = 6;
  * The series (2026-12-27: with 130 and more of them a list to search, one line each; what belongs to a series and what
  * can be done with it shows when it is opened).
  */
-export function SeriesList({ formats, categories, canEdit, canEditText }: { formats: FormatRow[]; categories: Category[]; canEdit: boolean; /** Comms too: the text is theirs as much as the Events team's. */ canEditText: boolean }) {
+export function SeriesList({ formats, categories, canEdit, canEditText, textsVersion }: { formats: FormatRow[]; categories: Category[]; canEdit: boolean; /** Comms too: the text is theirs as much as the Events team's. */ canEditText: boolean; /** Another one after a text changed. */ textsVersion: string }) {
+  const texts = useBackground<Record<string, unknown>>(`/api/series-texts?v=${encodeURIComponent(textsVersion)}`);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [show, setShow] = useState<Show>("all");
@@ -195,7 +197,7 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
   };
 
   const row = (f: FormatRow) => (
-    <SeriesRow key={f.id} f={f} formats={formats} categories={categories} category={f.category_id ? (categoryOf.get(f.category_id) ?? null) : null} canEdit={canEdit} canEditText={canEditText} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} />
+    <SeriesRow key={f.id} f={f} texts={texts} formats={formats} categories={categories} category={f.category_id ? (categoryOf.get(f.category_id) ?? null) : null} canEdit={canEdit} canEditText={canEditText} open={open === f.id} onToggle={() => setOpen(open === f.id ? null : f.id)} />
   );
 
   return (
@@ -289,9 +291,10 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
   );
 }
 
+type Texts = { data: Record<string, unknown> | null; failed: boolean };
 type Mode = "view" | "edit" | "text" | "merge";
 
-function SeriesRow({ f, formats, categories, category, canEdit, canEditText, open, onToggle }: { f: FormatRow; formats: FormatRow[]; categories: Category[]; category: Category | null; canEdit: boolean; canEditText: boolean; open: boolean; onToggle: () => void }) {
+function SeriesRow({ f, texts, formats, categories, category, canEdit, canEditText, open, onToggle }: { f: FormatRow; texts: Texts; formats: FormatRow[]; categories: Category[]; category: Category | null; canEdit: boolean; canEditText: boolean; open: boolean; onToggle: () => void }) {
   const ahead = f.runs.filter((r) => r.ahead).length;
   return (
     <li data-testid={`format-${f.name}`} className={cn(open && "bg-gray-50/70")}>
@@ -316,20 +319,22 @@ function SeriesRow({ f, formats, categories, category, canEdit, canEditText, ope
               {[category?.name ?? "No category", ran(f), f.stats.last && `last ${formatDate(f.stats.last)}`].filter(Boolean).join(" · ")}
             </span>
           </span>
-          {!f.text && !single(f) && <span className="shrink-0 text-xs font-normal text-gray-500">No text</span>}
+          {!f.hasText && !single(f) && <span className="shrink-0 text-xs font-normal text-gray-500">No text</span>}
           <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", open && "rotate-180")} aria-hidden="true" />
         </button>
       </h3>
       {open && (
         <div id={`series-${f.id}`} className="px-4 pb-5 sm:pl-[4.25rem] sm:pr-5">
-          <SeriesDetails f={f} formats={formats} categories={categories} category={category} canEdit={canEdit} canEditText={canEditText} />
+          <SeriesDetails f={f} texts={texts} formats={formats} categories={categories} category={category} canEdit={canEdit} canEditText={canEditText} />
         </div>
       )}
     </li>
   );
 }
 
-function SeriesDetails({ f, formats, categories, category, canEdit, canEditText }: { f: FormatRow; formats: FormatRow[]; categories: Category[]; category: Category | null; canEdit: boolean; canEditText: boolean }) {
+function SeriesDetails({ f, texts, formats, categories, category, canEdit, canEditText }: { f: FormatRow; texts: Texts; formats: FormatRow[]; categories: Category[]; category: Category | null; canEdit: boolean; canEditText: boolean }) {
+  const stored = f.hasText ? texts.data?.[f.id] : undefined;
+  const text = stored ? coerceFields(stored) : null;
   const [mode, setMode] = useState<Mode>("view");
   const [target, setTarget] = useState("");
   const back = () => setMode("view");
@@ -342,7 +347,7 @@ function SeriesDetails({ f, formats, categories, category, canEdit, canEditText 
   if (mode === "text")
     return (
       <Box title={`The description text for ${f.name}`}>
-        <SeriesTextForm series={f} initial={f.text ?? emptyFields()} exists={!!f.text} removable onDone={back} />
+        <SeriesTextForm series={f} initial={text ?? emptyFields()} exists={f.hasText} removable onDone={back} />
       </Box>
     );
   if (mode === "merge")
@@ -366,8 +371,10 @@ function SeriesDetails({ f, formats, categories, category, canEdit, canEditText 
         </div>
       )}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Box title="Description text" action={canEditText && f.text && <Button size="sm" variant="secondary" onClick={() => setMode("text")}>Edit text</Button>}>
-          {f.text ? <TextPreview text={f.text} /> : (
+        <Box title="Description text" action={canEditText && text && <Button size="sm" variant="secondary" onClick={() => setMode("text")}>Edit text</Button>}>
+          {text ? <TextPreview text={text} /> : f.hasText ? (
+            <p className="text-sm text-gray-600">{texts.failed ? "The text could not be loaded. Please reload the page." : "Loading …"}</p>
+          ) : (
             <div className="space-y-3 text-sm text-gray-600">
               <p>No text yet. New events start from the last published description.</p>
               {canEditText && <Button size="sm" variant="secondary" onClick={() => setMode("text")}>Write a text</Button>}

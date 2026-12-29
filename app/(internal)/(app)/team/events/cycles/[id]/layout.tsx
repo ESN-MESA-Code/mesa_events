@@ -6,6 +6,7 @@ import { cyclesWithProgress } from "@/lib/cycleFacts";
 import { monthNote } from "@/lib/cycle";
 import { cycleLabel, cyclePlannedIn, monthLabel } from "@/lib/dates";
 import { monthParam } from "@/lib/month";
+import { PageFrame } from "@/components/PageFrame";
 import { CycleNav } from "./CycleNav";
 
 // Every page of a cycle (ideas, schedule, volunteer form, roster,
@@ -30,7 +31,7 @@ export default async function CycleLayout({ children, params }: { children: Reac
         months={cycles.map((c) => ({ id: c.id, value: monthParam(c.month), label: monthLabel(c.month), note: monthNote(c.progress), state: c.progress.done ? "done" : c.progress.late ? "late" : undefined }))}
         steps={cycle.progress.steps}
       />
-      {children}
+      <PageFrame within={`/team/events/cycles/${id}`}>{children}</PageFrame>
     </>
   );
 }

@@ -6,6 +6,7 @@ import { Button, EmptyState, Input, Select } from "@/components/ui";
 import { SectionHeader } from "@/components/home";
 import { EVENT_TYPE_LABELS, EVENT_TYPES, type EventType } from "@/lib/labels";
 import { BIG_TURNOUT, SEASONS, earlierEvents, ideaFromEvent, searchInspiration, teaser, type IdeaPrefill, type PastEvent } from "@/lib/inspiration";
+import { usePastEvents } from "@/components/useBackground";
 import { formatDate, monthLabel } from "@/lib/dates";
 import { plural } from "@/lib/plural";
 import { categoryLabel, formatStats, sortedCategories, type Category, type Format } from "@/lib/formats";
@@ -15,6 +16,8 @@ import { DescriptionPeek } from "@/components/DescriptionPeek";
 import { IdeaForm } from "./IdeaForm";
 import type { Member } from "./PartnerPicker";
 import type { TimelineDays } from "@/lib/timeline";
+
+const NO_EVENTS: PastEvent[] = [];
 
 /** Events per "page" of the infinite scroll. */
 const PAGE = 12;
@@ -36,7 +39,6 @@ const chip = (on: boolean) =>
  * one card; the category filters (round 2026-11-01).
  */
 export function IdeasWorkspace({
-  pool,
   earliest,
   days,
   categories,
@@ -44,7 +46,6 @@ export function IdeasWorkspace({
   members,
   children,
 }: {
-  pool: PastEvent[];
   /** Who can be named as partner on an idea. */
   members: Member[];
   /** The first day a new idea may be dated (round 2026-11-02). */
@@ -54,6 +55,9 @@ export function IdeasWorkspace({
   formats: Format[];
   children: React.ReactNode;
 }) {
+  // They come after the page: hundreds of events, only for this gallery and the form's suggestions (2026-12-29).
+  const past = usePastEvents(true, true);
+  const pool = past ?? NO_EVENTS;
   const [prefill, setPrefill] = useState<(IdeaPrefill & { nonce: number }) | null>(null);
   const [query, setQuery] = useState("");
   const [type, setType] = useState<EventType | "">("");
@@ -70,7 +74,7 @@ export function IdeasWorkspace({
   const categoryOf = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const formatOf = useMemo(() => new Map(formats.map((f) => [f.id, f])), [formats]);
   // What the idea form's title offers: the earlier events, runs of one event together.
-  const earlier = useMemo(() => earlierEvents(pool, formats), [pool, formats]);
+  const earlier = useMemo(() => (past ? earlierEvents(past, formats) : []), [past, formats]);
   const chips = useMemo(() => sortedCategories(categories).filter((c) => c.active), [categories]);
   const more = results.length < groups;
   const filtered = !!(query || type || category || when || bigTurnout);
@@ -151,7 +155,7 @@ export function IdeasWorkspace({
       </dialog>
 
       <section aria-labelledby="inspired-heading" className="space-y-4">
-        <SectionHeader id="inspired-heading" title="Get inspired" note={`${plural(pool.length, "previous event")} to borrow from`} />
+        <SectionHeader id="inspired-heading" title="Get inspired" note={past ? `${plural(pool.length, "previous event")} to borrow from` : undefined} />
 
         <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex flex-col gap-2 lg:flex-row">
@@ -209,7 +213,7 @@ export function IdeasWorkspace({
 
         <p className="flex flex-wrap items-center gap-x-3 text-sm text-gray-600" data-testid="inspiration-count">
           <span>
-            {query ? `${plural(total, "match", "matches")}` : "The most recent events first"}
+            {!past ? "Loading the previous events …" : query ? `${plural(total, "match", "matches")}` : "The most recent events first"}
             {results.length ? ` – ${results.length} of ${plural(groups, "event")} shown, repeats grouped` : ""}
           </span>
           {filtered && (
@@ -219,7 +223,13 @@ export function IdeasWorkspace({
           )}
         </p>
 
-        {!results.length ? (
+        {!past ? (
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading previous events">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="h-56 rounded-2xl bg-gray-200/80 motion-safe:animate-pulse" />
+            ))}
+          </ul>
+        ) : !results.length ? (
           <div className="rounded-2xl border border-dashed border-gray-300 bg-white">
             <EmptyState>Nothing found – try another word or fewer filters.</EmptyState>
           </div>

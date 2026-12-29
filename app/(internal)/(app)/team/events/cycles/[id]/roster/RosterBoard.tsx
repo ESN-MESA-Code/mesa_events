@@ -39,7 +39,8 @@ import { MonthStrip } from "./MonthStrip";
 const UNDO_MS = 10_000;
 
 type NewChange = Change extends infer C ? (C extends Change ? Omit<C, "id"> : never) : never;
-type Step = [ServerAction, unknown];
+/** An action, its input, and – for Undo – what it changes on the board. */
+type Step = [ServerAction, unknown, NewChange?];
 /** The steps to send; null when what they act on is not there (any more). */
 type Steps = () => Promise<Step[] | null>;
 type Filter = "all" | "open" | "clash" | "nobody";
@@ -122,17 +123,21 @@ export function RosterBoard({
       router.refresh();
       return;
     }
+    // Undo shows at once, too: whoever goes on right away must not build on what was just taken back (2026-12-29).
+    const undone = change ? [] : list.flatMap(([, , c]) => (c ? [{ ...c, id: nextId.current++ } as Change] : []));
+    if (undone.length) setChanges((all) => [...all, ...undone]);
+    const ids = change ? [change] : undone.map((c) => c.id);
     startTransition(async () => {
       for (const [action, input] of list) {
         const r = await callAction(() => action(input));
         if (!r.ok) {
-          if (change) drop(change);
+          ids.forEach(drop);
           setError(describeError(r));
           router.refresh();
           return;
         }
       }
-      if (change) setChanges((list) => list.map((c) => (c.id === change ? { ...c, saved: true } : c)));
+      if (ids.length) setChanges((all) => all.map((c) => (ids.includes(c.id) ? { ...c, saved: true } : c)));
       router.refresh();
       done?.();
     });
@@ -183,13 +188,14 @@ export function RosterBoard({
     return null;
   }
 
+  const put = (eventId: string, profileId: string, role: Role): Step => [assign, { event_id: eventId, profile_id: profileId, role }, { kind: "add", profileId, eventId, role }];
   /** The steps that take back someone's new place on `ev`: off it (or their old role), and the OCs who made room are OC again. */
   async function takeBack(profileId: string, ev: BoardEvent, before: Role | undefined, displaced: BoardAssignment[]): Promise<Step[] | null> {
     const place = before ? null : await placeOf(profileId, ev.id);
     if (!before && !place) return null;
     return [
-      before ? [assign, { event_id: ev.id, profile_id: profileId, role: before }] : [unassign, { assignment_id: place!.id }],
-      ...displaced.map((d): Step => [assign, { event_id: ev.id, profile_id: d.profileId, role: "oc" }]),
+      before ? put(ev.id, profileId, before) : [unassign, { assignment_id: place!.id }, { kind: "remove", assignmentId: place!.id, profileId, eventId: ev.id }],
+      ...displaced.map((d) => put(ev.id, d.profileId, "oc")),
     ];
   }
   const swapNote = (displaced: BoardAssignment[]) => (displaced.length ? `, ${displaced.map((d) => nameOf(d.profileId)).join(" and ")} now helps` : "");
@@ -223,7 +229,7 @@ export function RosterBoard({
       [moveAssignment, { assignment_id: a.id, event_id: to.id, role }],
       async () => {
         const back = await takeBack(a.profileId, to, to.id === from.id ? a.role : undefined, displaced);
-        return back && to.id !== from.id ? [...back, [assign, { event_id: from.id, profile_id: a.profileId, role: a.role }]] : back;
+        return back && to.id !== from.id ? [...back, put(from.id, a.profileId, a.role)] : back;
       }
     );
   }
@@ -232,9 +238,7 @@ export function RosterBoard({
     setMoving(null);
     // The button that was pressed goes away with the person: stay on the event.
     document.getElementById(rowId(from.id))?.focus({ preventScroll: true });
-    change({ kind: "remove", assignmentId: a.id, profileId: a.profileId, eventId: from.id }, `${nameOf(a.profileId)} removed from ${from.title}`, [unassign, { assignment_id: a.id }], async () => [
-      [assign, { event_id: from.id, profile_id: a.profileId, role: a.role }],
-    ]);
+    change({ kind: "remove", assignmentId: a.id, profileId: a.profileId, eventId: from.id }, `${nameOf(a.profileId)} removed from ${from.title}`, [unassign, { assignment_id: a.id }], async () => [put(from.id, a.profileId, a.role)]);
   }
 
   // ── Looking at a person, or for one ─────────────────────────────────────

@@ -4,6 +4,7 @@ import { semesterFor } from "@/lib/internal";
 import { volunteerForms } from "@/lib/eventStatus";
 import { loadDutySlots, loadMyMembership } from "@/lib/dutiesLoad";
 import { dutyActions } from "@/lib/duties";
+import { PageFrame } from "@/components/PageFrame";
 import { PageHeader } from "@/components/ui";
 import { MembershipCheck } from "@/components/duties/MembershipCheck";
 import { VolunteerTabs } from "./VolunteerTabs";
@@ -40,7 +41,7 @@ export default async function VolunteerLayout({ children }: { children: React.Re
         </div>
       )}
       <VolunteerTabs formOpen={forms.some((f) => !f.submittedAt)} dutiesOpen={takeable} callsOpen={answerable(calls, now).length} />
-      {children}
+      <PageFrame within="/volunteer">{children}</PageFrame>
     </>
   );
 }

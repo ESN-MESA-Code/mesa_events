@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useOptimistic, useState } from "react";
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { CalendarDays, Lightbulb, List, Megaphone, Plus } from "lucide-react";
 import { Alert, Badge, Button, EmptyState } from "@/components/ui";
@@ -8,7 +8,8 @@ import { useAction } from "@/components/ActionButton";
 import { DateTile } from "@/components/DateTile";
 import { updateEvent } from "@/app/actions/planning";
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, EVENT_TYPE_LABELS } from "@/lib/labels";
-import { earlierEvents, type PastEvent } from "@/lib/inspiration";
+import { earlierEvents } from "@/lib/inspiration";
+import { usePastEvents } from "@/components/useBackground";
 import type { Category, Format } from "@/lib/formats";
 import { calendarWeeks, daysOf, moveToDay } from "@/lib/month";
 import { berlinInputToIso, formatDate, formatDateTime } from "@/lib/dates";
@@ -73,10 +74,9 @@ export function Planner({
   cycleId,
   month,
   today,
-  events,
+  events: saved,
   others,
   ideas,
-  past,
   categories,
   formats,
   canEdit,
@@ -88,7 +88,6 @@ export function Planner({
   events: PlanEvent[];
   others: OtherEvent[];
   ideas: PlanIdea[];
-  past: PastEvent[];
   categories: Category[];
   formats: Format[];
   /** The Events team: dates and "big", also once the schedule is fixed. */
@@ -97,11 +96,18 @@ export function Planner({
   editable: boolean;
 }) {
   const { run, pending, error, confirm } = useAction();
+  // A dropped event is on its new day at once; it goes back when the server refuses.
+  const [events, showMoved] = useOptimistic(saved, (list, m: { id: string; start: string; end: string }) =>
+    list
+      .map((e) => (e.id === m.id ? { ...e, ...m, startsIso: berlinInputToIso(m.start), startsLabel: formatDateTime(berlinInputToIso(m.start)) } : e))
+      .sort((a, b) => a.start.localeCompare(b.start))
+  );
+  const past = usePastEvents(editable);
   const [open, setOpen] = useState<Open>(null);
   const [view, setView] = useState<"calendar" | "list">("calendar");
   const [active, setActive] = useState<Drag | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor));
-  const earlier = useMemo(() => earlierEvents(past, formats), [past, formats]);
+  const earlier = useMemo(() => (past ? earlierEvents(past, formats) : []), [past, formats]);
   const entries = useMemo(() => calendarEntries(events, others), [events, others]);
   const ctx: PlanContext = { cycleId, events, entries, categories, formats, earlier };
   const emoji = new Map(categories.map((c) => [c.id, c.emoji]));
@@ -124,7 +130,7 @@ export function Planner({
     const moved = moveToDay(ev.start, ev.end || null, day);
     const to = formatDateTime(berlinInputToIso(moved.start));
     if (ev.told && !(await confirm({ title: `Move ${ev.title} to ${to}?`, body: "Its team is told in the Chat space, and calendars follow.", confirmLabel: "Move it" }))) return;
-    run(updateEvent, { id: ev.id, starts_at: moved.start, ends_at: moved.end }, undefined, ev.told ? "Moved – the team is told in the Chat space in a few minutes." : `${ev.title} moved to ${to}.`);
+    run(updateEvent, { id: ev.id, starts_at: moved.start, ends_at: moved.end }, undefined, ev.told ? "Moved – the team is told in the Chat space in a few minutes." : `${ev.title} moved to ${to}.`, () => showMoved({ id: ev.id, start: moved.start, end: moved.end ?? "" }));
   }
 
   const chipClass = "block w-full rounded border px-1.5 py-1 text-left text-[11px] leading-tight";

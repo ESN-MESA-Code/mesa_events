@@ -5,13 +5,11 @@ import { addMonths, dueUrgency, formatDate, formatDateTime, monthLabel, nowMs } 
 import { cycleTimeline, firstOpenIdeaMonth, relativeDue } from "@/lib/timeline";
 import { loadTimelineDays } from "@/lib/timelineLoad";
 import { buttonVariants, PageHeader } from "@/components/ui";
-import { ActionButton } from "@/components/ActionButton";
 import { DateTile } from "@/components/DateTile";
 import { SectionHeader } from "@/components/home";
-import { respondIdeaPartner } from "@/app/actions/planning";
+import { PartnerAnswer } from "./PartnerAnswer";
 import { IdeasWorkspace } from "./Inspiration";
 import { IdeaCard, type IdeaStatus } from "./IdeaCard";
-import type { PastEvent } from "@/lib/inspiration";
 import { loadSorting } from "@/lib/sortingLoad";
 import { cn } from "@/lib/utils";
 
@@ -29,14 +27,12 @@ const DUE_TONE = { urgent: "bg-red-50 text-red-700", soon: "bg-amber-50 text-amb
 export default async function IdeasPage() {
   const viewer = (await getViewer())!;
   const supabase = await createSessionClient();
-  const [{ data: ideas }, { data: past }, { categories, formats }, days, { data: profiles }, { data: asked }] = await Promise.all([
+  const [{ data: ideas }, { categories, formats }, days, { data: profiles }, { data: asked }] = await Promise.all([
     supabase
       .from("event_ideas")
       .select("id, title, proposed_date, pitch, helpers_needed, ocs_needed, wants_to_oc, status, decision_note, event_id, category_id, format_id, idea_partners(profile_id, role, status)")
       .eq("proposer_id", viewer.id)
       .order("created_at", { ascending: false }),
-    // Previous events for "Get inspired": only what members may read (published descriptions, headcounts, photo folders).
-    supabase.rpc("inspiration_events"),
     loadSorting(supabase),
     loadTimelineDays(supabase),
     supabase.from("profiles").select("id, full_name").order("full_name"),
@@ -100,28 +96,14 @@ export default async function IdeasPage() {
                       {formatDate(`${idea!.proposed_date}T12:00:00Z`)}
                     </p>
                   </div>
-                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                    {status !== "invited" && (
-                      <span className={cn("text-xs font-semibold", status === "accepted" ? "text-emerald-700" : "text-red-700")}>{status === "accepted" ? "You said yes" : "You said no"}</span>
-                    )}
-                    {status !== "accepted" && (
-                      <ActionButton action={respondIdeaPartner} input={{ idea_id: idea!.id, accept: true }} size="sm" done={`You're on ${idea!.title} as ${role === "oc" ? "co-OC" : "helper"}.`}>
-                        Yes, I&apos;m in
-                      </ActionButton>
-                    )}
-                    {status !== "declined" && (
-                      <ActionButton action={respondIdeaPartner} input={{ idea_id: idea!.id, accept: false }} size="sm" variant="outline" done="Answer sent.">
-                        {status === "accepted" ? "Step back" : "No, thanks"}
-                      </ActionButton>
-                    )}
-                  </div>
+                  <PartnerAnswer ideaId={idea!.id} title={idea!.title} role={role} status={status} />
                 </li>
               ))}
             </ul>
           </section>
         )}
 
-        <IdeasWorkspace pool={(past ?? []) as PastEvent[]} earliest={open} days={days} categories={categories} formats={formats} members={members}>
+        <IdeasWorkspace earliest={open} days={days} categories={categories} formats={formats} members={members}>
           <section aria-labelledby="mine-heading" className="space-y-3">
             <SectionHeader id="mine-heading" title="Your ideas" count={mine.length} />
             {!mine.length ? (

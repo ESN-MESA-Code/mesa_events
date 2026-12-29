@@ -5,7 +5,6 @@ import { createSessionClient } from "@/lib/supabase/session";
 import { hasRole, isExecutive, readsEveryTeam } from "@/lib/roles";
 import { loadSorting } from "@/lib/sortingLoad";
 import { formatStats } from "@/lib/formats";
-import { coerceFields } from "@/lib/description/template";
 import { nowMs } from "@/lib/dates";
 import { PageHeader, buttonVariants } from "@/components/ui";
 import { CommsTabs } from "@/components/CommsTabs";
@@ -41,7 +40,7 @@ export default async function FormatsPage({ searchParams }: { searchParams: Prom
     // Albums that get another name with another type.
     supabase.rpc("album_rename_counts"),
     // The description texts the series keep for new runs (2026-12-27).
-    supabase.from("event_series_texts").select("format_id, fields"),
+    supabase.from("event_series_texts").select("format_id, updated_at"),
   ]);
 
   const headcount = new Map((past ?? []).map((p) => [p.event_id, p.headcount]));
@@ -50,7 +49,9 @@ export default async function FormatsPage({ searchParams }: { searchParams: Prom
   for (const e of events) if (e.format_id) runsOf.set(e.format_id, [...(runsOf.get(e.format_id) ?? []), e]);
   const perCategory = new Map<string, number>();
   for (const e of events) if (e.category_id) perCategory.set(e.category_id, (perCategory.get(e.category_id) ?? 0) + 1);
-  const textOf = new Map((texts ?? []).map((t) => [t.format_id, coerceFields(t.fields)]));
+  const withText = new Set((texts ?? []).map((t) => t.format_id));
+  // The texts themselves follow after the page (/api/series-texts), again after one changed.
+  const textsVersion = `${withText.size}-${(texts ?? []).reduce((last, t) => (t.updated_at > last ? t.updated_at : last), "")}`;
   const now = nowMs();
 
   return (
@@ -71,11 +72,12 @@ export default async function FormatsPage({ searchParams }: { searchParams: Prom
         <SeriesList
           canEdit={canEdit}
           canEditText={canEdit || isComms}
+          textsVersion={textsVersion}
           categories={categories}
           formats={formats.map((f) => {
             const runs = runsOf.get(f.id) ?? [];
             const done = runs.filter((r) => Date.parse(r.starts_at) <= now);
-            return { ...f, text: textOf.get(f.id) ?? null, albums: renames?.find((r) => r.format_id === f.id)?.albums ?? 0, stats: formatStats(done), runs: runs.map((r) => ({ id: r.id, title: r.title, startsAt: r.starts_at, headcount: r.headcount, ahead: Date.parse(r.starts_at) > now })) };
+            return { ...f, hasText: withText.has(f.id), albums: renames?.find((r) => r.format_id === f.id)?.albums ?? 0, stats: formatStats(done), runs: runs.map((r) => ({ id: r.id, title: r.title, startsAt: r.starts_at, headcount: r.headcount, ahead: Date.parse(r.starts_at) > now })) };
           })}
         />
         )}

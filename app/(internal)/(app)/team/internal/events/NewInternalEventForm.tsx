@@ -8,7 +8,8 @@ import { useAction } from "@/components/ActionButton";
 import { SeriesHint } from "@/components/SeriesField";
 import { FormatSelect } from "@/components/Sorting";
 import { TitleSearch } from "@/components/TitleSearch";
-import { earlierEvents, type PastEvent } from "@/lib/inspiration";
+import { earlierEvents } from "@/lib/inspiration";
+import { usePastEvents } from "@/components/useBackground";
 import type { Category, Format } from "@/lib/formats";
 import { createInternalEvent } from "@/app/actions/bigEvents";
 
@@ -19,8 +20,9 @@ import { createInternalEvent } from "@/app/actions/bigEvents";
  * it has the whole event workflow (description, pricing for Finance, a
  * private pretix page, Chat space, attendance, hand-in, Playbook).
  */
-export function NewInternalEventForm({ categories, formats, past }: { categories: Category[]; formats: Format[]; past: PastEvent[] }) {
-  const earlier = useMemo(() => earlierEvents(past, formats), [past, formats]);
+export function NewInternalEventForm({ categories, formats }: { categories: Category[]; formats: Format[] }) {
+  const past = usePastEvents();
+  const earlier = useMemo(() => (past ? earlierEvents(past, formats) : []), [past, formats]);
   const router = useRouter();
   const { run, pending, error } = useAction();
   const [open, setOpen] = useState(false);
