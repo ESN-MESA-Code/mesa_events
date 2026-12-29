@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Clock, UserCheck, UserPlus } from "lucide-react";
 import { calendarWeeks } from "@/lib/month";
 import { fillWeek, type CalEntry, type Category } from "@/lib/calendarView";

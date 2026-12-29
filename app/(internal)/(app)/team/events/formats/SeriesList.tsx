@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ChevronDown, FileText, Folder, Image as ImageIcon, MapPin, Plus, Search, Users } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Field, Input, Select } from "@/components/ui";
 import { useBackground } from "@/components/useBackground";

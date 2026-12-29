@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { supabase } from "@/lib/supabase/client";
 import { useParticipants } from "@/hooks/useParticipants";
 import QRCodeDisplay from "@/components/attendance/QRCodeDisplay";

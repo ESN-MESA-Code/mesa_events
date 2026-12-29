@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Badge, Button, Card, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { addToBlacklist, removeFromBlacklist } from "@/app/actions/reliability";

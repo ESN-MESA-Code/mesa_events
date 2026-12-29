@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { BrandMark } from "@/components/BrandMark";
 
 // Outside the member area (and anything the (app) layout does not catch).

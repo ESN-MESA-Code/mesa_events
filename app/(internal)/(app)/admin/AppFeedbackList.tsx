@@ -1,7 +1,7 @@
 // Feedback on the app (round 2026-12-20) for IT: who sent it, their
 // positions when they sent it, the page they were on and the message; open
 // ones first, handled ones folded below. Server component.
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Bug, ExternalLink, Lightbulb, MessageSquarePlus } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState } from "@/components/ui";
 import { ActionButton } from "@/components/ActionButton";

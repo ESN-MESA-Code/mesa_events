@@ -1,7 +1,7 @@
 // One of the member's ideas as a card (Ideas redesign 2026-11-07): the
 // proposed day as a date tile, status first, the pitch, who runs it, the
 // Events team's note, and the few things to do with it at the bottom.
-import Link from "next/link";
+import Link from "@/components/Link";
 import { ArrowRight, CheckCircle2, Clock, GitMerge, UserRound, Users, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";

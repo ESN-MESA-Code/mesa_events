@@ -1,6 +1,6 @@
 import { folderUsable } from "@/lib/driveProblems";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { loadEventForPage } from "@/lib/events";
 import { formatCents, formatShortDate, berlinDate, daysSpanned, nowMs } from "@/lib/dates";
 import { kindsFor, receiptsStatus, type ClaimStatus, type ExpenseKind, type Rule, maskEmail, maskIban } from "@/lib/reimbursement";

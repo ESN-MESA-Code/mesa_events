@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { Alert, Badge, Button, Field, Input, Select } from "@/components/ui";

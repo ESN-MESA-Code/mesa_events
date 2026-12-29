@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { legalHtml } from "@/lib/legalContent";
 
 /** A legal text from legal/<name>.md (Impressum, privacy notices) in the page frame. */

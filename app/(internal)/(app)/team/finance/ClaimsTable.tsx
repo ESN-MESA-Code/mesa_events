@@ -11,7 +11,7 @@
 //               copy; "Mark paid" once sent (the details are deleted then).
 //   3. Done   – paid and rejected, by month, searchable.
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Banknote, Check, CheckCircle2, ChevronDown, ClipboardCheck, Copy, FileCheck2, History, Receipt, Search } from "lucide-react";
 import { Button, Card, EmptyState, Input } from "@/components/ui";

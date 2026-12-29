@@ -3,7 +3,7 @@
 // MESA Academy's interactive pieces: everything that reads or writes the
 // progress in this browser (lib/academy/progress.ts).
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, Check, ChevronDown, Printer } from "lucide-react";
 import { MISSIONS, partItems } from "@/lib/academy/missions";

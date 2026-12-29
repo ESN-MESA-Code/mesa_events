@@ -5,7 +5,7 @@ import { loadPlanner, type PlannerParams } from "../planner";
 import { RosterBoard } from "./RosterBoard";
 import { DutyGuide } from "@/components/duties/DutyGuide";
 import { DutyGuideForm } from "@/components/duties/DutyGuideForm";
-import Link from "next/link";
+import Link from "@/components/Link";
 
 export const metadata: Metadata = { title: "Duty roster" };
 

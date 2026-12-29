@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import QRCode from "qrcode";
 import { TriangleAlert } from "lucide-react";
 import { appBaseUrl } from "@/lib/env";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { checkInInternal } from "@/app/actions/internal";
 import { describeError } from "@/components/ActionButton";
 import { Card, CardContent, buttonVariants } from "@/components/ui";

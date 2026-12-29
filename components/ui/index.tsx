@@ -3,7 +3,7 @@
 // (product redesign 2026-12-20): rounded-lg controls, rounded-2xl cards,
 // one focus ring, soft tinted badges.
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 

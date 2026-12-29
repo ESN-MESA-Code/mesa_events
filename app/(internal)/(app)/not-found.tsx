@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Card, CardContent, PageHeader, buttonVariants } from "@/components/ui";
 
 // Inside the member area (navigation stays): unknown pages and records the

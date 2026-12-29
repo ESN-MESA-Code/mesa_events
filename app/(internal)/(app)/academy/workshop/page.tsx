@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { CalendarCheck, Clock, FileText, Lightbulb, MonitorPlay, Projector, UserCog, Users } from "lucide-react";
 import { CASES, STAGES, missionNumber, type Stage } from "@/lib/academy/presentation";
 import { AFTERWARDS, BEFORE_THE_WORKSHOP, EQUIPMENT, FALLBACK, ONE_SCREEN, ON_THE_DAY, NO_SCORING, RUNNING_LATE, WORKSHOP_MINUTES } from "@/lib/academy/workshop";

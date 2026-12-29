@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { addMonths, berlinDate, berlinTime, formatDate, formatDateTime, monthLabel, monthOf, monthStartIso, nextMonthStartIso, nowMs } from "@/lib/dates";
 import { EVENT_TYPE_LABELS } from "@/lib/labels";

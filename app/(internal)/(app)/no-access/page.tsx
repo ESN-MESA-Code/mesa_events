@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { getViewer } from "@/lib/supabase/session";
 import { ROLE_LABELS } from "@/lib/roles";
 import { Card, CardContent, PageHeader, buttonVariants } from "@/components/ui";

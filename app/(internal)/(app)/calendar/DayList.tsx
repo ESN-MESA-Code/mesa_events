@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/Link";
 import { Clock } from "lucide-react";
 import { Badge, EmptyState } from "@/components/ui";
 import { dayLabel, dayRange, isoWeek, venue, weekLabel, type CalEntry, type DayGroup } from "@/lib/calendarView";

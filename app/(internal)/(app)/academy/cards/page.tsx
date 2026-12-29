@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { MISSIONS } from "@/lib/academy/missions";
 import { STAGES } from "@/lib/academy/presentation";
 import { PrintButton } from "@/components/academy/client";

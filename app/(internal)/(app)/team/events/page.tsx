@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { redirect } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { Sparkles, AlertTriangle, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, ClipboardList, FileText, Lightbulb, PackageCheck, Shuffle, Tags, Users } from "lucide-react";

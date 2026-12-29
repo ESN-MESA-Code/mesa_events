@@ -12,7 +12,7 @@
 // page to page.
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { usePathname } from "next/navigation";
 import { ArrowRight, BookOpen, ChevronDown, ChevronUp, Crosshair, Sparkles, X } from "lucide-react";
 import { EMPTY, read, subscribe, write, type Doing, type Step } from "@/lib/academy/store";

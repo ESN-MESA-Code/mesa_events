@@ -31,6 +31,7 @@ export function HoverLink({ href, ...props }: Omit<React.ComponentProps<typeof L
     <Link
       {...props}
       href={href}
+      prefetch={false}
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         clearTimeout(timer.current);

@@ -1,6 +1,6 @@
 import { hasRole } from "@/lib/roles";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/Link";
 import { BookOpenCheck, Lightbulb } from "lucide-react";
 import { loadEventForPage } from "@/lib/events";
 import { berlinDate, formatDate, nowMs } from "@/lib/dates";
