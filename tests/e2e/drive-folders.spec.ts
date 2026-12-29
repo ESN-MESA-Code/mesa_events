@@ -117,7 +117,12 @@ test("a workspace that is another event's too: no way into it for the team, IT g
     await expect(helper.getByTestId("workspace-folder")).toHaveAttribute("href", url);
     await expect(helper.getByTestId("workspace-folder")).toContainText("Day Trips / Berlin / December");
     await helper.goto(`/events/${e.id}`);
-    await helper.getByRole("link", { name: /View files in Playbook/ }).click();
+    // In the header, on every tab.
+    for (const tab of ["", "/description"]) {
+      await helper.goto(`/events/${e.id}${tab}`);
+      await expect(helper.getByTestId("event-drive")).toHaveAttribute("href", url);
+    }
+    await helper.goto(`/events/${e.id}/playbook?files=open#workspace`);
     await expect(helper.getByTestId("workspace").getByRole("link", { name: /plan\.pdf/ })).toBeVisible();
     await admin.from("event_workspaces").update({ drive_problem: "conflict" }).eq("event_id", e.id);
     for (const who of [USERS.helper, USERS.oc]) {

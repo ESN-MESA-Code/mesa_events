@@ -1,13 +1,11 @@
-import { WorkspaceLink } from "./WorkspaceLink";
 import { SeriesPicker } from "./SeriesPicker";
-import { folderUsable } from "@/lib/driveProblems";
 import type { Metadata } from "next";
 import { loadEventForPage } from "@/lib/events";
 import { berlinDate, formatCents, formatDate, formatDateTime, formatShortDate, isoToBerlinInput, monthLabel, nowMs } from "@/lib/dates";
 import { describeActivity } from "@/lib/activity";
 import { understaffedNote } from "@/lib/checklist";
 import { titleDoubts } from "@/lib/folderName";
-import { BookOpenCheck, CalendarClock, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, MessageSquare, TriangleAlert, UserPlus, Users } from "lucide-react";
+import { BookOpenCheck, CalendarClock, Lock, Sparkles, Ban, CalendarX2, ChevronDown, History, Image as ImageIcon, Info, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, buttonVariants } from "@/components/ui";
 import { isMembersOnly, onBigTrack, onOwnTrack } from "@/lib/bigEvents";
@@ -15,7 +13,7 @@ import { Avatar, Callout } from "@/components/EventKit";
 import { Panel } from "@/components/Panel";
 import { cn } from "@/lib/utils";
 import { ActionButton } from "@/components/ActionButton";
-import { claimSlot, decideUnderstaffed, reopenEvent, requestChatSpace } from "@/app/actions/roster";
+import { claimSlot, decideUnderstaffed, reopenEvent } from "@/app/actions/roster";
 import { CancelEventForm, CancellationDecision, DropOutButton, MoveEventForm, RequestCancellationForm } from "./EventClient";
 import { CANCEL_CONSEQUENCES } from "@/lib/labels";
 import { isAre, plural } from "@/lib/plural";
@@ -390,30 +388,6 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
                 Dropped out: {dropped.map((a) => `${name(a)} (${a.role}${reasonOf.get(a.id) ? `: ${reasonOf.get(a.id)}` : ""})`).join("; ")}
               </p>
             )}
-            {/* The Chat space belongs to the team (round 2026-12-20: no panel of its own; one line since the overhaul). */}
-            {/* Only the way in (round 2026-12-20): the space is created by itself, so no "not yet" explanation. */}
-          {(event.chat_space_url || (isEvents && !event.chat_space_requested_at && !["draft", "dropped"].includes(event.status))) && (
-            <div id="chat-space" className="mt-3 flex scroll-mt-4 flex-wrap items-center gap-x-3 gap-y-2 border-t border-gray-100 pt-3 text-sm" data-testid="chat-space">
-              <MessageSquare className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-              {event.chat_space_url ? (
-                <a href={event.chat_space_url} target="_blank" rel="noopener noreferrer" className="font-medium text-esn hover:underline">
-                  Open the event&apos;s Chat space ↗
-                </a>
-              ) : (
-                <ActionButton action={requestChatSpace} input={{ event_id: id }} variant="outline" size="sm" done="The Chat space is being created.">
-                  Create Chat space now
-                </ActionButton>
-              )}
-            </div>
-          )}
-          {workspace?.folder_url && folderUsable(workspace.drive_problem) && (
-            <div className="mt-3 border-t border-gray-100 pt-3" data-testid="workspace-link">
-              <WorkspaceLink workspace={workspace} />
-              <Link href={`/events/${id}/playbook?files=open#workspace`} className="ml-8 text-sm text-esn hover:underline">
-                View files in Playbook →
-              </Link>
-            </div>
-          )}
           {/* The folders in Drive keep it in their name until somebody says which is right (2026-12-27). */}
           {(isStaff || isEvents) && !["draft", "cancelled", "dropped"].includes(event.status) && doubts.length > 0 && (
             <p className="mt-3 flex items-start gap-3 border-t border-gray-100 pt-3 text-sm text-gray-700" data-testid="title-doubt">

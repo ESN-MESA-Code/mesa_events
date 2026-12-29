@@ -2761,6 +2761,14 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **Not in this step:** the app does not list semesters or tags, and
   shows no imported editions. It never changes what people put into the folders.
 
+## 2026-12-29 – Chat space and Drive folder in the event's header
+
+- Two buttons in the header, on every tab, for the event's team and the teams. They were lines at the foot of the
+  overview's Team card, below the fold, and simply missing while there was nothing to open; that card has them no more.
+- Nothing to open yet: a few words say why (`lib/eventLinks.ts`). A folder the app stopped at gives no link, only the way
+  to the Playbook, which explains it. "Set up Drive folder" is for events without a series: those from before 2026-12-27
+  and names taken in Drive; for others it is settled when the idea is accepted.
+
 ## 2026-12-29 – The app's Docs in Drive are not read-only any more
 
 - **Drive refuses new content for a Doc that was locked once**, also 20 seconds after unlocking it (403
