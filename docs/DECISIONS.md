@@ -2780,6 +2780,10 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
   overview's Team card, below the fold, and simply missing while there was nothing to open; that card has them no more.
 - Nothing to open yet: a few words say why (`lib/eventLinks.ts`). A folder the app stopped at gives no link, only the way
   to the Playbook, which explains it.
+- **The Playbook has no workspace card any more**: no second link, no list of files, no "Refresh", "Create it now" or
+  "Copy files" from the last run (that folder lies next to the new one in Drive). Only when somebody has to put
+  something right does a warning show there, to the event's team, the Events team and IT. `copyWorkspaceMaterial` and
+  its job stay without a button.
 
 ## 2026-12-29 – The app's Docs in Drive are not read-only any more
 

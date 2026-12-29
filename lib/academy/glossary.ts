@@ -10,7 +10,7 @@ export const GLOSSARY: GlossaryEntry[] = [
   { term: "Debrief", text: "After an event, the OC's notes for the next run: run it again? what went well, what went wrong, what to do differently. Written with the event report.", where: "Event → Hand-in → Report & debrief" },
   { term: "Description", text: "The text participants read about an event, written by the OC in the house template and approved by Comms.", where: "Event → Description" },
   { term: "Drop out", text: "Leaving an event's team. Your place becomes an open slot and the OC is told.", where: "Event page, next to your name" },
-  { term: "Drive workspace", text: "A Drive folder per event: MESA keeps the description and an info Doc in it (change them in MESA, not in Drive); the team adds its own material for the next run.", where: "Event → Playbook" },
+  { term: "Drive workspace", text: "A Drive folder per event: MESA keeps the description and an info Doc in it (change them in MESA, not in Drive); the team adds its own material for the next run.", where: "Event → Drive folder" },
   { term: "Duty", text: "A place at an office hour or Stammtisch, as OC or helper. You sign up directly.", where: "Volunteer → Office hours & Stammtisch" },
   { term: "ESN Activities", text: "ESN's international database of events. Every event is reported there after it happened.", where: "Event report on Hand-in" },
   { term: "Events team", text: "Plans each month: ideas → schedule → volunteer form → roster.", where: "Team → Events" },

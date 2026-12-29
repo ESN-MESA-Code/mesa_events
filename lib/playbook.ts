@@ -6,12 +6,11 @@
 // (or, without a format, the same name: formatKey()) shows the latest
 // playbooks of its earlier runs and can take over their lists.
 import { suggestAlbumType } from "@/lib/albumType";
-import { folderUsable } from "@/lib/driveProblems";
 import { seriesTitle } from "@/lib/folderName";
 import { formatKey, formatName, type Category, type Format } from "@/lib/formats";
 import { loadSorting } from "@/lib/sortingLoad";
 import { berlinDate } from "@/lib/dates";
-import { copyable, destinationOf, likelySeries, suggestSeriesCategory, type Series, type SeriesCategory, type WorkspaceFile } from "@/lib/workspace";
+import { destinationOf, likelySeries, suggestSeriesCategory, type Series, type SeriesCategory, type WorkspaceFile } from "@/lib/workspace";
 import type { Db } from "@/lib/supabase/session";
 
 export type Verdict = "again" | "changes" | "not_again";
@@ -238,28 +237,6 @@ async function earlierRunsOf(supabase: Db, event: { id: string; title: string; s
   const { data: candidates } = event.format_id ? await base.eq("format_id", event.format_id).limit(200) : await base.is("format_id", null).limit(2000);
   const key = formatKey(event.title);
   return (candidates ?? []).filter((e) => event.format_id || formatKey(e.title) === key);
-}
-
-export interface EarlierWorkspace {
-  eventId: string;
-  title: string;
-  startsAt: string;
-  folderUrl: string;
-  files: WorkspaceFile[];
-}
-
-/** The latest earlier run whose Drive workspace holds the team's own material (to copy into this run's). */
-export async function loadEarlierWorkspace(supabase: Db, event: { id: string; title: string; starts_at: string; format_id: string | null }): Promise<EarlierWorkspace | null> {
-  const runs = await earlierRunsOf(supabase, event);
-  if (!runs.length) return null;
-  const { data } = await supabase.from("event_workspaces").select("event_id, folder_url, files, drive_problem").in("event_id", runs.map((r) => r.id).slice(0, 200));
-  const byId = new Map((data ?? []).map((w) => [w.event_id, w]));
-  for (const r of runs) {
-    const w = byId.get(r.id);
-    const files = copyable(coerceFiles(w?.files));
-    if (w?.folder_url && folderUsable(w.drive_problem) && files.length) return { eventId: r.id, title: r.title, startsAt: r.starts_at, folderUrl: w.folder_url, files };
-  }
-  return null;
 }
 
 /** What the team chooses from when it says which series the event is a run of, and so where its workspace lies (2026-12-27). */

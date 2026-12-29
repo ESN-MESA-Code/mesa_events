@@ -97,7 +97,7 @@ export const PATHS: LearningPath[] = [
         title: "Before you start: the Playbook",
         steps: [
           "As OC you start the run from it: **Take over the lists**, then tick prep work and materials as you go – each prep step gets a date from your event's day.",
-          "**Workspace in Drive**: the last run's material (routes, maps, rules) can be copied into your event's folder with one click.",
+          "**Drive folder** (button at the top of the event): put your routes, maps and rules there. The last run's folder lies next to it in Drive.",
         ],
         practice: { mode: "explore", text: "Open your next event's Playbook tab: what did the last run leave for you?", href: "/me" },
         recap: [{ mission: "teamwork", part: "playbook" }],

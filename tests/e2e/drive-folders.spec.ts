@@ -79,17 +79,14 @@ test("a workspace that is another event's too: no way into it for the team, IT g
   try {
     await admin.from("event_workspaces").upsert({ event_id: e.id, folder_id: `both-${e.id}`, folder_url: url, folder_path: "Day Trips/Berlin/December", files });
     const helper = await as(USERS.helper);
-    await helper.goto(`/events/${e.id}/playbook`);
-    await expect(helper.getByTestId("workspace-folder")).toHaveAttribute("href", url);
-    await expect(helper.getByTestId("workspace-folder")).toContainText("Day Trips / Berlin / December");
-    await helper.goto(`/events/${e.id}`);
-    // In the header, on every tab.
-    for (const tab of ["", "/description"]) {
+    // In the header, on every tab, and nowhere else.
+    for (const tab of ["", "/description", "/playbook"]) {
       await helper.goto(`/events/${e.id}${tab}`);
       await expect(helper.getByTestId("event-drive")).toHaveAttribute("href", url);
+      await expect(helper.getByTestId("event-drive")).toHaveAttribute("title", "Day Trips / Berlin / December");
+      await expect(helper.locator(`a[href="${url}"]`)).toHaveCount(1);
+      await expect(helper.getByTestId("workspace")).toHaveCount(0);
     }
-    await helper.goto(`/events/${e.id}/playbook?files=open#workspace`);
-    await expect(helper.getByTestId("workspace").getByRole("link", { name: /plan\.pdf/ })).toBeVisible();
     await admin.from("event_workspaces").update({ drive_problem: "conflict" }).eq("event_id", e.id);
     for (const who of [USERS.helper, USERS.oc]) {
       const page = await as(who);
@@ -152,8 +149,12 @@ test("the team says which document is the plan: one the app found, or another by
     await oc.getByRole("button", { name: "This is the plan: Handover Berlin" }).click();
     await expect.poll(row).toEqual({ plan_doc_id: "nested-plan-1", plan_found: [], file_problems: {} });
 
+    // Settled: nothing about Drive is left on the tab. It comes back with the next question.
     await oc.reload();
-    await oc.getByTestId("workspace").locator("summary").first().click();
+    await expect(oc.getByTestId("playbook")).toBeVisible();
+    await expect(oc.getByTestId("workspace")).toHaveCount(0);
+    await admin.from("event_workspaces").update({ file_problems: { plan: "readonly" } }).eq("event_id", e.id);
+    await oc.reload();
     const picker = oc.getByTestId("plan-picker");
     await picker.getByText("Your plan is another document?").click();
     await picker.getByLabel("Link of the document").fill("nonsense!");
@@ -163,10 +164,11 @@ test("the team says which document is the plan: one the app found, or another by
     await picker.getByRole("button", { name: "Use this document" }).click();
     await expect.poll(async () => (await row())!.plan_doc_id).toBe("another-plan-2");
 
+    await admin.from("event_workspaces").update({ file_problems: { plan: "readonly" } }).eq("event_id", e.id);
     const member = await as(USERS.member);
     await member.goto(`/events/${e.id}/playbook`);
-    await expect(member.getByTestId("workspace")).toBeVisible();
-    await expect(member.getByTestId("plan-picker")).toHaveCount(0);
+    await expect(member.getByTestId("event-title")).toBeVisible();
+    await expect(member.getByTestId("workspace")).toHaveCount(0);
   } finally {
     await admin.from("jobs").delete().eq("event_id", e.id);
     await admin.from("events").delete().eq("id", e.id);
@@ -182,13 +184,10 @@ test("a members' event with an album open to guests: only the OC and IT get to i
     await admin.from("event_photo_folders").upsert({ event_id: e.id, folder_id: `guests-${e.id}`, folder_url: url, folder_path: "Internal Events/x" });
     await admin.from("event_workspaces").upsert({ event_id: e.id, folder_id: `f-${e.id}`, folder_url: "https://drive.google.com/drive/folders/f", files: [shortcut] });
     const helper = await as(USERS.helper);
-    await helper.goto(`/events/${e.id}/playbook`);
-    await helper.getByTestId("workspace").locator("summary").first().click();
-    await expect(helper.getByTestId("workspace-app-docs").getByRole("link", { name: /Photos/ })).toBeVisible();
     await admin.from("event_photo_folders").update({ drive_problem: "guests" }).eq("event_id", e.id);
 
-    await helper.reload();
-    await expect(helper.getByTestId("workspace")).toBeVisible();
+    await helper.goto(`/events/${e.id}/playbook`);
+    await expect(helper.getByTestId("event-drive")).toBeVisible();
     expect(await helper.content()).not.toContain(url);
     await helper.goto(`/events/${e.id}/hand-in#photos`);
     await expect(helper.getByTestId("drive-problem-photos")).toContainText("shared with others");
