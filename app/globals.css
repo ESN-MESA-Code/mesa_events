@@ -11,6 +11,9 @@
    Accent     #F39A3C  badges, highlights (sparingly)
    ESN:       cyan #00AEEF · orange #F47920 · green #7AC143 · magenta #EC008C
 ──────────────────────────────────────────────────────────────────────────── */
+/* Where a pointer can hover: what appears on hover there is always shown elsewhere (touch). */
+@custom-variant can-hover (@media (hover: hover));
+
 @theme {
   --color-esn: #303783;
   --color-esn-dark: #262B6A;
@@ -104,6 +107,22 @@ body {
   body:has(#bottom-tabs) {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
+}
+
+/* components/Tip.tsx: after a moment, so that passing over the roster does not flicker. */
+.tip {
+  animation: tip-in 120ms 350ms both;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The roster: an event at the same time as another of the person looked at. A pattern, so it does not rest on colour alone. */
+.roster-hatch {
+  background-color: #fef2f2;
+  background-image: repeating-linear-gradient(135deg, rgb(220 38 38 / 0.2) 0 2px, transparent 2px 7px);
 }
 
 /* ── Legal texts rendered from legal/*.md ──────────────────────────────── */

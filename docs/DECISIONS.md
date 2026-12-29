@@ -2898,3 +2898,37 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **`public.leaderboard()` is dropped:** without a page since 2026-12-13, but every member could still ask the API
   for everybody's counts. The redirects of old addresses (`/leaderboard`, `/team/reliability`,
   `/team/internal/activity`, `/team/comms/esn-activities`) go too.
+
+## 2026-12-29 – Roster page: rows instead of cards, a person's month in colour and pattern
+
+- **Built around the Events team's order of work:** what is missing, who can take it, what does this person already
+  have, confirm. Events are rows (day, title, OC, helpers); amber is only ever a place that is free. The meter,
+  "Staffed" and the wish under every name are gone; each role has a quiet count (`1/2`).
+- **One panel on top of the events:** filters, what is missing, the strip of days, re-run and confirm. "1 event has
+  nobody" is a filter. The month's header is one line and the steps a slim track, on every page of a month; the
+  selector shows the month alone (its list still says what is to do). Six events fit on 1280 × 800.
+- **The strip of days** never speaks by colour alone: solid with "OC" = no OC, dashed with "−2" = helpers only, red
+  with an icon = nobody, green with a tick = complete, a red corner = someone double-booked. Events on the same day
+  also show when they start.
+- **A free place opens the list of who can take it**, where the volunteers are (`candidates()` in
+  `lib/rosterBoard.ts`): who asked for the role, keenest first, then whoever has least; at the end who is on another
+  event then or at their limit. They can still be placed, as before; only the blacklist rules someone out.
+- **A picked person colours the month** (`standing()`): filled with a tick = on it, dashed with a star = asked for it,
+  hatched with a warning = on another event at that time, flat = the rest. The strip says the same.
+- **The volunteers:** "assigned / max" for everyone (`4/–`: gave no limit), quick filters, and people on the blacklist
+  in a folded section of their own at the end: they are not "without an event yet".
+- **Confirming with gaps stays allowed** (`confirm_allocation()` is unchanged), but is no longer the green button: it
+  reads "Confirm incomplete roster" and its dialog lists what is dropped, short of people and double-booked. **Re-run**
+  says that it places everyone anew and how many places filled by hand it loses.
+- **"Double-booked" means at the same time**, by the allocation's rule (`timesOverlap()`). Two events on one day that
+  do not overlap are a note while placing someone, no longer red.
+- **Cancelled, dropped and past events need nobody**: they no longer count under "Needs people".
+- **Changes show at once.** Before the confirmation they are saved at once, with Undo in the message; Undo also gives
+  the OC who made room their role back. What comes back by Undo is a new row that counts as placed by the Events team
+  (`source = 'manual'`), so "brought the idea" is read from the idea (`event_fixed_people()`), not from the row. On a
+  confirmed roster the change waits 10 s as before, now visible on the event.
+- **Names are written out**; only those longer than 32 characters are shortened (`shortName()`), in full on hover, on
+  focus, to screen readers and, once picked, in the bar on top. The cross to remove someone comes up on hover and
+  focus; without a hovering pointer it is always there.
+- Rarely needed things (one more than asked for, non-crucial) are in the row's menu. On phones the volunteers are a
+  sheet. The page keeps the app's width.
