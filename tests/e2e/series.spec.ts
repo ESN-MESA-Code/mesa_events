@@ -19,11 +19,14 @@ test("a new event says which series it joins or starts; the Events team moves an
     await as(USERS.events);
     // The form: the same name joins, a similar one is asked about, any other starts its own.
     await page.goto(`/team/events/cycles/${cycle.id}/schedule`);
-    await page.getByRole("button", { name: "+ Add an event" }).click();
+    await page.getByRole("button", { name: "Add an event", exact: true }).click();
     const hint = page.getByTestId("series-hint");
-    await page.getByLabel("Title", { exact: true }).fill(choir);
+    const title = page.getByLabel("Title", { exact: true });
+    await title.fill(choir);
+    await title.press("Tab"); // closes the list of earlier events
     await expect(hint).toHaveText(`Joins the series ${choir}.`);
-    await page.getByLabel("Title", { exact: true }).fill(`Lantern stroll ${tag}`);
+    await title.fill(`Lantern stroll ${tag}`);
+    await title.press("Tab");
     await expect(hint).toContainText("Is it one of these?");
     await expect(hint).toContainText(`If not, it starts the new series “Lantern stroll ${tag}”.`);
     await hint.getByRole("button", { name: walk }).click();

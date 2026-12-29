@@ -50,13 +50,15 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
 
     const card = page.getByTestId(`idea-${quiz}`);
     await card.getByRole("button", { name: "Accept" }).click();
-    await card.getByLabel("Event type").selectOption({ label: "Special" });
-    await card.getByRole("button", { name: "Add to schedule" }).click();
+    const idea = page.getByTestId("idea-panel");
+    await idea.getByLabel("Event type").selectOption({ label: "Special" });
+    await idea.getByRole("button", { name: "Add to schedule" }).click();
+    await expect(idea).toHaveCount(0);
     await page.getByRole("navigation", { name: "Cycle pages" }).getByRole("link", { name: "Schedule" }).click();
     await page.waitForURL(/\/schedule$/);
     await expect(page.getByTestId("schedule")).toContainText(quiz);
 
-    await page.getByRole("button", { name: "+ Add an event" }).click();
+    await page.getByRole("button", { name: "Add an event", exact: true }).click();
     await page.locator("#new-title").fill(hike);
     await page.locator("#new-type").selectOption({ label: "Day trip" });
     await page.locator("#new-start").fill(`${month}-20T08:00`);

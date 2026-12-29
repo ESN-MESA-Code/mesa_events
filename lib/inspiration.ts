@@ -4,7 +4,7 @@
 // and turnout, and turned into a prefilled idea ("Propose this again").
 // Runs of one format are one group; the category filters (round 2026-11-01).
 // Pure (tests/unit/inspiration.test.ts).
-import { berlinDate } from "@/lib/dates";
+import { berlinDate, isoToBerlinInput } from "@/lib/dates";
 import { normalizeHook, paragraph } from "@/lib/description/template";
 import { searchEntry, searchFold, searchTemplates, type SearchEntry } from "@/lib/description/search";
 import type { EventType } from "@/lib/labels";
@@ -168,10 +168,12 @@ export interface EarlierEvent {
   hay: string;
 }
 
-export function earlierEvents(pool: readonly PastEvent[], formats: readonly Pick<Format, "id" | "name" | "type" | "helpers_needed" | "category_id" | "active">[]): EarlierEvent[] {
-  const byId = new Map(formats.map((f) => [f.id, f]));
+export function earlierEvents(pool: readonly PastEvent[], formats: readonly Pick<Format, "id" | "name" | "type" | "helpers_needed" | "category_id" | "active" | "merged_into">[]): EarlierEvent[] {
+  const all = new Map(formats.map((f) => [f.id, f]));
+  // A merged series counts as the one that took it over.
+  const byId = new Map(formats.map((f) => [f.id, (!f.active && f.merged_into && all.get(f.merged_into)) || f]));
   const byKey = new Map<string, (typeof formats)[number]>();
-  for (const f of formats) if (f.active || !byKey.has(formatKey(f.name))) byKey.set(formatKey(f.name), f);
+  for (const f of formats) if (f.active || !byKey.has(formatKey(f.name))) byKey.set(formatKey(f.name), byId.get(f.id)!);
   const groups = new Map<string, { format: (typeof formats)[number] | null; runs: PastEvent[] }>();
   for (const e of [...pool].sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1))) {
     const k = formatKey(e.title);
@@ -228,5 +230,26 @@ export function ideaFromEarlier(g: EarlierEvent, earliestDay: string): IdeaPrefi
     type_suggestion: f?.type ?? base.type_suggestion,
     category_id: g.category_id ?? base.category_id,
     format_id: f?.id ?? null,
+  };
+}
+
+/** The time of day the last run began ("18:30"), null when it is not known. */
+export function usualTime(g: EarlierEvent | undefined): string | null {
+  const time = g?.runs[0] ? isoToBerlinInput(g.runs[0].starts_at).slice(11, 16) : "";
+  return time && time !== "00:00" ? time : null;
+}
+
+/** A new event of the schedule filled in from an earlier one: what its series usually is, else as its last run was. */
+export function eventFromEarlier(g: EarlierEvent, formats: readonly Format[]) {
+  const f = formats.find((x) => x.id === g.format?.id);
+  return {
+    title: g.name,
+    formatId: f?.id ?? "",
+    type: f?.type ?? g.runs[0]?.type ?? ("standard" as EventType),
+    helpers: f?.helpers_needed ?? g.runs[0]?.helpers_needed ?? 2,
+    location: f?.location ?? "",
+    meetingPoint: f?.meeting_point ?? "",
+    categoryId: g.category_id ?? "",
+    time: usualTime(g),
   };
 }

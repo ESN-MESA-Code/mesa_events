@@ -1,5 +1,6 @@
 // One month at a time (brief 2026-10-29, C): the month parameter, the
 // default month, the arrows; the Comms page's stages, filters and marks.
+import { daysOf } from "@/lib/month";
 import { describe, expect, it } from "vitest";
 import { monthParam, neighbours, parseMonthParam, pickMonth } from "@/lib/month";
 import { eventStage, parseFilter, stageCounts, type StageInput } from "@/lib/commsStages";
@@ -100,5 +101,13 @@ describe("calendar grid (round 2026-10-30)", () => {
     expect(moveToDay("2026-11-05T19:00", null, "2026-11-12")).toEqual({ start: "2026-11-12T19:00", end: null });
     expect(moveToDay("2026-11-28T09:00", "2026-11-29T18:00", "2026-11-30")).toEqual({ start: "2026-11-30T09:00", end: "2026-12-01T18:00" });
     expect(dayDiff("2026-10-31", "2026-11-01")).toBe(1);
+  });
+});
+
+describe("daysOf", () => {
+  it("every day of a trip; a night out is one", () => {
+    expect(daysOf("2027-03-30T15:00", "2027-04-01T18:00")).toEqual(["2027-03-30", "2027-03-31", "2027-04-01"]);
+    expect(daysOf("2027-03-30T22:00", "2027-03-31T02:00")).toEqual(["2027-03-30"]);
+    expect(daysOf("2027-03-30T22:00", "")).toEqual(["2027-03-30"]);
   });
 });

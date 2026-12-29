@@ -1,6 +1,7 @@
 // One month at a time on the Comms and Events pages (brief 2026-10-29, C):
 // ?month=YYYY-MM, a default month that still has work, ← → neighbours.
 // Pure (tests/unit/month.test.ts).
+import { berlinInputToIso, eventDays } from "@/lib/dates";
 
 /** "2026-11" (the URL) → "2026-11-01" (a cycle's month), null when not a month. */
 export function parseMonthParam(raw: string | string[] | undefined | null): string | null {
@@ -75,4 +76,10 @@ export function addDays(day: string, n: number): string {
 export function moveToDay(start: string, end: string | null, day: string): { start: string; end: string | null } {
   const shift = dayDiff(start.slice(0, 10), day);
   return { start: `${day}${start.slice(10)}`, end: end ? `${addDays(end.slice(0, 10), shift)}${end.slice(10)}` : null };
+}
+
+/** The days an event takes, "2026-11-05" each. */
+export function daysOf(start: string, end: string): string[] {
+  const n = end ? eventDays(berlinInputToIso(start), berlinInputToIso(end)) : 1;
+  return Array.from({ length: n }, (_, i) => addDays(start.slice(0, 10), i));
 }

@@ -48,6 +48,7 @@ export function FormatSelect({
   detail,
   className,
   disabled,
+  clearable = true,
   "aria-label": ariaLabel,
 }: {
   formats: Format[];
@@ -65,6 +66,8 @@ export function FormatSelect({
   detail?: (f: Format) => string;
   className?: string;
   disabled?: boolean;
+  /** False where the value follows from something else, e.g. the title. */
+  clearable?: boolean;
   "aria-label"?: string;
 }) {
   const categoryOf = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
@@ -159,7 +162,8 @@ export function FormatSelect({
           "w-full rounded-md border border-gray-300 bg-white py-2 pl-9 pr-8 text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-ring disabled:bg-gray-50 max-sm:min-h-11 max-sm:text-base",
           !open && !shown && "placeholder:text-gray-700"
         )}
-        onFocus={show}
+        // Reached by Tab it stays closed (the list would cover what comes next); typing, a click or an arrow opens it.
+        onFocus={(e) => e.currentTarget.select()}
         onClick={() => !open && show()}
         onChange={(e) => {
           setText(e.target.value);
@@ -184,7 +188,7 @@ export function FormatSelect({
           }
         }}
       />
-      {selected && !open && !disabled ? (
+      {selected && clearable && !open && !disabled ? (
         <button type="button" aria-label={`Clear – ${nothing}`} title={nothing} className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-700" onClick={() => onChange("")}>
           <X aria-hidden="true" className="h-3.5 w-3.5" />
         </button>

@@ -2784,6 +2784,18 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - The overview: decisions on top, then "Status" with the next step on top, "Good to know" (last run, internal, big event), the
   team, and one card "Manage event" (date, cover, cancelling). Before, each of these was a box of its own.
 
+## 2026-12-29 – Planning a month: one calendar, one side panel
+
+- The Schedule tab showed the month twice (calendar and list), ideas as bare names, "Add an event" below everything and
+  always on the 1st. Now: the calendar with the open ideas beside it (pitch, proposer, who runs it), a "+" on every day,
+  and one side panel to add, edit or decide, with the month still in view. The list is a second view, and what phones show.
+- An idea dropped on a day opens there and is confirmed; before, it was accepted at once, always for 19:00. The time is that
+  of the series' last run. Merge, move and reject are in the same panel, so the Ideas tab is not needed for them.
+- The panel says what else is on that day and whether the series is planned already. The calendar also shows what takes
+  place outside the month's schedule (big and internal events), and every day of a longer event.
+- The title searches earlier events in every form that makes an event, as in the idea form; a pick fills in the series and
+  the usual details, never over something typed. The idea form also takes the series of a title typed by hand.
+
 ## 2026-12-29 – Notes in the Playbook, carried from event to event
 
 - One free text beside the lists (`event_playbooks.notes`), for what fits neither a task nor an item. The debrief alone

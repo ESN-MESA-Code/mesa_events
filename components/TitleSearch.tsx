@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { UseFormRegisterReturn } from "react-hook-form";
 import { searchEarlier, type EarlierEvent } from "@/lib/inspiration";
 import type { Category } from "@/lib/formats";
 import { Input } from "@/components/ui";
@@ -16,7 +15,7 @@ export function runsNote(g: EarlierEvent): string {
 }
 
 /**
- * The idea's title, which searches the earlier events as you type (round
+ * The title of an idea or a new event, which searches the earlier events as you type (round
  * 2026-11-10): one field for "what is it called" and "is it a new run of …".
  * Typing a new name is fine – the list only offers; picking a row hands the
  * earlier event to `onPick`. The input stays a plain registered field
@@ -33,7 +32,8 @@ export function TitleSearch({
   invalid,
 }: {
   id: string;
-  field: UseFormRegisterReturn;
+  /** A registered field (react-hook-form), or value and onChange. */
+  field: React.ComponentPropsWithRef<"input">;
   /** The title as typed (watched), for the search. */
   text: string;
   options: EarlierEvent[];
@@ -86,12 +86,12 @@ export function TitleSearch({
         placeholder={placeholder}
         {...field}
         onChange={(e) => {
-          void field.onChange(e);
+          void field.onChange?.(e);
           setOpen(true);
           setActive(-1);
         }}
         onBlur={(e) => {
-          void field.onBlur(e);
+          void field.onBlur?.(e);
           setOpen(false);
         }}
         onFocus={() => options.length > 0 && setOpen(true)}
