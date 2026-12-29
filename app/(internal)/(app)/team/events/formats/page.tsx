@@ -4,28 +4,26 @@ import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { hasRole, isExecutive, readsEveryTeam } from "@/lib/roles";
 import { loadSorting } from "@/lib/sortingLoad";
-import { formatStats, unsortedGroups, type SortableEvent } from "@/lib/formats";
+import { formatStats } from "@/lib/formats";
 import { coerceFields } from "@/lib/description/template";
 import { nowMs } from "@/lib/dates";
 import { PageHeader, buttonVariants } from "@/components/ui";
 import { CommsTabs } from "@/components/CommsTabs";
 import { SortingTabs } from "./SortingTabs";
-import { CategoriesCard, SortCard } from "./FormatsClient";
+import { CategoriesCard } from "./CategoriesCard";
 import { SeriesList } from "./SeriesList";
 
 export const metadata: Metadata = { title: "Categories and series" };
 
-// Categories and series (round 2026-11-01): the Events team sorts events
-// into categories and series (recurring events) – past ones from the bot
-// archive in bulk, with suggestions from the keywords and the names – and
-// keeps both lists. Executives read.
-// Three tabs since 2026-12-27: the list of series had grown past 130.
+// Categories and series (round 2026-11-01): the Events team keeps both lists,
+// executives read. Every event has its series from the start, so there is
+// nothing to sort here (the tab for it went 2026-12-29).
 export default async function FormatsPage({ searchParams }: { searchParams: Promise<{ tab?: string | string[] }> }) {
   const wanted = (await searchParams).tab;
-  const asked = wanted === "sort" || wanted === "categories" ? wanted : "series";
+  const asked = wanted === "categories" ? wanted : "series";
   const viewer = await requirePageRole(["events", "comms"], { boardMayRead: true, page: "Events team" });
   const canEdit = hasRole(viewer.roles, "events");
-  // Comms keeps the texts (2026-12-27); the series themselves, sorting and categories are the Events team's.
+  // Comms keeps the texts (2026-12-27); the series themselves and the categories are the Events team's.
   const isComms = hasRole(viewer.roles, "comms");
   const onlyTexts = isComms && !canEdit && !readsEveryTeam(viewer.roles);
   const tab = onlyTexts ? "series" : asked;
@@ -34,7 +32,7 @@ export default async function FormatsPage({ searchParams }: { searchParams: Prom
     loadSorting(supabase),
     supabase
       .from("events")
-      .select("id, title, starts_at, type, location, category_id, format_id, helpers_needed, descriptions(hook:approved_fields->>hook, intro:approved_fields->>intro)")
+      .select("id, title, starts_at, category_id, format_id")
       .not("status", "in", "(dropped,cancelled)")
       .order("starts_at", { ascending: false })
       .limit(5000),
@@ -47,20 +45,13 @@ export default async function FormatsPage({ searchParams }: { searchParams: Prom
   ]);
 
   const headcount = new Map((past ?? []).map((p) => [p.event_id, p.headcount]));
-  const events = (rows ?? []).map((e) => {
-    const d = e.descriptions as { hook: string | null; intro: string | null } | null;
-    return { ...e, hook: d?.hook ?? "", intro: d?.intro ?? "", headcount: headcount.get(e.id) ?? null };
-  });
-  const groups = unsortedGroups<SortableEvent & { helpers_needed: number }>(events, formats, categories);
+  const events = (rows ?? []).map((e) => ({ ...e, headcount: headcount.get(e.id) ?? null }));
   const runsOf = new Map<string, typeof events>();
   for (const e of events) if (e.format_id) runsOf.set(e.format_id, [...(runsOf.get(e.format_id) ?? []), e]);
   const perCategory = new Map<string, number>();
   for (const e of events) if (e.category_id) perCategory.set(e.category_id, (perCategory.get(e.category_id) ?? 0) + 1);
   const textOf = new Map((texts ?? []).map((t) => [t.format_id, coerceFields(t.fields)]));
   const now = nowMs();
-
-  // What waits: no category yet, or ran more than once without a series. A one-off with a category is done.
-  const waiting = groups.filter((g) => g.events.some((e) => !e.category_id) || g.events.length > 1 || g.formatId).length;
 
   return (
     <>
@@ -74,26 +65,8 @@ export default async function FormatsPage({ searchParams }: { searchParams: Prom
           </Link>
         )}
       </PageHeader>
-      {onlyTexts ? <CommsTabs current="series" month={null} executive={isExecutive(viewer.roles)} /> : <SortingTabs current={tab} waiting={waiting} />}
+      {onlyTexts ? <CommsTabs current="series" month={null} executive={isExecutive(viewer.roles)} /> : <SortingTabs current={tab} />}
       <div className={onlyTexts ? undefined : "mt-6"}>
-        {tab === "sort" && (
-        <SortCard
-          canEdit={canEdit}
-          categories={categories}
-          formats={formats}
-          groups={groups.map((g) => ({
-            key: g.key,
-            name: g.name,
-            categoryId: g.categoryId,
-            formatId: g.formatId,
-            uncategorized: g.events.filter((e) => !e.category_id).length,
-            type: g.events[0].type,
-            helpers: g.events[0].helpers_needed,
-            location: g.events.find((e) => e.location)?.location ?? null,
-            events: g.events.map((e) => ({ id: e.id, title: e.title, startsAt: e.starts_at })),
-          }))}
-        />
-        )}
         {tab === "series" && (
         <SeriesList
           canEdit={canEdit}

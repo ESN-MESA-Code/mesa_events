@@ -42,6 +42,13 @@ test("a new event says which series it joins or starts; the Events team moves an
     await expect(single.getByTestId(`format-${walk}`)).toBeVisible();
     await expect(single.getByTestId(`format-${choir}`)).toHaveCount(0);
 
+    // Two tabs; what has no category is found in the category filter.
+    await expect(page.getByTestId("sorting-tabs").getByRole("link")).toHaveText(["Series", "Categories"]);
+    const category = page.getByLabel("Category", { exact: true });
+    await category.selectOption("none");
+    await expect(category.locator("option:checked")).toHaveText(/^No category/);
+    await expect(page.getByTestId(`format-${choir}`)).toBeVisible();
+
     // Moved: found by typing, by keyboard.
     const row = page.getByTestId(`format-${choir}`);
     await row.getByRole("button", { name: choir }).first().click();

@@ -11,8 +11,6 @@
 //   tags, numbers, "ESN MESA" and filler words, so "Hike to Leutaschklamm",
 //   "Hiking Trip to Leutaschklamm" and "Day Trip to Regensburg" /
 //   "Day Trip Regensburg" meet.
-// - unsortedGroups(): past events without a format, grouped by that key,
-//   with a suggested name, category and an existing format of the same name.
 // Pure (tests/unit/formats.test.ts).
 import { searchFold, searchStem, searchWords } from "@/lib/description/search";
 import type { EventType } from "@/lib/labels";
@@ -138,51 +136,6 @@ export function similarSeries<F extends Pick<Format, "id" | "name" | "active">>(
     .sort((a, b) => b.score - a.score || a.f.name.localeCompare(b.f.name))
     .slice(0, limit)
     .map((x) => x.f);
-}
-
-export interface SortableEvent {
-  id: string;
-  title: string;
-  starts_at: string;
-  type: EventType;
-  location: string | null;
-  hook: string;
-  intro: string;
-  category_id: string | null;
-  format_id: string | null;
-}
-
-export interface UnsortedGroup<E extends SortableEvent = SortableEvent> {
-  key: string;
-  /** The name for a new format: the most used cleaned title, the newest on a tie. */
-  name: string;
-  /** Newest first. */
-  events: E[];
-  categoryId: string | null;
-  /** An existing format with the same key, to join. */
-  formatId: string | null;
-}
-
-/** Events without a format, grouped (largest groups first). */
-export function unsortedGroups<E extends SortableEvent>(events: readonly E[], formats: readonly Pick<Format, "id" | "name" | "category_id" | "active">[], categories: readonly Category[]): UnsortedGroup<E>[] {
-  const byKey = new Map<string, E[]>();
-  for (const e of [...events].filter((e) => !e.format_id).sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1))) {
-    const k = formatKey(e.title);
-    byKey.set(k, [...(byKey.get(k) ?? []), e]);
-  }
-  const formatOf = new Map<string, (typeof formats)[number]>();
-  for (const f of formats) if (f.active || !formatOf.has(formatKey(f.name))) formatOf.set(formatKey(f.name), f);
-  return [...byKey.entries()]
-    .map(([key, list]) => {
-      const counts = new Map<string, number>();
-      for (const e of list) counts.set(formatName(e.title), (counts.get(formatName(e.title)) ?? 0) + 1);
-      const name = [...counts.entries()].reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
-      const format = formatOf.get(key) ?? null;
-      const known = list.find((e) => e.category_id)?.category_id ?? null;
-      const suggested = known ?? format?.category_id ?? list.map((e) => suggestCategory(e, categories)?.id).find(Boolean) ?? null;
-      return { key, name, events: list, categoryId: suggested, formatId: format?.id ?? null };
-    })
-    .sort((a, b) => b.events.length - a.events.length || a.name.localeCompare(b.name));
 }
 
 /** How a format did: runs, average headcount (of the runs counted), the last run. */

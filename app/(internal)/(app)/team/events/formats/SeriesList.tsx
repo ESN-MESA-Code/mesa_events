@@ -127,10 +127,8 @@ function MergeEffect({ from, into }: { from: FormatRow; into: FormatRow }) {
 
 const SHOW = {
   all: "All",
-  text: "With a text",
   notext: "Without a text",
-  ahead: "With a run ahead",
-  noplace: "No place in Drive",
+  ahead: "Planned ahead",
   hidden: "Hidden",
 } as const;
 type Show = keyof typeof SHOW;
@@ -139,10 +137,8 @@ const single = (f: FormatRow) => f.active && f.runs.length === 1 && !f.text;
 const ran = (f: FormatRow) => (f.stats.runs ? `ran ${plural(f.stats.runs, "time")}` : "no run yet");
 const shows: Record<Show, (f: FormatRow) => boolean> = {
   all: (f) => f.active,
-  text: (f) => f.active && !!f.text,
   notext: (f) => f.active && !f.text && !single(f),
   ahead: (f) => f.active && f.runs.some((r) => r.ahead),
-  noplace: (f) => f.active && !f.place,
   hidden: (f) => !f.active,
 };
 
@@ -153,6 +149,8 @@ const ORDER = {
 } as const;
 type Order = keyof typeof ORDER;
 
+/** The category filter's value for series without one. */
+const NONE = "none";
 const PAGE = 25;
 const RUNS = 6;
 
@@ -169,12 +167,13 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [singles, setSingles] = useState(false);
+  const uncategorized = formats.filter((f) => f.active && !f.category_id).length;
   const categoryOf = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
   const words = searchFold(query, true).split(" ").filter(Boolean);
   const found = formats
     .filter((f) => {
-      if (category && f.category_id !== category) return false;
+      if (category && (category === NONE ? f.category_id || !f.active : f.category_id !== category)) return false;
       if (!words.length) return true;
       // Both foldings: "muenchen" and "munchen" find "München".
       const text = `${f.name} ${(f.category_id && categoryOf.get(f.category_id)?.name) || ""} ${f.location ?? ""}`;
@@ -224,7 +223,7 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
           )}
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <CategorySelect aria-label="Category" className="max-sm:col-span-2" categories={categories} value={category} onChange={(id) => { setCategory(id); setLimit(PAGE); }} empty="All categories" />
+          <CategorySelect aria-label="Category" className="max-sm:col-span-2" categories={categories} value={category} onChange={(id) => { setCategory(id); setLimit(PAGE); }} empty="All categories" first={uncategorized || category === NONE ? [{ id: NONE, label: `No category (${uncategorized})` }] : []} />
           <Select aria-label="Which series" value={show} onChange={(e) => { setShow(e.target.value as Show); setLimit(PAGE); }}>
             {(Object.keys(SHOW) as Show[]).map((k) => (
               <option key={k} value={k}>
@@ -261,7 +260,7 @@ export function SeriesList({ formats, categories, canEdit, canEditText }: { form
             Try another word, or clear the filters.
           </EmptyState>
         ) : (
-          <EmptyState>No series yet. Add one, or make them from past events under “To sort”.</EmptyState>
+          <EmptyState>No series yet. A new event starts one by itself.</EmptyState>
         )
       ) : (
         <ul className="divide-y divide-gray-100 pt-1" data-testid="format-list">

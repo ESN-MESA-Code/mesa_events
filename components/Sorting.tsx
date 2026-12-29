@@ -15,11 +15,16 @@ export function CategoryBadge({ category }: { category: Pick<Category, "emoji" |
 }
 
 /** The categories to pick from: the active ones, plus the current one if it is hidden. */
-export function CategorySelect({ categories, value, onChange, id, empty = "No category yet", ...rest }: { categories: Category[]; value: string; onChange: (id: string) => void; id?: string; empty?: string } & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange">) {
+export function CategorySelect({ categories, value, onChange, id, empty = "No category yet", first = [], ...rest }: { categories: Category[]; value: string; onChange: (id: string) => void; id?: string; empty?: string; /** Choices before the categories. */ first?: Array<{ id: string; label: string }> } & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange">) {
   const choices = sortedCategories(categories, true).filter((c) => c.active || c.id === value);
   return (
     <Select id={id} value={value} onChange={(e) => onChange(e.target.value)} {...rest}>
       <option value="">{empty}</option>
+      {first.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.label}
+        </option>
+      ))}
       {choices.map((c) => (
         <option key={c.id} value={c.id}>
           {categoryLabel(c)}

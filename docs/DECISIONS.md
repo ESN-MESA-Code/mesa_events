@@ -2776,13 +2776,23 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - The series page lists those with a single event and no text apart ("Only one event so far"), and asks no text for them;
   the second event moves it up. The description page does not ask about the text after a first event either.
 - "Take out" is "Move": to another series, or one of its own. A series started for that one event and left empty is merged
-  into the other. "To sort" is for imported events.
+  into the other.
 - One picker for series everywhere: what looks like the title first, the rest by category, searched by typing.
 - `scripts/clean-test-data.mjs` removes the empty series the tests' events started.
 - `choose_event_series()` stays in the database without a page that calls it.
 - The staging demo settles its events the same way, so none is without a place.
 - The overview: decisions on top, then "Status" with the next step on top, "Good to know" (last run, internal, big event), the
   team, and one card "Manage event" (date, cover, cancelling). Before, each of these was a box of its own.
+
+## 2026-12-29 – Nothing to sort any more
+
+- "To sort" (events without a category, repeats without a series) came from when a series was optional. A new event has
+  one from the start and the production import brings its own, so the tab, `sortPastEvents` and `sort_past_events()` went.
+- What is left over all the same (an import by hand, a form that broke off) is settled at night by the rule of a new
+  event: job `series.settle`, `settleLeftOver()`. It is only queued when there is such an event. One-offs get a series too.
+- A series without a category is found on the Series tab ("No category" in the category filter). Setting it there gives it
+  to the series' events and ideas that have none; one set by hand stays.
+- The other filter: All, Without a text, Planned ahead, Hidden.
 
 ## 2026-12-29 – Planning a month: one calendar, one side panel
 

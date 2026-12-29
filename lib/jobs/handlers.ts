@@ -13,6 +13,7 @@ import { budgetReview, roomRequest } from "@/lib/jobs/orgNotes";
 import { enrolCalendars, syncCalendarItem, syncMemberCalendar } from "@/lib/jobs/googleCalendar";
 import { backupExport } from "@/lib/backup/job";
 import { copyMaterial, syncWorkspace } from "@/lib/jobs/workspace";
+import { settleLeftOver } from "@/lib/actions/series";
 
 /** Mirrors the configured Google groups into public.role_members ('group' rows). */
 export const syncRoles: JobHandler = async (_job, { admin, google, env }) => {
@@ -30,6 +31,9 @@ export const syncRoles: JobHandler = async (_job, { admin, google, env }) => {
 };
 
 export const noop: JobHandler = async (job) => ({ echoed: job.payload });
+
+/** Events left without a series (nightly, migration 20261229000300). */
+export const settleSeriesJob: JobHandler = async (_job, { admin }) => ({ settled: await settleLeftOver({ supabase: admin }) });
 
 export const HANDLERS: Record<string, JobHandler> = {
   "directory.sync_roles": syncRoles,
@@ -57,6 +61,7 @@ export const HANDLERS: Record<string, JobHandler> = {
   "chat.budget_review": budgetReview,
   "chat.room_request": roomRequest,
   "backup.export": backupExport,
+  "series.settle": settleSeriesJob,
   // The event's workspace in Drive (2026-12-21).
   "drive.workspace_sync": syncWorkspace,
   "drive.workspace_copy": copyMaterial,
