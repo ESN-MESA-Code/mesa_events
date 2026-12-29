@@ -9,7 +9,7 @@ import { throwawayDatabase } from "../../scripts/throwaway-db.mjs";
 
 const MIGRATION = "20261227000100_drive_identity.sql";
 const source = join(__dirname, "../../supabase");
-const db = throwawayDatabase({ name: "mig", ports: "56", before: MIGRATION });
+const db = throwawayDatabase({ name: "mig", ports: "26", before: MIGRATION });
 const { cli, container } = db;
 const target = join(db.dir, "supabase/migrations", MIGRATION);
 

@@ -163,7 +163,7 @@ try {
     stopped: () => stopping,
     database: async () => {
       console.log("A database for this run is being made …");
-      const db = throwawayDatabase({ name: "proof", ports: "57", api: true });
+      const db = throwawayDatabase({ name: "proof", ports: "27", api: true });
       try {
         db.start();
       } catch (e) {

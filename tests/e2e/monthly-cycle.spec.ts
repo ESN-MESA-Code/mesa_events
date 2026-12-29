@@ -102,6 +102,8 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.getByRole("navigation", { name: "Cycle pages" }).getByRole("link", { name: "Roster" }).click();
     await page.waitForURL(/\/roster$/);
     await page.getByRole("button", { name: "Run allocation" }).click();
+    // Said above the board, which has taken the button's place by then.
+    await expect(page.getByRole("button", { name: "Re-run allocation" })).toBeVisible();
     await expect(page.getByText(/Allocation done: 5 assignments/)).toBeVisible();
 
     const quizCard = page.getByTestId(`roster-${quiz}`);

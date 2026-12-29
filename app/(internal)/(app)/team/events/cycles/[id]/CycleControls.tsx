@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { createContext, useContext, useId, useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";
@@ -79,14 +79,25 @@ export interface Gaps {
   clashes: Array<{ name: string; events: string }>;
 }
 
+const AllocationSummary = createContext<[string | null, (summary: string | null) => void]>([null, () => {}]);
+
 /**
- * Roster page: run (or re-run) the allocation, confirm the roster. Confirming
+ * Keeps what the allocation did: its first run replaces the card with the button by the board, which has the controls
+ * in another place, and the message would go with the card.
+ */
+export function AllocationSummaryProvider({ children }: { children: React.ReactNode }) {
+  const state = useState<string | null>(null);
+  return <AllocationSummary.Provider value={state}>{children}</AllocationSummary.Provider>;
+}
+
+/**
+ * Roster page (inside AllocationSummaryProvider): run (or re-run) the allocation, confirm the roster. Confirming
  * with gaps is allowed, as on the server; the button and its dialog say what
  * is open. The messages take a line of their own in the row they are in.
  */
 export function AllocationControls({ cycleId, month, status, gaps, byHand = 0 }: { cycleId: string; month: string; status: CycleStatus; gaps?: Gaps; /** Places the Events team filled: a new run loses them. */ byHand?: number }) {
   const { run, pending, error, confirm } = useAction();
-  const [summary, setSummary] = useState<string | null>(null);
+  const [summary, setSummary] = useContext(AllocationSummary);
   const tip = useId();
   if (status !== "form_closed" && status !== "allocated") return null;
   const incomplete = !!gaps && gaps.dropped.length + gaps.short.length > 0;
