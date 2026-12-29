@@ -2853,7 +2853,7 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
   the OC who made room their role back. What comes back by Undo is a new row that counts as placed by the Events team
   (`source = 'manual'`), so "brought the idea" is read from the idea (`event_fixed_people()`), not from the row. On a
   confirmed roster the change waits 10 s as before, now visible on the event.
-- **Names are written out**; only those longer than 28 characters are shortened (`shortName()`), in full on hover, on
+- **Names are written out**; only those longer than 32 characters are shortened (`shortName()`), in full on hover, on
   focus, to screen readers and, once picked, in the bar on top. The cross to remove someone comes up on hover and
   focus; without a hovering pointer it is always there.
 - Rarely needed things (one more than asked for, non-crucial) are in the row's menu. On phones the volunteers are a

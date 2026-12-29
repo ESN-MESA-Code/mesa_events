@@ -168,9 +168,9 @@ describe("the volunteers' quick filters", () => {
 describe("names on the board", () => {
   it("leaves ordinary names alone and shortens only very long ones", () => {
     for (const n of ["Paulina Schwarzenberger", "Rūta Kazlauskienė", "Maximilian von Hohenberg"]) expect(shortName(n)).toBe(n);
-    expect(shortName("Francisco Javier de la Torre Mendoza")).toBe("Francisco J. de la Torre…");
-    expect(shortName("Alexandra Papadopoulou-Schneider")).toBe("Alexandra Papadopoulou…");
-    expect(shortName("Wolfeschlegelsteinhausenbergerdorff").length).toBeLessThanOrEqual(28);
+    expect(shortName("Francisco Javier de la Torre Mendoza")).toBe("Francisco J. de la Torre Mendoza");
+    expect(shortName("Alexandra Papadopoulou-Schneider")).toBe("Alexandra Papadopoulou-Schneider");
+    expect(shortName("Wolfeschlegelsteinhausenbergerdorff").length).toBeLessThanOrEqual(32);
   });
   it("writes two people out who would read the same", () => {
     const [a, b] = ["Francisco Javier de la Torre Mendoza", "Francisco José de la Torre Mendoza"];

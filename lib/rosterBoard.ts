@@ -209,10 +209,10 @@ export function poolFilter(filter: PoolFilter, p: BoardPerson, mine: BoardEvent[
 }
 
 /** Longer names than this are shortened on the board. */
-const LONG_NAME = 28;
+const LONG_NAME = 32;
 const PARTICLE = /^(d[aeiou]|de[lnrs]|dos|das|la|las|los|van|von|zu|zur|y|e|bin|bint|al|el|ter|ten)$/i;
 
-/** "Francisco Javier de la Torre Mendoza" → "Francisco J. de la Torre…". Ordinary names stay as they are. */
+/** "Francisco Javier de la Torre Mendoza" → "Francisco J. de la Torre Mendoza". Ordinary names stay as they are. */
 export function shortName(name: string): string {
   if (name.length <= LONG_NAME) return name;
   const words = name.split(/\s+/);
