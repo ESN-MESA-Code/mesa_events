@@ -23,6 +23,12 @@ export function PageFrame({ within = "/", className, children }: { within?: stri
   const pathname = usePathname();
   // Where the click was made: once the path is another one, the page has arrived.
   const [leaving, setLeaving] = useState<string | null>(null);
+  // Any change of page ends the wait: else going back to where the click was made would show the outline again, for good (2026-12-29).
+  const [shown, setShown] = useState(pathname);
+  if (shown !== pathname) {
+    setShown(pathname);
+    setLeaving(null);
+  }
 
   useEffect(() => {
     let show: ReturnType<typeof setTimeout> | undefined;

@@ -107,3 +107,21 @@ test("resting on a link to an event loads it ahead; its click needs the server n
   await expect(page).toHaveURL((u) => u.pathname === path);
   await expect(page.getByRole("navigation", { name: "Event" })).toBeVisible();
 });
+
+test("going back after a slow page shows the page again, not its outline", async ({ as }) => {
+  const page = await as(USERS.member);
+  await page.goto("/calendar");
+  await page.route("**/me?**", slowly(1000));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My events" }).click();
+  await expect(page.getByTestId("page-loading")).toBeVisible();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByTestId("page-loading")).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
+  await expect(page.getByTestId("page-loading")).toHaveCount(0);
+  // And forward again.
+  await page.goForward();
+  await expect(page.getByRole("heading", { level: 1, name: "My events" })).toBeVisible();
+  await expect(page.getByTestId("page-loading")).toHaveCount(0);
+});
