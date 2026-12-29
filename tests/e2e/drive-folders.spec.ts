@@ -44,7 +44,7 @@ test("a stopped workspace and photo folder: reason, new folder, taking over", as
 
 test("the event's pages never ask for a series, whoever looks; a title that contradicts the date is said", async ({ as }) => {
   const tag = Date.now();
-  const e = await createEvent({ title: `Berlin ${tag}x`, type: "weekend_trip", starts_at: hoursFromNow(24 * 20), oc: USERS.oc, helpers: [USERS.helper] });
+  const e = await createEvent({ title: `Berlin ${tag}x`, type: "weekend_trip", starts_at: hoursFromNow(24 * 20), helpers_needed: 1, oc: USERS.oc, helpers: [USERS.helper] });
   try {
     for (const who of [USERS.oc, USERS.helper, USERS.events]) {
       const page = await as(who);

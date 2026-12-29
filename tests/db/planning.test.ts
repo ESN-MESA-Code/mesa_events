@@ -115,8 +115,8 @@ describe("planning cycle end to end", () => {
       expect(await accept(`Day trip to ${tag}burg`, { type: "day_trip", comes_back: true })).toEqual({ event_formats: { name: `${tag}burg` }, event_workspaces: { drive_series: { category: "Day Trips", name: `${tag}burg` } } });
       // Nothing said: it happens once.
       expect(await accept(`${tag} jubilee`, {})).toEqual({ event_formats: null, event_workspaces: { drive_series: { category: "Local Events", name: `${tag} jubilee` } } });
-      // A name another one-off has in Drive: the event is made all the same, the question stays open.
-      expect((await accept(`${tag} jubilee`, {})).event_workspaces?.drive_series ?? null).toBeNull();
+      // A name another one-off has in Drive: a place with a number, nobody is asked (2026-12-29).
+      expect(await accept(`${tag} jubilee`, {})).toEqual({ event_formats: null, event_workspaces: { drive_series: { category: "Local Events", name: `${tag} jubilee (2)` } } });
       // Added by the Events team itself.
       const own = await P.createEvent(e, { cycle_id: cycleId, title: `${tag} own`, type: "standard", helpers_needed: 1, ocs_needed: 1, starts_at: `${Y}-12-10T19:00`, comes_back: true });
       if (!own.ok) throw new Error(own.message);
