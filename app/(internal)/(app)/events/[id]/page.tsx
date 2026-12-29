@@ -157,12 +157,12 @@ export default async function EventOverviewPage({ params }: { params: Promise<{ 
   // Facts that ask for nothing: they were boxes above everything else (until 2026-12-29).
   const toKnow: { testId: string; title: string; text: string; href?: string; link?: string }[] = [];
   if (lastRun) {
-    const { prep, materials } = lastRun.playbook;
+    const { prep, materials, notes } = lastRun.playbook;
     const lesson = lastRun.debrief?.recommendations.trim();
     toKnow.push({
       testId: "last-run-notes",
       title: `It ran before, on ${formatDate(lastRun.startsAt)}`,
-      text: lesson ? `“${lesson}”` : prep.length || materials.length ? `Its team left ${plural(prep.length, "prep step")} and ${plural(materials.length, "material")} to take over.` : "Its team left notes on what went well and wrong.",
+      text: lesson ? `“${lesson}”` : prep.length || materials.length ? `Its team left ${plural(prep.length, "prep step")} and ${plural(materials.length, "material")} to take over.` : notes ? `“${notes.length > 200 ? `${notes.slice(0, 200).trimEnd()}…` : notes}”` : "Its team left notes on what went well and wrong.",
       href: `/events/${id}/playbook`,
       link: "Read the playbook",
     });

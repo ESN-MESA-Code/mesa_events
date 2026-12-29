@@ -35,10 +35,14 @@ export interface PrepStep {
   done: boolean;
 }
 
-/** The lists planned before the event (event_playbooks). */
+export const NOTES_MAX = 2000;
+
+/** The lists planned before the event, and the notes beside them (event_playbooks). */
 export interface Playbook {
   materials: Material[];
   prep: PrepStep[];
+  /** Free text, for what does not fit into the lists. */
+  notes: string;
   copied_from: string | null;
   updated_at: string | null;
   updated_by: string | null;
@@ -111,6 +115,7 @@ export function leadLabel(days: number): string {
 export const EMPTY_PLAYBOOK: Playbook = {
   materials: [],
   prep: [],
+  notes: "",
   copied_from: null,
   updated_at: null,
   updated_by: null,
@@ -132,6 +137,7 @@ export function coercePlaybook(row: Record<string, unknown> | null | undefined):
       .filter((p): p is Record<string, unknown> => !!p && typeof p === "object")
       .map((p) => ({ task: str(p.task), lead_days: Math.max(0, Math.min(180, Number(p.lead_days) || 0)), done: p.done === true }))
       .filter((p) => p.task.trim()),
+    notes: str(row.notes).trim(),
     copied_from: typeof row.copied_from === "string" ? row.copied_from : null,
     updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
     updated_by: typeof row.updated_by === "string" ? row.updated_by : null,
@@ -155,12 +161,14 @@ export function coerceDebrief(row: Record<string, unknown> | null | undefined): 
   };
 }
 
-/** Whether the lists hold anything. */
+/** Whether the lists or the notes hold anything. */
 export function hasContent(p: Playbook): boolean {
-  return p.materials.length > 0 || p.prep.length > 0;
+  return hasLists(p) || !!p.notes;
 }
 
-/** Whether a run left anything for the next team: lessons or lists. */
+const hasLists = (p: Playbook) => p.materials.length > 0 || p.prep.length > 0;
+
+/** Whether a run left anything for the next team: lessons, lists or notes. */
 export function hasLessons(run: Pick<EarlierRun, "playbook" | "debrief">): boolean {
   return !!run.debrief || hasContent(run.playbook);
 }
@@ -298,8 +306,8 @@ export function coerceFiles(raw: unknown): WorkspaceFile[] {
 }
 
 /**
- * The earlier runs of an event that left lessons or lists, newest first (at most
- * `limit`): runs of its format, or – without a format – events of the same
+ * The earlier runs of an event that left lessons, lists or notes, newest first (at most
+ * `limit`, and the last one with lists and the last with notes): runs of its format, or – without a format – events of the same
  * name (formatKey). Only runs the viewer may read (RLS).
  */
 export async function loadEarlierRuns(
@@ -319,12 +327,19 @@ export async function loadEarlierRuns(
   const lessons = new Map((debriefs ?? []).map((d) => [d.event_id, coerceDebrief(d as unknown as Record<string, unknown>)]));
   const left = runs
     .map((r) => ({ eventId: r.id, title: r.title, startsAt: r.starts_at, playbook: lists.get(r.id) ?? { ...EMPTY_PLAYBOOK }, debrief: lessons.get(r.id) ?? null }))
-    .filter(hasLessons)
-    .slice(0, limit);
-  return Promise.all(left.map(async (r) => ({ ...r, facts: withFacts ? await loadFacts(supabase, r.eventId) : null })));
+    .filter(hasLessons);
+  // The newest ones, and – where these have none – the last run with lists and the last with notes: a team that wrote nothing breaks no chain.
+  const further = [left.find((r) => hasLists(r.playbook)), left.find((r) => r.playbook.notes)];
+  const chosen = left.filter((r, i) => i < limit || further.includes(r));
+  return Promise.all(chosen.map(async (r) => ({ ...r, facts: withFacts ? await loadFacts(supabase, r.eventId) : null })));
 }
 
 /** The latest earlier run that has lists to take over. */
 export function listSource(runs: readonly EarlierRun[]): EarlierRun | null {
-  return runs.find((r) => r.playbook.materials.length > 0 || r.playbook.prep.length > 0) ?? null;
+  return runs.find((r) => hasLists(r.playbook)) ?? null;
+}
+
+/** The latest earlier run that has notes to take over: not always the one with the lists. */
+export function notesSource(runs: readonly EarlierRun[]): EarlierRun | null {
+  return runs.find((r) => r.playbook.notes) ?? null;
 }

@@ -11,6 +11,7 @@ import {
   hasContent,
   hasFacts,
   listSource,
+  notesSource,
   loadEarlierRuns,
   loadFacts,
   materialSuggestions,
@@ -52,6 +53,8 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
   const playbook = coercePlaybook(row as unknown as Record<string, unknown> | null);
   const debrief = coerceDebrief((debriefRows ?? [])[0] as unknown as Record<string, unknown> | undefined);
   const source = listSource(earlier);
+  const noted = notesSource(earlier);
+  const label = (r: { title: string; startsAt: string }) => `${r.title} (${formatDate(r.startsAt)})`;
   const today = berlinDate(new Date(nowMs()).toISOString());
   const last = earlier[0];
   const preview = !started && last?.debrief?.recommendations.trim();
@@ -125,9 +128,11 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
       suggestions={facts ? materialSuggestions(facts.purchases, playbook.materials) : []}
       source={
         source && !playbook.materials.length && !playbook.prep.length
-          ? { eventId: source.eventId, label: `${source.title} (${formatDate(source.startsAt)})`, playbook: source.playbook }
+          ? { eventId: source.eventId, label: label(source), playbook: source.playbook }
           : null
       }
+      noteSource={noted && { eventId: noted.eventId, label: label(noted), notes: noted.playbook.notes }}
+      earlierNotes={earlier.filter((r) => r.playbook.notes).map((r) => ({ label: label(r), notes: r.playbook.notes }))}
     />
   );
 

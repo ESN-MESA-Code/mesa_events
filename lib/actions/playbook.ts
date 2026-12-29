@@ -4,6 +4,7 @@
 // report since 2026-12-21, later (saveEventReport).
 import { hasRole } from "@/lib/roles";
 import { z } from "zod";
+import { NOTES_MAX } from "@/lib/playbook";
 import { dbError, defineAction, PAGES, requireEventStaff, requireRole, uuid } from "@/lib/actions/core";
 
 const material = z.object({
@@ -22,17 +23,20 @@ const prepStep = z.object({
 export const savePlaybook = defineAction(
   z.object({
     event_id: uuid,
-    materials: z.array(material).max(80, "At most 80 materials.").default([]),
-    prep: z.array(prepStep).max(80, "At most 80 prep steps.").default([]),
+    // What is left out stays as it is.
+    materials: z.array(material).max(80, "At most 80 materials.").optional(),
+    prep: z.array(prepStep).max(80, "At most 80 prep steps.").optional(),
+    notes: z.string().trim().max(NOTES_MAX, `At most ${NOTES_MAX} characters.`).optional(),
     copied_from: uuid.nullable().default(null),
   }),
   async (ctx, i) => {
     await requireEventStaff(ctx, i.event_id);
     const { error } = await ctx.supabase.rpc("save_event_playbook", {
       event: i.event_id,
-      materials: i.materials.filter((m) => m.name),
-      prep: i.prep.filter((p) => p.task),
+      materials: i.materials?.filter((m) => m.name),
+      prep: i.prep?.filter((p) => p.task),
       copied_from: i.copied_from ?? undefined,
+      notes: i.notes,
     });
     dbError(error);
   },

@@ -717,14 +717,14 @@ isOneToOne: true
                   ]
                 },"event_playbooks": {
                   Row: {
-                    "copied_from": string | null,"created_at": string,"created_by": string | null,"event_id": string,"materials": NonNullable<Json>,"prep": NonNullable<Json>,"updated_at": string,"updated_by": string | null
+                    "copied_from": string | null,"created_at": string,"created_by": string | null,"event_id": string,"materials": NonNullable<Json>,"notes": string,"prep": NonNullable<Json>,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id": string,"materials"?: NonNullable<Json>,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id": string,"materials"?: NonNullable<Json>,"notes"?: string,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id"?: string,"materials"?: NonNullable<Json>,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id"?: string,"materials"?: NonNullable<Json>,"notes"?: string,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2481,7 +2481,7 @@ isOneToOne: false
 { Args: { "costs": Json,"esncard_price_cents"?: number,"event": string,"expected_income_cents": number,"expected_participants": number,"price_cents": number,"reason": string,"submit"?: boolean }; Returns: string
                            },
 "save_event_playbook":
-{ Args: { "copied_from"?: string,"event": string,"materials"?: Json,"prep"?: Json }; Returns: undefined
+{ Args: { "copied_from"?: string,"event": string,"materials"?: Json,"notes"?: string,"prep"?: Json }; Returns: undefined
                            },
 "save_event_report":
 { Args: { "access_needs"?: boolean,"access_note"?: string,"contacts"?: string,"could_be_better"?: string,"event": string,"goals_reached": boolean,"helpers_recommended"?: number,"money_note"?: string,"recommendations"?: string,"verdict"?: string,"went_well": string }; Returns: undefined

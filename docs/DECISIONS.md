@@ -2774,6 +2774,16 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - The overview: decisions on top, then "Status" with the next step on top, "Good to know" (last run, internal, big event), the
   team, and one card "Manage event" (date, cover, cancelling). Before, each of these was a box of its own.
 
+## 2026-12-29 – Notes in the Playbook, carried from event to event
+
+- One free text beside the lists (`event_playbooks.notes`), for what fits neither a task nor an item. The debrief alone
+  is not enough: it is the last team's only, and a team that writes none leaves the next one nothing.
+- "Copy checklist" takes the note along; it is then the new event's own, to edit. While it is word for word an earlier
+  one, the page says where it is from and asks to check it. A note already written is never replaced.
+- Lists and note may come from different events: each from the last one that has any, however far back.
+- Lists and note are saved apart, so a tick does not write over a note. Every member can read it, and the box says so.
+- Not in the Doc "Event plan and handover": that one is for planning a single event, and starts empty each time.
+
 ## 2026-12-29 – Chat space and Drive folder in the event's header
 
 - Two buttons in the header, on every tab, for the event's team and the teams. They were lines at the foot of the

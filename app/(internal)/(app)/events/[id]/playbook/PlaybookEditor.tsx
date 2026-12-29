@@ -6,6 +6,7 @@ import { Button, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { savePlaybook } from "@/app/actions/playbook";
 import { LEAD_TIMES, carryOver, leadLabel, prepDueDate, type Material, type Playbook, type PrepStep } from "@/lib/playbook";
+import { NotesBox } from "./NotesBox";
 import { cn } from "@/lib/utils";
 import { plural } from "@/lib/plural";
 
@@ -20,8 +21,11 @@ type Props = {
   /** Purchases from the receipts not on the materials list yet. */
   suggestions: { name: string; note: string }[];
   advice: React.ReactNode;
-  /** An earlier run whose lists can be taken over (only while this run has none). */
+  /** The earlier run whose lists can be taken over, and the one whose notes: often the same. */
   source: { eventId: string; label: string; playbook: Playbook } | null;
+  noteSource: { eventId: string; label: string; notes: string } | null;
+  /** The earlier runs' notes, to tell one that was taken over and not changed since. */
+  earlierNotes: { label: string; notes: string }[];
 };
 
 /** "2026-12-01" → "Tue 1 Dec" (no time zone question: a plain day). */
@@ -33,7 +37,7 @@ function shortDay(day: string): string {
 type List = "prep" | "materials";
 type Draft = { list: List; index: number; value: PrepStep | Material };
 
-export function PlaybookEditor({ eventId, startsAt, today, phase, initial, suggestions, source, advice }: Props) {
+export function PlaybookEditor({ eventId, startsAt, today, phase, initial, suggestions, source, noteSource, earlierNotes, advice }: Props) {
   const before = phase === "before";
   const [saved, setSaved] = useState(initial);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -47,14 +51,15 @@ export function PlaybookEditor({ eventId, startsAt, today, phase, initial, sugge
     focusAfterSave.current = null;
   }, [pending, saved, error]);
 
-  function save(next: Playbook, focus: string, close = false, message = "") {
+  /** Writes the lists; the notes only when they are taken over with them. */
+  function save(next: Playbook, focus: string, close = false, message = "", notes?: string) {
     if (pending) return;
     focusAfterSave.current = focus;
     run(
       savePlaybook,
-      { event_id: eventId, prep: next.prep, materials: next.materials, copied_from: next.copied_from },
+      { event_id: eventId, prep: next.prep, materials: next.materials, copied_from: next.copied_from, ...(notes && { notes }) },
       () => {
-        setSaved(next);
+        setSaved((now) => ({ ...next, notes: notes ?? now.notes }));
         if (close) setDraft(null);
       },
       message
@@ -277,7 +282,14 @@ export function PlaybookEditor({ eventId, startsAt, today, phase, initial, sugge
   ]
     .filter(Boolean)
     .join(" · ");
-  const offer = source && !scratch && !draft && !saved.prep.length && !saved.materials.length;
+  // A note already written here is never replaced.
+  const newNotes = saved.notes ? undefined : noteSource?.notes;
+  const offer = !scratch && !draft && !saved.prep.length && !saved.materials.length && !!(source || (before && newNotes));
+  const what = [
+    source?.playbook.prep.length && plural(source.playbook.prep.length, "task"),
+    source?.playbook.materials.length && plural(source.playbook.materials.length, "item"),
+    newNotes && (source && noteSource?.eventId !== source.eventId ? `a note from ${noteSource?.label}` : "a note"),
+  ].filter(Boolean) as string[];
   return (
     <div data-testid="checklist" className="space-y-5 [&_button]:min-h-11">
       {before && progress && (
@@ -288,22 +300,32 @@ export function PlaybookEditor({ eventId, startsAt, today, phase, initial, sugge
       {advice}
       {offer ? (
         <section data-testid="take-over" className="space-y-3">
-          <h3 className="font-semibold">Use a previous checklist?</h3>
+          <h3 className="font-semibold">{source ? "Use a previous checklist?" : "Use the previous note?"}</h3>
           <p className="text-sm">
-            {source.label}
+            {source?.label ?? noteSource?.label}
             <br />
-            {plural(source.playbook.prep.length, "task")} and {plural(source.playbook.materials.length, "item")}.{" "}
-            {before && "Everything starts unchecked."}
+            {what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what.at(-1)}` : what[0]?.replace(/^a /, "A ")}. {before && source && "Everything starts unchecked."}
           </p>
+          {newNotes && (
+            <blockquote className={cn("whitespace-pre-line border-l-2 border-gray-300 pl-3 text-sm text-gray-700 [overflow-wrap:anywhere]", !preview && "line-clamp-3")}>{newNotes}</blockquote>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               disabled={pending}
-              onClick={() => save({ ...saved, ...carryOver(source.playbook), copied_from: source.eventId }, "add-prep", false, "Checklist copied.")}
+              onClick={() =>
+                save(
+                  { ...saved, ...(source && carryOver(source.playbook)), copied_from: (source ?? noteSource)!.eventId },
+                  "add-prep",
+                  false,
+                  source ? "Checklist copied." : "Note copied.",
+                  newNotes
+                )
+              }
             >
-              Copy checklist
+              {source ? "Copy checklist" : "Copy note"}
             </Button>
             <Button variant="outline" aria-expanded={preview} onClick={() => setPreview(!preview)}>
-              {preview ? "Hide lists" : "Preview lists"}
+              {preview ? "Show less" : source ? "Preview lists" : "Show all"}
             </Button>
             <Button
               variant="ghost"
@@ -316,7 +338,7 @@ export function PlaybookEditor({ eventId, startsAt, today, phase, initial, sugge
               Start from scratch
             </Button>
           </div>
-          {preview && (
+          {preview && source && (
             <ul className="space-y-2 text-sm">
               {source.playbook.prep.map((p, i) => (
                 <li key={i}>
@@ -337,6 +359,15 @@ export function PlaybookEditor({ eventId, startsAt, today, phase, initial, sugge
           {section("prep")}
           {section("materials")}
         </>
+      )}
+      {(!offer || saved.notes) && (
+        <NotesBox
+          eventId={eventId}
+          value={saved.notes}
+          onSaved={(notes) => setSaved((now) => ({ ...now, notes }))}
+          from={before && saved.notes ? (earlierNotes.find((n) => n.notes === saved.notes)?.label ?? null) : null}
+          offer={before ? noteSource : null}
+        />
       )}
       {(pending || error) && (
         <p className="sticky bottom-3 rounded-lg bg-white p-3 text-sm shadow-card" role={error ? "alert" : "status"}>
