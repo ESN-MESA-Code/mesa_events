@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight, Lock, PartyPopper } from "lucide-react";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
-import { loadPast, loadSorting } from "@/lib/sortingLoad";
+import { loadSorting } from "@/lib/sortingLoad";
 import { hasRole, isInternalPlanner } from "@/lib/roles";
 import { formatDateTime, formatShortDate, nowMs } from "@/lib/dates";
 import { callOpen, toCall } from "@/lib/bigEvents";
@@ -30,7 +30,7 @@ export default async function InternalEventsPage() {
   const canEdit = isInternalPlanner(viewer.roles) || hasRole(viewer.roles, "events");
   const supabase = await createSessionClient();
   const now = nowMs();
-  const [sorting, runs] = canEdit ? await Promise.all([loadSorting(supabase), loadPast(supabase)]) : [{ categories: [], formats: [] }, []];
+  const sorting = canEdit ? await loadSorting(supabase) : { categories: [], formats: [] };
   const { data: events } = await supabase
     .from("events")
     .select("id, title, type, status, starts_at, ends_at, location, ocs_needed, helpers_needed, series_id, pretix_url, assignments(role, status), big_event_calls(*), big_event_applications(status), event_budgets(status)")
@@ -73,7 +73,7 @@ export default async function InternalEventsPage() {
         description="Events for members only – planned like any MESA event (description, pricing for Finance, a private pretix page, attendance, hand-in, Playbook), never on the website or ESN Activities."
       />
       <div className="space-y-6">
-        {canEdit && <NewInternalEventForm {...sorting} past={runs} />}
+        {canEdit && <NewInternalEventForm {...sorting} />}
         <section aria-label="Coming up" className="space-y-3" data-testid="internal-events-upcoming">
           {upcoming.length ? (
             upcoming.map((r) => <Row key={r.id} r={r} now={now} />)

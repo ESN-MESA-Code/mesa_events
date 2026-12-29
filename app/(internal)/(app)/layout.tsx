@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Nav, { BottomTabs } from "@/components/Nav";
+import { PageFrame } from "@/components/PageFrame";
 import { BrandMark } from "@/components/BrandMark";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
 import { ProfileMenu } from "@/components/ProfileMenu";
@@ -22,10 +23,9 @@ import { MissionBar } from "@/components/academy/MissionBar";
 // count; sugar is given on the Sugar page, and the @modal slot shows
 // /sugar/new as a dialog over the current page.
 export default async function AppLayout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {
-  const viewer = await getViewer();
+  const [viewer, appreciation] = await Promise.all([getViewer(), appreciationEnabled()]);
   if (!viewer) redirect("/login");
   if (!viewer.accepted) redirect("/confidentiality");
-  const appreciation = await appreciationEnabled();
   const supabase = appreciation ? await createSessionClient() : null;
   const [forms, visibility, unread] = await Promise.all([
     volunteerForms(viewer.id),
@@ -72,7 +72,9 @@ export default async function AppLayout({ children, modal }: { children: React.R
           </div>
         </div>
       </header>
-      <main id="content" tabIndex={-1} className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8 focus:outline-none">{children}</main>
+      <main id="content" tabIndex={-1} className="max-w-6xl mx-auto px-3 sm:px-4 py-6 sm:py-8 focus:outline-none">
+        <PageFrame>{children}</PageFrame>
+      </main>
       {/* MESA Academy: the floating guide through a mission's tasks and questions (browser-only, renders nothing otherwise). */}
       <MissionBar />
       {appreciation && modal}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useOptimistic } from "react";
 import { Coffee, Beer, UserPlus } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
@@ -15,8 +16,17 @@ import { cn } from "@/lib/utils";
  * asking around every week. Newbies help (never OC). Dropping out works up
  * to 48 hours before; later, HR finds someone.
  */
-export function DutyBoard({ slots, me, newbie, now }: { slots: DutySlot[]; me: string; newbie: boolean; now: number }) {
+export function DutyBoard({ slots: saved, me, newbie, now }: { slots: DutySlot[]; me: string; newbie: boolean; now: number }) {
   const { run, pending, error, confirm } = useAction();
+  // Shown at once; it goes back when the server refuses (someone was faster).
+  const [slots, show] = useOptimistic(saved, (list, x: { id: string; duty: "oc" | "helper" | null }) =>
+    list.map((s) => {
+      if (s.id !== x.id) return s;
+      const others = (p: { id: string }) => p.id !== me;
+      const mine = [{ id: me, name: "You" }];
+      return { ...s, oc: [...s.oc.filter(others), ...(x.duty === "oc" ? mine : [])], helpers: [...s.helpers.filter(others), ...(x.duty === "helper" ? mine : [])] };
+    })
+  );
   if (!slots.length) return <p className="text-sm text-gray-600">No office hour or Stammtisch planned in the next weeks yet.</p>;
   return (
     <div className="space-y-2">
@@ -45,12 +55,12 @@ export function DutyBoard({ slots, me, newbie, now }: { slots: DutySlot[]; me: s
               <div className="flex flex-wrap items-center gap-2">
                 {a.mine && <Badge tone="blue">You: {a.mine === "oc" ? "OC" : "helper"}</Badge>}
                 {a.takeOc && (
-                  <Button size="sm" disabled={pending} onClick={() => run(takeDuty, { internal_event_id: s.id, duty: "oc" }, undefined, "You're the OC – thanks!")}>
+                  <Button size="sm" disabled={pending} onClick={() => run(takeDuty, { internal_event_id: s.id, duty: "oc" }, undefined, "You're the OC – thanks!", () => show({ id: s.id, duty: "oc" }))}>
                     <UserPlus className="size-4" aria-hidden="true" /> Be OC
                   </Button>
                 )}
                 {a.takeHelper && (
-                  <Button size="sm" variant={a.takeOc ? "outline" : "default"} disabled={pending} onClick={() => run(takeDuty, { internal_event_id: s.id, duty: "helper" }, undefined, "You're helping – thanks!")}>
+                  <Button size="sm" variant={a.takeOc ? "outline" : "default"} disabled={pending} onClick={() => run(takeDuty, { internal_event_id: s.id, duty: "helper" }, undefined, "You're helping – thanks!", () => show({ id: s.id, duty: "helper" }))}>
                     <UserPlus className="size-4" aria-hidden="true" /> Help
                   </Button>
                 )}
@@ -61,7 +71,7 @@ export function DutyBoard({ slots, me, newbie, now }: { slots: DutySlot[]; me: s
                     disabled={pending}
                     onClick={async () => {
                       if (await confirm({ title: `Drop out of ${s.title}?`, body: "Your slot opens for someone else.", confirmLabel: "Drop out", cancelLabel: "Stay", danger: true }))
-                        run(dropDuty, { internal_event_id: s.id }, undefined, "You're off this date.");
+                        run(dropDuty, { internal_event_id: s.id }, undefined, "You're off this date.", () => show({ id: s.id, duty: null }));
                     }}
                   >
                     Drop out

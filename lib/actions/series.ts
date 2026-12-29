@@ -22,7 +22,7 @@ interface Settle {
 export async function settleSeries(ctx: Ctx, eventId: string, i: Settle = {}): Promise<void> {
   const { data: event, error: gone } = await ctx.supabase.from("events").select("id, title, type, audience, starts_at, ends_at, category_id, format_id").eq("id", eventId).single();
   dbError(gone);
-  const choice = await loadSeriesChoice(ctx.supabase, event!, null);
+  const [choice, earlier] = await Promise.all([loadSeriesChoice(ctx.supabase, event!, null), event!.format_id || i.apart || i.name ? [] : unsortedRuns(ctx.supabase, event!)]);
   const category = i.drive_category ?? choice.category;
   const found = seriesFor(event!.title, category, choice.formats, choice.name.endsWith(CAUSE));
   const { error } = await ctx.supabase.rpc("settle_event_series", {
@@ -30,7 +30,7 @@ export async function settleSeries(ctx: Ctx, eventId: string, i: Settle = {}): P
     new_category: category,
     new_name: i.name ?? found.name,
     apart: !!i.apart,
-    earlier: event!.format_id || i.apart || i.name ? [] : await unsortedRuns(ctx.supabase, event!),
+    earlier,
   });
   dbError(error);
 }

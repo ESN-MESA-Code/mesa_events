@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useOptimistic, useState } from "react";
 import Link from "next/link";
 import { Megaphone } from "lucide-react";
 import { Alert, Button, buttonVariants, Field, Input, Select, Textarea } from "@/components/ui";
@@ -224,6 +224,7 @@ export function NewEventPanel({ ctx, day: onDay, onClose }: { ctx: PlanContext; 
 /** "Big" (round 2026-11-10): Comms advertises big events weeks ahead. Special events and weekend trips start as big. */
 export function BigToggle({ event }: { event: Pick<PlanEvent, "id" | "title" | "big"> }) {
   const { run, pending, error } = useAction();
+  const [big, setBig] = useOptimistic(event.big);
   return (
     <>
       {error && (
@@ -233,19 +234,19 @@ export function BigToggle({ event }: { event: Pick<PlanEvent, "id" | "title" | "
       )}
       <button
         type="button"
-        aria-pressed={event.big}
+        aria-pressed={big}
         aria-label={`${event.title}: big event`}
-        title={event.big ? "Big event – Comms advertises it weeks ahead. Click to take the mark off." : "Mark as a big event – Comms then advertises it weeks ahead."}
+        title={big ? "Big event – Comms advertises it weeks ahead. Click to take the mark off." : "Mark as a big event – Comms then advertises it weeks ahead."}
         disabled={pending}
-        onClick={() => run(setEventBig, { event_id: event.id, big: !event.big }, undefined, event.big ? `${event.title} is no longer marked big.` : `${event.title} is marked big.`)}
+        onClick={() => run(setEventBig, { event_id: event.id, big: !event.big }, undefined, event.big ? `${event.title} is no longer marked big.` : `${event.title} is marked big.`, () => setBig(!event.big))}
         className={cn(
           "inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition-colors disabled:opacity-50",
-          event.big ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200" : "border-dashed border-gray-300 text-gray-500 hover:border-amber-400 hover:text-amber-800"
+          big ? "border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200" : "border-dashed border-gray-300 text-gray-500 hover:border-amber-400 hover:text-amber-800"
         )}
         data-testid={`big-${event.title}`}
       >
         <Megaphone className="h-3.5 w-3.5" aria-hidden="true" />
-        {event.big ? "Big" : "Mark big"}
+        {big ? "Big" : "Mark big"}
       </button>
     </>
   );

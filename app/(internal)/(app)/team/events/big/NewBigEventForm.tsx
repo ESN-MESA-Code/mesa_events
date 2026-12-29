@@ -7,7 +7,8 @@ import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { NO_SERIES, SeriesField, seriesInput } from "@/components/SeriesField";
 import { TitleSearch } from "@/components/TitleSearch";
-import { earlierEvents, type PastEvent } from "@/lib/inspiration";
+import { earlierEvents } from "@/lib/inspiration";
+import { usePastEvents } from "@/components/useBackground";
 import type { EventType } from "@/lib/labels";
 import type { Category, Format } from "@/lib/formats";
 import { createBigEvent } from "@/app/actions/bigEvents";
@@ -17,8 +18,9 @@ import { createBigEvent } from "@/app/actions/bigEvents";
  * (round 2026-12-20): what, when, where, how many people it needs and when
  * the description is due. It starts as a draft only the team sees.
  */
-export function NewBigEventForm({ categories, formats, past }: { categories: Category[]; formats: Format[]; past: PastEvent[] }) {
-  const earlier = useMemo(() => earlierEvents(past, formats), [past, formats]);
+export function NewBigEventForm({ categories, formats }: { categories: Category[]; formats: Format[] }) {
+  const past = usePastEvents();
+  const earlier = useMemo(() => (past ? earlierEvents(past, formats) : []), [past, formats]);
   const router = useRouter();
   const { run, pending, error } = useAction();
   const [open, setOpen] = useState(false);

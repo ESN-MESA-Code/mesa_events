@@ -5,7 +5,7 @@ import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { berlinDate, nowMs } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
-import { loadPast, loadSorting } from "@/lib/sortingLoad";
+import { loadSorting } from "@/lib/sortingLoad";
 import { Planner } from "../Planner";
 import { loadPlan } from "../plan";
 
@@ -22,6 +22,6 @@ export default async function CyclePage({ params }: { params: Promise<{ id: stri
   const { data: cycle } = await supabase.from("planning_cycles").select("id, month, status").eq("id", id).maybeSingle();
   if (!cycle) notFound();
   const editable = canEdit && ["planning", "form_open"].includes(cycle.status);
-  const [plan, sorting, past] = await Promise.all([loadPlan(supabase, cycle), loadSorting(supabase), editable ? loadPast(supabase) : []]);
-  return <Planner cycleId={cycle.id} month={cycle.month} today={berlinDate(new Date(nowMs()).toISOString())} {...plan} {...sorting} past={past} canEdit={canEdit} editable={editable} />;
+  const [plan, sorting] = await Promise.all([loadPlan(supabase, cycle), loadSorting(supabase)]);
+  return <Planner cycleId={cycle.id} month={cycle.month} today={berlinDate(new Date(nowMs()).toISOString())} {...plan} {...sorting} canEdit={canEdit} editable={editable} />;
 }

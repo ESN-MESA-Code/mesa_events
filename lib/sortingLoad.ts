@@ -13,8 +13,10 @@ export async function loadSorting(supabase: Db): Promise<{ categories: Category[
   return { categories: categories ?? [], formats: formats ?? [] };
 }
 
-/** The earlier events a form's title offers (lib/inspiration.ts earlierEvents), without their texts. */
-export async function loadPast(supabase: Db): Promise<PastEvent[]> {
-  const { data } = await supabase.rpc("inspiration_events");
-  return ((data ?? []) as PastEvent[]).map((e) => ({ ...e, hook: "", intro: "", venue: "", price: "", photo_folder_url: null }));
+/** The previous events (/api/past-events; lib/inspiration.ts), null when they could not be read. `texts`: with their descriptions. */
+export async function loadPast(supabase: Db, texts: boolean): Promise<PastEvent[] | null> {
+  const { data, error } = await supabase.rpc("inspiration_events");
+  if (error) return null;
+  const past = data as PastEvent[];
+  return texts ? past : past.map((e) => ({ ...e, hook: "", intro: "", venue: "", price: "", photo_folder_url: null }));
 }

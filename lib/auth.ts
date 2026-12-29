@@ -1,16 +1,39 @@
-import type { User } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Google Workspace domain whose members may sign in.
 export const WORKSPACE_DOMAIN = (
   process.env.NEXT_PUBLIC_GOOGLE_WORKSPACE_DOMAIN || "esnmesa.org"
 ).toLowerCase();
 
+/** What the app reads of a signed-in account. */
+export interface SignedInUser {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  app_metadata?: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+/**
+ * Who the session cookie belongs to, or null. The token's signature and expiry
+ * are checked here with the project's public key (fetched once, then kept), so
+ * a page does not wait for the Auth server (2026-12-29). An expired session is
+ * refreshed first. Whether the session was ended meanwhile, proxy.ts asks the
+ * database on every request (entry_check()); roles are looked up there, too. With a shared-secret key (an old local
+ * stack) supabase-js asks the Auth server instead.
+ */
+export async function signedInUser(supabase: Pick<SupabaseClient, "auth">): Promise<SignedInUser | null> {
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  return { id: claims.sub, email: claims.email, user_metadata: claims.user_metadata, app_metadata: claims.app_metadata };
+}
+
 /**
  * True when the user signed in with Google using an account from our
  * Workspace domain. Google sets the `hd` (hosted domain) claim only for
  * Workspace accounts, so we require it in addition to the email suffix.
  */
-export function isWorkspaceUser(user: User | null, domain = WORKSPACE_DOMAIN): user is User {
+export function isWorkspaceUser<U extends Omit<SignedInUser, "id">>(user: U | null, domain = WORKSPACE_DOMAIN): user is U {
   if (!user || !domain) return false;
   const email = user.email?.toLowerCase() ?? "";
   const hd = (user.user_metadata?.custom_claims?.hd ?? "").toLowerCase();

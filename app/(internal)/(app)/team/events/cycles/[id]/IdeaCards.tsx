@@ -6,12 +6,14 @@ import { plural } from "@/lib/plural";
 import { CategoryBadge } from "@/components/Sorting";
 import { DescriptionPeek } from "@/components/DescriptionPeek";
 import { DateTile } from "@/components/DateTile";
-import { earlierEvents, type PastEvent } from "@/lib/inspiration";
+import { earlierEvents } from "@/lib/inspiration";
+import { usePastEvents } from "@/components/useBackground";
 import { IdeaOtherForm, IdeaPanel, partnersLine, type PlanContext, type PlanIdea } from "./EventPanels";
 
 /** The month's open ideas as cards (the Ideas tab); accepting one opens the Schedule's panel. */
-export function IdeaCards({ ideas, past, canEdit, ...plan }: Omit<PlanContext, "earlier"> & { ideas: PlanIdea[]; past: PastEvent[]; canEdit: boolean }) {
-  const earlier = useMemo(() => earlierEvents(past, plan.formats), [past, plan.formats]);
+export function IdeaCards({ ideas, canEdit, ...plan }: Omit<PlanContext, "earlier"> & { ideas: PlanIdea[]; canEdit: boolean }) {
+  const past = usePastEvents(canEdit);
+  const earlier = useMemo(() => (past ? earlierEvents(past, plan.formats) : []), [past, plan.formats]);
   const [open, setOpen] = useState<PlanIdea | null>(null);
   const ctx: PlanContext = { ...plan, earlier };
   return (

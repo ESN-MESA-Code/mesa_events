@@ -7,7 +7,7 @@ import { createSessionClient } from "@/lib/supabase/session";
 import { CircleCheck, Lightbulb, Lock } from "lucide-react";
 import { addMonths } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
-import { loadPast, loadSorting } from "@/lib/sortingLoad";
+import { loadSorting } from "@/lib/sortingLoad";
 import { Alert, Badge, EmptyState } from "@/components/ui";
 import { Panel } from "@/components/Panel";
 import { DateTile } from "@/components/DateTile";
@@ -36,7 +36,7 @@ export default async function CycleIdeasPage({ params }: { params: Promise<{ id:
   if (!cycle) notFound();
   const editable = hasRole(viewer.roles, "events") && ["planning", "form_open"].includes(cycle.status);
 
-  const [{ data: rows }, { events, ideas, others }, { categories, formats }, past] = await Promise.all([
+  const [{ data: rows }, { events, ideas, others }, { categories, formats }] = await Promise.all([
     supabase
       .from("event_ideas")
       .select("id, title, proposed_date, status, decision_note, event_id, profiles:proposer_id(full_name)")
@@ -46,7 +46,6 @@ export default async function CycleIdeasPage({ params }: { params: Promise<{ id:
       .order("proposed_date"),
     loadPlan(supabase, cycle),
     loadSorting(supabase),
-    editable ? loadPast(supabase) : [],
   ]);
   const decided = rows ?? [];
 
@@ -67,7 +66,7 @@ export default async function CycleIdeasPage({ params }: { params: Promise<{ id:
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="idea-inbox">
           {!ideas.length && <EmptyState>No open ideas for this month.</EmptyState>}
-          <IdeaCards ideas={ideas} canEdit={editable} cycleId={cycle.id} events={events} entries={calendarEntries(events, others)} categories={categories} formats={formats} past={past} />
+          <IdeaCards ideas={ideas} canEdit={editable} cycleId={cycle.id} events={events} entries={calendarEntries(events, others)} categories={categories} formats={formats} />
         </div>
         <p className="mt-3 text-xs text-gray-500">Ideas dated in other months appear in those months&apos; Ideas tab.</p>
       </Panel>

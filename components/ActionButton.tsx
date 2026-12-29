@@ -18,8 +18,10 @@ export function describeError(r: ActionResult<unknown>): string | null {
 export type DoneMessage<T = unknown> = string | ((data: T) => string | null) | null;
 
 /**
- * Runs a server action, refreshes the page's server data, keeps the error.
+ * Runs a server action, shows the page's new server data, keeps the error.
  * With `done`, a short message in the page's status region says it worked.
+ * `now` shows the result before the server answers: it sets a useOptimistic()
+ * value, which goes back by itself when the server refuses.
  */
 export function useAction() {
   const router = useRouter();
@@ -27,9 +29,10 @@ export function useAction() {
   const [error, setError] = useState<string | null>(null);
   const { toast, confirm } = useFeedback();
 
-  function run<T>(action: ServerAction<T>, input: unknown, onDone?: (data: T) => void, done?: DoneMessage<T>) {
+  function run<T>(action: ServerAction<T>, input: unknown, onDone?: (data: T) => void, done?: DoneMessage<T>, now?: () => void) {
     setError(null);
     startTransition(async () => {
+      now?.();
       const r = await callAction(() => action(input));
       if (!r.ok) {
         setError(describeError(r));
@@ -38,7 +41,8 @@ export function useAction() {
       onDone?.(r.data);
       const message = typeof done === "function" ? done(r.data) : done;
       if (message) toast(message);
-      router.refresh();
+      // Asking again would build the page a second time, with the button waiting (2026-12-29).
+      if (!r.refreshed) router.refresh();
     });
   }
 
