@@ -66,7 +66,7 @@ describe("the workspace", () => {
     expect(info!.content).not.toContain("Test the route the day before.");
     expect(info!.content).not.toContain("Walk the route");
     expect(info!.content).toContain("/playbook");
-    expect(info!.content).toContain("read-only");
+    expect(info!.content).toContain("don't write in here");
   });
 
   it("lets the next run copy the team's material, not the app's Docs", async () => {

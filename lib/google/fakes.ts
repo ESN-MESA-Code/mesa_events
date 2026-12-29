@@ -180,8 +180,6 @@ export class MemoryDriveClient implements DriveClient {
     throw new Error("Fake Drive: the answer got lost");
   }
 
-  /** The next lockDoc() fails (tests). */
-  failNextLock = false;
   /** Exactly these may open the file or folder, whatever its parent says (tests: limited access). */
   only = new Map<string, string[]>();
 
@@ -255,18 +253,9 @@ export class MemoryDriveClient implements DriveClient {
     return this.answered({ id, url: `memory://doc/${id}` });
   }
 
-  async lockDoc(id: string) {
-    if (this.failNextLock) {
-      this.failNextLock = false;
-      throw new Error("Fake Drive: locking failed");
-    }
-    this.docs.get(id)!.locked = true;
-  }
-
   async replaceDoc(id: string, html: string, stamp: DriveStamp) {
     this.maybeFail();
     Object.assign(this.docs.get(id)!, { html, stamp });
-    await this.lockDoc(id);
     return { id, url: `memory://doc/${id}` };
   }
 
@@ -553,7 +542,6 @@ export class DbDriveClient implements DriveClient {
   }
 
   /** The preview of a fake Doc cannot be edited anyway. */
-  async lockDoc() {}
 
   async replaceDoc(id: string, html: string, stamp: DriveStamp) {
     check(await this.db.from("fake_drive_files").update({ size: html.length, content: html, stamp: stamp as unknown as NonNullable<Json>, modified_at: new Date().toISOString() }).eq("id", id));

@@ -4,7 +4,7 @@
 // the test work and is left for a person to look at.
 
 /** The ways to put or change a document, or to move something: closed while anything is shared. */
-const WRITES = ["createDoc", "replaceDoc", "lockDoc", "createShortcut", "copyFile"];
+const WRITES = ["createDoc", "replaceDoc", "createShortcut", "copyFile"];
 /** `made` (id, sure): of whatever is made, a folder before (not sure) and after it, everything else after it. */
 export function guarded(client, isShared, isOver = () => false, made = () => {}) {
   const refuse = (what) => {

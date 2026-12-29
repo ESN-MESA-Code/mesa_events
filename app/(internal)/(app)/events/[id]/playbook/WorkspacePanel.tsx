@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Camera, FileImage, FileSpreadsheet, FileText, Folder, Lock, RefreshCw, File as FileIcon, TriangleAlert } from "lucide-react";
+import { ArrowDownToLine, Camera, FileImage, FileSpreadsheet, FileText, Folder, RefreshCw, File as FileIcon, TriangleAlert } from "lucide-react";
 import { ActionButton } from "@/components/ActionButton";
 import { DriveProblemNote } from "@/components/DriveProblemNote";
 import { PlanPicker } from "./PlanPicker";
@@ -34,8 +34,8 @@ function FileRow({ f }: { f: WorkspaceFile }) {
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere] text-gray-900 group-hover:text-esn">{f.name}</span>
         {f.app && kindOf(f) === "photos" && <span className="text-xs text-gray-500">Photo shortcut</span>}
         {f.app && kindOf(f) !== "photos" && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-esn/[0.07] px-2 py-0.5 text-[11px] font-medium text-esn" title="Made by the app and read-only in Drive – change it here; it is exported again.">
-            <Lock className="h-3 w-3" aria-hidden="true" /> from the app
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-esn/[0.07] px-2 py-0.5 text-[11px] font-medium text-esn" title="Made by the app – change it here. What is typed into the Doc is replaced at the next update.">
+            <RefreshCw className="h-3 w-3" aria-hidden="true" /> from the app
           </span>
         )}
         {!f.app && f.modified_at && <span className="shrink-0 text-xs text-gray-500">{formatShortDate(f.modified_at)}</span>}
@@ -48,7 +48,7 @@ const FILE_NAMES: Record<string, string> = { description: DESCRIPTION_DOC, info:
 
 /**
  * The event's workspace in Drive (2026-12-21): the folder, the two Docs the
- * app exports into it (read-only there), the team's own material, and – for
+ * app exports into it (and writes over), the team's own material, and – for
  * a new run – the last run's material to copy in.
  */
 export function WorkspacePanel({

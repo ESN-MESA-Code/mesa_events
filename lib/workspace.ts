@@ -2,7 +2,7 @@
 // ("<category>/<series>/<semester> - <yyyy-MM-dd Title>" since 2026-12-27, in its own shared drive,
 // DRIVE_WORKSPACES_FOLDER_ID – not the photo drive) with two Google Docs the
 // app writes – the published description and the event's info (details and
-// team, nothing private) – read-only in Drive, a shortcut "Photos" to the event's
+// team, nothing private) – written over at every export, a shortcut "Photos" to the event's
 // photo folder, and whatever material the team puts next to them. This file builds the Docs (HTML that Drive converts) and the
 // folder path; lib/jobs/workspace.ts writes them.
 import { berlinDate, formatCents, formatDateTime } from "@/lib/dates";
@@ -99,13 +99,13 @@ export interface WorkspaceFile {
 
 const e = escapeHtml;
 const NOTE = (what: string) =>
-  `<p style="color:#697080"><i>${what} is made by the MESA events app and read-only here. Change it in the app – it is exported again. Put your own material (routes, maps, sign-up sheets …) next to it in this folder.</i></p>`;
+  `<p style="color:#697080"><i><b>Please don't write in here:</b> ${what} is made by the MESA events app, and its next update replaces everything in it. Make changes in the app. Put your own material (routes, maps, sign-up sheets …) next to it in this folder.</i></p>`;
 
 /** The description Doc: the post as it was published, for everybody. */
 export function descriptionDoc(o: { title: string; html: string | null; appUrl: string }): string {
   return [
     `<h1>${e(o.title)}</h1>`,
-    NOTE("This Doc"),
+    NOTE("this Doc"),
     `<p><a href="${e(o.appUrl)}/description">Open in the app</a></p>`,
     "<hr>",
     o.html ?? "<p><i>Not published yet.</i></p>",
@@ -141,7 +141,7 @@ export function infoDoc(i: InfoInput): string {
   return [
     `<h1>${e(i.title)}</h1>`,
     ...(i.status === "cancelled" ? ["<p><b>This event is cancelled.</b></p>"] : []),
-    NOTE("This Doc"),
+    NOTE("this Doc"),
     `<p><a href="${e(i.appUrl)}">Open the event in the app</a>${i.photosUrl ? ` · <a href="${e(i.photosUrl)}">Photo folder</a>` : ""}</p>`,
     "<h2>The event</h2>",
     "<table>",

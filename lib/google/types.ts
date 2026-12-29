@@ -134,11 +134,9 @@ export interface DriveClient {
    * day or covers only a part.
    */
   readers(id: string): Promise<string[]>;
-  /** A Google Doc from HTML. Drive takes no reserved ids for these: store the answer's id at once, then lockDoc(). */
+  /** A Google Doc from HTML. Drive takes no reserved ids for these: store the answer's id at once. */
   createDoc(folderId: string, name: string, html: string, stamp: DriveStamp): Promise<{ id: string; url: string }>;
-  /** Read-only in Drive. */
-  lockDoc(id: string): Promise<void>;
-  /** Unlocked for the write and locked again, also when the write fails. */
+  /** New content for the same Doc: whatever people typed into it is gone. */
   replaceDoc(id: string, html: string, stamp: DriveStamp): Promise<{ id: string; url: string }>;
   createShortcut(folderId: string, name: string, targetId: string, stamp: DriveStamp): Promise<{ id: string }>;
 }

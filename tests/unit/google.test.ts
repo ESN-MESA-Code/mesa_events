@@ -355,20 +355,15 @@ describe("Drive API", () => {
     expect(JSON.parse(String(create.init.body))).toEqual({ id: "r1", name: node.name, mimeType: node.mimeType, parents: ["sem1"], appProperties: node.appProperties });
   });
 
-  it("locks a Doc again when the update fails, and says so when that fails too", async () => {
+  it("writes over a Doc in one call and never locks it (Drive refuses new content for one that was locked once)", async () => {
     const stamp = { eventId: "e1", kind: "info" } as const;
-    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ id: "d" }), json({ error: "write" }, 500), json({ id: "d" }));
-    await expect(new GoogleDriveClient(sa, "root", undefined, fetch).replaceDoc("d", "<p>x</p>", stamp)).rejects.toThrow(/Writing a Doc failed \(500\)/);
-    const restrictions = calls(fn).filter((c) => String(c.init.body).includes("contentRestrictions")).map((c) => JSON.parse(String(c.init.body)).contentRestrictions[0].readOnly);
-    expect(restrictions).toEqual([false, true]);
-    clearTokenCache();
-    const both = fetchReturning(json({ access_token: "t" }), json({ id: "d" }), json({ error: "write" }, 500), json({ error: "lock" }, 500));
-    await expect(new GoogleDriveClient(sa, "root", undefined, both.fetch).replaceDoc("d", "<p>x</p>", stamp)).rejects.toThrow(/Writing a Doc failed.*not read-only again/);
-    clearTokenCache();
-    // Making one leaves the lock to the job, which stores the id first.
-    const made = fetchReturning(json({ access_token: "t" }), json({ id: "n" }));
-    expect((await new GoogleDriveClient(sa, "root", undefined, made.fetch).createDoc("f", "Event info", "<p>x</p>", stamp)).id).toBe("n");
-    expect(calls(made.fn)).toHaveLength(2);
+    const { fn, fetch } = fetchReturning(json({ access_token: "t" }), json({ id: "n" }), json({ id: "n" }));
+    const drive = new GoogleDriveClient(sa, "root", undefined, fetch);
+    expect((await drive.createDoc("f", "Event info", "<p>x</p>", stamp)).id).toBe("n");
+    expect((await drive.replaceDoc("n", "<p>y</p>", stamp)).id).toBe("n");
+    expect(calls(fn)).toHaveLength(3);
+    expect(calls(fn)[2].init.method).toBe("PATCH");
+    expect(calls(fn).some((c) => String(c.init.body).includes("contentRestrictions"))).toBe(false);
   });
 
   it("reads a used-up quota as \"wait\", a refusal as a refusal, and leaves a server error open", async () => {

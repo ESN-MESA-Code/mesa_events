@@ -344,14 +344,20 @@ describe("one writer, no second folder", () => {
     expect(now.info_doc_id).not.toBe(old.info_doc_id);
   });
 
-  it("a Doc is known before it is locked: a failed lock is an error, and the retry locks the same one", async () => {
+  it("the app's Docs are never locked, and the next update writes over the same ones", async () => {
     const e = await event();
-    ws.failNextLock = true;
-    await expect(sync(e.id)).rejects.toThrow(/locking failed/);
-    expect(ws.docs.size).toBe(1);
     await sync(e.id);
+    const ids = async () => {
+      const row = (await wsRow(e.id))!;
+      return [row.description_doc_id, row.info_doc_id];
+    };
+    const first = await ids();
+    await change(e.id, { title: "Berlin, renamed" });
+    await sync(e.id);
+    expect(await ids()).toEqual(first);
     expect(exportsIn()).toHaveLength(2);
-    expect(exportsIn().every((d) => d.locked)).toBe(true);
+    expect(exportsIn().some((d) => d.locked)).toBe(false);
+    expect(ws.docs.get(first[1]!)!.html).toContain("Berlin, renamed");
   });
 
   it("several Docs with the app's stamp, one moved away, one open to others: stops, changes none", async () => {
