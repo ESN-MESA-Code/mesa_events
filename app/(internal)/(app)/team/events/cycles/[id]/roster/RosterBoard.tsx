@@ -5,6 +5,8 @@
 // check what a person already has, confirm.
 //   - Events are rows, one line per fact; what is missing is the only thing
 //     in amber. A click on it lists who could take it (PeoplePanel).
+//   - The panel on top filters the events, says what the month misses and holds
+//     re-run and confirm; the strip of days in it goes to each event.
 //   - A click on a person shows the month from their side: filled = on it,
 //     dashed with a star = asked for it, hatched = at the same time as another
 //     of theirs, flat = the rest. The month strip says the same at a glance.
@@ -15,17 +17,20 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import Link from "next/link";
-import { Check, Star, TriangleAlert, UsersRound, X } from "lucide-react";
+import { Check, Lightbulb, Star, TriangleAlert, UserPlus, UserX, UsersRound, X } from "lucide-react";
 import { Alert, Badge } from "@/components/ui";
 import { describeError, useAction, type ServerAction } from "@/components/ActionButton";
 import { assign, moveAssignment, unassign } from "@/app/actions/planning";
 import { setNonCrucial } from "@/app/actions/reliability";
 import { callAction } from "@/lib/clientAction";
-import { CYCLE_STATUS_LABELS } from "@/lib/labels";
-import { applyChange, clashesWith, displacedOcs, eventsByPerson, openSlots, standing, type BoardAssignment, type BoardEvent, type BoardPerson, type Change, type Role } from "@/lib/rosterBoard";
+import { CYCLE_STATUS_LABELS, type CycleStatus } from "@/lib/labels";
+import { eventDays, formatShortDate } from "@/lib/dates";
+import { plural } from "@/lib/plural";
+import { applyChange, boardNames, clashesWith, displacedOcs, eventsByPerson, openSlots, rosterGaps, standing, type BoardAssignment, type BoardEvent, type BoardPerson, type Change, type Role } from "@/lib/rosterBoard";
 import { blacklistAllows } from "@/lib/reliability";
 import { cn } from "@/lib/utils";
-import { BoardContext, ROLE_LABEL, rowId, useBoard, type BoardState, type DragData, type Slot } from "./board";
+import { AllocationControls, type Gaps } from "../CycleControls";
+import { BoardContext, RING, ROLE_LABEL, rowId, useBoard, type BoardState, type DragData, type Slot } from "./board";
 import { EventRow } from "./EventRow";
 import { PeoplePanel } from "./PeoplePanel";
 import { MonthStrip } from "./MonthStrip";
@@ -37,7 +42,11 @@ type NewChange = Change extends infer C ? (C extends Change ? Omit<C, "id"> : ne
 type Step = [ServerAction, unknown];
 /** The steps to send; null when what they act on is not there (any more). */
 type Steps = () => Promise<Step[] | null>;
-type Filter = "all" | "open" | "clash";
+type Filter = "all" | "open" | "clash" | "nobody";
+
+/** Titles come more than once a month ("Language Café"): with the day. */
+const dated = (ev: BoardEvent) => `${ev.title}, ${formatShortDate(ev.startsAt)}${ev.endsAt && eventDays(ev.startsAt, ev.endsAt) > 1 ? ` – ${formatShortDate(ev.endsAt)}` : ""}`;
+const misses = (oc: number, helper: number) => [oc > 0 && plural(oc, "OC"), helper > 0 && plural(helper, "helper")].filter(Boolean).join(" and ");
 
 export function RosterBoard({
   cycleId,
@@ -45,21 +54,22 @@ export function RosterBoard({
   people,
   others = [],
   editable,
-  confirmed,
-  canMarkCrucial = false,
-  actions,
+  month,
+  status,
+  canEdit = false,
 }: {
   cycleId: string;
   events: BoardEvent[];
   people: BoardPerson[];
   others?: BoardPerson[];
   editable: boolean;
-  confirmed: boolean;
-  /** The Events team marks events non-crucial (also before the allocation). */
-  canMarkCrucial?: boolean;
-  /** Re-run and confirm, beside the filters. */
-  actions?: React.ReactNode;
+  /** "March 2027", for the dialogs. */
+  month: string;
+  status: CycleStatus;
+  /** The Events team: re-runs, confirms, marks events non-crucial. */
+  canEdit?: boolean;
 }) {
+  const confirmed = status === "confirmed";
   const router = useRouter();
   const { run, error, setError, toast } = useAction();
   const [, startTransition] = useTransition();
@@ -92,6 +102,7 @@ export function RosterBoard({
   const events = useMemo(() => changes.reduce(applyChange, [...saved].sort((a, b) => a.startsAt.localeCompare(b.startsAt))), [changes, saved]);
   const byPerson = useMemo(() => eventsByPerson(events), [events]);
   const byId = useMemo(() => new Map([...others, ...people].map((p) => [p.id, p])), [others, people]);
+  const names = useMemo(() => boardNames([...byId.values()]), [byId]);
   const nameOf = (id: string) => byId.get(id)?.name ?? "Someone";
 
   const drop = (id: number) => {
@@ -288,10 +299,18 @@ export function RosterBoard({
 
   // ── What to show ────────────────────────────────────────────────────────
   const clashing = (ev: BoardEvent) => !ev.past && ev.assignments.some((a) => clashesWith(ev, mineOf(a.profileId)).overlap.length > 0);
-  const lists: Record<Filter, BoardEvent[]> = { all: events, open: events.filter((ev) => openSlots(ev).total > 0), clash: events.filter(clashing) };
+  const lists: Record<Filter, BoardEvent[]> = { all: events, open: events.filter((ev) => openSlots(ev).total > 0), clash: events.filter(clashing), nobody: events.filter((ev) => openSlots(ev).nobody) };
   // A filter with nothing left shows everything again, except "Needs people": that is the good news.
-  const active = filter === "clash" && !lists.clash.length ? "all" : filter;
-  const free = people.filter((p) => !mineOf(p.id).length).length;
+  const active = (filter === "clash" || filter === "nobody") && !lists[filter].length ? "all" : filter;
+  const free = people.filter((p) => !p.blacklisted && !mineOf(p.id).length).length;
+  const left = rosterGaps(events, byPerson);
+  const gaps: Gaps = {
+    dropped: left.dropped.map(dated),
+    short: left.short.map((ev) => ({ event: dated(ev), misses: `${misses(openSlots(ev).oc, openSlots(ev).helper)} missing` })),
+    clashes: left.clashes.map((c) => ({ name: nameOf(c.profileId), events: c.events.map(dated).join(" and ") })),
+  };
+  const byHand = events.reduce((n, ev) => n + ev.assignments.filter((a) => a.source === "manual").length, 0);
+  const ideas = events.some((ev) => ev.assignments.some((a) => a.idea));
 
   const board: BoardState = {
     cycleId,
@@ -301,7 +320,9 @@ export function RosterBoard({
     byId,
     byPerson,
     editable,
-    canMarkCrucial,
+    shortOf: (id) => names.get(id) ?? nameOf(id),
+    explainClashes: active === "clash",
+    canMarkCrucial: canEdit,
     confirmed,
     shown,
     picked,
@@ -335,65 +356,93 @@ export function RosterBoard({
         onDragEnd={onDragEnd}
         onDragCancel={() => setDragging(null)}
       >
-        <section aria-label="Roster" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3">
-          <h2 className="sr-only">Roster</h2>
-          <div className="mr-auto inline-flex max-w-full flex-wrap rounded-xl border border-gray-200 bg-white p-1 shadow-sm" role="group" aria-label="Show events">
-            {(
-              [
-                ["all", "All", "bg-gray-100 text-gray-700"],
-                ["open", "Needs people", "bg-amber-100 text-amber-900"],
-                ["clash", "Double-booked", "bg-red-100 text-red-800"],
-              ] as const
-            )
-              .filter(([key]) => key !== "clash" || lists.clash.length)
-              .map(([key, label, tone]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={active === key}
-                  onClick={() => setFilter(key)}
-                  className={cn("inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold", active === key ? "bg-esn text-white" : "text-gray-600 hover:bg-gray-50")}
-                >
-                  {label}
-                  <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active === key ? "bg-white/20" : lists[key].length ? tone : "bg-gray-100")}>{lists[key].length}</span>
-                </button>
-              ))}
-          </div>
-          {confirmed && (
-            <span className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
-              <Badge tone="green">{CYCLE_STATUS_LABELS.confirmed}</Badge>
-              {waitingCount > 0 ? (
-                <span className="font-semibold text-esn" data-testid="roster-waiting">
-                  {waitingCount === 1 ? "1 change waits" : `${waitingCount} changes wait`} for Undo
-                </span>
-              ) : (
-                editable && "Changes are announced to the OC"
-              )}
-            </span>
-          )}
-          {actions}
-        </section>
+        <h2 className="sr-only">Roster</h2>
+        {/* In view wherever the change was made. */}
+        <div className="sticky top-2 z-30 mb-2 empty:hidden">{error && <Alert tone="error">{error}</Alert>}</div>
 
-        <div className="mb-4 space-y-2 empty:hidden">
-          {error && <Alert tone="error">{error}</Alert>}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[15rem_minmax(0,1fr)] lg:grid-cols-[16.5rem_minmax(0,1fr)]">
           <PeoplePanel sheet={sheet} onClose={closeSlot} />
 
-          <div className="@container min-w-0 [--roster-cols:3.25rem_minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1.45fr)_1.75rem]">
-            <div className={cn("mb-2 rounded-xl border bg-white px-3 py-2.5 shadow-sm", picked ? "sticky top-2 z-20 border-esn shadow-md" : "border-gray-200")}>
-              {picked ? <PickedBar /> : <p className="text-sm text-gray-600">{lists.open.length ? <Missing events={lists.open} /> : "Every event has its people."}</p>}
+          <section aria-label="Events" className="@container min-w-0 [--roster-cols:3.25rem_minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(0,1.65fr)_1.75rem]">
+            <div className={cn("mb-1.5 rounded-xl border bg-white px-3 py-2 shadow-sm", picked ? "sticky top-2 z-20 border-esn shadow-md" : "border-gray-200")}>
+              {/* With someone picked, phones keep the space for the events. */}
+              <div className={cn("mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-2", picked && "max-md:hidden")}>
+                <div className="mr-auto inline-flex max-w-full flex-wrap rounded-lg bg-gray-100 p-0.5" role="group" aria-label="Show events">
+                  {(
+                    [
+                      ["all", "All", null, "bg-white text-gray-700"],
+                      ["open", "Needs people", UserPlus, "bg-amber-100 text-amber-900"],
+                      ["clash", "Double-booked", TriangleAlert, "bg-red-100 text-red-800"],
+                    ] as const
+                  )
+                    .filter(([key]) => key !== "clash" || lists.clash.length)
+                    .map(([key, label, Icon, tone]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={active === key}
+                        aria-label={`${label}: ${plural(lists[key].length, "event")}`}
+                        onClick={() => setFilter(key)}
+                        className={cn("inline-flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-semibold max-md:min-h-9 max-sm:px-2", RING, active === key ? "bg-esn text-white shadow-sm" : "text-gray-700 hover:bg-white")}
+                      >
+                        {Icon && <Icon className="h-3.5 w-3.5 max-sm:hidden" aria-hidden="true" />}
+                        {label}
+                        <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active === key ? "bg-white/20" : lists[key].length ? tone : "bg-white")}>{lists[key].length}</span>
+                      </button>
+                    ))}
+                </div>
+                {confirmed && (
+                  <span className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+                    <Badge tone="green">{CYCLE_STATUS_LABELS.confirmed}</Badge>
+                    {waitingCount > 0 ? (
+                      <span className="font-semibold text-esn" data-testid="roster-waiting">
+                        {waitingCount === 1 ? "1 change waits" : `${waitingCount} changes wait`} for Undo
+                      </span>
+                    ) : (
+                      editable && "Changes are announced to the OC"
+                    )}
+                  </span>
+                )}
+                {canEdit && <AllocationControls cycleId={cycleId} month={month} status={status} gaps={gaps} byHand={byHand} />}
+              </div>
+              {picked ? (
+                <PickedBar />
+              ) : (
+                <div className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                  <div className="mr-auto flex flex-wrap items-center gap-x-2 text-gray-700">
+                    {lists.open.length ? <strong className="font-semibold text-gray-900">Missing: {misses(sumOpen(lists.open, "oc"), sumOpen(lists.open, "helper"))}</strong> : events.length ? "Every event has its people." : "No events in this month."}
+                    {lists.nobody.length > 0 && (
+                        <button
+                          type="button"
+                          aria-pressed={active === "nobody"}
+                          title={active === "nobody" ? "Show all events" : lists.nobody.length === 1 ? "Show only this event" : "Show only these events"}
+                          onClick={() => setFilter(active === "nobody" ? "all" : "nobody")}
+                          className={cn("inline-flex items-center gap-1 rounded-md px-1 font-semibold max-md:min-h-9", RING, active === "nobody" ? "bg-red-700 px-2 text-white" : "text-red-700 underline decoration-red-300 underline-offset-2 hover:bg-red-50 hover:decoration-red-700")}
+                        >
+                          <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+                          {lists.nobody.length === 1 ? "1 event has" : `${lists.nobody.length} events have`} nobody
+                          {active === "nobody" && <X className="h-3.5 w-3.5" aria-hidden="true" />}
+                        </button>
+                    )}
+                  </div>
+                  {ideas && (
+                    <span className="inline-flex items-center gap-1 text-xs text-gray-600">
+                      <Lightbulb className="h-3.5 w-3.5 text-fuchsia-700" aria-hidden="true" />
+                      Brought the idea
+                    </span>
+                  )}
+                </div>
+              )}
               <MonthStrip />
             </div>
 
-            <div className="hidden grid-cols-(--roster-cols) gap-x-3 px-3 pb-1 text-xs font-semibold text-gray-500 @2xl:grid" aria-hidden="true">
+            <div className="hidden grid-cols-(--roster-cols) gap-x-3 px-3 pb-0.5 text-xs font-semibold text-gray-600 @2xl:grid" aria-hidden="true">
               <span />
               <span>Event</span>
               <span>OC</span>
               <span>Helpers</span>
             </div>
-            <ul className="space-y-1.5" data-testid="roster-board">
+            <ul className="space-y-1 max-md:space-y-1.5" data-testid="roster-board">
               {lists[active].map((ev) => (
                 <EventRow key={ev.id} ev={ev} />
               ))}
@@ -401,7 +450,7 @@ export function RosterBoard({
             {!lists[active].length && (
               <p className="rounded-xl border border-dashed border-gray-300 py-10 text-center text-sm text-gray-600">{events.length ? "Every event has its people." : "No events in this month."}</p>
             )}
-          </div>
+          </section>
         </div>
 
         {/* Phones: the people are a sheet, opened from here or from a free slot. */}
@@ -425,18 +474,7 @@ export function RosterBoard({
   );
 }
 
-/** What the month still needs, in one line. */
-function Missing({ events }: { events: BoardEvent[] }) {
-  const sum = (role: Role) => events.reduce((n, ev) => n + openSlots(ev)[role], 0);
-  const nobody = events.filter((ev) => openSlots(ev).nobody).length;
-  const parts = [sum("oc") && `${sum("oc")} ${sum("oc") === 1 ? "OC" : "OCs"}`, sum("helper") && `${sum("helper")} ${sum("helper") === 1 ? "helper" : "helpers"}`].filter(Boolean);
-  return (
-    <>
-      <strong className="font-semibold text-gray-900">Missing: {parts.join(" and ")}</strong>
-      {nobody > 0 && <span className="text-red-700"> · {nobody === 1 ? "1 event has" : `${nobody} events have`} nobody</span>}
-    </>
-  );
-}
+const sumOpen = (events: BoardEvent[], role: Role) => events.reduce((n, ev) => n + openSlots(ev)[role], 0);
 
 /** The person whose month is shown: what the marks mean, with their counts. */
 function PickedBar() {
@@ -450,50 +488,51 @@ function PickedBar() {
   }
   const from = moving && events.find((e) => e.id === moving.fromId);
   const over = !!picked.maxEvents && mine.length > picked.maxEvents;
+  const limits = [picked.maxEvents && `can do ${plural(picked.maxEvents, "event")}`, picked.maxOc && `${picked.maxEvents ? "" : "can do "}${picked.maxOc} as OC`].filter(Boolean).join(", ");
+  const mark = "inline-flex h-4 w-4 items-center justify-center rounded";
   return (
     <div data-testid="picking">
       <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <p className="text-base font-bold text-gray-900" role="status">
+        <div className="flex min-h-6 min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-0.5">
+          <p className="text-base font-bold leading-6 text-gray-900" role="status">
             {from ? `Move ${picked.name}: where to?` : picked.name}
           </p>
-          <p className={cn("text-sm", over ? "font-semibold text-amber-800" : "text-gray-600")}>
-            {picked.maxEvents ? `can do ${picked.maxEvents} ${picked.maxEvents === 1 ? "event" : "events"}` : Object.keys(picked.wishes).length ? "" : "did not answer the form"}
-            {picked.maxOc ? `${picked.maxEvents ? ", " : "can do "}${picked.maxOc} as OC` : ""}
+          <ul className="flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] font-medium text-gray-700">
+            <li className="inline-flex items-center gap-1.5">
+              <span className={cn(mark, "bg-esn text-white")} aria-hidden="true">
+                <Check className="h-3 w-3" strokeWidth={3} />
+              </span>
+              On {count.on}
+            </li>
+            {count.asked > 0 && (
+              <li className="inline-flex items-center gap-1.5">
+                <span className={cn(mark, "border border-dashed border-esn text-esn")} aria-hidden="true">
+                  <Star className="h-2.5 w-2.5 fill-current" />
+                </span>
+                Asked for {count.asked}
+              </li>
+            )}
+            {count.clash > 0 && (
+              <li className="inline-flex items-center gap-1.5">
+                <span className={cn(mark, "roster-hatch text-red-700")} aria-hidden="true">
+                  <TriangleAlert className="h-2.5 w-2.5" />
+                </span>
+                Busy then {count.clash}
+              </li>
+            )}
+          </ul>
+          <p className={cn("text-[13px]", over ? "font-semibold text-amber-800" : "text-gray-600")}>
+            {limits || (Object.keys(picked.wishes).length ? "no limit given" : "did not answer the form")}
             {over ? ` – is on ${mine.length}` : ""}
           </p>
         </div>
-        <button type="button" onClick={() => pick(null)} className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold text-esn hover:bg-esn/10">
+        <button type="button" onClick={() => pick(null)} className={cn("-my-0.5 inline-flex min-h-7 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-esn hover:bg-esn/10 max-md:min-h-9", RING)}>
           <X className="h-4 w-4" aria-hidden="true" />
           Done
         </button>
       </div>
-      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-gray-700">
-        <li className="inline-flex items-center gap-1.5">
-          <span className="inline-flex h-4 w-4 items-center justify-center rounded bg-esn text-white" aria-hidden="true">
-            <Check className="h-3 w-3" strokeWidth={3} />
-          </span>
-          On {count.on}
-        </li>
-        {count.asked > 0 && (
-          <li className="inline-flex items-center gap-1.5">
-            <span className="inline-flex h-4 w-4 items-center justify-center rounded border border-dashed border-esn text-esn" aria-hidden="true">
-              <Star className="h-2.5 w-2.5 fill-current" />
-            </span>
-            Asked for {count.asked}
-          </li>
-        )}
-        {count.clash > 0 && (
-          <li className="inline-flex items-center gap-1.5">
-            <span className="roster-hatch inline-flex h-4 w-4 items-center justify-center rounded text-red-700" aria-hidden="true">
-              <TriangleAlert className="h-2.5 w-2.5" />
-            </span>
-            Busy then {count.clash}
-          </li>
-        )}
-      </ul>
       {picked.blacklisted && (
-        <p className="mt-1.5 text-sm text-red-700" data-testid="blacklist-note">
+        <p className="mt-1 text-sm text-red-700" data-testid="blacklist-note">
           On the blacklist ({picked.blacklisted}): only as a helper, on events marked non-crucial.{" "}
           <Link href="/team/shared?tab=reliability" className="font-semibold underline">
             Reliability and blacklist

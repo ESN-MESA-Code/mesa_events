@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyChange, candidates, displacedOcs, eventsByPerson, openSlots, standing, type BoardEvent, type BoardPerson } from "@/lib/rosterBoard";
+import { applyChange, boardNames, candidates, displacedOcs, eventsByPerson, openSlots, poolFilter, rosterGaps, shortName, standing, type BoardEvent, type BoardPerson } from "@/lib/rosterBoard";
 
 const event = (id: string, day: string, from: string, to: string, extra: Partial<BoardEvent> = {}): BoardEvent => ({
   id,
@@ -124,5 +124,56 @@ describe("who could take a slot", () => {
     const lou = person("lou", { ...asked(1, 1), maxOc: 1 });
     expect(candidates(quiz, "oc", [lou], by)[0].problem).toEqual({ kind: "limit", max: 1, oc: true });
     expect(candidates(quiz, "helper", [lou], by)[0].problem).toBeNull();
+  });
+});
+
+describe("what is open before confirming", () => {
+  const full = event("quiz", "04", "18:00", "21:00", { helpersNeeded: 1, assignments: [on("ana", "oc"), on("ben", "helper")] });
+  const gaps = (events: BoardEvent[]) => rosterGaps(events, eventsByPerson(events));
+  it("nothing, once every place is taken and nobody is on two at once", () => {
+    expect(gaps([full]).none).toBe(true);
+  });
+  it("tells the events that are dropped from those short of people, and names who is on two at once", () => {
+    const film = event("film", "04", "20:00", "22:00", { assignments: [on("ben", "helper", "film")] });
+    const g = gaps([full, film, event("hike", "06", "08:00", "17:00")]);
+    expect(g.dropped.map((e) => e.id)).toEqual(["hike"]);
+    expect(g.short.map((e) => e.id)).toEqual(["film"]);
+    expect(g.clashes.map((c) => [c.profileId, ...c.events.map((e) => e.id)])).toEqual([["ben", "quiz", "film"]]);
+  });
+  it("a scheduled event nobody is on is dropped even when it is over; a cancelled one is not touched", () => {
+    expect(gaps([event("quiz", "04", "18:00", "21:00", { past: true })]).dropped).toHaveLength(1);
+    expect(gaps([event("quiz", "04", "18:00", "21:00", { status: "cancelled" })]).none).toBe(true);
+  });
+});
+
+describe("the volunteers' quick filters", () => {
+  const quiz = event("quiz", "04", "18:00", "21:00");
+  const film = event("film", "04", "20:00", "22:00");
+  const hike = event("hike", "06", "08:00", "17:00");
+  it("under their cap: room for one more, or no limit; never someone on the blacklist", () => {
+    expect(poolFilter("free", person("ana", { maxEvents: 2 }), [quiz])).toBe(true);
+    expect(poolFilter("free", person("ana", { maxEvents: 1 }), [quiz])).toBe(false);
+    expect(poolFilter("free", person("ana"), [quiz, hike])).toBe(true);
+    expect(poolFilter("free", person("ana", { blacklisted: "no-show" }), [])).toBe(false);
+  });
+  it("overbooked is over their own limit, double-booked at the same time", () => {
+    expect(poolFilter("over", person("ana", { maxEvents: 1 }), [quiz, hike])).toBe(true);
+    expect(poolFilter("over", person("ana"), [quiz, hike])).toBe(false);
+    expect(poolFilter("clash", person("ana"), [quiz, hike])).toBe(false);
+    expect(poolFilter("clash", person("ana"), [quiz, film])).toBe(true);
+    expect(poolFilter("oc", person("ana", { wishes: { quiz: { oc: null, helper: 1 } } }), [])).toBe(false);
+  });
+});
+
+describe("names on the board", () => {
+  it("leaves ordinary names alone and shortens only very long ones", () => {
+    for (const n of ["Paulina Schwarzenberger", "Rūta Kazlauskienė", "Maximilian von Hohenberg"]) expect(shortName(n)).toBe(n);
+    expect(shortName("Francisco Javier de la Torre Mendoza")).toBe("Francisco J. de la Torre…");
+    expect(shortName("Alexandra Papadopoulou-Schneider")).toBe("Alexandra Papadopoulou…");
+    expect(shortName("Wolfeschlegelsteinhausenbergerdorff").length).toBeLessThanOrEqual(28);
+  });
+  it("writes two people out who would read the same", () => {
+    const [a, b] = ["Francisco Javier de la Torre Mendoza", "Francisco José de la Torre Mendoza"];
+    expect([...boardNames([person("1", { name: a }), person("2", { name: b })]).values()]).toEqual([a, b]);
   });
 });

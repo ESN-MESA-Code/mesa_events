@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
-import { Ban, Check, Clock, Ellipsis, Lightbulb, Plus, Star, TriangleAlert, Undo2, UserPlus, X } from "lucide-react";
+import { Ban, Check, Clock, Ellipsis, Lightbulb, Plus, Star, TriangleAlert, Undo2, UserX, X } from "lucide-react";
+import { Tip } from "@/components/Tip";
 import { Badge } from "@/components/ui";
 import { eventDays, eventTimeRange, formatDate, formatShortDate } from "@/lib/dates";
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES } from "@/lib/labels";
@@ -10,17 +11,17 @@ import { blacklistAllows } from "@/lib/reliability";
 import { clashesWith, displacedOcs, isOff, openSlots, type BoardAssignment, type BoardEvent, type Role } from "@/lib/rosterBoard";
 import { cn } from "@/lib/utils";
 import { RANK_LABELS } from "@/lib/volunteer";
-import { ROLE_LABEL, rowId, useBoard, type DragData } from "./board";
+import { RING, ROLE_LABEL, rowId, useBoard, type DragData } from "./board";
 
 /** One event: day, title, OC, helpers. Wide enough it is one line, else the roles go below the title. */
 export function EventRow({ ev }: { ev: BoardEvent }) {
-  const { cycleId, byId, byPerson, picked, slot, standingOf, confirmed } = useBoard();
+  const { cycleId, byId, byPerson, picked, slot, standingOf, confirmed, explainClashes } = useBoard();
   const need = openSlots(ev);
   const off = isOff(ev);
   const s = standingOf(ev);
   const searching = slot?.eventId === ev.id;
-  // Who is double-booked here; with a person picked only them.
-  const clashes = ev.past
+  // Who is double-booked here, in words where that is the question: for the person picked, or with the filter. Else the chip is red and says it on hover.
+  const clashes = ev.past || !(picked || explainClashes)
     ? []
     : ev.assignments.filter((a) => !picked || a.profileId === picked.id).flatMap((a) => clashesWith(ev, byPerson.get(a.profileId) ?? []).overlap.map((o) => ({ key: `${a.id}:${o.id}`, name: byId.get(a.profileId)?.name ?? "?", other: o })));
   // For someone who is not on it: what keeps them from it.
@@ -35,27 +36,32 @@ export function EventRow({ ev }: { ev: BoardEvent }) {
       data-standing={s ?? undefined}
       data-open={need.total || undefined}
       className={cn(
-        "relative grid scroll-mt-40 grid-cols-[3.25rem_minmax(0,1fr)_1.75rem] gap-x-3 gap-y-2 rounded-xl border px-3 py-2 transition-[background-color,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl:grid-cols-(--roster-cols) @2xl:items-start",
-        !s && !searching && (off || ev.past ? "border-gray-200 bg-transparent" : "border-gray-200 bg-white shadow-sm"),
+        "group/row relative grid scroll-mt-40 grid-cols-[3.25rem_minmax(0,1fr)_1.75rem] gap-x-3 gap-y-1.5 rounded-xl @lg:grid-cols-[3.25rem_minmax(0,0.6fr)_minmax(0,1.4fr)_1.75rem] @lg:gap-y-0.5 border px-3 py-1 transition-[background-color,border-color,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring @2xl:grid-cols-(--roster-cols) @2xl:items-start",
+        !s && !searching && (off || ev.past ? "border-gray-200 bg-transparent hover:bg-gray-100" : "border-gray-200 bg-white shadow-sm hover:border-esn/40 hover:bg-[#f7f8fd]"),
         !s && searching && "border-esn bg-white shadow-md ring-2 ring-esn",
         s === "on" && "border-esn bg-esn/[0.12] shadow-sm ring-2 ring-esn",
-        s === "asked" && "border-dashed border-esn bg-white shadow-sm",
-        s === "clash" && "border-red-300 bg-red-50/40",
-        s === "other" && "border-transparent bg-gray-100/70"
+        s === "asked" && "border-dashed border-esn bg-white shadow-sm hover:bg-[#f7f8fd]",
+        s === "clash" && "border-red-300 bg-red-50/40 hover:bg-red-50",
+        s === "other" && "border-transparent bg-gray-100/70 hover:bg-gray-100"
       )}
     >
       <DayLeaf ev={ev} />
 
-      <div className="min-w-0 pt-0.5">
-        <a href={`/events/${ev.id}?from=cycle:${cycleId}`} className={cn("block w-fit max-w-full break-words text-sm font-semibold leading-snug hover:text-esn hover:underline", s === "other" || off || ev.past ? "text-gray-600" : "text-gray-900")}>
+      <div className="min-w-0 pt-1 @lg:col-span-2 @2xl:col-span-1">
+        <a href={`/events/${ev.id}?from=cycle:${cycleId}`} className={cn(RING, "block w-fit rounded-sm max-w-full break-words text-sm font-semibold leading-[1.15rem] hover:text-esn hover:underline", s === "other" || off || ev.past ? "text-gray-600" : "text-gray-900")}>
           {ev.title}
         </a>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-gray-500">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tabular-nums text-gray-600">
           {eventTimeRange(ev.startsAt, ev.endsAt)}
           {off && <Badge tone={EVENT_STATUS_TONES[ev.status]}>{EVENT_STATUS_LABELS[ev.status]}</Badge>}
           {!off && ev.past && <span>Over</span>}
           {ev.nonCrucial && <Badge>Non-crucial</Badge>}
-          {need.nobody && !confirmed && <span className="font-semibold text-red-700">Dropped if nobody is found</span>}
+          {need.nobody && !confirmed && (
+            <span className="inline-flex items-center gap-1 font-semibold text-red-700">
+              <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+              Dropped if nobody is found
+            </span>
+          )}
         </p>
       </div>
 
@@ -64,7 +70,7 @@ export function EventRow({ ev }: { ev: BoardEvent }) {
       <RowMenu ev={ev} />
 
       {(clashes.length > 0 || (mine && mine.overlap.length + mine.sameDay.length > 0)) && (
-        <ul className="col-start-2 col-end-4 space-y-0.5 text-xs font-medium @2xl:col-end-6">
+        <ul className="col-start-2 col-end-4 space-y-0.5 pb-0.5 text-xs font-medium @lg:col-end-5 @2xl:col-end-6">
           {clashes.map((c) => (
             <li key={c.key} className="flex items-start gap-1.5 text-red-700">
               <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -105,12 +111,12 @@ function DayLeaf({ ev }: { ev: BoardEvent }) {
   return (
     <div
       className={cn(
-        "relative flex min-h-11 flex-col items-center justify-center self-start rounded-lg border py-1 leading-tight",
-        !s && (need.nobody ? "border-red-300 bg-red-50 text-red-800" : need.total ? "border-amber-300 bg-amber-50 text-amber-900" : "border-transparent bg-esn/5 text-esn-dark"),
+        "relative flex min-h-11 flex-col @2xl:my-0.5 items-center justify-center self-start rounded-lg border py-1 leading-tight",
+        !s && (need.nobody ? "border-red-600 bg-red-50 text-red-800" : need.oc ? "border-amber-600 bg-amber-100 text-amber-950" : need.total ? "border-dashed border-amber-500 bg-white text-amber-900" : isOff(ev) || ev.past ? "border-transparent bg-gray-100 text-gray-600" : "border-transparent bg-success-soft text-emerald-800"),
         s === "on" && "border-esn bg-esn text-white",
         s === "asked" && "border-dashed border-esn bg-white text-esn",
         s === "clash" && "roster-hatch border-red-300 text-red-800",
-        s === "other" && "border-transparent bg-transparent text-gray-500"
+        s === "other" && "border-transparent bg-transparent text-gray-600"
       )}
     >
       <span className="sr-only">{formatDate(ev.startsAt)}</span>
@@ -141,19 +147,28 @@ function RoleCell({ ev, role }: { ev: BoardEvent; role: Role }) {
   const leaving = (ev.leaving ?? []).filter((a) => a.role === role);
   const open = openSlots(ev)[role];
   const word = role === "oc" ? "OC" : "helper";
+  const needed = role === "oc" ? ev.ocsNeeded : ev.helpersNeeded;
   const searching = slot?.eventId === ev.id && slot.role === role;
   return (
     <div
       ref={setNodeRef}
       role="group"
       aria-label={`${ev.title} ${role === "oc" ? "OC" : "helpers"}`}
-      className={cn("relative col-span-3 flex min-h-8 flex-wrap items-center gap-1 rounded-lg pl-16 @2xl:col-span-1 @2xl:pl-0", isOver && "bg-esn/15 outline-2 outline-esn")}
+      className={cn("col-span-3 flex min-h-7 items-start gap-1.5 rounded-lg @lg:col-span-2 @2xl:col-span-1", isOver && "bg-esn/15 outline-2 outline-esn")}
     >
-      {(mine.length > 0 || open > 0) && (
-        <span className="absolute left-0 top-2 w-13 text-center text-xs font-semibold text-gray-500 max-md:top-2.5 @2xl:hidden" aria-hidden="true">
-          {role === "oc" ? "OC" : "Helpers"}
+      {/* How many of how many: quiet, in a line of its own from row to row. */}
+      <span className={cn("shrink-0 pt-1.5 text-xs leading-4 tabular-nums max-md:pt-2.5 @max-lg:w-17 @2xl:w-6", open > 0 ? "font-bold text-amber-900" : "font-medium text-gray-600")}>
+        <span className="font-semibold @2xl:hidden" aria-hidden="true">
+          {role === "oc" ? "OC" : "Helpers"}{" "}
         </span>
-      )}
+        <span aria-hidden="true">
+          {mine.length}/{needed}
+        </span>
+        <span className="sr-only">
+          {mine.length} of {needed}
+        </span>
+      </span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1 @2xl:gap-y-[3px] py-0.5">
       {mine.map((a) => (
         <PersonChip key={a.id} a={a} ev={ev} />
       ))}
@@ -166,16 +181,19 @@ function RoleCell({ ev, role }: { ev: BoardEvent; role: Role }) {
           onClick={() => openSlot(searching ? null : { eventId: ev.id, role })}
           aria-expanded={searching}
           aria-label={`${editable ? "Find" : "Who asked to be"} ${role === "oc" ? "an OC" : "a helper"} for ${ev.title}: ${open} missing`}
+          title={editable ? `Choose ${role === "oc" ? "an OC" : "a helper"} – who asked for it comes first` : "See who asked for it"}
           className={cn(
-            "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-[13px] font-semibold max-md:min-h-9",
-            searching ? "border-esn bg-esn text-white" : "border-dashed border-amber-500 bg-amber-50 text-amber-900 hover:border-solid hover:bg-amber-100"
+            "inline-flex min-h-6 items-center gap-1 rounded-full border pl-1.5 pr-2.5 text-[13px] font-semibold max-md:min-h-9",
+            RING,
+            searching ? "border-esn bg-esn text-white" : "border-dashed border-amber-500 bg-amber-50 text-amber-900 hover:border-solid hover:border-amber-700 hover:bg-amber-200"
           )}
         >
-          <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+          {editable && <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
           {open} {word}
           {open > 1 ? "s" : ""} missing
         </button>
       ) : null}
+      </div>
     </div>
   );
 }
@@ -189,7 +207,7 @@ function TakeButton({ ev, role, open }: { ev: BoardEvent; role: Role; open: numb
     // The bar on top says why; the way to change it only where it helps.
     if (role === "oc" || !canMarkCrucial || (!open && !picked.wishes[ev.id])) return null;
     return (
-      <button type="button" onClick={() => setCrucial(ev, true)} aria-label={`Mark ${ev.title} non-crucial`} className="inline-flex min-h-7 items-center gap-1 rounded-full px-2 text-left text-[13px] font-semibold text-esn hover:bg-esn/10 max-md:min-h-9">
+      <button type="button" onClick={() => setCrucial(ev, true)} aria-label={`Mark ${ev.title} non-crucial`} className={cn("inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-left text-[13px] font-semibold text-esn hover:bg-esn/10 max-md:min-h-9", RING)}>
         <Ban className="h-3.5 w-3.5 shrink-0 text-red-700" aria-hidden="true" />
         Mark non-crucial
       </button>
@@ -208,7 +226,8 @@ function TakeButton({ ev, role, open }: { ev: BoardEvent; role: Role; open: numb
       aria-label={`${from ? "Move" : "Add"} ${picked.name} ${from ? "here " : ""}as ${ROLE_LABEL[role]}: ${ev.title}${rank ? ` (${RANK_LABELS[rank]})` : ""}`}
       title={swaps.length ? `${swaps.join(" and ")} becomes a helper` : undefined}
       className={cn(
-        "inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-left text-[13px] font-semibold max-md:min-h-9",
+        "inline-flex min-h-6 items-center gap-1 rounded-full border px-2.5 text-left text-[13px] font-semibold max-md:min-h-9",
+        RING,
         s === "clash"
           ? "border-red-300 bg-white text-red-800 hover:bg-red-50"
           : rank
@@ -227,28 +246,46 @@ function TakeButton({ ev, role, open }: { ev: BoardEvent; role: Role; open: numb
   );
 }
 
-/** Someone on the event. A click shows their month; the cross takes them off. */
+/**
+ * Someone on the event. A click shows their month; the cross takes them off.
+ * With a mouse the cross comes up on hover and focus, at the corner and clear
+ * of the name; on touch, for the person picked and while a change waits it is
+ * always there.
+ */
 function PersonChip({ a, ev }: { a: BoardAssignment; ev: BoardEvent }) {
-  const { byId, byPerson, editable, confirmed, shown, picked, moving, standingOf, pick, startMove, move, remove, cancelChange } = useBoard();
+  const { byId, byPerson, editable, confirmed, shown, picked, moving, standingOf, pick, startMove, move, remove, cancelChange, shortOf } = useBoard();
   const person = byId.get(a.profileId);
   const settled = !a.pending;
   const { listeners, setNodeRef, isDragging } = useDraggable({ id: `a:${a.id}`, data: { profileId: a.profileId, assignment: a, fromId: ev.id } satisfies DragData, disabled: !editable || !settled });
   if (!person) return null;
   const me = shown?.id === person.id;
+  const chosen = picked?.id === person.id;
   const quiet = !!shown && !me && standingOf(ev) === "other";
   const badRole = !!person.blacklisted && !blacklistAllows(a.role, ev.nonCrucial);
-  const clash = !ev.past && clashesWith(ev, byPerson.get(person.id) ?? []).overlap.length > 0;
+  const overlap = ev.past ? [] : clashesWith(ev, byPerson.get(person.id) ?? []).overlap;
+  const clash = overlap.length > 0;
   const other: Role = a.role === "oc" ? "helper" : "oc";
   const from = moving?.assignment.id === a.id;
-  const round = "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full max-md:h-8 max-md:w-8";
+  // Shortened it is in full in the tip and, picked (also on touch), in the bar on top.
+  const name = shortOf(person.id);
+  const notes = [a.idea && "Brought the idea", ...overlap.map((o) => `Also on ${o.title} (${when(o)})`), person.blacklisted && `On the blacklist: ${person.blacklisted}`].filter((n): n is string => !!n);
+  const removable = editable && (settled || confirmed);
+  // Always in the chip where it is the next step anyway.
+  const inline = !!a.pending || chosen;
   return (
     <span className="inline-flex max-w-full flex-wrap items-center gap-1">
       <span
         ref={setNodeRef}
         {...listeners}
         className={cn(
-          "inline-flex max-w-full touch-pan-y items-center rounded-full border text-[13px] font-medium max-md:min-h-9",
-          me ? "border-esn bg-esn text-white" : clash || badRole ? "border-red-300 bg-red-50 text-red-800" : quiet ? "border-gray-200 bg-transparent text-gray-600" : "border-gray-300 bg-white text-gray-900",
+          "group/tip relative inline-flex max-w-full touch-pan-y items-center rounded-full border text-[13px] font-medium hover:z-10 max-md:min-h-9",
+          me
+            ? "border-esn bg-esn text-white"
+            : clash || badRole
+              ? "border-red-300 bg-red-50 text-red-800 hover:border-red-500"
+              : quiet
+                ? "border-gray-200 bg-transparent text-gray-600 hover:border-gray-400"
+                : "border-gray-300 bg-white text-gray-900 hover:border-esn",
           a.pending && "border-dashed",
           editable && settled && "cursor-grab active:cursor-grabbing",
           isDragging && "opacity-40"
@@ -256,52 +293,77 @@ function PersonChip({ a, ev }: { a: BoardAssignment; ev: BoardEvent }) {
       >
         <button
           type="button"
-          aria-pressed={picked?.id === person.id}
-          title={clash ? `${person.name} is on another event at this time` : person.blacklisted ? `On the blacklist: ${person.blacklisted}` : `Show ${person.name}'s month`}
-          onClick={() => pick(picked?.id === person.id ? null : person.id)}
-          className={cn("inline-flex min-h-6 min-w-0 items-center gap-1 rounded-full py-0.5 pl-2.5 text-left leading-tight", editable ? "pr-0.5" : "pr-2.5")}
+          aria-pressed={chosen}
+          onClick={() => pick(chosen ? null : person.id)}
+          className={cn("inline-flex min-h-5.5 min-w-0 items-center gap-1 rounded-full pl-2.5 text-left leading-tight", RING, removable ? "pr-0.5" : "pr-2.5", removable && !inline && "can-hover:pr-2.5")}
         >
           {me && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
           {a.pending && confirmed && <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
-          <span className="min-w-0 break-words">{person.name}</span>
-          {a.source === "proposer" && (
-            <span title="Brought the idea" className={me ? undefined : "text-fuchsia-700"}>
-              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">brought the idea</span>
-            </span>
+          {name === person.name ? (
+            <span className="min-w-0 break-words">{name}</span>
+          ) : (
+            <>
+              {/* Shortened already: it stays on one line. */}
+              <span className="min-w-0 truncate" aria-hidden="true">
+                {name}
+              </span>
+              <span className="sr-only">{person.name}</span>
+            </>
+          )}
+          {a.idea && (
+            <>
+              <Lightbulb className={cn("h-3.5 w-3.5 shrink-0", !me && "text-fuchsia-700")} aria-hidden="true" />
+              <span className="sr-only">, brought the idea</span>
+            </>
           )}
           {clash && (
             <>
               <TriangleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="sr-only">double-booked</span>
+              <span className="sr-only">, double-booked: also on {overlap.map((o) => o.title).join(" and ")}</span>
             </>
           )}
           {person.blacklisted && (
-            <span data-testid="blacklisted">
+            <span className="shrink-0" data-testid="blacklisted">
               <Ban className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="sr-only">Blacklisted</span>
+              <span className="sr-only">, Blacklisted</span>
             </span>
           )}
         </button>
-        {editable && (settled || confirmed) && (
+        {removable && (
           <button
             type="button"
             onClick={() => (a.pending ? cancelChange(a.pending) : remove(a, ev))}
             aria-label={a.pending ? `Undo: ${person.name} on ${ev.title}` : `Remove ${person.name} from ${ev.title}`}
             title={a.pending ? "Undo" : "Remove from this event"}
-            className={cn(round, me ? "text-white hover:bg-white/20" : "text-gray-400 hover:bg-red-50 hover:text-red-700")}
+            className={cn(
+              "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full max-md:h-8 max-md:w-8",
+              RING,
+              me ? "text-white hover:bg-white/20" : "text-gray-500 hover:bg-red-50 hover:text-red-700",
+              !inline &&
+                "can-hover:absolute can-hover:-right-2.5 can-hover:-top-3 can-hover:h-6 can-hover:w-6 can-hover:border can-hover:border-gray-300 can-hover:bg-white can-hover:text-gray-700 can-hover:opacity-0 can-hover:shadow-sm can-hover:hover:border-red-600 can-hover:hover:bg-red-600 can-hover:hover:text-white can-hover:focus-visible:opacity-100 can-hover:group-hover/tip:opacity-100 can-hover:group-has-focus-visible/tip:opacity-100"
+            )}
           >
-            {a.pending ? <Undo2 className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
+            {a.pending ? <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
         )}
+        {!isDragging && (name !== person.name || notes.length > 0) && (
+          <Tip className="mb-3.5">
+            {name !== person.name && <span className="block">{person.name}</span>}
+            {notes.map((n) => (
+              <span key={n} className={cn("block", name !== person.name && "font-normal text-gray-200")}>
+                {n}
+              </span>
+            ))}
+          </Tip>
+        )}
       </span>
-      {editable && settled && picked?.id === person.id && (
+      {editable && settled && chosen && (
         <span className="inline-flex flex-wrap gap-1">
-          <button type="button" onClick={() => startMove(a, ev)} aria-pressed={from} aria-label={`Move ${person.name} from ${ev.title}`} className={cn("min-h-7 rounded-full px-2 text-[13px] font-semibold max-md:min-h-9", from ? "bg-esn/15 text-esn-dark" : "text-esn hover:bg-esn/10")}>
+          <button type="button" onClick={() => startMove(a, ev)} aria-pressed={from} aria-label={`Move ${person.name} from ${ev.title}`} className={cn("min-h-6 rounded-full px-2 text-[13px] font-semibold max-md:min-h-9", RING, from ? "bg-esn/15 text-esn-dark" : "text-esn hover:bg-esn/10")}>
             {from ? "Moving…" : "Move"}
           </button>
           {!(person.blacklisted && !blacklistAllows(other, ev.nonCrucial)) && (
-            <button type="button" onClick={() => move(a, ev, ev, other)} aria-label={`Make ${person.name} ${ROLE_LABEL[other]} of ${ev.title}`} className="min-h-7 rounded-full px-2 text-[13px] font-semibold text-esn hover:bg-esn/10 max-md:min-h-9">
+            <button type="button" onClick={() => move(a, ev, ev, other)} aria-label={`Make ${person.name} ${ROLE_LABEL[other]} of ${ev.title}`} className={cn("min-h-6 rounded-full px-2 text-[13px] font-semibold text-esn hover:bg-esn/10 max-md:min-h-9", RING)}>
               Make {ROLE_LABEL[other] === "OC" ? "OC" : "helper"}
             </button>
           )}
@@ -316,7 +378,7 @@ function LeavingChip({ a, ev }: { a: BoardAssignment; ev: BoardEvent }) {
   const { byId, cancelChange } = useBoard();
   const name = byId.get(a.profileId)?.name ?? "?";
   return (
-    <span className="inline-flex max-w-full items-center rounded-full border border-dashed border-gray-300 pl-2.5 text-[13px] text-gray-500">
+    <span className="inline-flex max-w-full items-center rounded-full border border-dashed border-gray-300 pl-2.5 text-[13px] text-gray-600">
       <s className="min-w-0 break-words leading-tight">{name}</s>
       <button type="button" onClick={() => cancelChange(a.pending!)} aria-label={`Undo: keep ${name} on ${ev.title}`} title="Undo" className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-esn hover:bg-esn/10 max-md:h-8 max-md:w-8">
         <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -360,8 +422,8 @@ function RowMenu({ ev }: { ev: BoardEvent }) {
   if (!editable) items.push({ label: "Who asked for it", act: () => openSlot({ eventId: ev.id, role: "helper" }) });
   if (!items.length && !canMarkCrucial) return null;
   return (
-    <div ref={ref} className="relative col-start-3 row-start-1 justify-self-end @2xl:col-start-5">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`More for ${ev.title}`} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+    <div ref={ref} className="relative col-start-3 row-start-1 justify-self-end @lg:col-start-4 @2xl:col-start-5">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`More for ${ev.title}`} className={cn("inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-esn/10 hover:text-esn group-hover/row:text-gray-900 max-md:h-9 max-md:w-9", RING)}>
         <Ellipsis className="h-4 w-4" aria-hidden="true" />
       </button>
       {open && (
@@ -370,14 +432,14 @@ function RowMenu({ ev }: { ev: BoardEvent }) {
             <button
               key={i.label}
               type="button"
-              className="block w-full rounded-md px-2.5 py-2 text-left text-gray-800 hover:bg-gray-50"
+              className={cn("block w-full rounded-md px-2.5 py-2 text-left text-gray-800 hover:bg-gray-50", RING)}
               onClick={() => {
                 setOpen(false);
                 i.act();
               }}
             >
               {i.label}
-              {i.note && <span className="block text-xs text-gray-500">{i.note}</span>}
+              {i.note && <span className="block text-xs text-gray-600">{i.note}</span>}
             </button>
           ))}
           {canMarkCrucial && (
@@ -385,7 +447,7 @@ function RowMenu({ ev }: { ev: BoardEvent }) {
               <input type="checkbox" className="mt-0.5 accent-esn" checked={ev.nonCrucial} onChange={(e) => setCrucial(ev, e.target.checked)} data-testid={`non-crucial-${ev.title}`} />
               <span>
                 Non-crucial
-                <span className="block text-xs text-gray-500">It also runs if a helper stays away: people on the blacklist may help.</span>
+                <span className="block text-xs text-gray-600">It also runs if a helper stays away: people on the blacklist may help.</span>
               </span>
             </label>
           )}

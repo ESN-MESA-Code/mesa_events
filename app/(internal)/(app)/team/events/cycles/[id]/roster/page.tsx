@@ -6,7 +6,7 @@ import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { cycleLabel, nowMs } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
-import { openSlots, type BoardEvent, type BoardPerson } from "@/lib/rosterBoard";
+import { type BoardEvent, type BoardPerson } from "@/lib/rosterBoard";
 import { AllocationControls } from "../CycleControls";
 import { RosterBoard } from "./RosterBoard";
 
@@ -21,7 +21,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
   if (!cycle) notFound();
 
   const editable = hasRole(viewer.roles, "events") && ["allocated", "confirmed"].includes(cycle.status);
-  const [{ data: events }, { data: signups }, { data: blacklist }, { data: profiles }] = await Promise.all([
+  const [{ data: events }, { data: signups }, { data: blacklist }, { data: profiles }, { data: fixed }] = await Promise.all([
     supabase
       .from("events")
       .select("id, title, type, starts_at, ends_at, helpers_needed, ocs_needed, status, non_crucial, assignments(id, created_at, profile_id, role, source, status, profiles(full_name, email))")
@@ -33,6 +33,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
     supabase.from("volunteer_blacklist").select("profile_id, reason").is("removed_at", null),
     // Everyone else: the Events team can place members who did not answer the form (2026-12-26).
     editable ? supabase.from("profiles").select("id, full_name, email").order("full_name") : Promise.resolve({ data: [] }),
+    supabase.rpc("event_fixed_people", { cycle: id }),
   ]);
   const blacklisted = new Map((blacklist ?? []).map((b) => [b.profile_id, b.reason]));
 
@@ -44,6 +45,8 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
     people.set(s.profile_id, p);
   }
   const now = nowMs();
+  // Who brought the idea, from the idea itself: the mark stays when someone is taken off and put back by hand.
+  const brought = new Set((fixed ?? []).map((f) => `${f.event_id}:${f.profile_id}`));
   const boardEvents: BoardEvent[] = (events ?? []).map((e) => {
     const active = (e.assignments ?? []).filter((a) => a.status === "active").sort((a, b) => a.created_at.localeCompare(b.created_at));
     for (const a of active) {
@@ -60,7 +63,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
       status: e.status,
       past: Date.parse(e.ends_at ?? e.starts_at) <= now,
       nonCrucial: e.non_crucial,
-      assignments: active.map((a) => ({ id: a.id, profileId: a.profile_id, role: a.role as "oc" | "helper", source: a.source })),
+      assignments: active.map((a) => ({ id: a.id, profileId: a.profile_id, role: a.role as "oc" | "helper", source: a.source, idea: a.source === "proposer" || brought.has(`${e.id}:${a.profile_id}`) })),
     };
   });
   const others: BoardPerson[] = (profiles ?? [])
@@ -68,11 +71,6 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
     .map((p) => ({ id: p.id, name: p.full_name || p.email, wishes: {}, blacklisted: blacklisted.get(p.id) ?? null }));
 
   const canEdit = hasRole(viewer.roles, "events");
-  // What confirming does to the events that are not complete, named in its dialog.
-  const nobody = boardEvents.filter((e) => openSlots(e).nobody).map((e) => e.title);
-  const short = boardEvents.filter((e) => openSlots(e).total > 0).length - nobody.length;
-  const controls = canEdit && <AllocationControls cycleId={id} month={cycleLabel(cycle.month)} status={cycle.status} nobody={nobody} short={short} />;
-
   if (["planning", "form_open", "form_closed"].includes(cycle.status)) {
     return (
       <section aria-label="Roster" className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
@@ -91,7 +89,7 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
             )}
           </p>
         </div>
-        {controls}
+        {canEdit && <AllocationControls cycleId={id} month={cycleLabel(cycle.month)} status={cycle.status} />}
       </section>
     );
   }
@@ -102,9 +100,9 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
       people={[...people.values()].sort((a, b) => a.name.localeCompare(b.name))}
       others={others}
       editable={editable}
-      confirmed={cycle.status === "confirmed"}
-      canMarkCrucial={canEdit}
-      actions={controls}
+      month={cycleLabel(cycle.month)}
+      status={cycle.status}
+      canEdit={canEdit}
     />
   );
 }

@@ -86,11 +86,61 @@ test("from what is missing to who can take it, and back with Undo", async ({ as 
     await expect(row(m.hike.title)).toHaveAttribute("data-open", "3");
   });
 
-  await test.step("confirming names the events nobody is on", async () => {
-    await page.getByRole("button", { name: "Confirm roster" }).click();
-    await expect(page.getByTestId("confirm-dialog")).toContainText(`Nobody is on ${m.hike.title}: it is dropped.`);
-    await page.getByTestId("confirm-dialog").getByRole("button", { name: "Cancel" }).click();
+  await test.step("a removal is taken back with Undo, on the server too", async () => {
+    await page.keyboard.press("Escape");
+    await row(m.quiz.title).getByRole("button", { name: /Remove Mia Member/ }).click();
+    await expect.poll(() => m.team(m.quiz.id)).not.toHaveProperty("Mia Member");
+    await page.getByTestId("toast").filter({ hasText: "Mia Member removed" }).getByRole("button", { name: "Undo" }).click();
+    await expect.poll(() => m.team(m.quiz.id)).toEqual({ "Olga Organiser": "oc", "Mia Member": "helper", "Hugo Helper": "helper" });
+    await expect(row(m.quiz.title)).toContainText("Mia Member");
   });
+
+  await test.step("the event nobody is on, by itself and back", async () => {
+    const nobody = page.getByRole("button", { name: "1 event has nobody" });
+    await nobody.click();
+    await expect(page.getByTestId("roster-board").locator("> li")).toHaveCount(1);
+    await expect(row(m.hike.title)).toBeVisible();
+    await nobody.click();
+    await expect(page.getByTestId("roster-board").locator("> li")).toHaveCount(3);
+  });
+
+  await test.step("with places open, confirming is a warning that lists them", async () => {
+    await expect(page.getByRole("button", { name: "Confirm roster", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Confirm incomplete roster" }).click();
+    const dialog = page.getByTestId("confirm-dialog");
+    await expect(dialog).toContainText("Nobody is on it (1)");
+    await expect(dialog).toContainText(m.hike.title);
+    await dialog.getByRole("button", { name: "Back to the roster" }).click();
+    await page.getByRole("button", { name: "Re-run allocation" }).click();
+    await expect(dialog).toContainText("it does not only fill the empty places");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+  });
+});
+
+test("the volunteers: quick filters, and the blacklist apart", async ({ as }) => {
+  const m = await month("allocated");
+  const { error } = await admin.from("volunteer_blacklist").insert({ profile_id: USERS.volunteer2.id, reason: "Two no-shows", added_by: "tests@mesa.invalid" });
+  expect(error).toBeNull();
+  try {
+    const page = await as(USERS.events);
+    await page.goto(m.url);
+    const pool = page.getByTestId("pool");
+    // Not among those who still need an event, and folded away.
+    await expect(pool.getByTestId("pool-free")).toHaveText("No event yet (1)");
+    await expect(pool.getByRole("button", { name: /Victor Volunteer/ })).toHaveCount(0);
+    await pool.getByRole("button", { name: "Blacklisted (1)" }).click();
+    await expect(pool.getByTestId("pool-blacklisted").getByRole("button", { name: /Victor Volunteer/ })).toBeVisible();
+    await expect(pool.getByRole("button", { name: /Hugo Helper/ })).toContainText("0/–");
+    // Victor asked for OC, but is not under his cap: he cannot be placed.
+    await pool.getByRole("button", { name: /^Asked for OC/ }).click();
+    await expect(pool.locator("button[data-person]")).toHaveCount(1);
+    await pool.getByRole("button", { name: /^Under cap/ }).click();
+    await expect(pool).toContainText("Nobody matches.");
+    await pool.getByRole("button", { name: "Show everybody" }).click();
+    await expect(pool.getByRole("button", { name: /Hugo Helper/ })).toBeVisible();
+  } finally {
+    await admin.from("volunteer_blacklist").delete().eq("profile_id", USERS.volunteer2.id);
+  }
 });
 
 test("on a confirmed roster a change shows at once and waits for Undo", async ({ as }) => {

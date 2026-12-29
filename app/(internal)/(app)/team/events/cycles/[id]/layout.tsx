@@ -27,7 +27,7 @@ export default async function CycleLayout({ children, params }: { children: Reac
         cycleId={cycle.id}
         title={cycleLabel(cycle.month)}
         plannedIn={cyclePlannedIn(cycle.month)}
-        months={cycles.map((c) => ({ id: c.id, value: monthParam(c.month), label: monthLabel(c.month), note: monthNote(c.progress) }))}
+        months={cycles.map((c) => ({ id: c.id, value: monthParam(c.month), label: monthLabel(c.month), note: monthNote(c.progress), state: c.progress.done ? "done" : c.progress.late ? "late" : undefined }))}
         steps={cycle.progress.steps}
       />
       {children}

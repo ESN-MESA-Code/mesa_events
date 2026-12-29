@@ -130,7 +130,9 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("picking")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Confirm roster" }).click();
+    // The quiz still misses a helper: the button says so, and confirming is allowed as before.
+    await page.getByRole("button", { name: "Confirm incomplete roster" }).click();
+    await expect(page.getByTestId("confirm-dialog")).toContainText("1 helper missing");
     await answerConfirm(page);
     await expect(page.getByText("Roster confirmed", { exact: true })).toBeVisible();
   });

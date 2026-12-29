@@ -23,6 +23,10 @@ export interface BoardState {
   byId: Map<string, BoardPerson>;
   /** Everybody's events that take place. */
   byPerson: Map<string, BoardEvent[]>;
+  /** Their name as the board writes it: very long ones shortened. */
+  shortOf: (id: string) => string;
+  /** The events are filtered to the double-booked ones: each row says who and where. */
+  explainClashes: boolean;
   editable: boolean;
   canMarkCrucial: boolean;
   /** The roster is confirmed: changes wait for Undo. */
@@ -51,6 +55,9 @@ export interface BoardState {
 
 export const BoardContext = createContext<BoardState | null>(null);
 export const useBoard = () => useContext(BoardContext)!;
+
+/** The same focus ring on everything that can be pressed. */
+export const RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /** The scroll target of an event's row. */
 export const rowId = (eventId: string) => `event-${eventId}`;

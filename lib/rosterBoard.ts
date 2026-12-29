@@ -26,6 +26,8 @@ export interface BoardAssignment {
   profileId: string;
   role: Role;
   source: string;
+  /** They (or as a partner) brought the event's idea. */
+  idea?: boolean;
   /** A change not saved yet (its id): the person is shown where they will be. */
   pending?: number;
 }
@@ -166,4 +168,68 @@ export function candidates(ev: BoardEvent, role: Role, people: BoardPerson[], by
         a.count - b.count ||
         a.person.name.localeCompare(b.person.name)
     );
+}
+
+/** Everybody who is on two events at the same time, with each such pair; what is over does not count any more. */
+export function doubleBookings(byPerson: Map<string, BoardEvent[]>): Array<{ profileId: string; events: [BoardEvent, BoardEvent] }> {
+  const out: Array<{ profileId: string; events: [BoardEvent, BoardEvent] }> = [];
+  for (const [profileId, mine] of byPerson)
+    mine.forEach((a, i) => {
+      if (!a.past) for (const b of clashesWith(a, mine.slice(i + 1)).overlap) if (!b.past) out.push({ profileId, events: [a, b] });
+    });
+  return out;
+}
+
+/** What confirming the roster as it is would mean: these events are dropped, these stay short of people, these people cannot be everywhere. */
+export function rosterGaps(events: BoardEvent[], byPerson: Map<string, BoardEvent[]>) {
+  // As confirm_allocation() has it: an event nobody is on is dropped, whenever it is.
+  const dropped = events.filter((ev) => ev.status === "scheduled" && !ev.assignments.length);
+  const short = events.filter((ev) => openSlots(ev).total > 0 && !dropped.includes(ev));
+  const clashes = doubleBookings(byPerson);
+  return { dropped, short, clashes, none: !dropped.length && !short.length && !clashes.length };
+}
+
+export type PoolFilter = "free" | "over" | "clash" | "oc";
+
+/** On more events than they said they can do. */
+export const isOver = (p: BoardPerson, count: number) => !!p.maxEvents && count > p.maxEvents;
+
+/** The quick filters of the volunteers. "free": could take one more. */
+export function poolFilter(filter: PoolFilter, p: BoardPerson, mine: BoardEvent[]): boolean {
+  switch (filter) {
+    case "free":
+      return !p.blacklisted && (!p.maxEvents || mine.length < p.maxEvents);
+    case "over":
+      return isOver(p, mine.length);
+    case "clash":
+      return doubleBookings(new Map([[p.id, mine]])).length > 0;
+    case "oc":
+      return Object.values(p.wishes).some((w) => w.oc);
+  }
+}
+
+/** Longer names than this are shortened on the board. */
+const LONG_NAME = 28;
+const PARTICLE = /^(d[aeiou]|de[lnrs]|dos|das|la|las|los|van|von|zu|zur|y|e|bin|bint|al|el|ter|ten)$/i;
+
+/** "Francisco Javier de la Torre Mendoza" → "Francisco J. de la Torre…". Ordinary names stay as they are. */
+export function shortName(name: string): string {
+  if (name.length <= LONG_NAME) return name;
+  const words = name.split(/\s+/);
+  // Second given names first: the ones before the family name's particle, or the second of four and more words.
+  const particle = words.findIndex((w) => PARTICLE.test(w));
+  const given = particle > 1 ? particle : words.length > 3 ? 2 : 1;
+  const shorter = words.map((w, i) => (i > 0 && i < given && w.length > 2 ? `${w[0]}.` : w)).join(" ");
+  if (shorter.length <= LONG_NAME) return shorter;
+  // Then the end, between two parts of the name if there is a place for it.
+  const cut = shorter.slice(0, LONG_NAME - 1);
+  const at = Math.max(cut.lastIndexOf(" "), cut.lastIndexOf("-"));
+  return `${(at > words[0].length ? cut.slice(0, at) : cut).replace(/[\s.-]+$/, "")}…`;
+}
+
+/** The names on the board by id: long ones shortened, unless two would then read the same. */
+export function boardNames(people: BoardPerson[]): Map<string, string> {
+  const taken = new Map<string, number>();
+  for (const p of people) taken.set(shortName(p.name), (taken.get(shortName(p.name)) ?? 0) + 1);
+  return new Map(people.map((p) => [p.id, taken.get(shortName(p.name)) === 1 ? shortName(p.name) : p.name]));
 }

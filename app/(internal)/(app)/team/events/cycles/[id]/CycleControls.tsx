@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { ActionButton, useAction } from "@/components/ActionButton";
+import { Tip } from "@/components/Tip";
 import type { CycleStatus } from "@/lib/labels";
 import { closeForm, confirmAllocation, openForm, runAllocation } from "@/app/actions/planning";
 import { setDescriptionDeadline } from "@/app/actions/descriptions";
@@ -67,79 +69,106 @@ export function FormControls({
   );
 }
 
-/** Roster page: run (or re-run) the allocation, confirm the roster. The messages take a line of their own in the row they are in. */
-export function AllocationControls({
-  cycleId,
-  month,
-  status,
-  nobody = [],
-  short = 0,
-}: {
-  cycleId: string;
-  month: string;
-  status: CycleStatus;
-  /** The events without anybody: confirming drops them. */
-  nobody?: string[];
-  /** How many others miss an OC or helpers. */
-  short?: number;
-}) {
+/** What is still open on the roster, in words, for the confirm dialog (lib/rosterBoard.ts rosterGaps). */
+export interface Gaps {
+  /** Events nobody is on: confirming drops them. */
+  dropped: string[];
+  /** Events that miss an OC or helpers, and what they miss. */
+  short: Array<{ event: string; misses: string }>;
+  /** People on two events at the same time. */
+  clashes: Array<{ name: string; events: string }>;
+}
+
+/**
+ * Roster page: run (or re-run) the allocation, confirm the roster. Confirming
+ * with gaps is allowed, as on the server; the button and its dialog say what
+ * is open. The messages take a line of their own in the row they are in.
+ */
+export function AllocationControls({ cycleId, month, status, gaps, byHand = 0 }: { cycleId: string; month: string; status: CycleStatus; gaps?: Gaps; /** Places the Events team filled: a new run loses them. */ byHand?: number }) {
   const { run, pending, error, confirm } = useAction();
   const [summary, setSummary] = useState<string | null>(null);
+  const tip = useId();
   if (status !== "form_closed" && status !== "allocated") return null;
+  const incomplete = !!gaps && gaps.dropped.length + gaps.short.length > 0;
+  const blocked = incomplete || !!gaps?.clashes.length;
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant={status === "form_closed" ? "default" : "outline"}
-          disabled={pending}
-          onClick={async () => {
-            if (
-              status === "allocated" &&
-              !(await confirm({ title: `Run the allocation for ${month} again?`, body: "Manual roster changes are replaced by a fresh allocation.", confirmLabel: "Re-run allocation", danger: true }))
-            )
-              return;
-            run(runAllocation, { cycle_id: cycleId }, (d) => {
-              const r = d as { assignments: number; events: Record<string, { status: string }>; issues: unknown[]; unplaced: number; blocked: number; topChoices: { wished: number; met: number } };
-              const st = Object.values(r.events).map((e) => e.status);
-              setSummary(
-                [
-                  `${r.assignments} assignments`,
-                  `${st.filter((s) => s === "staffed").length} staffed`,
-                  `${st.filter((s) => s === "understaffed" || s === "no_oc").length} short`,
-                  `${st.filter((s) => s === "dropped").length} dropped`,
-                  r.topChoices.wished > 0 && `${r.topChoices.met} of ${r.topChoices.wished} top choices met`,
-                  `${plural(r.unplaced, "volunteer")} without an event`,
-                  r.blocked > 0 && `${plural(r.blocked, "person", "people")} on the blacklist left out – add them by hand to non-crucial events`,
-                  r.issues.length > 0 && `${plural(r.issues.length, "person", "people")} from an idea on two overlapping events – place them by hand`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              );
-            });
-          }}
-        >
-          {status === "form_closed" ? "Run allocation" : "Re-run allocation"}
-        </Button>
+        <span className="group/tip relative inline-flex">
+          <Button
+            variant={status === "form_closed" ? "default" : "outline"}
+            size={status === "form_closed" ? "default" : "sm"}
+            disabled={pending}
+            aria-describedby={status === "allocated" ? tip : undefined}
+            onClick={async () => {
+              if (
+                status === "allocated" &&
+                !(await confirm({
+                  title: `Run the allocation for ${month} again?`,
+                  body: (
+                    <>
+                      <p>It starts from scratch: it does not only fill the empty places, it places everyone anew from the volunteer form. Only those who brought an idea keep their place on it.</p>
+                      <p className="font-semibold text-gray-900">
+                        {byHand > 0 ? `${plural(byHand, "place")} you filled by hand ${byHand === 1 ? "is" : "are"} lost, and people you removed can be back.` : "Changes made by hand are lost: people you removed can be back."} This cannot be undone.
+                      </p>
+                    </>
+                  ),
+                  confirmLabel: "Re-run allocation",
+                  danger: true,
+                }))
+              )
+                return;
+              run(runAllocation, { cycle_id: cycleId }, (d) => {
+                const r = d as { assignments: number; events: Record<string, { status: string }>; issues: unknown[]; unplaced: number; blocked: number; topChoices: { wished: number; met: number } };
+                const st = Object.values(r.events).map((e) => e.status);
+                setSummary(
+                  [
+                    `${r.assignments} assignments`,
+                    `${st.filter((s) => s === "staffed").length} staffed`,
+                    `${st.filter((s) => s === "understaffed" || s === "no_oc").length} short`,
+                    `${st.filter((s) => s === "dropped").length} dropped`,
+                    r.topChoices.wished > 0 && `${r.topChoices.met} of ${r.topChoices.wished} top choices met`,
+                    `${plural(r.unplaced, "volunteer")} without an event`,
+                    r.blocked > 0 && `${plural(r.blocked, "person", "people")} on the blacklist left out – add them by hand to non-crucial events`,
+                    r.issues.length > 0 && `${plural(r.issues.length, "person", "people")} from an idea on two overlapping events – place them by hand`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                );
+              });
+            }}
+          >
+            {status === "form_closed" ? "Run allocation" : "Re-run allocation"}
+          </Button>
+          {status === "allocated" && (
+            <Tip id={tip} below end>
+              Places everyone anew from the volunteer form. Replaces changes made by hand; asks first.
+            </Tip>
+          )}
+        </span>
         {status === "allocated" && (
           <ActionButton
             action={confirmAllocation}
             input={{ cycle_id: cycleId }}
-            size="default"
-            variant="success"
+            size="sm"
+            variant={blocked ? "outline" : "success"}
+            className={blocked ? "border-amber-500 bg-amber-50 text-amber-900 hover:border-amber-600 hover:bg-amber-100" : undefined}
             confirm={{
-              title: `Confirm the roster for ${month}?`,
-              body: [
-                nobody.length > 0 && `Nobody is on ${nobody.join(", ")}: ${nobody.length === 1 ? "it is" : "they are"} dropped.`,
-                short > 0 && `${plural(short, "event")} still ${short === 1 ? "misses" : "miss"} people: the OC decides whether ${short === 1 ? "it runs" : "they run"}, and members can take the open places.`,
-                "Chat spaces are created and everyone sees the roster. Changes afterwards are announced in the Chat spaces.",
-              ]
-                .filter(Boolean)
-                .join("\n\n"),
-              confirmLabel: "Confirm roster",
+              title: blocked ? `Confirm the roster for ${month} as it is?` : `Confirm the roster for ${month}?`,
+              body: (
+                <>
+                  {blocked && gaps && <GapList gaps={gaps} />}
+                  <p>Chat spaces are created and everyone sees the roster. Changes afterwards are announced in the Chat spaces.</p>
+                </>
+              ),
+              confirmLabel: blocked ? "Confirm anyway" : "Confirm roster",
+              cancelLabel: blocked ? "Back to the roster" : undefined,
+              danger: blocked,
             }}
             done="Roster confirmed – Chat spaces are being created."
           >
-            Confirm roster
+            {blocked && <TriangleAlert className="h-4 w-4" aria-hidden="true" />}
+            {incomplete ? "Confirm incomplete roster" : blocked ? "Confirm with double-bookings" : "Confirm roster"}
           </ActionButton>
         )}
       </div>
@@ -154,6 +183,33 @@ export function AllocationControls({
         </Alert>
       )}
     </>
+  );
+}
+
+function GapList({ gaps }: { gaps: Gaps }) {
+  const part = (title: string, note: string, items: Array<[string, string?]>) =>
+    items.length > 0 && (
+      <section>
+        <h3 className="font-semibold text-gray-900">
+          {title} ({items.length})
+        </h3>
+        <p className="text-xs">{note}</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-gray-800">
+          {items.map(([name, what]) => (
+            <li key={`${name}${what}`}>
+              {name}
+              {what && <span className="text-gray-600"> – {what}</span>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  return (
+    <div tabIndex={0} role="region" aria-label="What is still open" className="max-h-[45vh] space-y-3 overflow-y-auto whitespace-normal rounded-lg border border-amber-300 bg-amber-50 p-3 focus-visible:outline-2">
+      {part("Nobody is on it", "Confirming drops the event.", gaps.dropped.map((e) => [e]))}
+      {part("Double-booked", "On two events at the same time; nothing changes that by itself.", gaps.clashes.map((c) => [c.name, c.events]))}
+      {part("Still missing people", "The OC decides whether it runs, and members can take the open places.", gaps.short.map((e) => [e.event, e.misses]))}
+    </div>
   );
 }
 
