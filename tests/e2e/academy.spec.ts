@@ -4,6 +4,7 @@
 // phone. Read-only: nothing here writes to the database.
 import type { Page } from "@playwright/test";
 import { expect, test, USERS } from "./fixtures";
+import { LANES } from "../../lib/academy/bigPicture";
 import { MISSIONS } from "../../lib/academy/missions";
 import { CASES } from "../../lib/academy/presentation";
 import type { Choice } from "../../lib/academy/types";
@@ -196,30 +197,27 @@ test("the calculator uses the rules in force", async ({ as }) => {
   await expect(receipt.getByTestId("receipt-result")).toContainText("€0.00");
 });
 
-test("the big picture: a stage leads to the part that explains it; the month is folded", async ({ as }) => {
+test("the big picture is the month's matrix: a step opens under its row and leads to the part that explains it", async ({ as }) => {
   const page = await as(USERS.member);
   await page.goto("/academy/big-picture");
-  await page.getByTestId("stage-handin").click();
-  await page.getByTestId("stage-learn").last().click();
+  for (const l of LANES) await expect(page.getByRole("rowheader", { name: new RegExp(l.name) })).toBeVisible();
+  await page.getByTestId("flow-step-budget").click();
+  await expect(page.getByTestId("flow-details").first()).toContainText("Finance approves the price");
+  await page.getByTestId("flow-step-handin").click();
+  await page.getByRole("table").getByTestId("flow-learn").click();
   await expect(page).toHaveURL(/\/academy\/teamwork#hand-in$/);
   await expect(page.getByTestId("part-toggle-hand-in")).toHaveAttribute("aria-expanded", "true");
-  await page.goto("/academy/big-picture");
-  await expect(page.getByRole("rowheader").first()).toBeHidden();
-  await page.getByText("The whole month, team by team").click();
-  for (const team of ["Every member", "Events team", "OC & helpers", "Comms", "Finance", "Executive board"]) {
-    await expect(page.getByRole("rowheader", { name: new RegExp(team) }).first()).toBeVisible();
-  }
 });
 
-test("who does what: a link to the team's page only for its members", async ({ as }) => {
+test("the big picture links a team's page only for its members", async ({ as }) => {
   const finance = await as(USERS.finance);
   await finance.goto("/academy/big-picture");
-  await finance.getByTestId("team-finance").getByRole("link").click();
+  await finance.getByTestId("team-page-finance").first().click();
   await expect(finance).toHaveURL(/\/team\/finance$/);
   const member = await as(USERS.member);
   await member.goto("/academy/big-picture");
-  await expect(member.getByTestId("team-finance")).toBeVisible();
-  await expect(member.getByTestId("who-does-what").getByRole("link")).toHaveCount(0);
+  await expect(member.getByRole("table")).toBeVisible();
+  await expect(member.locator('main a[href^="/team"], main a[href="/admin"]')).toHaveCount(0);
 });
 
 test("presentation mode: the slides window follows the presenter view, and the other way round", async ({ as }) => {
@@ -272,6 +270,15 @@ test.describe("phone width (375 px)", () => {
       expect(card.y).toBeGreaterThan(0);
       expect(card.y + card.height).toBeLessThanOrEqual(button.y);
     }).toPass();
+  });
+
+  test("the big picture is a list by phase, and a step opens in place", async ({ as }) => {
+    const page = await as(USERS.member);
+    await page.goto("/academy/big-picture");
+    await expect(page.getByRole("table")).toBeHidden();
+    await page.getByTestId("phone-flow-step-money").click();
+    await page.getByTestId("flow-learn").filter({ visible: true }).click();
+    await expect(page).toHaveURL(/\/academy\/money#register$/);
   });
 
   test("every Academy page fits", async ({ as }) => {

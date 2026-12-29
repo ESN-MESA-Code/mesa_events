@@ -6,7 +6,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LIFECYCLE } from "../../lib/academy/bigPicture";
+import { LANES, PHASES, SIDE_TRACKS, STEPS, phases, stepsIn } from "../../lib/academy/bigPicture";
 import { GLOSSARY } from "../../lib/academy/glossary";
 import { MISSIONS, missionItems } from "../../lib/academy/missions";
 import { BIG_PICTURE, missionProgress, overall } from "../../lib/academy/progress";
@@ -14,7 +14,6 @@ import { LOOKUP } from "../../lib/academy/quickReference";
 import shots from "../../lib/academy/shots.json";
 import { ticketQuestion } from "../../lib/academy/ticket";
 import { SPEC_RULES } from "../../lib/reimbursement";
-import { TEAMS } from "../../lib/academy/teams";
 import { YOUR_EVENT, YOUR_EVENT_QUESTIONS } from "../../lib/academy/yourEvent";
 
 const APP = "app/(internal)/(app)";
@@ -48,7 +47,7 @@ describe("the Academy's content", () => {
     );
     // As a text of its own – in quotes, between tags or on its own line – not somewhere inside a sentence.
     const shown = (label: string) => new RegExp(`["'\`>}] ?${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} ?["'\`<{]`).test(code);
-    const labels = new Set(strings([MISSIONS, YOUR_EVENT, YOUR_EVENT_QUESTIONS, LOOKUP, TEAMS]).flatMap((s) => [...s.matchAll(/\*\*(.+?)\*\*/g)].map((x) => x[1])));
+    const labels = new Set(strings([MISSIONS, YOUR_EVENT, YOUR_EVENT_QUESTIONS, LOOKUP]).flatMap((s) => [...s.matchAll(/\*\*(.+?)\*\*/g)].map((x) => x[1])));
     expect(labels.size).toBeGreaterThan(30);
     expect([...labels].filter((l) => !shown(plain(l)))).toEqual([]);
   });
@@ -97,11 +96,21 @@ describe("the Academy's content", () => {
     const hrefs = [
       ...PARTS.flatMap(({ p }) => [...p.tasks.map((t) => t.href), p.forReal?.href]),
       ...MISSIONS.map((m) => m.note?.href),
-      ...TEAMS.map((t) => t.page?.href),
+      ...[...LANES, ...SIDE_TRACKS].map((t) => t.page?.href),
       ...LOOKUP.flatMap((g) => g.rows.map((r) => r.href)),
     ].filter((h) => h !== undefined);
     for (const h of hrefs) expect(existsSync(join(APP, h.split("#")[0], "page.tsx")), h).toBe(true);
-    for (const s of LIFECYCLE) expect(PARTS.map((x) => x.key), s.id).toContain(`${s.learn.mission}#${s.learn.part}`);
+    for (const s of STEPS) if (s.learn) expect(PARTS.map((x) => x.key), s.id).toContain(`${s.learn.mission}#${s.learn.part}`);
+  });
+
+  it("draws the whole month: every step has its place, every team and phase has steps, the days are the ones set", () => {
+    const placed = LANES.flatMap((l) => PHASES.flatMap((p) => stepsIn(l.id, p.id)));
+    expect(placed).toHaveLength(STEPS.length);
+    for (const l of LANES) expect(STEPS.some((s) => s.lane === l.id), l.id).toBe(true);
+    for (const p of PHASES) expect(STEPS.some((s) => s.phase === p.id), p.id).toBe(true);
+    // No days in the texts: they would stay behind when the setting changes.
+    for (const s of STEPS) expect(s.detail, s.id).not.toMatch(/\d/);
+    expect(phases({ ideasDue: 1, formOpens: 2, formCloses: 11, descriptionsDue: 23 }).map((p) => p.when).slice(0, 4)).toEqual(["by the 1st", "2nd – 11th", "about the 13th", "by the 23rd"]);
   });
 
   it("has every picture it shows, and shows every picture it has", () => {

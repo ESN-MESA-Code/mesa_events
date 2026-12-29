@@ -28,7 +28,7 @@ export const ACADEMY_CONFIG = {
   /**
    * How a member gets more involved beyond helping – joining the Events,
    * Comms, Finance or HR team, or a board role. Shown under
-   * "Who does what" on the big picture.
+   * the big picture.
    */
   getInvolved: "These positions are elected: you can stand for one at the elections, but you can't join a team by yourself." as string | null,
 };

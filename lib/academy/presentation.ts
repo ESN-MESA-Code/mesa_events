@@ -111,7 +111,7 @@ export const STAGES: Stage[] = [
       "Then the event month: posted, advertised, run – and the hand-in and payout afterwards.",
       "The missions follow the same way: Home first, then from the idea to the team, the event, the money and the thank-you.",
     ],
-    hints: ["→ reveals the next phase. The whole grid: Academy → Big picture → The whole month, team by team."],
+    hints: ["→ reveals the next phase. The whole grid: Academy → Big picture."],
     steps: PHASES.length,
   },
   {

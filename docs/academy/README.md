@@ -9,7 +9,7 @@ Signed-in members only; no database tables, no dependencies of its own.
 | Page | Route |
 |---|---|
 | Start: the one next step, the big picture and the five missions | `/academy` |
-| The big picture: an event's life in nine stages, who does what, and (folded) the whole month | `/academy/big-picture` |
+| The big picture: the month as a matrix, teams × phases, and what runs beside it | `/academy/big-picture` |
 | Missions 01–05 | `/academy/basecamp`, `/events`, `/teamwork`, `/money`, `/community` |
 | Quick Reference (3 × A4): where do I…?, when you have an event, your money back | `/academy/guide` |
 | Glossary | `/academy/glossary` |
@@ -32,7 +32,8 @@ for something they can't do. So (`tests/unit/academyContent.test.ts` checks most
    up in the app's code: rename a button in MESA, and it names the text to change.
 4. **No numbers the team can change in MESA** (deadlines, amounts). The calculator and the table of
    rules read them from the database.
-5. **One place per fact.** The missions explain, the Quick Reference is for looking up.
+5. **One place per fact.** On the big picture that is the matrix: a team's work is its row, a stage its
+   column, and its days come from the setting in Admin. The missions explain, the Quick Reference is for looking up.
 
 ## How it works
 
@@ -62,7 +63,7 @@ Everything only you can know is in **`lib/academy/config.ts`** and shows as an o
 - `contacts` – who to ask and how (Chat space, e-mail), per topic: app, roster, money, internal events (set 2026-12-26: the teams' mailboxes).
 - `generalHelp` – optional general help address.
 - `getInvolved` – how a member joins a team (set 2026-12-26: the positions are elected). Shown on
-  the big picture, under *Who does what*.
+  the big picture, at the end.
 
 The QR code and the address on the guide come from `APP_BASE_URL`; when it is a local address the
 guide says so in red – print it from the live MESA.
@@ -72,7 +73,7 @@ guide says so in red – print it from the live MESA.
 | What | File in `lib/academy/` |
 |---|---|
 | Missions | `missions.ts` |
-| Big picture: stages and month / who does what | `bigPicture.ts` / `teams.ts` |
+| Big picture: teams, phases, steps, what runs beside the month | `bigPicture.ts` |
 | Quick Reference: where do I…? / when you have an event | `quickReference.ts` / `yourEvent.ts` |
 | Glossary | `glossary.ts` |
 | Workshop / slides | `workshop.ts` / `presentation.ts` |

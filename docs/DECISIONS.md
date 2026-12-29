@@ -2841,7 +2841,8 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **The big picture comes first** (asked for by the user): the start button leads there, but nothing is
   locked, because a member with a concrete question shouldn't have to click through it.
 - **Role paths and "Your first 30 days" are gone** (asked for by the user). Who does what is on the
-  big picture. Scenarios, XP, bonus tasks, the MESA Ready page and the practice
+  big picture, which is one matrix, teams × phases (asked for by the user): the nine stages and the
+  list of teams beside it said the same again. Its days come from the timeline setting. Scenarios, XP, bonus tasks, the MESA Ready page and the practice
   studios (except the receipt calculator) went too: the same facts stood in up to six places, and each
   copy went out of date by itself. Old links redirect.
 - **Missions are done in the floating guide only** (asked for by the user): it asks a question about

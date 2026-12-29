@@ -1,5 +1,5 @@
 // MESA Academy (docs/academy/README.md): the shapes of its content. The
-// content itself is in lib/academy/missions.ts, yourEvent.ts, quickReference.ts and teams.ts –
+// content itself is in lib/academy/missions.ts, yourEvent.ts, quickReference.ts and bigPicture.ts –
 // one source for the Academy's pages, the mission cards and the workshop.
 import type shots from "./shots.json";
 
