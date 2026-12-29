@@ -296,13 +296,22 @@ export function allocate(events: AllocationEvent[], choices: AllocationChoice[],
   return result;
 }
 
+type Times = Pick<AllocationEvent, "startsAt" | "endsAt">;
+
+const spanOf = (e: Times) => {
+  const start = Date.parse(e.startsAt);
+  return [start, e.endsAt ? Date.parse(e.endsAt) : start + DEFAULT_DURATION_MS] as const;
+};
+
+/** Whether nobody could be on both: the allocation's own rule, for the roster page. */
+export function timesOverlap(a: Times, b: Times): boolean {
+  const [as, ae] = spanOf(a);
+  const [bs, be] = spanOf(b);
+  return as < be && bs < ae;
+}
+
 function spans(events: AllocationEvent[]) {
-  return new Map(
-    events.map((e) => {
-      const start = Date.parse(e.startsAt);
-      return [e.id, [start, e.endsAt ? Date.parse(e.endsAt) : start + DEFAULT_DURATION_MS] as const];
-    })
-  );
+  return new Map(events.map((e) => [e.id, spanOf(e)]));
 }
 
 /** Pairs of overlapping events the same person is assigned to (manual roster changes can make them). */

@@ -12,7 +12,7 @@ import { CalendarDays, ClipboardList, Clock, Lock, Users } from "lucide-react";
 import { Badge, EmptyState } from "@/components/ui";
 import { Panel } from "@/components/Panel";
 import { cn } from "@/lib/utils";
-import { ClearResponseButton } from "../ScheduleClient";
+import { ClearResponseButton } from "./ClearResponse";
 import { FormControls } from "../CycleControls";
 import { CopyButton } from "@/components/CopyButton";
 

@@ -35,7 +35,32 @@ export async function settleSeries(ctx: Ctx, eventId: string, i: Settle = {}): P
   dbError(error);
 }
 
-/** After the Events team sorted events: those ahead that are left without a series, or without its place, get one. */
+/**
+ * Events without a series get theirs, by the same rule as a new one (2026-12-29): the newest first, so that its earlier
+ * runs join it. Imported ones, and what a form left behind; every night (the 'series.settle' job), after an import and
+ * in the demo. `createdBy`: only events of that tag.
+ */
+export async function settleLeftOver(ctx: Ctx, opts: { createdBy?: string } = {}): Promise<number> {
+  const open = () => {
+    const q = ctx.supabase.from("events").select("id").is("format_id", null).not("status", "in", "(cancelled,dropped)").order("starts_at", { ascending: false }).order("id").limit(1000);
+    return opts.createdBy ? q.eq("created_by", opts.createdBy) : q;
+  };
+  let settled = 0;
+  for (;;) {
+    const { data, error } = await open();
+    dbError(error);
+    const before = data!.length;
+    if (!before) return settled;
+    for (const { id } of data!) {
+      // Joined by a later run meanwhile?
+      const { data: now } = await ctx.supabase.from("events").select("format_id").eq("id", id).maybeSingle();
+      if (now && !now.format_id) await settleSeries(ctx, id);
+    }
+    settled += before;
+  }
+}
+
+/** After an event was moved: one ahead that is left without a series, or without its place, gets one. */
 export async function settleOpen(ctx: Ctx, eventIds: string[]): Promise<void> {
   for (let at = 0; at < eventIds.length; at += 100) {
     const { data, error } = await ctx.supabase

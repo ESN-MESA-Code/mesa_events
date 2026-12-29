@@ -1494,7 +1494,7 @@ describe("category / series / edition", () => {
             expect((await wsRow(e.id))!.series_id).toBe(of);
           }
           const folders = ws.folders.size;
-          for (const [title, suggested] of [[`Hamburg ${tag}x`, h], [`Berlin ${tag}x`, b], ["Vienna", null]] as const) {
+          for (const [title, suggested] of [[`Hamburg ${tag}x`, h], [`Berlin ${tag}x`, b], [`Vienna ${tag}x`, null]] as const) {
             const e = await trip(title, null);
             expect(await sync(e.id)).toEqual({ stopped: "series" });
             const c = await choice(e.id);

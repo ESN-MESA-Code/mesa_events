@@ -115,7 +115,9 @@ describe("cycle steps", () => {
 
     it("a form opened early: no standard dates running backwards (review 2026-11-03 #17)", () => {
       const p = cycleProgress({ ...base, status: "form_open", events: 3, formClosesAt: "2026-11-07T22:59:00Z", timeline, now: Date.parse("2026-11-03T10:00:00Z") });
-      expect(p.steps.map((s) => s.note).slice(0, 4)).toEqual([undefined, undefined, undefined, "opened early · until 7 Nov"]);
+      expect(p.steps.map((s) => s.note).slice(0, 4)).toEqual([undefined, undefined, undefined, "until 7 Nov"]);
+      // Closed: the day it did.
+      expect(cycleProgress({ ...base, status: "allocated", events: 3, formClosesAt: "2026-11-07T22:59:00Z", timeline }).steps[3].note).toBe("closed 7 Nov");
     });
 
     it("is late when the form did not open, or the roster is not confirmed in time", () => {

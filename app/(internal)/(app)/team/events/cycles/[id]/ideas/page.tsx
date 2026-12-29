@@ -5,13 +5,15 @@ import { z } from "zod";
 import { requirePageRole } from "@/lib/access";
 import { createSessionClient } from "@/lib/supabase/session";
 import { CircleCheck, Lightbulb, Lock } from "lucide-react";
-import { formatDateTime } from "@/lib/dates";
+import { addMonths } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
-import { loadSorting } from "@/lib/sortingLoad";
+import { loadPast, loadSorting } from "@/lib/sortingLoad";
 import { Alert, Badge, EmptyState } from "@/components/ui";
 import { Panel } from "@/components/Panel";
 import { DateTile } from "@/components/DateTile";
-import { IdeaCard } from "../ScheduleClient";
+import { IdeaCards } from "../IdeaCards";
+import { calendarEntries } from "../entries";
+import { loadPlan } from "../plan";
 
 export const metadata: Metadata = { title: "Ideas" };
 
@@ -34,31 +36,23 @@ export default async function CycleIdeasPage({ params }: { params: Promise<{ id:
   if (!cycle) notFound();
   const editable = hasRole(viewer.roles, "events") && ["planning", "form_open"].includes(cycle.status);
 
-  const monthEnd = new Date(Date.UTC(Number(cycle.month.slice(0, 4)), Number(cycle.month.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const [{ data: rows }, { data: events }, { categories, formats }] = await Promise.all([
+  const [{ data: rows }, { events, ideas, others }, { categories, formats }, past] = await Promise.all([
     supabase
       .from("event_ideas")
-      .select("id, title, proposed_date, pitch, helpers_needed, ocs_needed, wants_to_oc, type_suggestion, category_id, format_id, status, decision_note, event_id, profiles:proposer_id(full_name), idea_partners(role, status, profiles(full_name))")
+      .select("id, title, proposed_date, status, decision_note, event_id, profiles:proposer_id(full_name)")
+      .neq("status", "proposed")
       .gte("proposed_date", cycle.month)
-      .lte("proposed_date", monthEnd)
+      .lt("proposed_date", addMonths(cycle.month, 1))
       .order("proposed_date"),
-    supabase.from("events").select("id, title, starts_at, format_id").eq("cycle_id", id).neq("status", "dropped").order("starts_at"),
+    loadPlan(supabase, cycle),
     loadSorting(supabase),
+    editable ? loadPast(supabase) : [],
   ]);
-  const open = (rows ?? []).filter((i) => i.status === "proposed");
-  const decided = (rows ?? []).filter((i) => i.status !== "proposed");
-  // Ideas of one format next to each other (in the order of their first date).
-  const firstOfFormat = new Map<string, string>();
-  for (const i of open) if (i.format_id && !firstOfFormat.has(i.format_id)) firstOfFormat.set(i.format_id, i.proposed_date);
-  const ideas = open.slice().sort((a, b) => {
-    const ka = a.format_id ? `${firstOfFormat.get(a.format_id)}|${a.format_id}` : a.proposed_date;
-    const kb = b.format_id ? `${firstOfFormat.get(b.format_id)}|${b.format_id}` : b.proposed_date;
-    return ka < kb ? -1 : ka > kb ? 1 : a.proposed_date < b.proposed_date ? -1 : 1;
-  });
+  const decided = rows ?? [];
 
   return (
     <div className="space-y-6">
-      {!editable && open.length > 0 && (
+      {!editable && ideas.length > 0 && (
         <Alert tone="info" className="flex items-start gap-2 rounded-xl px-4 py-3" data-testid="ideas-locked">
           <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>The schedule is fixed now, so these ideas can no longer be added to this month. Members can propose them again for a later month.</span>
@@ -69,35 +63,11 @@ export default async function CycleIdeasPage({ params }: { params: Promise<{ id:
         icon={Lightbulb}
         count={ideas.length}
         countTone={ideas.length ? "amber" : "gray"}
-        description={editable ? "Accept, merge or decline – on the Schedule tab you can also drag an idea onto a day." : "Ideas dated in this month."}
+        description={editable ? "Accept, merge, move or reject. The Schedule tab shows them beside the calendar." : "Ideas dated in this month."}
       >
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="idea-inbox">
           {!ideas.length && <EmptyState>No open ideas for this month.</EmptyState>}
-          {ideas.map((i) => (
-            <IdeaCard
-              key={i.id}
-              canEdit={editable}
-              cycleId={cycle.id}
-              events={(events ?? []).map((e) => ({ id: e.id, title: e.title, formatId: e.format_id, when: formatDateTime(e.starts_at) }))}
-              categories={categories}
-              formats={formats}
-              sameFormatIdeas={i.format_id ? ideas.filter((x) => x.format_id === i.format_id).length - 1 : 0}
-              idea={{
-                id: i.id,
-                title: i.title,
-                date: i.proposed_date,
-                pitch: i.pitch,
-                helpers: i.helpers_needed,
-                ocs: i.ocs_needed,
-                partners: (i.idea_partners ?? []).map((p) => ({ name: (p.profiles as { full_name: string } | null)?.full_name ?? "?", role: p.role as "oc" | "helper", status: p.status })),
-                wantsToOc: i.wants_to_oc,
-                typeSuggestion: i.type_suggestion,
-                categoryId: i.category_id,
-                formatId: i.format_id,
-                proposer: (i.profiles as { full_name: string } | null)?.full_name ?? "",
-              }}
-            />
-          ))}
+          <IdeaCards ideas={ideas} canEdit={editable} cycleId={cycle.id} events={events} entries={calendarEntries(events, others)} categories={categories} formats={formats} past={past} />
         </div>
         <p className="mt-3 text-xs text-gray-500">Ideas dated in other months appear in those months&apos; Ideas tab.</p>
       </Panel>

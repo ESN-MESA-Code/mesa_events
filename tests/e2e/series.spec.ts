@@ -19,11 +19,14 @@ test("a new event says which series it joins or starts; the Events team moves an
     await as(USERS.events);
     // The form: the same name joins, a similar one is asked about, any other starts its own.
     await page.goto(`/team/events/cycles/${cycle.id}/schedule`);
-    await page.getByRole("button", { name: "+ Add an event" }).click();
+    await page.getByRole("button", { name: "Add an event", exact: true }).click();
     const hint = page.getByTestId("series-hint");
-    await page.getByLabel("Title", { exact: true }).fill(choir);
+    const title = page.getByLabel("Title", { exact: true });
+    await title.fill(choir);
+    await title.press("Tab"); // closes the list of earlier events
     await expect(hint).toHaveText(`Joins the series ${choir}.`);
-    await page.getByLabel("Title", { exact: true }).fill(`Lantern stroll ${tag}`);
+    await title.fill(`Lantern stroll ${tag}`);
+    await title.press("Tab");
     await expect(hint).toContainText("Is it one of these?");
     await expect(hint).toContainText(`If not, it starts the new series “Lantern stroll ${tag}”.`);
     await hint.getByRole("button", { name: walk }).click();
@@ -38,6 +41,13 @@ test("a new event says which series it joins or starts; the Events team moves an
     const single = page.getByTestId("single-series");
     await expect(single.getByTestId(`format-${walk}`)).toBeVisible();
     await expect(single.getByTestId(`format-${choir}`)).toHaveCount(0);
+
+    // Two tabs; what has no category is found in the category filter.
+    await expect(page.getByTestId("sorting-tabs").getByRole("link")).toHaveText(["Series", "Categories"]);
+    const category = page.getByLabel("Category", { exact: true });
+    await category.selectOption("none");
+    await expect(category.locator("option:checked")).toHaveText(/^No category/);
+    await expect(page.getByTestId(`format-${choir}`)).toBeVisible();
 
     // Moved: found by typing, by keyboard.
     const row = page.getByTestId(`format-${choir}`);

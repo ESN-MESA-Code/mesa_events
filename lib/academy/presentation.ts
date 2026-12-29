@@ -156,7 +156,7 @@ export const STAGES: Stage[] = [
       "The description comes first: you write it, Comms approves the text, Finance the price – then MESA posts it. Two minutes: start yours.",
     ],
     hints: ["Not placed from the form? That happens in real months too – your practice event is yours either way.", "The description saves as you type; nobody has to finish it today.", "The Chat welcome messages: Admin → Demo outbox on the practice site."],
-    play: { as: "Events team", steps: ["“Confirm roster” → Confirm roster.", "Show one event's team on the big screen."] },
+    play: { as: "Events team", steps: ["“Confirm roster” → Confirm roster. With places still free it says “Confirm incomplete roster” → Confirm anyway.", "Show one event's team on the big screen."] },
   },
   {
     key: "day",

@@ -212,7 +212,7 @@ describe("jobs queue", () => {
     const { data, error } = await admin.rpc("test_cron_jobs");
     expect(error).toBeNull();
     const names = (data as Array<{ jobname: string; schedule: string }>).map((j) => j.jobname);
-    expect(names).toEqual(expect.arrayContaining(["run-jobs", "sync-roles", "purge-auth-ip-addresses", "delete-expired-acknowledgements"]));
+    expect(names).toEqual(expect.arrayContaining(["run-jobs", "sync-roles", "purge-auth-ip-addresses", "delete-expired-acknowledgements", "settle-left-over-series"]));
   });
 
   it("the cron call goes to the configured runner URL with the secret (pg_net)", async () => {

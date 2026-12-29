@@ -1,7 +1,8 @@
 // "Get inspired" (brief 2026-10-29, D): filters, the bot's search with
 // repeats grouped, the teaser, a fresh date, the prefilled idea.
 import { describe, expect, it } from "vitest";
-import { earlierEvents, freshDate, ideaFromEarlier, ideaFromEvent, matchesFilters, searchEarlier, searchInspiration, teaser, type PastEvent } from "@/lib/inspiration";
+import { earlierEvents, freshDate, ideaFromEarlier, ideaFromEvent, matchesFilters, searchEarlier, searchInspiration, teaser, type PastEvent, eventFromEarlier } from "@/lib/inspiration";
+import type { Format } from "@/lib/formats";
 
 const ev = (id: string, title: string, starts_at: string, extra: Partial<PastEvent> = {}): PastEvent => ({
   event_id: id,
@@ -137,5 +138,18 @@ describe("the idea title's earlier events (round 2026-11-10)", () => {
       format_id: "fq",
     });
     expect(ideaFromEarlier(list.find((g) => g.key === "f:fb")!, "2026-10-29")).toEqual({ title: "Bouldering", proposed_date: "", pitch: "", helpers_needed: 1, type_suggestion: "day_trip", category_id: null, format_id: "fb" });
+  });
+});
+
+describe("a new event from an earlier one (2026-12-29)", () => {
+  const f = (id: string, name: string, more: object = {}) => ({ id, name, category_id: "c", type: "special" as const, helpers_needed: 5, location: "Hall", meeting_point: null, active: true, merged_into: null, album_type: null, place: null, ...more }) as Format;
+  const run = (title: string, format_id: string | null, starts_at: string) => ({ event_id: title, title, starts_at, ends_at: null, type: "standard" as const, hook: "", intro: "", venue: "", price: "", headcount: null, helpers_needed: 2, photo_folder_url: null, source: "platform", category_id: null, format_id });
+  it("the series' details and the time of its last run; a merged series is the other one", () => {
+    const formats = [f("new", "Karaoke Night"), f("old", "Karaoke", { active: false, merged_into: "new" })];
+    const list = earlierEvents([run("Karaoke Night", "new", "2026-01-10T19:00:00Z"), run("Karaoke", "old", "2026-07-10T18:30:00Z"), run("Picnic", null, "2026-06-01T22:00:00Z")], formats);
+    expect(list.map((g) => [g.name, g.runs.length])).toEqual([["Karaoke Night", 2], ["Picnic", 1]]);
+    expect(eventFromEarlier(list[0]!, formats)).toEqual({ title: "Karaoke Night", formatId: "new", type: "special", helpers: 5, location: "Hall", meetingPoint: "", categoryId: "c", time: "20:30" });
+    // No series, and midnight is no time somebody entered.
+    expect(eventFromEarlier(list[1]!, formats)).toMatchObject({ formatId: "", type: "standard", helpers: 2, time: null });
   });
 });

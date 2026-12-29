@@ -2585,9 +2585,6 @@ isOneToOne: false
 "settle_event_series":
 { Args: { "apart"?: boolean,"earlier"?: string[],"event": string,"new_category": string,"new_name": string }; Returns: string
                            },
-"sort_past_events":
-{ Args: { "items": Json }; Returns: number
-                           },
 "staging_upsert_demo_user":
 { Args: { "user_email": string,"user_id": string,"user_name": string,"user_password": string }; Returns: undefined
                            },

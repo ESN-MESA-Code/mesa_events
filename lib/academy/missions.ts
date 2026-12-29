@@ -146,7 +146,7 @@ export const MISSIONS: Mission[] = [
         title: "It starts with an idea",
         purpose: "The Events team builds each month from members' ideas. Anyone can propose one.",
         steps: [
-          "**Propose an idea**: a title, a date, and a short pitch. Why would internationals love it, and what does it roughly cost?",
+          "**Propose an idea**: a title, a date, and a short pitch. Did the event run before? Pick it from the list under the title, and MESA fills in the usual details.",
           "Here you see until when ideas for next month are due. Later ones go into the month after.",
           "The Events team accepts it, moves it, merges it with another one, or says “Not this time”.",
         ],

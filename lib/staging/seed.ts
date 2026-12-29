@@ -1123,8 +1123,7 @@ We can’t wait to ${plan.closing}! ✨`;
   });
   const imported = await importArchive(db, history, { createdBy: TAG });
 
-  // 14b. Categories and formats (round 2026-11-01) for the planned events and
-  // the history, as "Save all" on /team/events/formats would; ideas follow.
+  // 14b. Categories and series for the planned events and the history; ideas follow.
   await applySuggestedSorting(db, { createdBy: TAG, proposers: DEMO_PEOPLE.map((p) => p.id) });
 
   // 14c. Playbooks (2026-12-21): the last run of a format that comes again leaves notes for the next team.
