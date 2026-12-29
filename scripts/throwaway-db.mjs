@@ -15,7 +15,8 @@ const CLI = /supabase@[\d.]+/.exec(readFileSync(join(root, "package.json"), "utf
 
 /**
  * @param name part of the containers' names
- * @param ports the first two digits of its ports (54 is the usual local stack)
+ * @param ports the first two digits of its ports (54 is the usual local stack); below 32, because the system hands out
+ *   higher ones to any connection, and then the database does not start
  * @param before only the migrations before this one
  * @param api with the REST interface (the app's client), not only Postgres
  */

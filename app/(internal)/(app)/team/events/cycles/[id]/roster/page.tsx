@@ -7,7 +7,7 @@ import { createSessionClient } from "@/lib/supabase/session";
 import { cycleLabel, nowMs } from "@/lib/dates";
 import { hasRole } from "@/lib/roles";
 import { type BoardEvent, type BoardPerson } from "@/lib/rosterBoard";
-import { AllocationControls } from "../CycleControls";
+import { AllocationControls, AllocationSummaryProvider } from "../CycleControls";
 import { RosterBoard } from "./RosterBoard";
 
 export const metadata: Metadata = { title: "Roster" };
@@ -71,38 +71,40 @@ export default async function RosterPage({ params }: { params: Promise<{ id: str
     .map((p) => ({ id: p.id, name: p.full_name || p.email, wishes: {}, blacklisted: blacklisted.get(p.id) ?? null }));
 
   const canEdit = hasRole(viewer.roles, "events");
-  if (["planning", "form_open", "form_closed"].includes(cycle.status)) {
-    return (
-      <section aria-label="Roster" className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mr-auto min-w-0">
-          <h2 className="text-base font-bold text-gray-900">Roster</h2>
-          <p className="text-sm text-gray-600">
-            {cycle.status === "form_closed" ? (
-              "The volunteer form is closed: the allocation can run."
-            ) : (
-              <>
-                The allocation runs once the volunteer form is closed.{" "}
-                <Link href={`/team/events/cycles/${id}/form`} className="font-semibold text-esn underline">
-                  Go to the volunteer form
-                </Link>
-              </>
-            )}
-          </p>
-        </div>
-        {canEdit && <AllocationControls cycleId={id} month={cycleLabel(cycle.month)} status={cycle.status} />}
-      </section>
-    );
-  }
+  const waiting = ["planning", "form_open", "form_closed"].includes(cycle.status);
   return (
-    <RosterBoard
-      cycleId={id}
-      events={boardEvents}
-      people={[...people.values()].sort((a, b) => a.name.localeCompare(b.name))}
-      others={others}
-      editable={editable}
-      month={cycleLabel(cycle.month)}
-      status={cycle.status}
-      canEdit={canEdit}
-    />
+    <AllocationSummaryProvider>
+      {waiting ? (
+        <section aria-label="Roster" className="flex flex-wrap items-center gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+          <div className="mr-auto min-w-0">
+            <h2 className="text-base font-bold text-gray-900">Roster</h2>
+            <p className="text-sm text-gray-600">
+              {cycle.status === "form_closed" ? (
+                "The volunteer form is closed: the allocation can run."
+              ) : (
+                <>
+                  The allocation runs once the volunteer form is closed.{" "}
+                  <Link href={`/team/events/cycles/${id}/form`} className="font-semibold text-esn underline">
+                    Go to the volunteer form
+                  </Link>
+                </>
+              )}
+            </p>
+          </div>
+          {canEdit && <AllocationControls cycleId={id} month={cycleLabel(cycle.month)} status={cycle.status} />}
+        </section>
+      ) : (
+        <RosterBoard
+          cycleId={id}
+          events={boardEvents}
+          people={[...people.values()].sort((a, b) => a.name.localeCompare(b.name))}
+          others={others}
+          editable={editable}
+          month={cycleLabel(cycle.month)}
+          status={cycle.status}
+          canEdit={canEdit}
+        />
+      )}
+    </AllocationSummaryProvider>
   );
 }
