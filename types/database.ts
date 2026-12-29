@@ -633,14 +633,14 @@ isOneToOne: false
                   ]
                 },"event_formats": {
                   Row: {
-                    "active": boolean,"album_type": string | null,"category_id": string | null,"created_at": string,"created_by": string | null,"drive_series_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_point": string | null,"name": string,"type": Database["public"]['Enums']["event_type"]
+                    "active": boolean,"album_type": string | null,"category_id": string | null,"created_at": string,"created_by": string | null,"drive_series_id": string | null,"helpers_needed": number,"id": string,"location": string | null,"meeting_point": string | null,"merged_into": string | null,"name": string,"type": Database["public"]['Enums']["event_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name": string,"type"?: Database["public"]['Enums']["event_type"]
+                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"merged_into"?: string | null,"name": string,"type"?: Database["public"]['Enums']["event_type"]
                   }
                   Update: {
-                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"name"?: string,"type"?: Database["public"]['Enums']["event_type"]
+                    "active"?: boolean,"album_type"?: string | null,"category_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"drive_series_id"?: string | null,"helpers_needed"?: number,"id"?: string,"location"?: string | null,"meeting_point"?: string | null,"merged_into"?: string | null,"name"?: string,"type"?: Database["public"]['Enums']["event_type"]
                   }
                   Relationships: [
                     {
@@ -654,6 +654,12 @@ isOneToOne: false
       columns: ["drive_series_id"]
 isOneToOne: false
       referencedRelation: "drive_series"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_formats_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "event_formats"
       referencedColumns: ["id"]
     }
                   ]
@@ -717,14 +723,14 @@ isOneToOne: true
                   ]
                 },"event_playbooks": {
                   Row: {
-                    "copied_from": string | null,"created_at": string,"created_by": string | null,"event_id": string,"materials": NonNullable<Json>,"prep": NonNullable<Json>,"updated_at": string,"updated_by": string | null
+                    "copied_from": string | null,"created_at": string,"created_by": string | null,"event_id": string,"materials": NonNullable<Json>,"notes": string,"prep": NonNullable<Json>,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id": string,"materials"?: NonNullable<Json>,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id": string,"materials"?: NonNullable<Json>,"notes"?: string,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id"?: string,"materials"?: NonNullable<Json>,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
+                    "copied_from"?: string | null,"created_at"?: string,"created_by"?: string | null,"event_id"?: string,"materials"?: NonNullable<Json>,"notes"?: string,"prep"?: NonNullable<Json>,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -2481,7 +2487,7 @@ isOneToOne: false
 { Args: { "costs": Json,"esncard_price_cents"?: number,"event": string,"expected_income_cents": number,"expected_participants": number,"price_cents": number,"reason": string,"submit"?: boolean }; Returns: string
                            },
 "save_event_playbook":
-{ Args: { "copied_from"?: string,"event": string,"materials"?: Json,"prep"?: Json }; Returns: undefined
+{ Args: { "copied_from"?: string,"event": string,"materials"?: Json,"notes"?: string,"prep"?: Json }; Returns: undefined
                            },
 "save_event_report":
 { Args: { "access_needs"?: boolean,"access_note"?: string,"contacts"?: string,"could_be_better"?: string,"event": string,"goals_reached": boolean,"helpers_recommended"?: number,"money_note"?: string,"recommendations"?: string,"verdict"?: string,"went_well": string }; Returns: undefined
@@ -2564,6 +2570,9 @@ isOneToOne: false
 "set_pretix_ready":
 { Args: { "event": string,"link"?: string,"ready": boolean }; Returns: undefined
                            },
+"settle_event_series":
+{ Args: { "apart"?: boolean,"earlier"?: (string)[],"event": string,"new_category": string,"new_name": string }; Returns: string
+                           },
 "sign_in":
 { Args: { "attendee_key"?: string,"esn_card"?: boolean,"event": string,"exchange_program"?: string,"first_name": string,"kiosk"?: boolean,"last_name": string,"nationality"?: string,"notice_version": string,"terms_version": string,"university"?: string }; Returns: undefined
                            },
@@ -2575,9 +2584,6 @@ isOneToOne: false
                            },
 "signins_open_at":
 { Args: { "event_date": string }; Returns: string
-                           },
-"sort_past_events":
-{ Args: { "items": Json }; Returns: number
                            },
 "staging_upsert_demo_user":
 { Args: { "user_email": string,"user_id": string,"user_name": string,"user_password": string }; Returns: undefined

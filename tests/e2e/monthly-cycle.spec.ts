@@ -50,13 +50,15 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
 
     const card = page.getByTestId(`idea-${quiz}`);
     await card.getByRole("button", { name: "Accept" }).click();
-    await card.getByLabel("Event type").selectOption({ label: "Special" });
-    await card.getByRole("button", { name: "Add to schedule" }).click();
+    const idea = page.getByTestId("idea-panel");
+    await idea.getByLabel("Event type").selectOption({ label: "Special" });
+    await idea.getByRole("button", { name: "Add to schedule" }).click();
+    await expect(idea).toHaveCount(0);
     await page.getByRole("navigation", { name: "Cycle pages" }).getByRole("link", { name: "Schedule" }).click();
     await page.waitForURL(/\/schedule$/);
     await expect(page.getByTestId("schedule")).toContainText(quiz);
 
-    await page.getByRole("button", { name: "+ Add an event" }).click();
+    await page.getByRole("button", { name: "Add an event", exact: true }).click();
     await page.locator("#new-title").fill(hike);
     await page.locator("#new-type").selectOption({ label: "Day trip" });
     await page.locator("#new-start").fill(`${month}-20T08:00`);
@@ -107,28 +109,32 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await expect(quizCard).toContainText("Vera Volunteer");
     await expect(quizCard).toContainText("Hugo Helper");
     await expect(page.getByTestId(`roster-${hike}`)).toContainText("Victor Volunteer");
-    // Move Hugo from the quiz to the hike: drag and drop (the "Move to…" menu is gone).
-    // A tall window: both cards in view, away from the edges where dnd-kit scrolls the page.
+    // Move Hugo from the quiz to the hike: drag and drop.
+    // A tall window: both events in view, away from the edges where dnd-kit scrolls the page.
     await page.setViewportSize({ width: 1280, height: 1600 });
     await drag(page, quizCard.getByText("Hugo Helper"), page.getByLabel(`${hike} helpers`));
     await expect(page.getByTestId(`roster-${hike}`)).toContainText("Hugo Helper");
-    await expect(quizCard).toContainText("Short of helpers");
+    await expect(quizCard).toContainText("1 helper missing");
     await page.setViewportSize({ width: 1280, height: 720 });
 
     // Someone who did not answer the form, found by name among all members (2026-12-26).
     await expect(page.getByTestId("pool-others")).not.toContainText("Valentin Vice");
     await page.getByLabel("Filter volunteers").fill("valentin");
     await page.getByTestId("pool-others").getByRole("button", { name: /Valentin Vice/ }).click();
-    await quizCard.getByRole("button", { name: /Add Valentin Vice here/ }).first().click();
-    await expect(quizCard).toContainText("Added by the Events team");
+    await quizCard.getByRole("button", { name: /Add Valentin Vice as Helper/ }).click();
+    await expect(quizCard).toHaveAttribute("data-standing", "on");
+    await expect(page.getByTestId("toasts")).toContainText("Valentin Vice added");
     await page.getByLabel("Filter volunteers").fill("");
     await quizCard.getByRole("button", { name: /Remove.*Valentin Vice/ }).click();
     await expect(quizCard.getByRole("button", { name: /Remove.*Valentin Vice/ })).toHaveCount(0);
+    await expect(page.getByTestId("toasts")).toContainText("Valentin Vice removed");
     // Still picked for the next slot until put down.
     await page.keyboard.press("Escape");
-    await expect(quizCard).not.toContainText("Valentin Vice");
+    await expect(page.getByTestId("picking")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Confirm roster" }).click();
+    // The quiz still misses a helper: the button says so, and confirming is allowed as before.
+    await page.getByRole("button", { name: "Confirm incomplete roster" }).click();
+    await expect(page.getByTestId("confirm-dialog")).toContainText("1 helper missing");
     await answerConfirm(page);
     await expect(page.getByText("Roster confirmed", { exact: true })).toBeVisible();
   });
@@ -146,7 +152,7 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
   await test.step("the OC runs the under-staffed event anyway", async () => {
     await as(USERS.member);
     await page.goto(`/events/${quizId}`);
-    await expect(page.getByTestId("chat-space")).toContainText("Open the event's Chat space");
+    await expect(page.getByTestId("event-chat")).toHaveAttribute("href", /./);
     await page.getByTestId("understaffed-banner").getByRole("button", { name: "Run it anyway" }).click();
     await expect(page.getByTestId("event-status")).toHaveText("Confirmed");
   });

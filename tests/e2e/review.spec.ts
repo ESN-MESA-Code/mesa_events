@@ -156,7 +156,7 @@ test.describe("volunteer form, cycle month", () => {
     // Adding events is on the cycle's Schedule tab.
     await page.getByRole("navigation", { name: "Cycle pages" }).getByRole("link", { name: "Schedule" }).click();
     await page.waitForURL(/\/schedule$/);
-    await page.getByRole("button", { name: "+ Add an event" }).click();
+    await page.getByRole("button", { name: "Add an event", exact: true }).click();
     await page.locator("#new-title").fill("Wrong month");
     const [y, m] = month.split("-").map(Number);
     const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}`;

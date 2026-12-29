@@ -11,6 +11,9 @@
    Accent     #F39A3C  badges, highlights (sparingly)
    ESN:       cyan #00AEEF · orange #F47920 · green #7AC143 · magenta #EC008C
 ──────────────────────────────────────────────────────────────────────────── */
+/* Where a pointer can hover: what appears on hover there is always shown elsewhere (touch). */
+@custom-variant can-hover (@media (hover: hover));
+
 @theme {
   --color-esn: #303783;
   --color-esn-dark: #262B6A;
@@ -104,6 +107,22 @@ body {
   body:has(#bottom-tabs) {
     padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
+}
+
+/* components/Tip.tsx: after a moment, so that passing over the roster does not flicker. */
+.tip {
+  animation: tip-in 120ms 350ms both;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The roster: an event at the same time as another of the person looked at. A pattern, so it does not rest on colour alone. */
+.roster-hatch {
+  background-color: #fef2f2;
+  background-image: repeating-linear-gradient(135deg, rgb(220 38 38 / 0.2) 0 2px, transparent 2px 7px);
 }
 
 /* ── Legal texts rendered from legal/*.md ──────────────────────────────── */
@@ -311,22 +330,9 @@ body:has([data-fullbleed]) {
   overflow-x: clip;
 }
 
-/* ── MESA Academy: a badge settling in when earned (components/academy) ── */
-.academy-earn {
-  animation: academy-earn 520ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
-}
+/* ── MESA Academy: the guide coming in (components/academy/MissionBar.tsx) ── */
 .academy-rise {
   animation: academy-rise 420ms ease-out both;
-}
-@keyframes academy-earn {
-  0% {
-    transform: scale(0.6) rotate(-8deg);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1) rotate(0);
-    opacity: 1;
-  }
 }
 @keyframes academy-rise {
   from {
@@ -339,7 +345,6 @@ body:has([data-fullbleed]) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .academy-earn,
   .academy-rise {
     animation: none;
   }

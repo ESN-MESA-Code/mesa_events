@@ -57,6 +57,8 @@ describe("stored playbooks", () => {
     expect(hasLessons({ playbook: coercePlaybook(null), debrief: null })).toBe(false);
     expect(hasLessons({ playbook: coercePlaybook(null), debrief: coerceDebrief({ went_well: "x" }) })).toBe(true);
     expect(hasLessons({ playbook: lists, debrief: null })).toBe(true);
+    expect(hasLessons({ playbook: coercePlaybook({ notes: " key at the desk " }), debrief: null })).toBe(true);
+    expect(hasContent(coercePlaybook({ notes: "  " }))).toBe(false);
   });
 
   it("carries the lists over with nothing ticked", () => {

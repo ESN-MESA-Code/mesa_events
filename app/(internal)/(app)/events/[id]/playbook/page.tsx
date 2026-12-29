@@ -7,19 +7,16 @@ import { berlinDate, formatDate, nowMs } from "@/lib/dates";
 import { buttonVariants } from "@/components/ui";
 import {
   coerceDebrief,
-  coerceFiles,
   coercePlaybook,
   hasContent,
   hasFacts,
   listSource,
+  notesSource,
   loadEarlierRuns,
-  loadEarlierWorkspace,
   loadFacts,
   materialSuggestions,
 } from "@/lib/playbook";
-import { folderUsable } from "@/lib/driveProblems";
-import { WorkspaceLink } from "../WorkspaceLink";
-import { WorkspacePanel } from "./WorkspacePanel";
+import { DriveTrouble } from "./DriveTrouble";
 import { Panel } from "@/components/Panel";
 import { EmptyState } from "@/components/ui";
 import { FactsStrip, RunCard, VerdictBadge } from "./PlaybookView";
@@ -27,45 +24,41 @@ import { PlaybookEditor } from "./PlaybookEditor";
 
 export const metadata: Metadata = { title: "Playbook" };
 
-export default async function PlaybookPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ files?: string }> }) {
+export default async function PlaybookPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { files } = await searchParams;
   const { event, supabase, viewer, isStaff, isOc, isEvents } = await loadEventForPage(id);
   const isAdmin = hasRole(viewer.roles, "admin");
   const started = Date.parse(event.starts_at) <= nowMs();
   const over = started || event.status === "completed";
   const canEdit = (isStaff || isEvents) && !["dropped", "draft"].includes(event.status);
 
-  const [{ data: row }, earlier, facts, { data: debriefRows }, { data: ws }, earlierWorkspace] = await Promise.all([
+  const [{ data: row }, earlier, facts, { data: debriefRows }, { data: ws }] = await Promise.all([
     supabase.from("event_playbooks").select("*").eq("event_id", id).maybeSingle(),
     loadEarlierRuns(supabase, event),
     started ? loadFacts(supabase, id) : Promise.resolve(null),
     // This run's debrief: written with the report on the Hand-in tab.
     started ? supabase.rpc("event_debriefs", { events: [id] }) : Promise.resolve({ data: [] }),
-    // The event's Drive workspace (2026-12-21) and the last run's material to copy in.
+    // What the app stopped at in the event's Drive folder.
     supabase
       .from("event_workspaces")
-      .select(
-        "folder_url, files, synced_at, sync_error, drive_problem, photos_error, file_problems, plan_found, series_id, folder_path, copied_from, copy_left_out, copy_unclear"
-      )
+      .select("folder_url, drive_problem, file_problems, plan_found")
       .eq("event_id", id)
       .maybeSingle(),
-    loadEarlierWorkspace(supabase, event),
   ]);
   const { data: candidateUrl } =
     isAdmin && ws?.drive_problem ? await supabase.rpc("folder_candidate", { event: id, folder_kind: "workspace" }) : { data: null };
   const running = ["confirmed", "understaffed", "completed"].includes(event.status);
-  const needsSeries = canEdit && event.status !== "cancelled" && !ws?.folder_path && !ws?.series_id && (isOc || isEvents || !over);
   const { data: heldUrl } =
     isAdmin && ws?.drive_problem === "conflict" ? await supabase.rpc("held_workspace_folder", { event: id }) : { data: null };
   const playbook = coercePlaybook(row as unknown as Record<string, unknown> | null);
   const debrief = coerceDebrief((debriefRows ?? [])[0] as unknown as Record<string, unknown> | undefined);
   const source = listSource(earlier);
+  const noted = notesSource(earlier);
+  const label = (r: { title: string; startsAt: string }) => `${r.title} (${formatDate(r.startsAt)})`;
   const today = berlinDate(new Date(nowMs()).toISOString());
   const last = earlier[0];
   const preview = !started && last?.debrief?.recommendations.trim();
   const history = preview ? earlier.slice(1) : earlier;
-  const usable = ws?.folder_url && folderUsable(ws.drive_problem);
   const advice = preview && (
     <details className="group rounded-xl bg-esn/[0.045] px-4" data-testid="last-run">
       <summary className="cursor-pointer list-none py-3 text-sm">
@@ -135,37 +128,27 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
       suggestions={facts ? materialSuggestions(facts.purchases, playbook.materials) : []}
       source={
         source && !playbook.materials.length && !playbook.prep.length
-          ? { eventId: source.eventId, label: `${source.title} (${formatDate(source.startsAt)})`, playbook: source.playbook }
+          ? { eventId: source.eventId, label: label(source), playbook: source.playbook }
           : null
       }
+      noteSource={noted && { eventId: noted.eventId, label: label(noted), notes: noted.playbook.notes }}
+      earlierNotes={earlier.filter((r) => r.playbook.notes).map((r) => ({ label: label(r), notes: r.playbook.notes }))}
     />
   );
 
-  // One card for Drive: the folder, and what is in it when opened (2026-12-27: it was a card at the top and another at the end).
-  const drive = (
-    <div className="rounded-2xl border border-gray-200 bg-white px-4 py-1 shadow-card sm:px-6">
-      {usable && ws && (
-        <div className="border-b border-gray-100 py-2">
-          <WorkspaceLink workspace={ws} />
-        </div>
-      )}
-      <WorkspacePanel
-        eventId={id}
-        workspace={ws ? { ...ws, candidate_url: candidateUrl ?? null, held_url: heldUrl ?? null, files: coerceFiles(ws.files) } : null}
-        earlier={earlierWorkspace}
-        canEdit={canEdit}
-        isAdmin={isAdmin}
-        canRepair={running && (isAdmin || (isStaff && (!over || isOc)))}
-        running={running}
-        needsSeries={needsSeries}
-        showFiles={files === "open"}
-        over={over}
-        organiser={isOc || isEvents}
-      />
-    </div>
+  // The folder opens from the event's header (2026-12-29); here only what somebody has to put right in it.
+  const trouble = (isStaff || isEvents || isAdmin) && (
+    <DriveTrouble
+      eventId={id}
+      workspace={ws ? { ...ws, candidate_url: candidateUrl ?? null, held_url: heldUrl ?? null } : null}
+      canEdit={canEdit}
+      isAdmin={isAdmin}
+      canRepair={running && (isAdmin || (isStaff && (!over || isOc)))}
+      running={running}
+    />
   );
 
-  if (!canEdit && !hasContent(playbook) && !debrief && !earlier.length && !ws?.folder_url && !ws?.drive_problem) {
+  if (!canEdit && !hasContent(playbook) && !debrief && !earlier.length && !(trouble && ws?.drive_problem)) {
     return (
       <Panel title="Playbook" icon={BookOpenCheck}>
         <EmptyState icon={BookOpenCheck} title="Nothing written yet">
@@ -178,13 +161,7 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
 
   return (
     <div className="mx-auto max-w-[960px] space-y-6 [overflow-wrap:anywhere]" data-testid="playbook">
-      {!started && drive}
-      {needsSeries && !usable && (!ws?.drive_problem || ws.drive_problem === "series") && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 rounded-xl border border-gray-200 bg-white px-5 py-2 text-sm">
-          <span>Event workspace · Waiting for the event series</span>
-          <Link className="inline-flex min-h-11 items-center font-medium text-esn hover:underline" href={`/events/${id}#series`}>Choose it on the Overview →</Link>
-        </div>
-      )}
+      {trouble}
       {ownDebrief}
       {started && facts && hasFacts(facts) && <FactsStrip facts={facts} startsAt={event.starts_at} title="Event numbers" />}
       {(canEdit || !started || editor) && (
@@ -202,7 +179,6 @@ export default async function PlaybookPage({ params, searchParams }: { params: P
           {!canEdit && !editor && !advice && <p className="text-sm text-gray-500">No checklist yet.</p>}
         </section>
       )}
-      {started && drive}
       {history.length > 0 && (
         <details className="rounded-2xl border border-gray-200 bg-white px-5">
           <summary className="cursor-pointer py-4 font-semibold">

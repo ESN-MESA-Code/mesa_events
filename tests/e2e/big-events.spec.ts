@@ -51,5 +51,7 @@ test("a big event: made, called for, answered, picked, confirmed", async ({ page
     await expect(page.getByTestId("big-call-card").filter({ hasText: title })).toContainText("You're on the team");
   } finally {
     await admin.from("events").delete().eq("id", id);
+    // The series it started.
+    await admin.from("event_formats").delete().like("name", "E2E trip %");
   }
 });

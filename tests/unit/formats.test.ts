@@ -4,7 +4,9 @@
 // event share a key, and the past events are grouped for sorting.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { formatKey, formatName, formatStats, suggestCategory, unsortedGroups, type Category, type SortableEvent } from "@/lib/formats";
+import { formatKey, formatName, formatStats, suggestCategory, type Category } from "@/lib/formats";
+import { similarSeries } from "@/lib/formats";
+import { seriesFor } from "@/lib/workspace";
 
 // The categories exactly as the migration seeds them.
 const SQL = readFileSync("supabase/migrations/20261101000100_categories_formats.sql", "utf8");
@@ -114,29 +116,40 @@ describe("formatKey and formatName", () => {
   });
 });
 
-describe("unsortedGroups", () => {
-  const ev = (id: string, title: string, starts_at: string, extra: Partial<SortableEvent> = {}): SortableEvent => ({ id, title, starts_at, type: "standard", location: null, hook: "", intro: "", category_id: null, format_id: null, ...extra });
-  const events = [
-    ev("a", "Hike to Leutaschklamm", "2026-05-03T08:00:00Z"),
-    ev("b", "Hiking Trip to Leutaschklamm", "2025-11-01T08:00:00Z"),
-    ev("c", "Language Café", "2026-01-12T18:00:00Z"),
-    ev("d", "Language Café", "2026-02-12T18:00:00Z"),
-    ev("e", "Language Café", "2026-03-12T18:00:00Z", { format_id: "f-lang" }),
-    ev("f", "Real Life Cluedo", "2026-05-22T18:00:00Z", { category_id: "Games & Quiz" }),
-  ];
-
-  it("groups by key, names by the most used title, suggests a category and an existing format", () => {
-    const groups = unsortedGroups(events, [{ id: "f-lang", name: "Language Café", category_id: "Language & Meet-ups", active: true }], CATEGORIES);
-    expect(groups.map((g) => [g.name, g.events.map((e) => e.id), g.categoryId, g.formatId])).toEqual([
-      ["Hike to Leutaschklamm", ["a", "b"], "Hiking & Outdoors", null],
-      ["Language Café", ["d", "c"], "Language & Meet-ups", "f-lang"],
-      // A category set by hand wins over the suggestion.
-      ["Real Life Cluedo", ["f"], "Games & Quiz", null],
-    ]);
-  });
-
+describe("a series' numbers", () => {
   it("formatStats: runs, average headcount of the counted runs, last run", () => {
     expect(formatStats([{ starts_at: "2026-01-01", headcount: 20 }, { starts_at: "2026-03-01", headcount: null }, { starts_at: "2026-02-01", headcount: 31 }])).toEqual({ runs: 3, avgHeadcount: 26, last: "2026-03-01" });
     expect(formatStats([])).toEqual({ runs: 0, avgHeadcount: null, last: null });
+  });
+});
+
+describe("which series a new event belongs to (2026-12-29)", () => {
+  const f = (id: string, name: string, more: Partial<{ active: boolean; merged_into: string; place: { category: string; name: string } }> = {}) => ({ id, name, active: true, merged_into: null, place: null, ...more });
+  const all = [
+    f("quiz", "Pub Quiz"),
+    f("burg", "Salzburg", { place: { category: "Day Trips", name: "Salzburg" } }),
+    f("klamm", "Leutaschklamm"),
+    f("old", "Leutasch", { active: false, merged_into: "klamm" }),
+    f("karaoke", "Karaoke Night"),
+    f("board", "Board Game Night"),
+    f("blood", "Blood Donation (Social Impact)"),
+  ];
+  it("by its name alone: the same one, never a likely one", () => {
+    const of = (title: string, category = "Local Events") => seriesFor(title, category, all);
+    expect(of("ESN MESA pub quiz – Oct WiSe26").series?.id).toBe("quiz");
+    expect(of("Day trip to Salzburg", "Day Trips").series?.id).toBe("burg");
+    expect(of("Hike to Salzburg", "Hikes")).toEqual({ series: null, name: "Hike to Salzburg" });
+    expect(of("Leutasch").series?.id).toBe("klamm");
+    expect(of("Blood Donation").series?.id).toBe("blood");
+    expect(of("Music Quiz")).toEqual({ series: null, name: "Music Quiz" });
+  });
+  it("asks about names that look alike, not about those that share a word such as night", () => {
+    const like = (title: string) => similarSeries(title, all).map((x) => x.id);
+    expect(like("Hiking trip to Leutasch")).toEqual(["klamm"]);
+    expect(like("Quiz")).toEqual(["quiz"]);
+    expect(like("Board Games Evening")).toEqual(["board"]);
+    expect(like("Salsa Night")).toEqual([]);
+    expect(like("Movie Night with friends")).toEqual([]);
+    expect(like("")).toEqual([]);
   });
 });

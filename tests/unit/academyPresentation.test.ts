@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { PHASES } from "../../lib/academy/bigPicture";
 import { MISSIONS } from "../../lib/academy/missions";
 import { WORKSHOP_MINUTES } from "../../lib/academy/workshop";
-import { STAGES, TOTAL_MINUTES, move, stageAt } from "../../lib/academy/presentation";
+import { CASES, STAGES, TOTAL_MINUTES, caseAt, move, stageAt } from "../../lib/academy/presentation";
 import { PERSONAS } from "../../lib/staging/people";
 
 describe("Operation MESA presentation", () => {
@@ -31,6 +31,15 @@ describe("Operation MESA presentation", () => {
     expect(move({ stage: 0, step: 0 }, -1)).toBeNull();
     expect(move({ stage: STAGES.length - 1, step: 0 }, 1)).toBeNull();
     expect(stageAt(99).key).toBe("end");
+  });
+
+  it("ends the missions with the situations: each one, then its answer", () => {
+    const at = STAGES.findIndex((s) => s.key === "cases");
+    expect(STAGES[at - 1].mission).toBe("community");
+    expect(STAGES[at + 1].key).toBe("debrief");
+    expect(STAGES[at].steps).toBe(CASES.length * 2);
+    expect(caseAt(0)).toMatchObject({ index: 0, case: CASES[0], answered: false });
+    expect(caseAt(3)).toMatchObject({ index: 1, case: CASES[1], answered: true });
   });
 
   it("asks the facilitator to play only roles the demo sign-in offers", () => {

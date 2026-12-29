@@ -15,7 +15,9 @@ import { ideaFromEarlier, type EarlierEvent, type IdeaPrefill } from "@/lib/insp
 import { cycleTimeline, type TimelineDays } from "@/lib/timeline";
 import { formatDate, formatDateTime, monthLabel } from "@/lib/dates";
 import { PartnerPicker, type Member, type Partner } from "./PartnerPicker";
-import { TitleSearch, runsNote } from "./TitleSearch";
+import { TitleSearch, runsNote } from "@/components/TitleSearch";
+import { SeriesHint } from "@/components/SeriesField";
+import { seriesFor, suggestSeriesCategory } from "@/lib/workspace";
 
 const schema = z.object({
   title: z.string().trim().min(1, "Give it a name").max(200),
@@ -69,14 +71,14 @@ export function IdeaForm({
     () => schema.refine((v) => v.proposed_date >= earliest, { path: ["proposed_date"], message: `Ideas for that month are closed – pick a date from ${formatDate(`${earliest}T12:00:00Z`)} on` }),
     [earliest]
   );
-  const { register, handleSubmit, reset, setValue, getValues, control, formState } = useForm<Values>({
+  const { register, handleSubmit, reset, setValue, setFocus, getValues, control, formState } = useForm<Values>({
     resolver: zodResolver(checked),
     defaultValues: prefill ? { ...EMPTY, ...prefill, category_id: prefill.category_id ?? "", format_id: prefill.format_id ?? "" } : EMPTY,
   });
   const e = formState.errors;
   // Read here so the form tracks them: a pick leaves the fields the member typed into alone.
   const dirty = formState.dirtyFields;
-  const [title, categoryId, formatId, date] = useWatch({ control, name: ["title", "category_id", "format_id", "proposed_date"] });
+  const [title, categoryId, pickedSeries, date, type] = useWatch({ control, name: ["title", "category_id", "format_id", "proposed_date", "type_suggestion"] });
   // Which month's schedule the idea goes into, and until when ideas for it are taken.
   const dateHint = /^\d{4}-\d{2}-\d{2}$/.test(date ?? "") && date! >= earliest
     ? `Goes into the ${monthLabel(`${date!.slice(0, 7)}-01`)} schedule – ideas for it are due ${formatDateTime(cycleTimeline(`${date!.slice(0, 7)}-01`, days).ideasDue)}.`
@@ -93,15 +95,18 @@ export function IdeaForm({
 
   const suggested = useMemo(() => suggestCategory({ title: title ?? "" }, categories)?.id ?? "", [title, categories]);
   useEffect(() => {
-    if (picked || formatId) return;
+    if (picked || pickedSeries) return;
     if (suggested !== getValues("category_id")) setValue("category_id", suggested);
-  }, [suggested, picked, formatId, getValues, setValue]);
+  }, [suggested, picked, pickedSeries, getValues, setValue]);
 
   // The earlier event this idea runs again: picked from the title's list, or the one "Propose this again" came from.
   const [source, setSource] = useState<EarlierEvent | null>(() =>
     prefill ? (earlier.find((g) => (prefill.format_id ? g.format?.id === prefill.format_id : g.key === `t:${formatKey(prefill.title)}`)) ?? null) : null
   );
   const [categoryByHand, setCategoryByHand] = useState(false);
+  // The series: the one picked, else the one of this name – as when the idea is accepted (2026-12-29).
+  const place = suggestSeriesCategory({ title: title ?? "", type: type || "standard", audience: "everyone", startsAt: `${date || earliest}T12:00:00Z`, endsAt: null, category: categories.find((c) => c.id === categoryId)?.name ?? null });
+  const formatId = pickedSeries || (title?.trim() ? seriesFor(title, place, formats).series?.id : "") || "";
 
   function pickEarlier(g: EarlierEvent, keepTitle = false) {
     const fill = ideaFromEarlier(g, earliest);
@@ -121,6 +126,11 @@ export function IdeaForm({
   function unlink() {
     setSource(null);
     setValue("format_id", "");
+    // The same name would lead back to the same series.
+    if (source && getValues("title") === source.name) {
+      setValue("title", "");
+      setFocus("title");
+    }
   }
 
   /** Picked in the field: as from the title's list, or – for a series that has not run yet – with what it usually is. */
@@ -145,7 +155,7 @@ export function IdeaForm({
       className="space-y-6"
       onSubmit={handleSubmit((v) => {
         const p = checked.parse(v);
-        run(proposeIdea, { ...p, type_suggestion: p.type_suggestion || null, category_id: p.category_id || null, format_id: p.format_id || null, partners }, () => {
+        run(proposeIdea, { ...p, type_suggestion: p.type_suggestion || null, category_id: p.category_id || null, format_id: formatId || null, partners }, () => {
           setPicked(false);
           setSource(null);
           setCategoryByHand(false);
@@ -192,8 +202,9 @@ export function IdeaForm({
           />
         </Field>
         {formats.length > 0 && (
-          <Field label="Series" htmlFor="idea-series" hint={formatId ? undefined : "Only if this event ran before, such as Karaoke or a trip to Salzburg. Otherwise leave it."}>
-            <FormatSelect id="idea-series" formats={formats} categories={categories} value={formatId ?? ""} onChange={pickSeries} empty="None – something new" />
+          <Field label="Series" htmlFor="idea-series" hint={formatId && !pickedSeries ? "Filled in from the title." : undefined}>
+            <FormatSelect id="idea-series" clearable={!!pickedSeries} formats={formats} categories={categories} value={formatId ?? ""} onChange={pickSeries} like={title ?? ""} empty={source && !formatId ? `New series “${source.name}”` : undefined} />
+            {!formatId && !source && <SeriesHint title={title ?? ""} category={place} formats={formats} onPick={pickSeries} />}
             {formatId && <DescriptionPeek formatId={formatId} title={formats.find((f) => f.id === formatId)?.name ?? "this event"} />}
           </Field>
         )}

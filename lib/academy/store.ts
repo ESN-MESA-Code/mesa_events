@@ -3,110 +3,91 @@
 // MESA Academy's state in this browser only (localStorage), like the
 // orientation card on Home. No account data, no database: tutorial progress
 // is not worth a schema change, and a member who switches device simply
-// ticks again.
+// does it again.
 //
 // Kept apart from the mission texts (lib/academy/missions.ts) on purpose: the
-// mission bar (components/academy/MissionBar.tsx) reads it on every app page,
+// guide (components/academy/MissionBar.tsx) reads it on every app page,
 // so it must stay small.
 import type { Ask, MissionId } from "./types";
 
 const KEY = "mesa-academy-v1";
 
-/** The part whose tasks the member is doing in MESA, copied so the mission bar needs no mission texts. */
+/** One thing to do in the guide: a task with its question, or the part's own question (no text). */
+export interface Step {
+  /** Its progress id ("basecamp:read-home:figures"). */
+  id: string;
+  text?: string;
+  href?: string;
+  spot?: string;
+  ask: Ask;
+}
+
+/** The part a member is doing, copied so the guide needs no mission texts. */
 export interface Doing {
+  /** 2 since 2026-12-29. Older ones may name parts that are gone, so they are dropped. */
+  v: 2;
   mission: MissionId;
   /** "02" */
   number: string;
-  workflow: string;
-  /** The part's title. */
   part: string;
-  /** What the part is for – the bar's first card. */
-  intro?: string;
-  /** What happens next – the bar's last card. */
-  outro?: string;
-  /** The intro has been read. */
-  introSeen?: boolean;
-  /** Folded to a small pill; the member opens it again when ready. */
+  /** The part's title. */
+  title: string;
+  steps: Step[];
+  /** The step on screen; steps.length once all are done. */
+  at: number;
+  /** The mission's next part. */
+  next?: { id: string; title: string };
+  /** Folded to a small pill. */
   minimised?: boolean;
-  /** How many tasks were already ticked when the part was started (the bar says so once). */
-  doneBefore?: number;
-  tasks: Array<{ id: string; text: string; href?: string; ask?: Ask; tell?: string; spot?: string; phone?: string }>;
-  safety?: string;
 }
 
 export interface AcademyState {
-  /** Ids of ticked tasks ("basecamp:read-home:figures"), checks answered right ("basecamp:m1-inbox"), bonuses ("basecamp:bonus"). */
+  /** Ids of tasks done ("basecamp:read-home:figures") and questions answered right ("basecamp:m1-inbox"). Ids of parts that are gone stay and count nothing. */
   done: string[];
   /** The last mission opened, for "Continue". */
   last?: MissionId;
-  /** Paths opened under Choose your path. */
-  paths?: string[];
-  /** Shown in the mission bar while set. */
+  /** Shown in the guide while set. */
   doing?: Doing;
-  /**
-   * Badges once earned stay earned, even when a mission later grows (the
-   * scenarios, 2026-12-21). Missing in progress saved before then: derived
-   * from it on first read (lib/academy/progress.ts, earnedBadges).
-   */
+  /** Missions once finished stay finished, also when they change later. (Named after the badges there were until 2026-12-29.) */
   earned?: MissionId[];
 }
 
 export const EMPTY: AcademyState = { done: [] };
+
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; state: AcademyState } = { raw: null, state: EMPTY };
 
 const str = (x: unknown): x is string => typeof x === "string";
 
-/**
- * Parts that moved to another mission keep their ticks (2026-12-26: proposing
- * an idea went from Mission 05 to 02, the order of an event's life).
- */
-const MOVED = [["community:idea:", "events:idea:"]] as const;
-const moved = (id: string) => MOVED.reduce((x, [from, to]) => (x.startsWith(from) ? to + x.slice(from.length) : x), id);
+/** Parts that moved to another mission keep their ticks (2026-12-26: the idea went from Mission 05 to 02). */
+const moved = (id: string) => id.replace(/^community:idea:/, "events:idea:");
 
-const optStr = (x: unknown) => (str(x) ? x : undefined);
-
-function parseAsk(x: unknown): Ask | undefined | null {
-  if (x === undefined) return undefined;
-  if (!x || typeof x !== "object") return null;
+function isAsk(x: unknown): x is Ask {
+  if (!x || typeof x !== "object") return false;
   const a = x as Record<string, unknown>;
-  if (!str(a.question)) return null;
-  if (a.kind === "text" && str(a.reveal)) return { kind: "text", question: a.question, reveal: a.reveal, placeholder: optStr(a.placeholder) };
-  if (a.kind === "number" && typeof a.answer === "number" && str(a.right) && str(a.hint)) return { kind: "number", question: a.question, answer: a.answer, unit: optStr(a.unit), right: a.right, hint: a.hint };
-  if (a.kind === "choice" && Array.isArray(a.choices) && a.choices.length > 1) {
-    const choices = a.choices.map((c) => (c && typeof c === "object" && str(c.text) && str(c.feedback) ? { text: c.text, feedback: c.feedback, correct: c.correct === true || undefined } : null));
-    if (choices.every((c) => c) && choices.some((c) => c!.correct)) return { kind: "choice", question: a.question, choices: choices as Array<{ text: string; feedback: string; correct?: boolean }> };
-  }
-  return null;
+  if (!str(a.question)) return false;
+  if (a.kind === "number") return typeof a.answer === "number" && str(a.unit) && str(a.right) && str(a.hint);
+  return a.kind === "choice" && Array.isArray(a.choices) && a.choices.every((c) => c && str(c.text) && str(c.feedback)) && a.choices.some((c) => c.correct === true);
 }
 
-/** A stored "doing" only if every field is what the bar expects – anything else is dropped, never shown half. */
+const isStep = (x: unknown): x is Step => {
+  if (!x || typeof x !== "object") return false;
+  const s = x as Record<string, unknown>;
+  // Only links inside MESA.
+  const link = s.href === undefined || (str(s.href) && /^\/(?!\/)/.test(s.href));
+  return str(s.id) && (s.text === undefined || str(s.text)) && (s.spot === undefined || str(s.spot)) && link && isAsk(s.ask);
+};
+
+/** A stored "doing" only if every field is what the guide expects – anything else is dropped, never shown half. */
 function parseDoing(x: unknown): Doing | undefined {
   if (!x || typeof x !== "object") return undefined;
   const d = x as Record<string, unknown>;
-  if (!str(d.mission) || !str(d.number) || !str(d.workflow) || !str(d.part) || !Array.isArray(d.tasks) || d.tasks.length === 0) return undefined;
-  const tasks: Doing["tasks"] = [];
-  for (const t of d.tasks) {
-    if (!t || typeof t !== "object" || !str(t.id) || !str(t.text)) return undefined;
-    const ask = parseAsk(t.ask);
-    if (ask === null) return undefined;
-    // Only links inside MESA.
-    tasks.push({ id: t.id, text: t.text, href: str(t.href) && t.href.startsWith("/") && !t.href.startsWith("//") ? t.href : undefined, ask, tell: optStr(t.tell), spot: optStr(t.spot), phone: optStr(t.phone) });
-  }
-  const from = moved(`${d.mission}:${d.workflow}:`).split(":")[0];
-  return {
-    mission: from as MissionId,
-    number: from === d.mission ? d.number : "02",
-    workflow: d.workflow,
-    part: d.part,
-    intro: optStr(d.intro),
-    outro: optStr(d.outro),
-    introSeen: d.introSeen === true,
-    minimised: d.minimised === true || undefined,
-    doneBefore: typeof d.doneBefore === "number" && d.doneBefore >= 0 ? d.doneBefore : undefined,
-    tasks,
-    safety: optStr(d.safety),
-  };
+  if (d.v !== 2 || !str(d.mission) || !str(d.number) || !str(d.part) || !str(d.title)) return undefined;
+  if (!Array.isArray(d.steps) || !d.steps.length || !d.steps.every(isStep)) return undefined;
+  if (!Number.isInteger(d.at) || (d.at as number) < 0 || (d.at as number) > d.steps.length) return undefined;
+  const n = d.next as Doing["next"];
+  if (n !== undefined && !(n && str(n.id) && str(n.title))) return undefined;
+  return x as Doing;
 }
 
 export function read(): AcademyState {
@@ -125,7 +106,6 @@ export function read(): AcademyState {
       state = {
         done: [...new Set<string>(parsed.done.filter(str).map(moved))],
         last: parsed.last,
-        paths: Array.isArray(parsed.paths) ? parsed.paths.filter(str) : [],
         doing: parseDoing(parsed.doing),
         earned: Array.isArray(parsed.earned) ? parsed.earned.filter(str) : undefined,
       };

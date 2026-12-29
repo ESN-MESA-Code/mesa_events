@@ -7,7 +7,8 @@
 // folder path; lib/jobs/workspace.ts writes them.
 import { berlinDate, formatCents, formatDateTime } from "@/lib/dates";
 import { escapeHtml } from "@/lib/description/template";
-import { formatKey } from "@/lib/formats";
+import { flatName, seriesTitle } from "@/lib/folderName";
+import { formatKey, formatName, seriesNamed, type Format } from "@/lib/formats";
 import { photoFolderName, semesterFolderName } from "@/lib/photos";
 
 export const DESCRIPTION_DOC = "Event description";
@@ -84,6 +85,22 @@ export function likelySeries<S extends Series>(names: readonly string[], categor
     if (hits.length) return near.length === 1 ? near[0]! : hits.length === 1 ? hits[0]! : null;
   }
   return null;
+}
+
+/**
+ * The series an event joins by its name alone, and the name of a new one otherwise (2026-12-29): "Day trip to Salzburg"
+ * joins "Salzburg" – but a hike there, or a weekend, does not, and starts "Hike to Salzburg". A cause says so in its name.
+ */
+export const CAUSE = " (Social Impact)";
+export function seriesFor<F extends Pick<Format, "id" | "name" | "active" | "merged_into" | "place">>(title: string, category: string, formats: readonly F[], cause = false): { series: F | null; name: string } {
+  const both = (names: string[]) => names.flatMap((n) => [n, n + CAUSE]);
+  const fresh = (name: string) => ({ series: null, name: cause ? name + CAUSE : name });
+  const plain = (seriesTitle(formatName(destinationOf(title))) ?? "").slice(0, 80).trim() || flatName(title);
+  const exact = seriesNamed(both([title, formatName(title)]), formats);
+  if (exact) return { series: exact, name: exact.name };
+  const short = seriesNamed(both([plain]), formats);
+  if (!short) return fresh(plain);
+  return (short.place?.category ?? category) === category ? { series: short, name: short.name } : fresh(flatName(formatName(title)).slice(0, 80).trim());
 }
 
 export interface WorkspaceFile {

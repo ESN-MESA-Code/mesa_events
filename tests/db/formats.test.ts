@@ -1,6 +1,6 @@
 // Event categories and formats (round 2026-11-01): a format brings its
 // category, only the Events team sorts events, accepting an idea keeps its
-// category and format, sorting past events in bulk, merging formats, and
+// category and format, no event left without a series, merging formats, and
 // Get inspired returning both.
 import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import { TEST_TAG, USERS, admin, as, createCycle, createEvent, daysFromNow, hour
 import { actionContext } from "./actionContext";
 import * as P from "@/lib/actions/planning";
 import * as F from "@/lib/actions/formats";
+import { settleLeftOver } from "@/lib/actions/series";
 import { emptyFields, seriesText } from "@/lib/description/template";
 
 const tag = crypto.randomUUID().slice(0, 8);
@@ -72,7 +73,7 @@ describe("only the Events team sorts events", () => {
     const r = await P.updateEvent(await actionContext(USERS.oc), { id: ev.id, format_id: format });
     expect(r.ok).toBe(false);
     const e = await P.updateEvent(await actionContext(USERS.events), { id: ev.id, format_id: format });
-    expect(e.ok).toBe(true);
+    if (!e.ok) throw new Error(e.message);
     expect((await admin.from("events").select("category_id").eq("id", ev.id).single()).data!.category_id).toBe(hiking);
   });
 
@@ -80,8 +81,6 @@ describe("only the Events team sorts events", () => {
     const r = await F.createFormat(await actionContext(USERS.member), { name: name("nope"), category_id: null, type: "standard", helpers_needed: 2 });
     expect(r.ok).toBe(false);
     expect((await (await as(USERS.member)).from("event_formats").insert({ name: name("nope") })).error).not.toBeNull();
-    const sort = await (await as(USERS.member)).rpc("sort_past_events", { items: [] });
-    expect(sort.error?.message).toMatch(/Only the Events team/);
   });
 });
 
@@ -106,44 +105,41 @@ describe("accepting an idea", () => {
     const a = await P.acceptIdea(await actionContext(USERS.events), { idea_id: r.data.id, cycle_id: cycle.id, type: "standard", starts_at: `${cycle.month.slice(0, 7)}-11T20:00`, category_id: party });
     if (!a.ok) throw new Error(a.message);
     events.push(a.data.event_id);
-    expect((await admin.from("events").select("category_id, format_id").eq("id", a.data.event_id).single()).data).toEqual({ category_id: party, format_id: null });
+    expect((await admin.from("events").select("category_id, event_formats(name)").eq("id", a.data.event_id).single()).data).toEqual({ category_id: party, event_formats: { name: name("a party") } });
   });
 });
 
-describe("sorting past events and merging formats", () => {
-  it("one call: a new format for a group, a category for one-offs; a known name joins its format", async () => {
+describe("no event without a series; merging series", () => {
+  it("what is left over gets its series as a new event would: the name's one, runs of one event together, one-offs too", async () => {
+    const mine = `${TEST_TAG}-left-${tag}`;
     const past: string[] = [];
-    for (const t of ["Language Café", "Language Café", "Pub crawl"]) {
-      const { data } = await admin.from("events").insert({ title: name(t), starts_at: hoursFromNow(-24 * (past.length + 2)), status: "completed", created_by: TEST_TAG }).select("id").single();
+    for (const [title, days] of [[name("Language Café"), 3], [`${name("Language Café")} – Oct WiSe25`, 30], [name("Pub crawl"), 5], [name("partnachklamm HIKE"), 9]] as const) {
+      const { data } = await admin.from("events").insert({ title, starts_at: daysFromNow(-days), status: "completed", source: "bot_archive", archive_ref: `${tag}-${days}`, created_by: mine }).select("id").single();
       past.push(data!.id);
     }
     events.push(...past);
-    const { data: lang } = await admin.from("event_categories").select("id").eq("name", "Language & Meet-ups").single();
-    const r = await F.sortPastEvents(await actionContext(USERS.events), {
-      items: [
-        { event_ids: past.slice(0, 2), category_id: lang!.id, format_id: null, new_format: { name: name("Language Café"), type: "standard", helpers_needed: 2, location: null } },
-        { event_ids: [past[2]], category_id: party, format_id: null, new_format: null },
-      ],
-    });
-    if (!r.ok) throw new Error(r.message);
-    expect(r.data.sorted).toBe(3);
-    const { data: rows } = await admin.from("events").select("id, category_id, format_id").in("id", past);
+    expect(await settleLeftOver({ supabase: admin }, { createdBy: mine })).toBe(4);
+    expect(await settleLeftOver({ supabase: admin }, { createdBy: mine })).toBe(0);
+    const { data: rows } = await admin.from("events").select("id, category_id, format_id, event_formats(name, category_id)").in("id", past);
     const byId = new Map(rows!.map((e) => [e.id, e]));
     const langFormat = byId.get(past[0])!.format_id;
-    expect(langFormat).not.toBeNull();
-    expect(byId.get(past[1])).toMatchObject({ format_id: langFormat, category_id: lang!.id });
-    expect(byId.get(past[2])).toMatchObject({ format_id: null, category_id: party });
-    expect((await admin.from("event_formats").select("category_id").eq("id", langFormat!).single()).data!.category_id).toBe(lang!.id);
+    expect(byId.get(past[0])!.event_formats!.name).toBe(name("Language Café"));
+    expect(byId.get(past[1])!.format_id).toBe(langFormat);
+    expect(byId.get(past[2])!.event_formats).toEqual({ name: name("Pub crawl"), category_id: null });
+    expect(byId.get(past[3])).toMatchObject({ format_id: format, category_id: hiking });
 
-    // The same name again (other case) joins the existing format.
-    const again = await F.sortPastEvents(await actionContext(USERS.events), { items: [{ event_ids: [past[2]], category_id: null, format_id: null, new_format: { name: name("language café").toLowerCase(), type: "standard", helpers_needed: 2, location: null } }] });
-    if (!again.ok) throw new Error(again.message);
-    expect((await admin.from("events").select("format_id").eq("id", past[2]).single()).data!.format_id).toBe(langFormat);
+    // The category given to the series later is its events' too, where they have none.
+    await admin.from("events").update({ category_id: hiking }).eq("id", past[1]);
+    const lang = (await admin.from("event_formats").select("name, type, helpers_needed").eq("id", langFormat!).single()).data!;
+    const u = await F.updateFormat(await actionContext(USERS.events), { id: langFormat!, ...lang, category_id: party });
+    if (!u.ok) throw new Error(u.message);
+    const category = async (id: string) => (await admin.from("events").select("category_id").eq("id", id).single()).data!.category_id;
+    expect([await category(past[0]), await category(past[1])]).toEqual([party, hiking]);
 
     // Merging: the runs move, the old format is hidden.
     const m = await F.mergeFormats(await actionContext(USERS.events), { from: langFormat!, into: format });
     if (!m.ok) throw new Error(m.message);
-    expect(m.data.moved).toBe(3);
+    expect(m.data.moved).toBe(2);
     expect((await admin.from("event_formats").select("active").eq("id", langFormat!).single()).data!.active).toBe(false);
     expect((await F.mergeFormats(await actionContext(USERS.events), { from: format, into: format })).ok).toBe(false);
   });

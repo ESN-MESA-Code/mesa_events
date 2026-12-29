@@ -3,11 +3,18 @@
 // offer only the active ones (sortedCategories, activeFormats).
 import type { Db } from "@/lib/supabase/session";
 import type { Category, Format } from "@/lib/formats";
+import type { PastEvent } from "@/lib/inspiration";
 
 export async function loadSorting(supabase: Db): Promise<{ categories: Category[]; formats: Format[] }> {
   const [{ data: categories }, { data: formats }] = await Promise.all([
     supabase.from("event_categories").select("id, name, emoji, esn_type, keywords, active, sort").order("sort"),
-    supabase.from("event_formats").select("id, name, category_id, type, helpers_needed, location, meeting_point, active, album_type, place:drive_series(category, name)").order("name"),
+    supabase.from("event_formats").select("id, name, category_id, type, helpers_needed, location, meeting_point, active, merged_into, album_type, place:drive_series(category, name)").order("name"),
   ]);
   return { categories: categories ?? [], formats: formats ?? [] };
+}
+
+/** The earlier events a form's title offers (lib/inspiration.ts earlierEvents), without their texts. */
+export async function loadPast(supabase: Db): Promise<PastEvent[]> {
+  const { data } = await supabase.rpc("inspiration_events");
+  return ((data ?? []) as PastEvent[]).map((e) => ({ ...e, hook: "", intro: "", venue: "", price: "", photo_folder_url: null }));
 }

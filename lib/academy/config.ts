@@ -27,8 +27,8 @@ export const ACADEMY_CONFIG = {
   generalHelp: null as string | null,
   /**
    * How a member gets more involved beyond helping – joining the Events,
-   * Comms, Finance or HR team, or a board role. Shown in "Your first 30 days"
-   * (lib/academy/first30.ts).
+   * Comms, Finance or HR team, or a board role. Shown under
+   * the big picture.
    */
   getInvolved: "These positions are elected: you can stand for one at the elections, but you can't join a team by yourself." as string | null,
 };

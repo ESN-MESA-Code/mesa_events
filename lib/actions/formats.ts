@@ -1,8 +1,9 @@
 // Event categories and formats (round 2026-11-01): the Events team keeps
 // the categories (never deleted, only hidden) and the formats (recurring
-// events), and sorts past events into them. RLS and the RPCs check again.
+// events). RLS and the RPCs check again.
 import { z } from "zod";
 import { dbError, defineAction, forbidden, notFound, PAGES, requireRole, uuid, ActionError } from "@/lib/actions/core";
+import { moveToSeries } from "@/lib/actions/series";
 import { ALBUM_TYPES } from "@/lib/albumType";
 import { SERIES_TEXT_FIELDS } from "@/lib/description/template";
 import { EVENT_TYPES } from "@/lib/labels";
@@ -142,26 +143,8 @@ export const keepSeriesText = defineAction(z.object({ event_id: uuid }), async (
   dbError(error);
 }, { revalidate: [PAGES.event] });
 
-// ── Sorting events ──────────────────────────────────────────────────────────
-
-const sortItem = z.object({
-  event_ids: z.array(uuid).min(1).max(500),
-  category_id: uuid.nullable(),
-  format_id: uuid.nullable(),
-  new_format: z.object({ name: name.max(200), type: eventType, helpers_needed: z.number().int().min(0).max(50), location: z.string().trim().max(300).nullable() }).nullable(),
-});
-
-/** Events to a category and an existing or new format, many groups at once (one transaction). */
-export const sortPastEvents = defineAction(z.object({ items: z.array(sortItem).min(1).max(1000) }), async (ctx, i) => {
+/** One event to another series, or – null – to one of its own. */
+export const moveEvent = defineAction(z.object({ event_id: uuid, format_id: uuid.nullable() }), async (ctx, i) => {
   requireRole(ctx, "events");
-  const { data, error } = await ctx.supabase.rpc("sort_past_events", { items: i.items });
-  duplicate(error, "series");
-  return { sorted: data as number };
-}, { revalidate: SORTED });
-
-/** Takes events out of their format (they keep their category). */
-export const unlinkEvents = defineAction(z.object({ event_ids: z.array(uuid).min(1).max(500) }), async (ctx, i) => {
-  requireRole(ctx, "events");
-  const { error } = await ctx.supabase.from("events").update({ format_id: null }).in("id", i.event_ids);
-  dbError(error);
+  await moveToSeries(ctx, i.event_id, i.format_id);
 }, { revalidate: SORTED });

@@ -2761,6 +2761,72 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **Not in this step:** the app does not list semesters or tags, and
   shows no imported editions. It never changes what people put into the folders.
 
+## 2026-12-29 – The series is settled with the idea, never on the event's page
+
+- OCs and helpers were asked which series their event belongs to; it confused them. The event's pages show and ask
+  nothing about it any more: not the overview, the Playbook, the description's side box, the checklist or the Chat card.
+- `settle_event_series()` settles it when the event is made: an accepted idea, an event added to the plan, a big or
+  internal event (HR and the Board could not before), "Run it again". A correction is the Events team's: the month's
+  schedule, or Team → Events → Series.
+- **Every event is in a series.** The first time nobody knows whether an event comes back, so nobody is asked: it joins
+  the series of its name, or starts one. Only the same name joins by itself (a merged series' name leads to the one that
+  took it over, `event_formats.merged_into`); for one that looks alike the form asks, because the wrong series brings the
+  wrong checklist and folder. A town's name counts only in the same kind of event: the hike there is not the weekend.
+  Imported events of the name without a series join along.
+- The series page lists those with a single event and no text apart ("Only one event so far"), and asks no text for them;
+  the second event moves it up. The description page does not ask about the text after a first event either.
+- "Take out" is "Move": to another series, or one of its own. A series started for that one event and left empty is merged
+  into the other.
+- One picker for series everywhere: what looks like the title first, the rest by category, searched by typing.
+- `scripts/clean-test-data.mjs` removes the empty series the tests' events started.
+- `choose_event_series()` stays in the database without a page that calls it.
+- The staging demo settles its events the same way, so none is without a place.
+- The overview: decisions on top, then "Status" with the next step on top, "Good to know" (last run, internal, big event), the
+  team, and one card "Manage event" (date, cover, cancelling). Before, each of these was a box of its own.
+
+## 2026-12-29 – Nothing to sort any more
+
+- "To sort" (events without a category, repeats without a series) came from when a series was optional. A new event has
+  one from the start and the production import brings its own, so the tab, `sortPastEvents` and `sort_past_events()` went.
+- What is left over all the same (an import by hand, a form that broke off) is settled at night by the rule of a new
+  event: job `series.settle`, `settleLeftOver()`. It is only queued when there is such an event. One-offs get a series too.
+- A series without a category is found on the Series tab ("No category" in the category filter). Setting it there gives it
+  to the series' events and ideas that have none; one set by hand stays.
+- The other filter: All, Without a text, Planned ahead, Hidden.
+
+## 2026-12-29 – Planning a month: one calendar, one side panel
+
+- The Schedule tab showed the month twice (calendar and list), ideas as bare names, "Add an event" below everything and
+  always on the 1st. Now: the calendar with the open ideas beside it (pitch, proposer, who runs it), a "+" on every day,
+  and one side panel to add, edit or decide, with the month still in view. The list is a second view, and what phones show.
+- An idea dropped on a day opens there and is confirmed; before, it was accepted at once, always for 19:00. The time is that
+  of the series' last run. Merge, move and reject are in the same panel, so the Ideas tab is not needed for them.
+- The panel says what else is on that day and whether the series is planned already. The calendar also shows what takes
+  place outside the month's schedule (big and internal events), and every day of a longer event.
+- The title searches earlier events in every form that makes an event, as in the idea form; a pick fills in the series and
+  the usual details, never over something typed. The idea form also takes the series of a title typed by hand.
+
+## 2026-12-29 – Notes in the Playbook, carried from event to event
+
+- One free text beside the lists (`event_playbooks.notes`), for what fits neither a task nor an item. The debrief alone
+  is not enough: it is the last team's only, and a team that writes none leaves the next one nothing.
+- "Copy checklist" takes the note along; it is then the new event's own, to edit. While it is word for word an earlier
+  one, the page says where it is from and asks to check it. A note already written is never replaced.
+- Lists and note may come from different events: each from the last one that has any, however far back.
+- Lists and note are saved apart, so a tick does not write over a note. Every member can read it, and the box says so.
+- Not in the Doc "Event plan and handover": that one is for planning a single event, and starts empty each time.
+
+## 2026-12-29 – Chat space and Drive folder in the event's header
+
+- Two buttons in the header, on every tab, for the event's team and the teams. They were lines at the foot of the
+  overview's Team card, below the fold, and simply missing while there was nothing to open; that card has them no more.
+- Nothing to open yet: a few words say why (`lib/eventLinks.ts`). A folder the app stopped at gives no link, only the way
+  to the Playbook, which explains it.
+- **The Playbook has no workspace card any more**: no second link, no list of files, no "Refresh", "Create it now" or
+  "Copy files" from the last run (that folder lies next to the new one in Drive). Only when somebody has to put
+  something right does a warning show there, to the event's team, the Events team and IT. `copyWorkspaceMaterial` and
+  its job stay without a button.
+
 ## 2026-12-29 – The app's Docs in Drive are not read-only any more
 
 - **Drive refuses new content for a Doc that was locked once**, also 20 seconds after unlocking it (403
@@ -2832,3 +2898,64 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **`public.leaderboard()` is dropped:** without a page since 2026-12-13, but every member could still ask the API
   for everybody's counts. The redirects of old addresses (`/leaderboard`, `/team/reliability`,
   `/team/internal/activity`, `/team/comms/esn-activities`) go too.
+
+## 2026-12-29 – MESA Academy: shorter, and doable without an event
+
+- **Every mission can be finished by every member.** Much of Mission 03 needed an event of one's own
+  (My events, Status, Playbook, Hand-in), yet every task counted for the badge. Those steps are now a
+  checklist in the Quick Reference, "When you have an event".
+- **The big picture comes first** (asked for by the user): the start button leads there, but nothing is
+  locked, because a member with a concrete question shouldn't have to click through it.
+- **Role paths and "Your first 30 days" are gone** (asked for by the user). Who does what is on the
+  big picture, which is one matrix, teams × phases (asked for by the user): the nine stages and the
+  list of teams beside it said the same again. Its days come from the timeline setting. Scenarios, XP, bonus tasks, the MESA Ready page and the practice
+  studios (except the receipt calculator) went too: the same facts stood in up to six places, and each
+  copy went out of date by itself. Old links redirect.
+- **Missions are done in the floating guide only** (asked for by the user): it asks a question about
+  each task, so there is nothing to simply tick off, and the mission's page only explains. A line
+  above the page with a checkbox was tried and dropped the same day.
+- **No badges** (asked for by the user). A mission is done or not; finished ones stay finished when it changes.
+- **The workshop's surprise challenges are a planned stage now**, "What would you do?", 4 minutes
+  before the debrief, with the four that matter in real life. Dropped: thanking a team, wishes for the
+  app and the Status steps, which the missions show already. The minutes come from the briefing and
+  Missions 01, 03 and 05, so it stays at 40.
+- **One picture per mission part, always** (asked for by the user: some parts had one, some were only
+  text). It sits between the why and the steps, and its numbers are the steps, so the separate
+  captions are gone and the steps are shorter. The calculator stands in for the picture in its part.
+  Pages for looking things up have none.
+- **Labels are tested.** Text in **bold** must be a label in the app's code
+  (`tests/unit/academyContent.test.ts`), so a renamed button fails a test instead of misleading members.
+
+## 2026-12-29 – Roster page: rows instead of cards, a person's month in colour and pattern
+
+- **Built around the Events team's order of work:** what is missing, who can take it, what does this person already
+  have, confirm. Events are rows (day, title, OC, helpers); amber is only ever a place that is free. The meter,
+  "Staffed" and the wish under every name are gone; each role has a quiet count (`1/2`).
+- **One panel on top of the events:** filters, what is missing, the strip of days, re-run and confirm. "1 event has
+  nobody" is a filter. The month's header is one line and the steps a slim track, on every page of a month; the
+  selector shows the month alone (its list still says what is to do). Six events fit on 1280 × 800.
+- **The strip of days** never speaks by colour alone: solid with "OC" = no OC, dashed with "−2" = helpers only, red
+  with an icon = nobody, green with a tick = complete, a red corner = someone double-booked. Events on the same day
+  also show when they start.
+- **A free place opens the list of who can take it**, where the volunteers are (`candidates()` in
+  `lib/rosterBoard.ts`): who asked for the role, keenest first, then whoever has least; at the end who is on another
+  event then or at their limit. They can still be placed, as before; only the blacklist rules someone out.
+- **A picked person colours the month** (`standing()`): filled with a tick = on it, dashed with a star = asked for it,
+  hatched with a warning = on another event at that time, flat = the rest. The strip says the same.
+- **The volunteers:** "assigned / max" for everyone (`4/–`: gave no limit), quick filters, and people on the blacklist
+  in a folded section of their own at the end: they are not "without an event yet".
+- **Confirming with gaps stays allowed** (`confirm_allocation()` is unchanged), but is no longer the green button: it
+  reads "Confirm incomplete roster" and its dialog lists what is dropped, short of people and double-booked. **Re-run**
+  says that it places everyone anew and how many places filled by hand it loses.
+- **"Double-booked" means at the same time**, by the allocation's rule (`timesOverlap()`). Two events on one day that
+  do not overlap are a note while placing someone, no longer red.
+- **Cancelled, dropped and past events need nobody**: they no longer count under "Needs people".
+- **Changes show at once.** Before the confirmation they are saved at once, with Undo in the message; Undo also gives
+  the OC who made room their role back. What comes back by Undo is a new row that counts as placed by the Events team
+  (`source = 'manual'`), so "brought the idea" is read from the idea (`event_fixed_people()`), not from the row. On a
+  confirmed roster the change waits 10 s as before, now visible on the event.
+- **Names are written out**; only those longer than 32 characters are shortened (`shortName()`), in full on hover, on
+  focus, to screen readers and, once picked, in the bar on top. The cross to remove someone comes up on hover and
+  focus; without a hovering pointer it is always there.
+- Rarely needed things (one more than asked for, non-crucial) are in the row's menu. On phones the volunteers are a
+  sheet. The page keeps the app's width.

@@ -11,8 +11,6 @@
 //   tags, numbers, "ESN MESA" and filler words, so "Hike to Leutaschklamm",
 //   "Hiking Trip to Leutaschklamm" and "Day Trip to Regensburg" /
 //   "Day Trip Regensburg" meet.
-// - unsortedGroups(): past events without a format, grouped by that key,
-//   with a suggested name, category and an existing format of the same name.
 // Pure (tests/unit/formats.test.ts).
 import { searchFold, searchStem, searchWords } from "@/lib/description/search";
 import type { EventType } from "@/lib/labels";
@@ -37,6 +35,8 @@ export interface Format {
   /** The usual meeting point when it is not the location (round 2026-11-02). */
   meeting_point: string | null;
   active: boolean;
+  /** Hidden by a merge: the series that took it over. */
+  merged_into?: string | null;
   /** Where its runs lie in Drive; null until somebody said so. */
   place?: { category: string; name: string } | null;
   /** The type in the names of its public photo albums; null: as suggested (lib/albumType.ts). */
@@ -97,49 +97,45 @@ export function formatKey(title: string): string {
   return words.map(searchStem).join("") || base.replace(/ /g, "");
 }
 
-export interface SortableEvent {
-  id: string;
-  title: string;
-  starts_at: string;
-  type: EventType;
-  location: string | null;
-  hook: string;
-  intro: string;
-  category_id: string | null;
-  format_id: string | null;
-}
-
-export interface UnsortedGroup<E extends SortableEvent = SortableEvent> {
-  key: string;
-  /** The name for a new format: the most used cleaned title, the newest on a tie. */
-  name: string;
-  /** Newest first. */
-  events: E[];
-  categoryId: string | null;
-  /** An existing format with the same key, to join. */
-  formatId: string | null;
-}
-
-/** Events without a format, grouped (largest groups first). */
-export function unsortedGroups<E extends SortableEvent>(events: readonly E[], formats: readonly Pick<Format, "id" | "name" | "category_id" | "active">[], categories: readonly Category[]): UnsortedGroup<E>[] {
-  const byKey = new Map<string, E[]>();
-  for (const e of [...events].filter((e) => !e.format_id).sort((a, b) => (a.starts_at < b.starts_at ? 1 : -1))) {
-    const k = formatKey(e.title);
-    byKey.set(k, [...(byKey.get(k) ?? []), e]);
+/** The series of exactly one of these names, or null; one merged into another is that other one. */
+export function seriesNamed<F extends Pick<Format, "id" | "name" | "active" | "merged_into">>(names: readonly string[], formats: readonly F[]): F | null {
+  const wanted = new Set(names.map((n) => searchFold(n)).filter(Boolean));
+  const hits = formats.filter((f) => wanted.has(searchFold(f.name)));
+  let hit: F | null = hits.find((f) => f.active) ?? hits[0] ?? null;
+  for (let i = 0; i < 20 && hit && !hit.active && hit.merged_into; i++) {
+    const next: string = hit.merged_into;
+    hit = formats.find((f) => f.id === next) ?? null;
   }
-  const formatOf = new Map<string, (typeof formats)[number]>();
-  for (const f of formats) if (f.active || !formatOf.has(formatKey(f.name))) formatOf.set(formatKey(f.name), f);
-  return [...byKey.entries()]
-    .map(([key, list]) => {
-      const counts = new Map<string, number>();
-      for (const e of list) counts.set(formatName(e.title), (counts.get(formatName(e.title)) ?? 0) + 1);
-      const name = [...counts.entries()].reduce((best, cur) => (cur[1] > best[1] ? cur : best))[0];
-      const format = formatOf.get(key) ?? null;
-      const known = list.find((e) => e.category_id)?.category_id ?? null;
-      const suggested = known ?? format?.category_id ?? list.map((e) => suggestCategory(e, categories)?.id).find(Boolean) ?? null;
-      return { key, name, events: list, categoryId: suggested, formatId: format?.id ?? null };
+  return hit;
+}
+
+/** Words that say nothing about which event it is. */
+const GENERIC = new Set(["night", "evening", "party", "visit", "tour", "city", "event", "weekend", "international", "with", "our", "for", "on", "by", "munich", "muenchen", "munchen", "social", "impact"].map(searchStem));
+const tellingWords = (name: string) =>
+  searchFold(formatName(name))
+    .split(" ")
+    .filter((w) => w.length > 1 && !/^\d+$/.test(w) && !MONTHS.test(w) && !FILLERS.has(w))
+    .map(searchStem)
+    .filter((w) => !GENERIC.has(w));
+const meets = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 5 && (a.startsWith(b) || b.startsWith(a)));
+
+/** Series that may be the same event under another name, the likeliest first: a person decides, the app only asks. */
+export function similarSeries<F extends Pick<Format, "id" | "name" | "active">>(title: string, formats: readonly F[], limit = 3): F[] {
+  const words = tellingWords(title);
+  const key = formatKey(title);
+  if (!title.trim()) return [];
+  return formats
+    .filter((f) => f.active)
+    .map((f) => {
+      const other = tellingWords(f.name);
+      const shared = words.filter((w) => other.some((o) => meets(w, o))).length;
+      const score = formatKey(f.name) === key ? 2 : shared ? shared / Math.min(words.length, other.length) + shared / Math.max(words.length, other.length) / 10 : 0;
+      return { f, score };
     })
-    .sort((a, b) => b.events.length - a.events.length || a.name.localeCompare(b.name));
+    .filter((x) => x.score > 0.6)
+    .sort((a, b) => b.score - a.score || a.f.name.localeCompare(b.f.name))
+    .slice(0, limit)
+    .map((x) => x.f);
 }
 
 /** How a format did: runs, average headcount (of the runs counted), the last run. */

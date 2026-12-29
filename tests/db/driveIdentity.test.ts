@@ -723,7 +723,7 @@ describe("renamed, moved, cancelled", () => {
     const open = await ws.ensureFolder(["Hikes", "Walks"]);
     const walks = await newSeries("Hikes", { folder_choice: open.id });
     ws.folders.get(open.id)!.shared = ["guest:reader"];
-    expect((await P.chooseEventSeries(await actionContext(USERS.oc), { event_id: e.id, series_id: await seriesAt(walks.id) })).ok).toBe(true);
+    expect((await (await as(USERS.oc)).rpc("choose_event_series", { event: e.id, series: await seriesAt(walks.id) })).error).toBeNull();
     await change(e.id, { starts_at: "2097-02-12T10:00:00Z" });
     await sync(e.id);
     expect(pathOf(ws, w)).toBe(`Local Events/${series.name}/2096 WiSe - 2097-02-12 Shared`);
@@ -970,7 +970,11 @@ describe("clean names (lib/folderName.ts)", () => {
 });
 
 describe("category / series / edition", () => {
-  const choose = async (who: (typeof USERS)[keyof typeof USERS], input: object) => P.chooseEventSeries(await actionContext(who), input);
+  type Choice = { event_id: string; series_id?: string; category?: string; name?: string; once?: boolean };
+  const choose = async (who: (typeof USERS)[keyof typeof USERS], i: Choice) => {
+    const { error } = await (await as(who)).rpc("choose_event_series", { event: i.event_id, series: i.series_id, new_category: i.category, new_name: i.name, once: i.once });
+    return error ? { ok: false as const, error: error.code === "42501" ? "forbidden" : "failed", message: error.message } : { ok: true as const };
+  };
 
   it("without a series no workspace, but the album; the team chooses, a new one for a one-off too", async () => {
     const e = await event({ title: "Berlin / Potsdam" }, null);
@@ -981,7 +985,6 @@ describe("category / series / edition", () => {
     expect((await (await as(USERS.member)).rpc("choose_event_series", { event: e.id, new_category: "Weekend Trips", new_name: "x" })).error?.code).toBe("42501");
     expect((await choose(USERS.oc, { event_id: e.id, category: "Parties", name: "x" })).ok).toBe(false);
     expect((await choose(USERS.oc, { event_id: e.id, category: "Weekend Trips", name: "  " })).ok).toBe(false);
-    expect(await choose(USERS.oc, { event_id: e.id, category: "Weekend Trips", name: "Berlin WiSe 96/97" })).toMatchObject({ ok: false });
     const name = `Berlin ${crypto.randomUUID().slice(0, 6)}x`;
     expect((await choose(USERS.oc, { event_id: e.id, category: "Weekend Trips", name: ` ${name.replace(" ", "  ")} ` })).ok).toBe(true);
     await sync(e.id);
@@ -1431,7 +1434,7 @@ describe("category / series / edition", () => {
 
   it("a helper says it the first time, for this event alone; to change it is the OC's and the Events team's", async () => {
     const [other, third] = [await newSeries("Hikes"), await newSeries("Hikes")];
-    const no = async (who: (typeof USERS)[keyof typeof USERS], id: string, input: object, why: RegExp) => expect(await choose(who, { event_id: id, ...input })).toMatchObject({ ok: false, message: expect.stringMatching(why) });
+    const no = async (who: (typeof USERS)[keyof typeof USERS], id: string, input: Omit<Choice, "event_id">, why: RegExp) => expect(await choose(who, { event_id: id, ...input })).toMatchObject({ ok: false, message: expect.stringMatching(why) });
     await withSeries({}, (unbound) =>
       withSeries({ drive_series_id: third.id, active: false }, async (hidden) => {
         const e = await event({}, null);
@@ -1491,7 +1494,7 @@ describe("category / series / edition", () => {
             expect((await wsRow(e.id))!.series_id).toBe(of);
           }
           const folders = ws.folders.size;
-          for (const [title, suggested] of [[`Hamburg ${tag}x`, h], [`Berlin ${tag}x`, b], ["Vienna", null]] as const) {
+          for (const [title, suggested] of [[`Hamburg ${tag}x`, h], [`Berlin ${tag}x`, b], [`Vienna ${tag}x`, null]] as const) {
             const e = await trip(title, null);
             expect(await sync(e.id)).toEqual({ stopped: "series" });
             const c = await choice(e.id);

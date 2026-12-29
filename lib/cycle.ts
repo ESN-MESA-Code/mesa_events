@@ -200,7 +200,13 @@ export function cycleProgress(f: CycleFacts): CycleProgress {
         dates: early ? undefined : `by ${milestoneDay(t.ideasDue)}`,
         ideas: early ? undefined : `ideas by ${milestoneDay(t.ideasDue)}`,
         schedule: early ? undefined : `by ${milestoneDay(t.formOpens)}`,
-        form: early ? `opened early · until ${milestoneDay(f.formClosesAt!)}` : dayRange(t.formOpens, f.formClosesAt ?? t.formCloses),
+        // Short: it stands under the step's name, on one line (2026-12-29).
+        form:
+          at > STEP_ORDER.indexOf("form") && f.formClosesAt
+            ? `closed ${milestoneDay(f.formClosesAt)}`
+            : early
+              ? `until ${milestoneDay(f.formClosesAt!)}`
+              : dayRange(t.formOpens, f.formClosesAt ?? t.formCloses),
         roster: `by ${milestoneDay(t.rosterDue)}`,
         descriptions: `by ${milestoneDay(f.descriptionDeadline ?? t.descriptionsDue)}`,
       }

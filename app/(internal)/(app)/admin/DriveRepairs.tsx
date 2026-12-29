@@ -34,7 +34,7 @@ export function DriveRepairs({ events, albums }: { events: Repair[]; albums: { a
           {events.map((e) => (
             <li key={e.event_id} className="space-y-1 py-3 text-sm first:pt-0 last:pb-0">
               <p>
-                <Link href={`/events/${e.event_id}/${e.photos_problem ? "hand-in#photos" : "playbook?files=open#workspace"}`} className="font-medium text-gray-900 hover:underline">
+                <Link href={`/events/${e.event_id}/${e.photos_problem ? "hand-in#photos" : "playbook#workspace"}`} className="font-medium text-gray-900 hover:underline">
                   {e.title}
                 </Link>{" "}
                 <span className="text-xs text-gray-500">· {formatShortDate(e.starts_at)}</span>
@@ -54,7 +54,7 @@ export function DriveRepairs({ events, albums }: { events: Repair[]; albums: { a
                   ) : (
                     <>
                       {e.workspace_url && <Drive href={e.workspace_url}>Workspace</Drive>}{" "}
-                      <Link href={`/events/${e.event_id}/playbook?files=open#workspace`} className="font-medium text-esn hover:underline">
+                      <Link href={`/events/${e.event_id}/playbook#workspace`} className="font-medium text-esn hover:underline">
                         Decide on the Playbook tab
                       </Link>
                     </>

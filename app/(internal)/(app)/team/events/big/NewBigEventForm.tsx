@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
 import { NO_SERIES, SeriesField, seriesInput } from "@/components/SeriesField";
+import { TitleSearch } from "@/components/TitleSearch";
+import { earlierEvents, type PastEvent } from "@/lib/inspiration";
 import type { EventType } from "@/lib/labels";
 import type { Category, Format } from "@/lib/formats";
 import { createBigEvent } from "@/app/actions/bigEvents";
@@ -15,13 +17,20 @@ import { createBigEvent } from "@/app/actions/bigEvents";
  * (round 2026-12-20): what, when, where, how many people it needs and when
  * the description is due. It starts as a draft only the team sees.
  */
-export function NewBigEventForm({ categories, formats }: { categories: Category[]; formats: Format[] }) {
+export function NewBigEventForm({ categories, formats, past }: { categories: Category[]; formats: Format[]; past: PastEvent[] }) {
+  const earlier = useMemo(() => earlierEvents(past, formats), [past, formats]);
   const router = useRouter();
   const { run, pending, error } = useAction();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: "", type: "weekend_trip", starts: "", ends: "", location: "", ocs: "2", helpers: "2", capacity: "", deadline: "" });
   const [series, setSeries] = useState(NO_SERIES);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  const pickSeries = (next: typeof NO_SERIES) => {
+    const s = next.formatId !== series.formatId ? formats.find((x) => x.id === next.formatId) : undefined;
+    setSeries(next);
+    if (s) setF((x) => ({ ...x, title: x.title || s.name, type: ["weekend_trip", "special"].includes(s.type) ? s.type : x.type, location: x.location || s.location || "" }));
+  };
 
   if (!open) {
     return (
@@ -62,15 +71,22 @@ export function NewBigEventForm({ categories, formats }: { categories: Category[
         categories={categories}
         value={series}
         event={{ title: f.title, type: f.type as EventType, startsAt: f.starts, endsAt: f.ends, categoryId: "" }}
-        onChange={(next) => {
-          const s = next.formatId !== series.formatId ? formats.find((x) => x.id === next.formatId) : undefined;
-          setSeries(next);
-          if (s) setF((x) => ({ ...x, title: x.title || s.name, type: ["weekend_trip", "special"].includes(s.type) ? s.type : x.type, location: x.location || s.location || "" }));
-        }}
+        onChange={pickSeries}
       />
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Field label="Name" htmlFor="be-title">
-          <Input id="be-title" value={f.title} onChange={set("title")} placeholder="Weekend in Prague" required />
+          <TitleSearch
+            id="be-title"
+            field={{ value: f.title, onChange: set("title"), required: true }}
+            text={f.title}
+            options={earlier}
+            categories={categories}
+            placeholder="Weekend in Prague"
+            onPick={(g) => {
+              setF((x) => ({ ...x, title: g.name }));
+              pickSeries({ formatId: g.format?.id ?? "", place: "" });
+            }}
+          />
         </Field>
         <Field label="Kind" htmlFor="be-type">
           <Select id="be-type" value={f.type} onChange={set("type")}>

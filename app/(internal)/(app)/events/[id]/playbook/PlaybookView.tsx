@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, CircleCheck, CircleSlash, Lightbulb, Package, Phone, PiggyBank, RefreshCw, ThumbsDown, ThumbsUp, Timer, Users } from "lucide-react";
+import { ChevronRight, CircleCheck, CircleSlash, Lightbulb, Package, Phone, PiggyBank, StickyNote, RefreshCw, ThumbsDown, ThumbsUp, Timer, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { formatCents } from "@/lib/dates";
 import { plural } from "@/lib/plural";
@@ -173,6 +173,7 @@ export function RunCard({
           <Note icon={PiggyBank} title="Money" text={d!.money_note} small />
         </div>
       )}
+      {p.notes && <Note icon={StickyNote} title="Notes" text={p.notes} />}
       {lists &&
         (listsOpen || !d ? (
           lists

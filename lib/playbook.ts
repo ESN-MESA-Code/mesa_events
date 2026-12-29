@@ -6,12 +6,11 @@
 // (or, without a format, the same name: formatKey()) shows the latest
 // playbooks of its earlier runs and can take over their lists.
 import { suggestAlbumType } from "@/lib/albumType";
-import { folderUsable } from "@/lib/driveProblems";
 import { seriesTitle } from "@/lib/folderName";
 import { formatKey, formatName, type Category, type Format } from "@/lib/formats";
 import { loadSorting } from "@/lib/sortingLoad";
 import { berlinDate } from "@/lib/dates";
-import { copyable, destinationOf, likelySeries, suggestSeriesCategory, type Series, type SeriesCategory, type WorkspaceFile } from "@/lib/workspace";
+import { CAUSE, destinationOf, likelySeries, suggestSeriesCategory, type Series, type SeriesCategory, type WorkspaceFile } from "@/lib/workspace";
 import type { Db } from "@/lib/supabase/session";
 
 export type Verdict = "again" | "changes" | "not_again";
@@ -36,10 +35,14 @@ export interface PrepStep {
   done: boolean;
 }
 
-/** The lists planned before the event (event_playbooks). */
+export const NOTES_MAX = 2000;
+
+/** The lists planned before the event, and the notes beside them (event_playbooks). */
 export interface Playbook {
   materials: Material[];
   prep: PrepStep[];
+  /** Free text, for what does not fit into the lists. */
+  notes: string;
   copied_from: string | null;
   updated_at: string | null;
   updated_by: string | null;
@@ -112,6 +115,7 @@ export function leadLabel(days: number): string {
 export const EMPTY_PLAYBOOK: Playbook = {
   materials: [],
   prep: [],
+  notes: "",
   copied_from: null,
   updated_at: null,
   updated_by: null,
@@ -133,6 +137,7 @@ export function coercePlaybook(row: Record<string, unknown> | null | undefined):
       .filter((p): p is Record<string, unknown> => !!p && typeof p === "object")
       .map((p) => ({ task: str(p.task), lead_days: Math.max(0, Math.min(180, Number(p.lead_days) || 0)), done: p.done === true }))
       .filter((p) => p.task.trim()),
+    notes: str(row.notes).trim(),
     copied_from: typeof row.copied_from === "string" ? row.copied_from : null,
     updated_at: typeof row.updated_at === "string" ? row.updated_at : null,
     updated_by: typeof row.updated_by === "string" ? row.updated_by : null,
@@ -156,12 +161,14 @@ export function coerceDebrief(row: Record<string, unknown> | null | undefined): 
   };
 }
 
-/** Whether the lists hold anything. */
+/** Whether the lists or the notes hold anything. */
 export function hasContent(p: Playbook): boolean {
-  return p.materials.length > 0 || p.prep.length > 0;
+  return hasLists(p) || !!p.notes;
 }
 
-/** Whether a run left anything for the next team: lessons or lists. */
+const hasLists = (p: Playbook) => p.materials.length > 0 || p.prep.length > 0;
+
+/** Whether a run left anything for the next team: lessons, lists or notes. */
 export function hasLessons(run: Pick<EarlierRun, "playbook" | "debrief">): boolean {
   return !!run.debrief || hasContent(run.playbook);
 }
@@ -234,32 +241,19 @@ export async function loadFacts(supabase: Db, eventId: string): Promise<Playbook
 
 /** Earlier runs of the event, newest first: its format's, or – without a format – the same name's (formatKey). */
 async function earlierRunsOf(supabase: Db, event: { id: string; title: string; starts_at: string; format_id: string | null }) {
-  const base = supabase.from("events").select("id, title, starts_at").neq("id", event.id).lt("starts_at", event.starts_at).neq("status", "dropped").order("starts_at", { ascending: false });
+  const base = supabase.from("events").select("id, title, type, audience, starts_at, ends_at").neq("id", event.id).lt("starts_at", event.starts_at).neq("status", "dropped").order("starts_at", { ascending: false });
   const { data: candidates } = event.format_id ? await base.eq("format_id", event.format_id).limit(200) : await base.is("format_id", null).limit(2000);
   const key = formatKey(event.title);
   return (candidates ?? []).filter((e) => event.format_id || formatKey(e.title) === key);
 }
 
-export interface EarlierWorkspace {
-  eventId: string;
-  title: string;
-  startsAt: string;
-  folderUrl: string;
-  files: WorkspaceFile[];
-}
-
-/** The latest earlier run whose Drive workspace holds the team's own material (to copy into this run's). */
-export async function loadEarlierWorkspace(supabase: Db, event: { id: string; title: string; starts_at: string; format_id: string | null }): Promise<EarlierWorkspace | null> {
-  const runs = await earlierRunsOf(supabase, event);
-  if (!runs.length) return null;
-  const { data } = await supabase.from("event_workspaces").select("event_id, folder_url, files, drive_problem").in("event_id", runs.map((r) => r.id).slice(0, 200));
-  const byId = new Map((data ?? []).map((w) => [w.event_id, w]));
-  for (const r of runs) {
-    const w = byId.get(r.id);
-    const files = copyable(coerceFiles(w?.files));
-    if (w?.folder_url && folderUsable(w.drive_problem) && files.length) return { eventId: r.id, title: r.title, startsAt: r.starts_at, folderUrl: w.folder_url, files };
-  }
-  return null;
+/** Past events of the same name that are in no series yet (imported ones): they join the one the event gets. */
+export async function unsortedRuns(supabase: Db, event: { id: string; title: string; type: string; audience: string; starts_at: string; ends_at: string | null }): Promise<string[]> {
+  const runs = await earlierRunsOf(supabase, { ...event, format_id: null });
+  // A hike to a place is not the weekend there, though both names boil down to it.
+  const placeOf = (e: { title: string; type: string; audience: string; starts_at: string; ends_at: string | null }) => suggestSeriesCategory({ title: e.title, type: e.type, audience: e.audience, startsAt: e.starts_at, endsAt: e.ends_at, category: null });
+  const wanted = placeOf(event);
+  return runs.flatMap((e) => (wanted === placeOf(e) ? [e.id] : [])).slice(0, 200);
 }
 
 /** What the team chooses from when it says which series the event is a run of, and so where its workspace lies (2026-12-27). */
@@ -306,7 +300,7 @@ export async function loadSeriesChoice(
     unsure,
     category: likely,
     // Causes say so in Drive, as the reviewed ones there: "Blood Donation (Social Impact)".
-    name: name && suggestAlbumType({ ...input, place: likely }) === "Social Impact" ? `${name} (Social Impact)` : name,
+    name: name && suggestAlbumType({ ...input, place: likely }) === "Social Impact" ? name + CAUSE : name,
     formats,
     categories,
   };
@@ -321,8 +315,8 @@ export function coerceFiles(raw: unknown): WorkspaceFile[] {
 }
 
 /**
- * The earlier runs of an event that left lessons or lists, newest first (at most
- * `limit`): runs of its format, or – without a format – events of the same
+ * The earlier runs of an event that left lessons, lists or notes, newest first (at most
+ * `limit`, and the last one with lists and the last with notes): runs of its format, or – without a format – events of the same
  * name (formatKey). Only runs the viewer may read (RLS).
  */
 export async function loadEarlierRuns(
@@ -342,12 +336,19 @@ export async function loadEarlierRuns(
   const lessons = new Map((debriefs ?? []).map((d) => [d.event_id, coerceDebrief(d as unknown as Record<string, unknown>)]));
   const left = runs
     .map((r) => ({ eventId: r.id, title: r.title, startsAt: r.starts_at, playbook: lists.get(r.id) ?? { ...EMPTY_PLAYBOOK }, debrief: lessons.get(r.id) ?? null }))
-    .filter(hasLessons)
-    .slice(0, limit);
-  return Promise.all(left.map(async (r) => ({ ...r, facts: withFacts ? await loadFacts(supabase, r.eventId) : null })));
+    .filter(hasLessons);
+  // The newest ones, and – where these have none – the last run with lists and the last with notes: a team that wrote nothing breaks no chain.
+  const further = [left.find((r) => hasLists(r.playbook)), left.find((r) => r.playbook.notes)];
+  const chosen = left.filter((r, i) => i < limit || further.includes(r));
+  return Promise.all(chosen.map(async (r) => ({ ...r, facts: withFacts ? await loadFacts(supabase, r.eventId) : null })));
 }
 
 /** The latest earlier run that has lists to take over. */
 export function listSource(runs: readonly EarlierRun[]): EarlierRun | null {
-  return runs.find((r) => r.playbook.materials.length > 0 || r.playbook.prep.length > 0) ?? null;
+  return runs.find((r) => hasLists(r.playbook)) ?? null;
+}
+
+/** The latest earlier run that has notes to take over: not always the one with the lists. */
+export function notesSource(runs: readonly EarlierRun[]): EarlierRun | null {
+  return runs.find((r) => r.playbook.notes) ?? null;
 }

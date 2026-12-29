@@ -8,7 +8,7 @@ import { SERVICE_ROLE_KEY, SUPABASE_URL, USERS, admin, as, createEvent, hoursFro
 import { actionContext } from "./actionContext";
 import * as P from "@/lib/actions/playbook";
 import * as E from "@/lib/actions/esn";
-import { coercePlaybook, loadEarlierRuns, type PlaybookFacts } from "@/lib/playbook";
+import { coercePlaybook, listSource, loadEarlierRuns, notesSource, type PlaybookFacts } from "@/lib/playbook";
 
 let past: string;
 let next: string;
@@ -67,6 +67,27 @@ describe("writing the playbook", () => {
   });
 });
 
+describe("the notes", () => {
+  it("and the lists are saved apart: neither writes over the other", async () => {
+    const helper = await actionContext(USERS.helper);
+    expect(await P.savePlaybook(await actionContext(USERS.member), { event_id: past, notes: "x" })).toMatchObject({ ok: false, error: "forbidden" });
+    expect(await P.savePlaybook(helper, { event_id: past, notes: "  Key at the front desk.\nTwo people for the box. \n" })).toMatchObject({ ok: true });
+    const row = async () => (await admin.from("event_playbooks").select("notes, materials, prep").eq("event_id", past).single()).data!;
+    const notes = "Key at the front desk.\nTwo people for the box.";
+    expect(await row()).toMatchObject({ notes, materials: [{ name: "Name tags" }] });
+    expect((await row()).prep).toHaveLength(2);
+    expect(await P.savePlaybook(helper, { event_id: past, ...body })).toMatchObject({ ok: true });
+    expect((await row()).notes).toBe(notes);
+    expect((await (await as(USERS.member)).from("event_playbooks").select("notes").eq("event_id", past).single()).data?.notes).toBe(notes);
+    // Emptied on purpose, then back.
+    await P.savePlaybook(helper, { event_id: past, notes: "" });
+    expect((await row()).notes).toBe("");
+    await P.savePlaybook(helper, { event_id: past, notes });
+    const { error } = await (await as(USERS.oc)).rpc("save_event_playbook", { event: past, notes: "x".repeat(2001) });
+    expect(error?.message).toMatch(/too long/);
+  });
+});
+
 describe("the debrief, in the event report", () => {
   const report = {
     goals_reached: true,
@@ -115,5 +136,21 @@ describe("the next run", () => {
     expect(r).toMatchObject({ ok: true });
     const { data } = await admin.from("event_playbooks").select("copied_from, materials").eq("event_id", next).single();
     expect(data).toMatchObject({ copied_from: past, materials: [{ name: "Name tags", ready: false }] });
+  });
+
+  it("still finds the last note and lists when later teams left only a debrief", async () => {
+    for (const days of [2, 3, 4]) {
+      const id = (await createEvent({ title: "Playbook night", starts_at: hoursFromNow(24 * days), oc: USERS.oc })).id;
+      created.push(id);
+      await admin.from("events").update({ format_id: format }).eq("id", id);
+      const { error } = await admin.from("event_reports").insert({ event_id: id, intl_participants: 1, local_participants: 0, organizers: 1, goals_reached: true, went_well: "Fine" });
+      if (error) throw error;
+    }
+    const supabase = await as(USERS.volunteer1);
+    const { data: ev } = await supabase.from("events").select("id, title, starts_at, format_id").eq("id", next).single();
+    const runs = await loadEarlierRuns(supabase, ev!);
+    expect(runs).toHaveLength(4);
+    expect(notesSource(runs)?.eventId).toBe(past);
+    expect(listSource(runs)?.eventId).toBe(past);
   });
 });

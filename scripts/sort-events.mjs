@@ -1,8 +1,6 @@
-// `npm run sort:events` – sorts every event without a format into the
-// suggested category and format, as "Save all" on Events team → Categories
-// and formats does with the rows as suggested (lib/formatsApply.ts): a
-// category from the keywords (one already set is kept), a format for each
-// name that ran more than once, ideas after their event or title. Prints
+// `npm run sort:events` – gives every event what it lacks: a category from
+// the keywords (one already set is kept) and a series, by the same rule as a
+// new event's; ideas after their event or title (lib/formatsApply.ts). Prints
 // what it would do; `--apply` writes.
 //
 // Target: the local Supabase stack by default. With --remote, the project in
@@ -38,11 +36,10 @@ if (!env.SUPABASE_SERVICE_ROLE_KEY) {
 const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 try {
   const r = await applySuggestedSorting(db, { dryRun: !apply });
-  const verb = apply ? "" : "Would give ";
+  const verb = apply ? "Gave " : "Would give ";
   console.log(`${apply ? "Sorted" : "Dry run"} – ${env.NEXT_PUBLIC_SUPABASE_URL}`);
-  console.log(`${verb}${r.categorized} events a category, link ${r.linked} to formats (${r.formatsCreated.length} new), ${r.ideas} ideas a category.`);
-  if (r.formatsCreated.length) console.log(`New formats: ${r.formatsCreated.join(", ")}`);
-  if (r.unmatched.length) console.log(`No category matched (sort them on the page): ${r.unmatched.join(", ")}`);
+  console.log(`${verb}${r.categorized} events a category, ${r.linked} a series, ${r.ideas} ideas a category.`);
+  if (r.unmatched.length) console.log(`No category matched (choose one for the series): ${r.unmatched.join(", ")}`);
   if (!apply) console.log("Nothing written – add --apply to sort.");
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);

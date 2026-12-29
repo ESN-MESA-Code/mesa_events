@@ -1,11 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Alert, Button, Field, Input, Select } from "@/components/ui";
 import { useAction } from "@/components/ActionButton";
+import { SeriesHint } from "@/components/SeriesField";
 import { FormatSelect } from "@/components/Sorting";
+import { TitleSearch } from "@/components/TitleSearch";
+import { earlierEvents, type PastEvent } from "@/lib/inspiration";
 import type { Category, Format } from "@/lib/formats";
 import { createInternalEvent } from "@/app/actions/bigEvents";
 
@@ -16,13 +19,18 @@ import { createInternalEvent } from "@/app/actions/bigEvents";
  * it has the whole event workflow (description, pricing for Finance, a
  * private pretix page, Chat space, attendance, hand-in, Playbook).
  */
-export function NewInternalEventForm({ categories, formats }: { categories: Category[]; formats: Format[] }) {
+export function NewInternalEventForm({ categories, formats, past }: { categories: Category[]; formats: Format[]; past: PastEvent[] }) {
+  const earlier = useMemo(() => earlierEvents(past, formats), [past, formats]);
   const router = useRouter();
   const { run, pending, error } = useAction();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ title: "", type: "standard", starts: "", ends: "", location: "", ocs: "1", helpers: "2", capacity: "", deadline: "", series: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((x) => ({ ...x, [k]: e.target.value }));
 
+  const pickSeries = (id: string) => {
+    const s = formats.find((x) => x.id === id);
+    setF((x) => (s ? { ...x, series: id, title: x.title || s.name, type: s.type, location: x.location || s.location || "" } : { ...x, series: "" }));
+  };
   if (!open) {
     return (
       <Button onClick={() => setOpen(true)} data-testid="new-internal-event">
@@ -62,16 +70,24 @@ export function NewInternalEventForm({ categories, formats }: { categories: Cate
           formats={formats}
           categories={categories}
           value={f.series}
-          empty="None – something new"
-          onChange={(id) => {
-            const s = formats.find((x) => x.id === id);
-            setF((x) => (s ? { ...x, series: id, title: x.title || s.name, type: s.type, location: x.location || s.location || "" } : { ...x, series: "" }));
-          }}
+          like={f.title}
+          onChange={pickSeries}
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Field label="Name" htmlFor="ie-title">
-          <Input id="ie-title" value={f.title} onChange={set("title")} placeholder="Members' Christmas party" required />
+          <TitleSearch
+            id="ie-title"
+            field={{ value: f.title, onChange: set("title"), required: true }}
+            text={f.title}
+            options={earlier}
+            categories={categories}
+            placeholder="Members' Christmas party"
+            onPick={(g) => {
+              setF((x) => ({ ...x, title: g.name }));
+              pickSeries(g.format?.id ?? "");
+            }}
+          />
         </Field>
         <Field label="Kind" htmlFor="ie-type" hint="Decides which reimbursement rules apply">
           <Select id="ie-type" value={f.type} onChange={set("type")}>
@@ -82,6 +98,7 @@ export function NewInternalEventForm({ categories, formats }: { categories: Cate
           </Select>
         </Field>
       </div>
+      {!f.series && <SeriesHint title={f.title} category="Internal Events" formats={formats} onPick={pickSeries} />}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Starts" htmlFor="ie-starts">
           <Input id="ie-starts" type="datetime-local" value={f.starts} onChange={set("starts")} required />

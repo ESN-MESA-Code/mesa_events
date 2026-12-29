@@ -8,7 +8,7 @@ import { plural } from "@/lib/plural";
 export type EventTab = "" | "description" | "attendance" | "hand-in" | "cash" | "playbook";
 
 /** Ids of the sections the next step points to (review 2026-10-29 B4). */
-export type StepAnchor = "decide" | "budget" | "chat-space" | "description" | "sign-off" | "hand-in-status" | "register-receipt" | "your-receipts" | "event" | "cash-box" | "series";
+export type StepAnchor = "decide" | "budget" | "chat-space" | "description" | "sign-off" | "hand-in-status" | "register-receipt" | "your-receipts" | "event" | "cash-box";
 
 export interface ChecklistInput {
   status: string;
@@ -44,8 +44,6 @@ export interface ChecklistInput {
    * approves the description. Optional for older callers (then not shown).
    */
   budget?: "missing" | "draft" | "submitted" | "approved" | "declined" | "discussing";
-  /** The series its Drive workspace belongs to (2026-12-27); without one there is no workspace. Not set: nothing to choose. */
-  series?: "missing" | "chosen";
 }
 
 const BUDGET_DETAIL: Record<NonNullable<ChecklistInput["budget"]>, string> = {
@@ -106,17 +104,6 @@ export function eventChecklist(i: ChecklistInput): ChecklistItem[] {
       tab: "description",
       due: descriptionDone || started || !i.descriptionDeadline ? undefined : i.descriptionDeadline,
     },
-    ...(i.series
-      ? [
-          {
-            key: "series",
-            label: "Drive workspace has its place",
-            state: i.series === "chosen" ? ("done" as const) : started ? ("late" as const) : ("todo" as const),
-            detail: i.series === "chosen" ? undefined : "choose the series – until then there is no workspace",
-            tab: "" as const,
-          },
-        ]
-      : []),
     {
       key: "attendance",
       label: "Attendance list signed off",
@@ -184,8 +171,6 @@ export const DEADLINE_CANCELS = "after that it is late and the Events team decid
 /** The same note once the deadline has passed. */
 export const DEADLINE_PASSED = "it is late – send it now, the Events team may cancel the event";
 
-const CHOOSE_SERIES: NextStep = { label: "Choose the series, so that the event gets its workspace in Drive", short: "Choose the series", tab: "", anchor: "series", kind: "action" };
-
 /**
  * The one thing the OC (or a helper) should do next for this event, in the
  * order the event needs it.
@@ -235,7 +220,6 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
     }
     // Comms may approve before Finance; the post then waits for Finance (round 2026-12-20).
     if ((i.description === "submitted" || i.description === "approved") && i.budget === "discussing") return { label: "Finance wants to talk about the budget – see the Chat space", short: "Talk budget with Finance", tab: "", anchor: "budget", kind: "action" };
-    if (i.series === "missing") return CHOOSE_SERIES;
     if (i.description === "submitted" && i.budget === "submitted") return { label: "Description and budget are with Comms and Finance", short: "With Comms and Finance", tab: "description", anchor: "description", kind: "waiting" };
     if (i.description === "approved" && i.budget === "submitted") return { label: "Comms approved – the post waits for Finance's OK on the pricing", short: "Waiting for Finance", tab: "description", anchor: "description", kind: "waiting" };
     if (i.description === "submitted" || i.description === "approved") return { label: "Description is with Comms", short: "With Comms", tab: "description", anchor: "description", kind: "waiting" };
@@ -245,7 +229,6 @@ export function nextStep(i: ChecklistInput, role: "oc" | "helper"): NextStep {
   // A cash box left open keeps Finance waiting (review 2026-12-12).
   if (i.cashBox === "open") return { label: "Count and sign off the cash box", short: "Sign off the cash box", tab: "cash", anchor: "cash-box", kind: "action" };
   if (!i.photosIn || !i.reportIn || mine > 0) return { label: handInLabel(i, mine), short: handInShort(i, mine), tab: "hand-in", anchor: "hand-in-status", kind: "action" };
-  if (i.series === "missing") return CHOOSE_SERIES;
   if (others > 0) return othersWaiting;
   return { label: "Hand-in complete", tab: "hand-in", anchor: "hand-in-status", kind: "done" };
 }
