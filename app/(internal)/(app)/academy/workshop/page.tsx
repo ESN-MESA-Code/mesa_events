@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, Clock, FileText, Lightbulb, MonitorPlay, Projector, UserCog, Users } from "lucide-react";
-import { STAGES, missionNumber, type Stage } from "@/lib/academy/presentation";
-import { AFTERWARDS, BEFORE_THE_WORKSHOP, EQUIPMENT, FALLBACK, ONE_SCREEN, ON_THE_DAY, NO_SCORING, RUNNING_LATE, SURPRISE_CHALLENGES, WORKSHOP_MINUTES } from "@/lib/academy/workshop";
+import { CASES, STAGES, missionNumber, type Stage } from "@/lib/academy/presentation";
+import { AFTERWARDS, BEFORE_THE_WORKSHOP, EQUIPMENT, FALLBACK, ONE_SCREEN, ON_THE_DAY, NO_SCORING, RUNNING_LATE, WORKSHOP_MINUTES } from "@/lib/academy/workshop";
 import { PrintButton } from "@/components/academy/client";
 import { PrintStyles } from "@/components/academy/ui";
 import { PageHeader, buttonVariants } from "@/components/ui";
@@ -74,6 +74,19 @@ function ScriptStage({ s }: { s: Stage & { start: number } }) {
               </ol>
             </>
           )}
+          {s.key === "cases" && (
+            <>
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-esn">The situations (on the slide, then the answer)</p>
+              <ol className="list-decimal space-y-2 pl-5">
+                {CASES.map((c) => (
+                  <li key={c.title}>
+                    {c.situation} <strong>{c.question}</strong>
+                    <br />→ {c.answer}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
         </div>
         <div className="space-y-2">
           {s.play && (
@@ -113,22 +126,6 @@ function Script() {
         <ScriptStage key={s.key} s={s} />
       ))}
     </div>
-  );
-}
-
-function Challenges() {
-  return (
-    <ul className="mt-4 grid gap-3 md:grid-cols-2 print:grid-cols-2">
-      {SURPRISE_CHALLENGES.map((c) => (
-        <li key={c.title} className="print-avoid rounded-xl border border-gray-200 p-4">
-          <p className="font-bold text-gray-900">⚡ {c.title}</p>
-          <p className="mt-1 text-[15px] text-gray-700">{c.scenario}</p>
-          <p className="mt-2 text-sm text-gray-700">
-            <strong>Answer:</strong> {c.answer}
-          </p>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -203,17 +200,6 @@ export default function WorkshopPage() {
         </details>
         <div className="hidden print:block">
           <Script />
-        </div>
-      </Section>
-
-      <Section id="surprise" title="Surprise challenges" className="print-break">
-        <p className="mt-1 text-sm text-gray-600">In the presenter view you show one on the slides between missions, and its answer afterwards.</p>
-        <details className="mt-3 print:hidden">
-          <summary className="cursor-pointer font-medium text-esn">Show the challenges and answers</summary>
-          <Challenges />
-        </details>
-        <div className="hidden print:block">
-          <Challenges />
         </div>
       </Section>
 

@@ -2841,8 +2841,16 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **The big picture comes first** (asked for by the user): the start button leads there, but nothing is
   locked, because a member with a concrete question shouldn't have to click through it.
 - **Role paths and "Your first 30 days" are gone** (asked for by the user). Who does what is on the
-  big picture. Scenarios, XP, bonus tasks, the MESA Ready page, the guided overlay and the practice
+  big picture. Scenarios, XP, bonus tasks, the MESA Ready page and the practice
   studios (except the receipt calculator) went too: the same facts stood in up to six places, and each
-  copy went out of date by itself. Old links redirect; earned badges stay.
+  copy went out of date by itself. Old links redirect.
+- **Missions are done in the floating guide only** (asked for by the user): it asks a question about
+  each task, so there is nothing to simply tick off, and the mission's page only explains. A line
+  above the page with a checkbox was tried and dropped the same day.
+- **No badges** (asked for by the user). A mission is done or not; finished ones stay finished when it changes.
+- **The workshop's surprise challenges are a planned stage now**, "What would you do?", 4 minutes
+  before the debrief, with the four that matter in real life. Dropped: thanking a team, wishes for the
+  app and the Status steps, which the missions show already. The minutes come from the briefing and
+  Missions 01, 03 and 05, so it stays at 40.
 - **Labels are tested.** Text in **bold** must be a label in the app's code
   (`tests/unit/academyContent.test.ts`), so a renamed button fails a test instead of misleading members.

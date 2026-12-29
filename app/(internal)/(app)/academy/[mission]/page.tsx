@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowRight, Lightbulb } from "lucide-react";
 import { MISSIONS, mission as findMission } from "@/lib/academy/missions";
 import { rulesInForce } from "@/lib/academy/rules";
+import { ticketQuestion } from "@/lib/academy/ticket";
 import type { MissionId, Part } from "@/lib/academy/types";
-import { BigPictureFirst, KnowledgeCheck, MissionEnd, MissionMeter, PartFold, TaskList } from "@/components/academy/client";
+import { BigPictureFirst, MissionEnd, MissionMeter, PartFold, StartPart } from "@/components/academy/client";
 import { ReceiptStudio } from "@/components/academy/Calculator";
 import { AnnotatedShot, Kicker, Questions, Rich } from "@/components/academy/ui";
 
@@ -14,11 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ mission: 
   return { title: m ? `Mission ${m.number}: ${m.title} – MESA Academy` : "MESA Academy" };
 }
 
-function Label({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 text-sm font-bold text-esn">{children}</h3>;
-}
-
-/** What a part says: why, how, a picture, something to look at in MESA, one question. */
+/** What a part says: why, how, a picture. Doing it happens in the guide (components/academy/MissionBar.tsx). */
 async function PartBody({ missionId, part }: { missionId: MissionId; part: Part }) {
   const rules = part.calculator ? await rulesInForce() : null;
   return (
@@ -37,22 +34,16 @@ async function PartBody({ missionId, part }: { missionId: MissionId; part: Part 
 
       {part.shot && <AnnotatedShot shot={part.shot} />}
 
-      {(part.tasks.length > 0 || part.forReal || part.note) && (
-        <div>
-          {part.tasks.length > 0 && (
-            <>
-              <Label>Have a look</Label>
-              <TaskList missionId={missionId} part={{ id: part.id, title: part.title, tasks: part.tasks }} />
-            </>
-          )}
+      {(part.note || part.forReal) && (
+        <div className="space-y-3 text-sm text-gray-600">
           {part.note && (
-            <p className="mt-3 flex gap-2 text-sm text-gray-600">
+            <p className="flex gap-2">
               <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-[#B4610E]" aria-hidden="true" />
               {part.note}
             </p>
           )}
           {part.forReal && (
-            <p className="mt-3 text-sm text-gray-600">
+            <p>
               <strong className="font-semibold text-gray-900">Optional: </strong>
               {part.forReal.text}{" "}
               <Link href={part.forReal.href} className="whitespace-nowrap font-medium text-esn underline underline-offset-2">
@@ -65,10 +56,7 @@ async function PartBody({ missionId, part }: { missionId: MissionId; part: Part 
 
       {rules && <ReceiptStudio rules={rules.rules} source={rules.source} />}
 
-      <div>
-        <Label>One question</Label>
-        <KnowledgeCheck missionId={missionId} check={part.check} />
-      </div>
+      <StartPart missionId={missionId} part={{ id: part.id, title: part.title, check: part.check, tasks: rules ? part.tasks.map((t) => ({ ...t, ask: ticketQuestion(rules.rules) })) : part.tasks }} />
     </div>
   );
 }
@@ -83,7 +71,7 @@ export default async function MissionPage({ params }: { params: Promise<{ missio
           Mission {m.number} of {MISSIONS.length} · about {m.minutes} minutes
         </Kicker>
         <h1 id="mission-title" className="mt-1 flex items-center gap-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">
-          <span aria-hidden="true">{m.badge.emoji}</span>
+          <span aria-hidden="true">{m.emoji}</span>
           {m.title}
         </h1>
         <p className="mt-2 text-lg text-gray-600">{m.objective}</p>

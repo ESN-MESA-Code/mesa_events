@@ -12,6 +12,8 @@ import { MISSIONS, missionItems } from "../../lib/academy/missions";
 import { BIG_PICTURE, missionProgress, overall } from "../../lib/academy/progress";
 import { LOOKUP } from "../../lib/academy/quickReference";
 import shots from "../../lib/academy/shots.json";
+import { ticketQuestion } from "../../lib/academy/ticket";
+import { SPEC_RULES } from "../../lib/reimbursement";
 import { TEAMS } from "../../lib/academy/teams";
 import { YOUR_EVENT, YOUR_EVENT_QUESTIONS } from "../../lib/academy/yourEvent";
 
@@ -52,7 +54,7 @@ describe("the Academy's content", () => {
   });
 
   it("asks nothing that needs an event, an open form or a free slot", () => {
-    // Not /sugar/new: from another page it opens as a dialog, which covers the mission bar.
+    // Not /sugar/new: from another page it opens as a dialog, which covers the guide.
     // These pages open for every member, whatever they are on.
     const open = ["/", "/calendar", "/ideas", "/volunteer", "/volunteer/duties", "/me/reimbursements", "/sugar"];
     for (const { p, key } of PARTS) for (const t of p.tasks) if (t.href) expect(open, `${key} ${t.id}`).toContain(t.href);
@@ -75,6 +77,20 @@ describe("the Academy's content", () => {
       for (const c of p.check.choices) expect(c.feedback.length, key).toBeGreaterThan(10);
     }
     expect(new Set(PARTS.map(({ p }) => p.check.choices.findIndex((c) => c.correct))).size).toBe(3);
+    // Every task is a question too, never a mere tick. The calculator's is worked out from the rules.
+    for (const { p, key } of PARTS)
+      for (const t of p.tasks) {
+        if (p.calculator) continue;
+        if (t.ask?.kind !== "choice") throw new Error(`${key} ${t.id} has no question`);
+        expect(t.ask.choices.some((c) => c.correct), key).toBe(true);
+        for (const c of t.ask.choices) expect(c.feedback.length, key).toBeGreaterThan(10);
+      }
+  });
+
+  it("works the calculator's answer out from the rules in force", () => {
+    const rate = (bp: number) => SPEC_RULES.map((r) => (r.expense_kind === "ticket" ? { ...r, helper_rate_bp: bp, helper_cap_cents: null } : r));
+    expect(ticketQuestion(SPEC_RULES)).toMatchObject({ kind: "number", answer: 7.25 });
+    expect(ticketQuestion(rate(8000))).toMatchObject({ answer: 11.6 });
   });
 
   it("links only to pages and parts that exist", () => {
@@ -104,14 +120,14 @@ describe("the Academy's content", () => {
 describe("the Academy's progress", () => {
   const [basecamp] = MISSIONS;
 
-  it("earns a badge with every task and question of a mission", () => {
+  it("finishes a mission with every task and question", () => {
     const items = missionItems(basecamp);
     expect(new Set(MISSIONS.flatMap(missionItems)).size).toBe(MISSIONS.flatMap(missionItems).length);
     expect(missionProgress({ done: items.slice(1) }, basecamp).complete).toBe(false);
     expect(missionProgress({ done: items }, basecamp).complete).toBe(true);
   });
 
-  it("keeps badges from before a mission changed, and ignores ticks of parts that are gone", () => {
+  it("keeps missions finished that changed since, and ignores ticks of parts that are gone", () => {
     const old = { done: ["teamwork:playbook:playbook-tab", "basecamp:bonus"], earned: MISSIONS.map((m) => m.id) };
     expect(overall(old).ready).toBe(true);
     expect(missionProgress({ done: old.done }, basecamp).itemsDone).toBe(0);

@@ -44,54 +44,15 @@ export const AFTERWARDS = [
 export const FALLBACK =
   "Practice site down? Run it on the live MESA, read-only: the room goes through the mission cards, which only look at things, and instead of playing a team you show that mission's screenshots in the Academy. Nobody submits anything real – no form, no receipt, no attendance sign-in.";
 
-export const SURPRISE_CHALLENGES: Array<{ title: string; scenario: string; answer: string }> = [
-  {
-    title: "One helper short",
-    scenario: "The Board Game Night on Monday just lost a helper. Where would a member see it, and what happens when someone claims the slot?",
-    answer: "Home → Help wanted and the Calendar show the open slot. Claim a helper slot → confirm → the OC is told and the new helper is added to the Chat space.",
-  },
-  {
-    title: "The forgotten receipt",
-    scenario: "Your teammate registered a receipt three weeks ago and hasn't been paid. Their Expenses page says “Hand the paper receipt to Finance”. What do you tell them?",
-    answer: "It's their turn: Finance can't check the claim without the paper receipt. Hand it in; then it moves to Paper receipt received → Checked → Paid with the next monthly payout.",
-  },
-  {
-    title: "A better MESA",
-    scenario: "Someone says: “I wish the calendar showed events on a map.” Where should that go?",
-    answer: "Feedback button in the header (Idea or wish) – it reaches IT. Ideas is for event proposals.",
-  },
-  {
-    title: "Who's doing what?",
-    scenario: "Your event is on Saturday. How do you check, without asking anyone, whether the description is published and the attendance list is ready?",
-    answer: "The event's Overview → Status: Before (description, pricing), On the day (attendance list, cash box), After (photos, report, receipts).",
-  },
-  {
-    title: "Plans change",
-    scenario: "You're helping on Thursday and just got a work shift. What do you do – and what do you NOT write?",
-    answer: "Drop out on the event page (next to your name), as early as possible; help find a replacement in the Chat space. No health details – “can't make it” is enough.",
-  },
-  {
-    title: "Thank a team",
-    scenario: "The Events team pulled off a great month. Can you thank all of them at once?",
-    answer: "Yes: Sugar → Thank someone → To: the team. Public or private, signed or anonymous.",
-  },
-  {
-    title: "Trip money",
-    scenario: "On the weekend trip, a helper wants to buy museum tickets for the group. They aren't in the trip's budget. What first?",
-    answer: "Ask Finance before buying. Only what the approved budget covers can be bought without asking.",
-  },
-];
-
 /**
  * No points and no score sheet: with 30–40 people, a facilitator
- * who also presents and plays three teams can't keep score. The game is in the
- * Academy (a badge per mission, counted by itself);
- * the workshop thanks the helpers with a shout-out in the debrief (docs/academy/README.md).
+ * who also presents and plays three teams can't keep score.
+ * The workshop thanks the helpers with a shout-out in the debrief (docs/academy/README.md).
  */
-export const NO_SCORING = "No points, no score sheet – nobody has to keep count, and nobody races. The game is the work itself: real buttons, a real event day. In the debrief, a shout-out: who helped you today? (The badges are in the self-guided Academy, for afterwards.)";
+export const NO_SCORING = "No points, no score sheet – nobody has to keep count, and nobody races. The game is the work itself: real buttons, a real event day. In the debrief, a shout-out: who helped you today?";
 
 export const RUNNING_LATE = [
-  "Skip the surprise challenges.",
+  "What would you do?: only the first two situations.",
   "Mission 01: only the two places news reaches you.",
   "Event day: you click through the cash box and the hand-in while you explain; the room only signs in and gives feedback.",
   "Mission 02: skip the idea – you show the Ideas page while the room fills in the form.",

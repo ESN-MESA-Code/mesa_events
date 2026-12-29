@@ -5,6 +5,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test, USERS } from "./fixtures";
 import { MISSIONS } from "../../lib/academy/missions";
+import { CASES } from "../../lib/academy/presentation";
+import type { Choice } from "../../lib/academy/types";
 
 const PAGES = ["/academy", ...MISSIONS.map((m) => `/academy/${m.id}`), "/academy/big-picture", "/academy/glossary", "/academy/guide", "/academy/workshop", "/academy/cards", "/academy/present"];
 
@@ -59,30 +61,49 @@ test("a member without an event finishes all five missions: every task's page op
     for (const part of m.parts) {
       await openPart(page, part.id);
       const section = page.getByTestId(`part-${part.id}`);
+      const bar = page.getByTestId("mission-bar");
+      const answer = async (choices: Choice[]) => {
+        const right = choices.find((c) => c.correct)!;
+        await bar.getByRole("button", { name: right.text, exact: true }).click();
+        await expect(bar.getByTestId("mission-bar-feedback")).toHaveText(right.feedback);
+      };
+      // Nothing to tick or answer on the page itself: the guide does it all.
+      await expect(section.getByRole("radio")).toHaveCount(0);
+      await section.getByTestId(`start-${part.id}`).click();
       for (const t of part.tasks) {
-        if (!t.href) {
-          await section.getByRole("checkbox", { name: t.text }).check();
-          continue;
+        if (t.href) {
+          await expect(page).toHaveURL((url) => url.pathname === t.href);
+          await expect(page.locator("main").getByRole("heading").first()).toBeVisible();
         }
-        // Into MESA, tick it there, and back.
-        await section.getByTestId(`open-${t.id}`).click();
-        await expect(page).toHaveURL((url) => url.pathname === t.href);
-        await expect(page.locator("main").getByRole("heading").first()).toBeVisible();
-        await page.getByTestId("mission-bar").getByRole("checkbox", { name: t.text }).check();
-        await page.getByTestId("mission-bar-back").click();
-        await expect(page).toHaveURL(new RegExp(`/academy/${m.id}#${part.id}$`));
-        await openPart(page, part.id);
-        await expect(section.getByRole("checkbox", { name: t.text })).toBeChecked();
+        await expect(bar.getByTestId("mission-bar-task")).toHaveText(t.text);
+        if (t.ask?.kind === "choice") await answer(t.ask.choices);
+        else {
+          // The calculator's question: the number it shows, worked out from the rules in force.
+          await bar.getByTestId("mission-bar-input").fill("3");
+          await bar.getByTestId("mission-bar-check").click();
+          await expect(bar.getByTestId("mission-bar-feedback")).toContainText("Not quite.");
+          await expect(bar.getByTestId("mission-bar-next")).toHaveCount(0);
+          const shown = await page.getByTestId("receipt-result").getByText(/^€\d/).textContent();
+          await bar.getByTestId("mission-bar-input").fill(shown!.replace("€", "").replace(".", ","));
+          await bar.getByTestId("mission-bar-check").click();
+          await expect(bar.getByTestId("mission-bar-feedback")).toContainText("Right.");
+        }
+        await bar.getByTestId("mission-bar-next").click();
       }
-      const right = part.check.choices.find((c) => c.correct)!;
-      await section.getByText(right.text, { exact: true }).click();
-      await expect(section.getByTestId("check-feedback")).toHaveText(right.feedback);
+      await expect(bar.getByTestId("mission-bar-question")).toHaveText(part.check.question);
+      await answer(part.check.choices);
+      await bar.getByTestId("mission-bar-next").click();
+      const next = m.parts[m.parts.indexOf(part) + 1];
+      await bar.getByTestId("mission-bar-continue").click();
+      await expect(page).toHaveURL(new RegExp(`/academy/${m.id}#${next?.id ?? "end"}$`));
+      await expect(bar).toHaveCount(0);
+      if (next) await expect(page.getByTestId(`part-toggle-${next.id}`)).toHaveAttribute("aria-expanded", "true");
     }
-    await expect(page.getByTestId("mission-end")).toContainText(`Badge earned: ${m.badge.name}`);
+    await expect(page.getByTestId("mission-end")).toContainText(`Mission ${m.number} done`);
     if (i < MISSIONS.length - 1) await page.getByTestId("next-mission").click();
   }
   await page.goto("/academy");
-  await expect(page.getByTestId("academy-welcome")).toContainText("You're MESA Ready");
+  await expect(page.getByTestId("academy-welcome")).toContainText("Well done");
 });
 
 test("a mission opens at the next open part; a wrong answer explains itself and counts nothing", async ({ as }) => {
@@ -93,21 +114,28 @@ test("a mission opens at the next open part; a wrong answer explains itself and 
   await expect(page.getByTestId("part-toggle-news")).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByTestId("part-toggle-read-home")).toHaveAttribute("aria-expanded", "false");
   const wrong = MISSIONS[0].parts[1].check.choices.find((c) => !c.correct)!;
-  await page.getByTestId("part-news").getByText(wrong.text, { exact: true }).click();
-  await expect(page.getByTestId("part-news").getByTestId("check-feedback")).toContainText("Not quite.");
-  await expect(page.getByTestId("mission-meter")).toContainText("2 of 6 steps");
+  // It goes on where the member stopped: after the task comes the question.
+  await page.getByTestId("start-news").click();
+  const bar = page.getByTestId("mission-bar");
+  await bar.getByRole("button", { name: "Not yet" }).click();
+  await expect(page.getByTestId("mission-meter")).toContainText("3 of 6 steps");
+  await bar.getByTestId("mission-bar-next").click();
+  await bar.getByRole("button", { name: wrong.text, exact: true }).click();
+  await expect(bar.getByTestId("mission-bar-feedback")).toContainText("Not quite.");
+  await expect(bar.getByTestId("mission-bar-next")).toHaveCount(0);
+  await expect(page.getByTestId("mission-meter")).toContainText("3 of 6 steps");
   // What's still open, with links that unfold the part.
   await page.getByTestId("mission-end").getByRole("link", { name: MISSIONS[0].parts[2].title }).click();
   await expect(page.getByTestId("part-toggle-sign-in")).toHaveAttribute("aria-expanded", "true");
 });
 
-test("progress from before the overhaul: badges stay, and Start over clears everything", async ({ as }) => {
+test("progress from before the overhaul: finished missions stay finished, and Start over clears everything", async ({ as }) => {
   const page = await as(USERS.member);
   await stored(page, { done: ["community:idea:pitch", "teamwork:playbook:playbook-tab"], earned: ["basecamp"], doing: { mission: "teamwork", part: "playbook", steps: [] } });
   await page.goto("/");
   await expect(page.getByTestId("mission-bar")).toHaveCount(0);
   await page.goto("/academy");
-  await expect(page.getByTestId("mission-card-basecamp")).toContainText("Badge earned: Basecamp");
+  await expect(page.getByTestId("mission-card-basecamp")).toContainText("Done");
   await expect(page.getByTestId("academy-start")).toContainText("Continue with Mission 02");
   await page.getByRole("button", { name: "Start over" }).click();
   await page.getByRole("button", { name: "Yes, clear it" }).click();
@@ -126,18 +154,36 @@ test("a mission opened first points to the big picture, until it was seen", asyn
   await expect(page.getByTestId("big-picture-card")).toContainText("Seen");
 });
 
-test("the mission bar goes along until it is closed", async ({ as }) => {
+test("the guide goes along from page to page, folds, shows the spot, and closes", async ({ as }) => {
   const page = await as(USERS.member);
   await page.goto("/academy/basecamp");
-  await page.getByTestId("open-figures").click();
-  await expect(page.getByTestId("mission-bar")).toContainText("Mission 01");
+  await page.getByTestId("start-read-home").click();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+  const bar = page.getByTestId("mission-bar");
+  await bar.getByTestId("mission-bar-show").click();
+  await expect(page.getByTestId("mission-spotlight")).toBeVisible();
+  // On another page it says where the task is.
   await page.goto("/calendar");
-  await expect(page.getByTestId("mission-bar")).toBeVisible();
-  await page.getByRole("button", { name: "Close the mission bar" }).click();
-  await expect(page.getByTestId("mission-bar")).toHaveCount(0);
-  await page.goto("/");
+  await expect(bar.getByTestId("mission-bar-go")).toHaveAttribute("href", "/");
+  // Folded stays folded.
+  await bar.getByTestId("mission-bar-minimise").click();
+  await page.goto("/ideas");
+  await expect(page.getByTestId("mission-bar-pill")).toContainText("2 left");
+  await expect(bar).toHaveCount(0);
+  await page.getByTestId("mission-bar-pill").click();
+  // Back to read up, and still there; on other Academy pages it is out of the way.
+  await bar.getByTestId("mission-bar-back").click();
+  await expect(page).toHaveURL(/\/academy\/basecamp#read-home$/);
+  await expect(bar).toBeVisible();
+  await page.goto("/academy/guide");
   await expect(page.locator("main")).toBeVisible();
-  await expect(page.getByTestId("mission-bar")).toHaveCount(0);
+  await expect(bar).toHaveCount(0);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Close the guide" }).click();
+  await expect(bar).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("main")).toBeVisible();
+  await expect(bar).toHaveCount(0);
 });
 
 test("the calculator uses the rules in force", async ({ as }) => {
@@ -191,10 +237,15 @@ test("presentation mode: the slides window follows the presenter view, and the o
   await page.getByRole("button", { name: /Mission 02 – From Idea to Team/ }).click();
   await expect(stage).toHaveAttribute("data-stage", "m2");
   await expect(page.getByTestId("play")).toContainText("Run allocation");
-  await page.getByRole("button", { name: "Show" }).first().click();
-  await expect(slides.getByTestId("challenge")).toBeVisible();
-  await page.getByRole("button", { name: "Close the challenge" }).click();
-  await expect(slides.getByTestId("challenge")).toHaveCount(0);
+  // The situations: the presenter knows the answer, the room sees it with the next step.
+  await page.getByRole("button", { name: /What would you do\?/ }).click();
+  await expect(slides.getByTestId("case")).toContainText(CASES[0].question);
+  await expect(page.getByTestId("case-notes")).toContainText(CASES[0].answer);
+  await expect(slides.getByTestId("case-answer")).toBeHidden();
+  await page.getByTestId("present-next").click();
+  await expect(slides.getByTestId("case-answer")).toBeVisible();
+  await page.getByTestId("present-next").click();
+  await expect(slides.getByTestId("case")).toContainText(CASES[1].question);
 });
 
 test("the Quick Reference has three pages, a checklist for your event, a QR code and nothing left to fill in", async ({ as }) => {
@@ -209,6 +260,20 @@ test("the Quick Reference has three pages, a checklist for your event, a QR code
 
 test.describe("phone width (375 px)", () => {
   test.use({ viewport: { width: 375, height: 812 } });
+  test("the guide stands above the tab bar and a page's own bottom button", async ({ as }) => {
+    const page = await as(USERS.member);
+    await page.goto("/academy/community");
+    await page.getByTestId("start-sugar").click();
+    const bar = page.getByTestId("mission-bar");
+    await expect(bar).toBeVisible();
+    await expect(async () => {
+      const card = (await bar.boundingBox())!;
+      const button = (await page.getByTestId("sticky-thank").boundingBox())!;
+      expect(card.y).toBeGreaterThan(0);
+      expect(card.y + card.height).toBeLessThanOrEqual(button.y);
+    }).toPass();
+  });
+
   test("every Academy page fits", async ({ as }) => {
     const page = await as(USERS.member);
     for (const path of PAGES) {

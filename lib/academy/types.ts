@@ -24,9 +24,21 @@ export interface Check {
 export interface Task {
   id: string;
   text: string;
-  /** The page in MESA. */
+  /** The page in MESA; without one, the task is done from the mission's page. */
   href?: string;
+  /** What the guide asks about it. For the calculator, the page works the question out from the rules in force (lib/academy/ticket.ts). */
+  ask?: Ask;
+  /** CSS selector of what "Show me" highlights. */
+  spot?: string;
 }
+
+/**
+ * A question in the guide. In a task's choices every answer that can be true
+ * for a member ("Yes" / "Not right now") is `correct`.
+ */
+export type Ask =
+  | { kind: "choice"; question: string; choices: Choice[] }
+  | { kind: "number"; question: string; unit: string; answer: number; right: string; hint: string };
 
 export interface Part {
   id: string;
@@ -39,7 +51,7 @@ export interface Part {
   /** The receipt calculator (runs MESA's own rules, saves nothing). */
   calculator?: boolean;
   tasks: Task[];
-  /** A real step, for whoever wants to take it now. Never counts for the badge. */
+  /** A real step, for whoever wants to take it now. Never counts for the mission. */
   forReal?: { text: string; href: string };
   /** What is normal to see, or good to know. */
   note?: string;
@@ -55,8 +67,7 @@ export interface Mission {
   objective: string;
   /** Self-guided, minutes. */
   minutes: number;
-  /** `meaning`: what earning it says about you, in one sentence. */
-  badge: { name: string; emoji: string; meaning: string };
+  emoji: string;
   /** Said before the parts, when something needs saying. */
   note?: { text: string; href: string; link: string };
   parts: Part[];

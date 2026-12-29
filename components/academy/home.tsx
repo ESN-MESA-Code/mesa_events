@@ -1,7 +1,7 @@
 "use client";
 
 // The Academy's landing page, its live parts (app/(internal)/(app)/academy/page.tsx):
-// the welcome with the one next step, and the five missions with their badges.
+// the welcome with the one next step, and the five missions.
 // Everything reads the progress in this browser (lib/academy/progress.ts); the
 // server renders the "new member" state.
 import { useState } from "react";
@@ -24,7 +24,7 @@ export function AcademyHero({ first }: { first: string }) {
   return (
     <section className="rounded-3xl bg-gradient-to-br from-esn to-esn-secondary px-5 py-7 text-white shadow-card sm:px-8 sm:py-9" aria-labelledby="academy-title">
       <h1 id="academy-title" className="text-3xl font-extrabold tracking-tight sm:text-4xl" data-testid="academy-welcome">
-        {o.ready ? `You're MESA Ready, ${first}` : o.anyStarted ? `Welcome back, ${first}` : `Welcome to MESA, ${first}`}
+        {o.ready ? `Well done, ${first}` : o.anyStarted ? `Welcome back, ${first}` : `Welcome to MESA, ${first}`}
       </h1>
       <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-white/90">
         {o.ready
@@ -117,11 +117,11 @@ export function MissionJourney() {
             <li key={m.id} data-testid={`mission-card-${m.id}`}>
               <Card
                 href={`/academy/${m.id}`}
-                emoji={m.badge.emoji}
+                emoji={m.emoji}
                 title={`${m.number} ${m.title}`}
                 text={m.objective}
                 current={!o.bigPictureFirst && o.current?.id === m.id}
-                done={p.complete ? `Badge earned: ${m.badge.name}` : undefined}
+                done={p.complete ? "Done" : undefined}
                 status={p.started ? `${p.itemsDone} of ${p.itemsTotal} steps done` : `About ${m.minutes} minutes`}
               />
             </li>

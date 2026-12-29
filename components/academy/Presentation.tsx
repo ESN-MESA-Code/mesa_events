@@ -7,12 +7,11 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Expand, Gift, MonitorPlay, RotateCcw, Sparkles, Timer, UserCog, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Expand, MessagesSquare, MonitorPlay, RotateCcw, Sparkles, Timer, UserCog } from "lucide-react";
 import { figtree } from "@/components/fonts";
 import { PhaseSlide } from "@/components/academy/BigPicture";
 import { PHASES } from "@/lib/academy/bigPicture";
-import { STAGES, TOTAL_MINUTES, missionNumber, move, stageAt, type Position } from "@/lib/academy/presentation";
-import { SURPRISE_CHALLENGES } from "@/lib/academy/workshop";
+import { CASES, STAGES, TOTAL_MINUTES, caseAt, missionNumber, move, stageAt, type Position } from "@/lib/academy/presentation";
 import { Button, buttonVariants } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
@@ -21,11 +20,10 @@ import { cn } from "@/lib/utils";
 interface Show extends Position {
   /** When the current stage started (ms) – the clock. */
   since: number;
-  challenge: { index: number; answer: boolean } | null;
 }
 
 const KEY = "mesa-academy-presentation";
-const START: Show = { stage: 0, step: 0, since: 0, challenge: null };
+const START: Show = { stage: 0, step: 0, since: 0 };
 
 function read(): Show {
   try {
@@ -66,12 +64,11 @@ function useShow() {
     const now = snapshot();
     const to = move(now, dir);
     if (!to) return;
-    write({ ...now, ...to, since: to.stage !== now.stage ? Date.now() : now.since, challenge: null });
+    write({ ...now, ...to, since: to.stage !== now.stage ? Date.now() : now.since });
   }, []);
-  const jump = useCallback((stage: number) => write({ ...snapshot(), stage, step: 0, since: Date.now(), challenge: null }), []);
-  const setChallenge = useCallback((challenge: Show["challenge"]) => write({ ...snapshot(), challenge }), []);
+  const jump = useCallback((stage: number) => write({ ...snapshot(), stage, step: 0, since: Date.now() }), []);
   const restart = useCallback(() => write({ ...START, since: Date.now() }), []);
-  return { show, go, jump, setChallenge, restart };
+  return { show, go, jump, restart };
 }
 
 /** ← → (and a clicker's Page Up/Down) move; F toggles full screen. */
@@ -179,6 +176,7 @@ function SlideBrand({ size, product }: { size: number; product?: string }) {
 export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
   const stage = stageAt(show.stage);
   const n = missionNumber(stage.mission);
+  const at = caseAt(show.step);
   const host = links.joinUrl.replace(/^https?:\/\//, "");
   return (
     <div className="@container relative h-full w-full overflow-hidden bg-gradient-to-br from-esn via-esn to-esn-secondary text-white" data-testid="slide" data-stage={stage.key}>
@@ -256,6 +254,21 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
           </div>
         )}
 
+        {stage.key === "cases" && (
+          <div className="flex flex-1 flex-col justify-center" data-testid="case">
+            <p className="text-[1.8cqw] font-semibold uppercase tracking-wider text-[#F7B567]">
+              {stage.screen.headline} <span className="tabular-nums">{at.index + 1} / {CASES.length}</span>
+            </p>
+            <h1 className="mt-[0.5cqw] text-[4.6cqw] font-extrabold leading-tight">{at.case.title}</h1>
+            <p className="mt-[1.5cqw] text-[2.5cqw] leading-snug">{at.case.situation}</p>
+            <p className="mt-[1.2cqw] text-[2.5cqw] font-bold leading-snug text-[#F7B567]">{at.case.question}</p>
+            {/* Its place is kept, so nothing jumps when the answer comes. */}
+            <p className={cn("mt-[2.5cqw] rounded-[1cqw] bg-white p-[1.6cqw] text-[2.1cqw] leading-snug text-gray-900", !at.answered && "invisible")} data-testid="case-answer">
+              {at.case.answer}
+            </p>
+          </div>
+        )}
+
         {stage.key === "debrief" && (
           <div className="flex flex-1 flex-col justify-center">
             <h1 className="text-[5cqw] font-extrabold">{stage.screen.headline}</h1>
@@ -289,17 +302,6 @@ export function Slide({ show, links }: { show: Show; links: SlideLinks }) {
             {show.stage + 1} / {STAGES.length}
           </span>
         </footer>
-
-        {show.challenge && SURPRISE_CHALLENGES[show.challenge.index] && (
-          <div className="absolute inset-[3cqw] flex flex-col justify-center rounded-[2cqw] bg-white p-[4cqw] text-gray-900 shadow-2xl" data-testid="challenge" role="dialog" aria-label="Surprise challenge">
-            <p className="inline-flex items-center gap-[0.8cqw] text-[1.6cqw] font-bold uppercase tracking-wider text-[#B4610E]">
-              <Gift className="h-[2cqw] w-[2cqw]" aria-hidden="true" /> Surprise challenge
-            </p>
-            <h2 className="mt-[1cqw] text-[3.6cqw] font-extrabold text-esn">{SURPRISE_CHALLENGES[show.challenge.index].title}</h2>
-            <p className="mt-[1.5cqw] text-[2.4cqw] leading-snug">{SURPRISE_CHALLENGES[show.challenge.index].scenario}</p>
-            {show.challenge.answer && <p className="mt-[2cqw] rounded-[1cqw] bg-emerald-50 p-[1.5cqw] text-[2cqw] leading-snug text-emerald-900">{SURPRISE_CHALLENGES[show.challenge.index].answer}</p>}
-          </div>
-        )}
       </div>
       {/* The pretzel's four colours along the bottom edge. */}
       <div className="absolute inset-x-0 bottom-0 flex h-[0.55cqw]" aria-hidden="true">
@@ -353,14 +355,16 @@ function Card({ title, icon: Icon, children, className }: { title: string; icon:
   );
 }
 
-/** The facilitator's laptop: preview, next/back, the clock, notes, what to play, challenges. */
+/** The facilitator's laptop: preview, next/back, the clock, notes, what to play. */
 export function PresenterView({ links }: { links: SlideLinks }) {
-  const { show, go, jump, setChallenge, restart } = useShow();
+  const { show, go, jump, restart } = useShow();
   useKeys(go, false);
   const stage = stageAt(show.stage);
   const next = move(show, 1);
   const back = move(show, -1);
-  const nextLabel = !next ? "" : next.stage !== show.stage ? `: ${STAGES[next.stage].title}` : `: ${PHASES[next.step]?.name ?? "next phase"}`;
+  const at = caseAt(show.step);
+  const nextStep = (step: number) => (stage.key === "cases" ? (caseAt(step).answered ? "the answer" : caseAt(step).case.title) : (PHASES[step]?.name ?? "next phase"));
+  const nextLabel = !next ? "" : next.stage !== show.stage ? `: ${STAGES[next.stage].title}` : `: ${nextStep(next.step)}`;
 
   return (
     <div className="space-y-4" data-testid="presenter">
@@ -422,6 +426,15 @@ export function PresenterView({ links }: { links: SlideLinks }) {
             )}
           </Card>
 
+          {stage.key === "cases" && (
+            <Card title={`Situation ${at.index + 1} of ${CASES.length} – ${at.case.title}`} icon={MessagesSquare} className="border-esn/30">
+              <p className="text-[15px] text-gray-800" data-testid="case-notes">
+                <span className="font-semibold">The answer: </span>
+                {at.case.answer}
+              </p>
+            </Card>
+          )}
+
           {stage.play && (
             <Card title={`You play the ${stage.play.as}`} icon={UserCog} className="border-esn/30">
               <p className="text-sm text-gray-600">
@@ -453,31 +466,6 @@ export function PresenterView({ links }: { links: SlideLinks }) {
                 </li>
               ))}
             </ol>
-          </Card>
-
-          <Card title="Surprise challenge" icon={Gift}>
-            <ul className="space-y-1.5">
-              {SURPRISE_CHALLENGES.map((c, i) => (
-                <li key={c.title} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="font-medium text-gray-900">{c.title}</span>
-                  <span className="flex gap-1">
-                    <Button size="sm" variant={show.challenge?.index === i ? "default" : "outline"} onClick={() => setChallenge({ index: i, answer: false })}>
-                      Show
-                    </Button>
-                    {show.challenge?.index === i && (
-                      <Button size="sm" variant="outline" onClick={() => setChallenge({ index: i, answer: !show.challenge!.answer })}>
-                        {show.challenge.answer ? "Hide answer" : "Answer"}
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {show.challenge && (
-              <Button className="mt-2" size="sm" variant="ghost" onClick={() => setChallenge(null)}>
-                <X className="h-4 w-4" aria-hidden="true" /> Close the challenge
-              </Button>
-            )}
           </Card>
 
           <p className="text-sm text-gray-600">

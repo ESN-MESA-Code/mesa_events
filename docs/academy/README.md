@@ -17,7 +17,7 @@ Signed-in members only; no database tables, no dependencies of its own.
 
 Entry points: **MESA Academy** in the menu behind your initials, the last first-start step, and
 Home's *How MESA events work* card for members who have never had an event. Pages that were merged
-(role paths, first 30 days, MESA Ready) redirect; see `next.config.ts`.
+(role paths, first 30 days, the page after the last mission) redirect; see `next.config.ts`.
 
 ## The rules that keep it short and true
 
@@ -27,7 +27,7 @@ for something they can't do. So (`tests/unit/academyContent.test.ts` checks most
 1. **Every member can finish every mission, on any day.** No task needs an event of one's own, an
    open form or a free slot. What needs an event belongs in the Quick Reference
    (`lib/academy/yourEvent.ts`).
-2. **A part is small:** at most four steps, one task, one question.
+2. **A part is small:** at most four steps, one task with a question about it, one question.
 3. **`**bold**` is a label exactly as the app shows it**, and nothing else. The test looks each one
    up in the app's code: rename a button in MESA, and it names the text to change.
 4. **No numbers the team can change in MESA** (deadlines, amounts). The calculator and the table of
@@ -41,11 +41,17 @@ for something they can't do. So (`tests/unit/academyContent.test.ts` checks most
   in the missions already aren't sent back.
 - **A mission** is a page of folded parts; the first unfinished one is open. A link to a part
   (`/academy/teamwork#hand-in`) opens it.
-- **A task's *Open*** leads into MESA with the mission bar above the page
-  (`components/academy/MissionBar.tsx`): what to look at, a tick, and the way back.
+- **Missions are done in the guide**, the card floating at the bottom of the window
+  (`components/academy/MissionBar.tsx`). A part's button starts it; it goes along into MESA, asks
+  about one thing at a time, shows where it is (*Show me*) and leads to the next part. The mission's
+  page only explains: there is nothing to tick or answer on it.
+- **A task always has a question** (`ask`). Where the answer depends on the day ("Is a form open?"),
+  every answer is right and gets its own reply. The calculator's answer comes from the rules in force
+  (`ticket.ts`).
+- **A page with a bar of its own at the bottom** marks it `data-page-bottom-bar`, so the guide moves up.
 - **Progress** is in the browser's localStorage (`lib/academy/store.ts`, `progress.ts`), nothing on
-  the server; another device starts empty. A badge, once earned, stays (`earned`), also when the
-  mission changes.
+  the server; another device starts empty. A finished mission stays finished, also when it changes
+  later. There are no badges and no points.
 
 ## What the ESN team fills in
 
@@ -107,8 +113,7 @@ the front (Alt+Tab / Cmd+Tab), click through MESA, then back to the slides. With
 screen: mirror it, skip the presenter view, and run from the printed kit.
 
 `/academy/workshop` (the Workshop kit) is for preparing and printing: equipment, checklists
-(the week before, on the day, afterwards), the schedule, the script on paper, the surprise
-challenges and the score sheet. The script is the presenter view's (`lib/academy/presentation.ts`)
+(the week before, on the day, afterwards), the schedule and the script on paper. The script is the presenter view's (`lib/academy/presentation.ts`)
 – one source, so the kit and the projector never disagree.
 
 1. On the day, a few hours before: Admin → Demo data → *Reset demo data* on the practice site
@@ -118,13 +123,15 @@ challenges and the score sheet. The script is the presenter view's (`lib/academy
 2. On the day, on the practice site: Academy → Workshop kit → **Presenter view**, then
    *Open the slides* and move that window to the projector (**F** = full screen). → / ← or a
    clicker move both windows; the presenter view has the notes, the clock, what to play as the
-   Events team, the OC or Finance, and the surprise challenges. The first slide's QR code leads to
+   Events team, the OC or Finance, and the answers to the situations. The first slide's QR code leads to
    `/staging` when you present from the practice site (elsewhere to `/academy`).
-3. Schedule: briefing 3 · big picture 3 · Missions 01 4 · 02 7 · 03 5 · **03 part 2, the event
-   day and the hand-in, 8** · 04 4 · 05 3 · debrief 3 = 40 minutes. In part 2 you're the demo OC
+3. Schedule: briefing 2 · big picture 3 · Missions 01 3 · 02 7 · 03 4 · **03 part 2, the event
+   day and the hand-in, 8** · 04 4 · 05 2 · **What would you do? 4** · debrief 3 = 40 minutes. In part 2 you're the demo OC
    (Chloe): the room signs in to her Language Café's attendance list from the QR code on the
    projector and gives it feedback; you show the cash box, the sign-off, the Feedback tab and the
    hand-in.
+   *What would you do?* is four situations from real life (`CASES` in `presentation.ts`): finding an open
+   slot, dropping out, tickets on a trip, a receipt that isn't paid. → shows each one, then its answer.
 4. Afterwards: *Reset demo data* again (it removes the practice accounts), and the new access code.
 
 **Without the practice site:** run it read-only on the live MESA with the mission cards
@@ -143,9 +150,7 @@ same missions at `/academy`.
 
 **No scoring (a deliberate change from the original brief, which asked for scoring).** With
 30–40 people, a facilitator who also presents and plays three teams can't keep
-score, and a score sheet nobody keeps is worse than none. The game elements live in the
-self-guided Academy, where they count themselves (a badge per mission, never speed);
-the workshop rewards helping with the debrief's shout-out.
+score, and a score sheet nobody keeps is worse than none. The workshop rewards helping with the debrief's shout-out.
 
 **To check before the first workshop:** press *Get my practice account* on the deployed staging site
 from a phone. The room does not need Google there – staging has no real Google connection.
@@ -155,8 +160,8 @@ stores nothing on the server.
 
 ## Tests
 
-- `tests/unit/academyContent.test.ts`: the rules above, links, pictures, badges.
+- `tests/unit/academyContent.test.ts`: the rules above, links, pictures, progress.
 - `tests/unit/academyPresentation.test.ts`: the workshop adds up to 40 minutes.
-- `tests/e2e/academy.spec.ts`: a member without an event does every task and earns all five badges;
+- `tests/e2e/academy.spec.ts`: a member without an event finishes all five missions in the guide;
   the big picture first; redirects; the calculator; the slides; every page at 375 px. It writes
   nothing to the database.

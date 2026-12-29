@@ -3,7 +3,7 @@
 // tests/unit/academyContent.test.ts):
 //   - every task works for every member, on any day: no event of your own, no
 //     open form, no free slot needed. What needs an event is in yourEvent.ts;
-//   - a part has at most four steps and exactly one question;
+//   - a part has at most four steps and at most one task and exactly one question;
 //   - **bold** is a label exactly as the app shows it, and nothing else. The
 //     test looks each one up in the app's code, so a renamed button fails it;
 //   - no numbers the team can change in MESA (rates, dates, deadlines).
@@ -17,7 +17,7 @@ export const MISSIONS: Mission[] = [
     title: "Your Basecamp",
     objective: "Know where to look when you open MESA, and how MESA reaches you.",
     minutes: 4,
-    badge: { name: "Basecamp", emoji: "🏕️", meaning: "You know where to start in MESA and how its news reaches you." },
+    emoji: "🏕️",
     parts: [
       {
         id: "read-home",
@@ -29,8 +29,22 @@ export const MISSIONS: Mission[] = [
           "**Coming up in MESA** shows what's on in the next weeks.",
         ],
         shot: "home",
-        tasks: [{ id: "figures", text: "Open Home. Is anything waiting in Your priorities?", href: "/" }],
-        note: "An almost empty Home is normal when you're new. It fills up once you volunteer.",
+        tasks: [
+          {
+            id: "figures",
+            text: "Look at Your priorities on Home.",
+            href: "/",
+            spot: "#priorities",
+            ask: {
+              kind: "choice",
+              question: "Is anything waiting for you?",
+              choices: [
+                { text: "Yes", correct: true, feedback: "The button next to it takes you straight there." },
+                { text: "No, nothing", correct: true, feedback: "That's normal when you're new. It fills up once you volunteer." },
+              ],
+            },
+          },
+        ],
         check: {
           id: "m1-start",
           question: "You open MESA and don't know what to do first. Where do you look?",
@@ -49,7 +63,20 @@ export const MISSIONS: Mission[] = [
           "In MESA: on Home, and as a small badge next to **Volunteer** or **Sugar** in the navigation.",
           "In Google Chat: every event team has its own Chat space, and MESA sends you direct messages, for example reminders.",
         ],
-        tasks: [{ id: "chat", text: "Open Google Chat and check that its notifications are on, on your phone too." }],
+        tasks: [
+          {
+            id: "chat",
+            text: "Open Google Chat, on your phone too.",
+            ask: {
+              kind: "choice",
+              question: "Are its notifications on?",
+              choices: [
+                { text: "Yes", correct: true, feedback: "Good. Then you hear about changes to your events in time." },
+                { text: "Not yet", correct: true, feedback: "Turn them on in Google Chat's settings, so you don't miss a change to your event." },
+              ],
+            },
+          },
+        ],
         note: "Want events in your own calendar as well? The Calendar page shows how.",
         check: {
           id: "m1-inbox",
@@ -70,7 +97,22 @@ export const MISSIONS: Mission[] = [
           "They usually come from the Google groups you're in. You can't change them yourself.",
           "**Profile & visibility**, in the same menu: choose whether thank-you notes to or from you may appear on our website.",
         ],
-        tasks: [{ id: "roles", text: "Open the menu behind your initials. Which roles does it show?" }],
+        tasks: [
+          {
+            id: "roles",
+            text: "Open the menu behind your initials, at the top right.",
+            spot: '[data-testid="profile-button"]',
+            ask: {
+              kind: "choice",
+              question: "What does it show right below your name and e-mail address?",
+              choices: [
+                { text: "Your next event", feedback: "That's on Home. Look below your e-mail address." },
+                { text: "Your roles", correct: true, feedback: "Right. They decide which team pages you see." },
+                { text: "Your open receipts", feedback: "Those are on Expenses. Look below your e-mail address." },
+              ],
+            },
+          },
+        ],
         note: "On a phone, the bar at the bottom has Home, My events, Calendar and Sugar. Menu opens every other page.",
         check: {
           id: "m1-roles",
@@ -94,7 +136,7 @@ export const MISSIONS: Mission[] = [
     title: "From Idea to Team",
     objective: "Know how an idea becomes an event, and how you join its team.",
     minutes: 6,
-    badge: { name: "Explorer", emoji: "🧭", meaning: "You know how an idea becomes an event, and how to join its team." },
+    emoji: "🧭",
     parts: [
       {
         id: "idea",
@@ -105,7 +147,23 @@ export const MISSIONS: Mission[] = [
           "The page shows until when ideas for next month are due. Later ones go into the month after.",
           "The Events team accepts it, moves it, merges it with another one, or says “Not this time”.",
         ],
-        tasks: [{ id: "inspire", text: "Open Ideas and scroll to Get inspired. Would you bring one of those events back?", href: "/ideas" }],
+        tasks: [
+          {
+            id: "inspire",
+            text: "Open Ideas and scroll to Get inspired.",
+            href: "/ideas",
+            spot: "#inspired-heading",
+            ask: {
+              kind: "choice",
+              question: "What do you find there?",
+              choices: [
+                { text: "Next month's events", feedback: "Those are on the Calendar. Get inspired looks back, not ahead." },
+                { text: "Ideas that were turned down", feedback: "No, these events really took place." },
+                { text: "Earlier events you can propose again", correct: true, feedback: "Right. A good way to start if you have no idea of your own yet." },
+              ],
+            },
+          },
+        ],
         forReal: { text: "Got an idea? Propose it. You can withdraw it while it waits for the Events team.", href: "/ideas" },
         check: {
           id: "m2-idea",
@@ -128,7 +186,22 @@ export const MISSIONS: Mission[] = [
           "**Description** is the text participants read.",
         ],
         shot: "event-open-slot",
-        tasks: [{ id: "pick", text: "Open any event on the Calendar. When is it, where, and who is the OC?", href: "/calendar" }],
+        tasks: [
+          {
+            id: "pick",
+            text: "Open any ESN event on the Calendar.",
+            href: "/calendar",
+            ask: {
+              kind: "choice",
+              question: "Where does its page name the OC?",
+              choices: [
+                { text: "Under Team", correct: true, feedback: "Right, together with the helpers." },
+                { text: "In the Description", feedback: "That's the text for participants. Look for Team." },
+                { text: "Nowhere", feedback: "It's there. Look for Team." },
+              ],
+            },
+          },
+        ],
         check: {
           id: "event-facts",
           question: "What will you not find on an event's page?",
@@ -150,8 +223,21 @@ export const MISSIONS: Mission[] = [
           "After the deadline the Events team confirms who does what. Your events then appear on **My events**.",
         ],
         shot: "volunteer",
-        tasks: [{ id: "open-form", text: "Open Volunteer. Is a form open right now?", href: "/volunteer" }],
-        note: "No form there? That's normal for most of the month. The picture shows what it looks like.",
+        tasks: [
+          {
+            id: "open-form",
+            text: "Open Volunteer.",
+            href: "/volunteer",
+            ask: {
+              kind: "choice",
+              question: "Is a form open right now?",
+              choices: [
+                { text: "Yes", correct: true, feedback: "Then it's worth filling in soon. The deadline is on the page." },
+                { text: "No", correct: true, feedback: "That's normal for most of the month. The picture in the mission shows what a form looks like." },
+              ],
+            },
+          },
+        ],
         check: {
           id: "m2-form",
           question: "You submitted the form and want to change an answer. What now?",
@@ -171,8 +257,21 @@ export const MISSIONS: Mission[] = [
           "**Office hours & Stammtisch**, under Volunteer: press **Help** on a date that still needs someone.",
           "**Trips & big events**, under Volunteer: press **I'd like to help**. The Events team picks the team.",
         ],
-        tasks: [{ id: "duty-find", text: "Open Office hours & Stammtisch. Does a date still need someone?", href: "/volunteer/duties" }],
-        forReal: { text: "Free that day? Put yourself down. You can drop out until 48 hours before.", href: "/volunteer/duties" },
+        tasks: [
+          {
+            id: "duty-find",
+            text: "Look through the dates under Office hours & Stammtisch.",
+            href: "/volunteer/duties",
+            ask: {
+              kind: "choice",
+              question: "Does one still need someone?",
+              choices: [
+                { text: "Yes", correct: true, feedback: "If you're free that day, press Help. You can drop out until 48 hours before." },
+                { text: "No, everything is taken", correct: true, feedback: "Then have another look in a week or two." },
+              ],
+            },
+          },
+        ],
         check: {
           id: "m2-trip",
           question: "You'd like to help on a weekend trip. Where do you say so?",
@@ -195,7 +294,7 @@ export const MISSIONS: Mission[] = [
     title: "Teamwork Makes MESA Work",
     objective: "Know what happens around an event, and who does what.",
     minutes: 6,
-    badge: { name: "Teammate", emoji: "🤝", meaning: "You know who does what before, during and after an event." },
+    emoji: "🤝",
     note: {
       text: "You don't need an event of your own here. The pictures show one from the demo. Once you're on a team, there's a checklist for it:",
       href: "/academy/guide#your-event",
@@ -232,7 +331,21 @@ export const MISSIONS: Mission[] = [
           "Comms approves the text, Finance approves the price.",
           "Then MESA posts it to the event's Chat space by itself, and Comms advertises the event.",
         ],
-        tasks: [{ id: "read", text: "Open any event on the Calendar and read its Description. Is it published yet?", href: "/calendar" }],
+        tasks: [
+          {
+            id: "read",
+            text: "Open any ESN event on the Calendar and read its Description.",
+            href: "/calendar",
+            ask: {
+              kind: "choice",
+              question: "Is the text there yet?",
+              choices: [
+                { text: "Yes", correct: true, feedback: "That's what participants read before they decide." },
+                { text: "No, not yet", correct: true, feedback: "Then it's still being written or checked. Another event may have one." },
+              ],
+            },
+          },
+        ],
         check: {
           id: "description-who",
           question: "Comms approved the text, but it isn't posted yet. What's probably missing?",
@@ -319,7 +432,7 @@ export const MISSIONS: Mission[] = [
     title: "Follow the Money",
     objective: "Know what MESA pays back, and how you get it.",
     minutes: 4,
-    badge: { name: "Treasurer's friend", emoji: "🧾", meaning: "You know how to get back what you spend for MESA." },
+    emoji: "🧾",
     parts: [
       {
         id: "rules",
@@ -331,7 +444,8 @@ export const MISSIONS: Mission[] = [
           "Keep the paper receipt. Finance needs the original, and a photo isn't enough.",
         ],
         calculator: true,
-        tasks: [{ id: "calc", text: "Try the calculator below: a helper paid €14.50 for a ticket at a standard event. How much comes back?" }],
+        // Its question comes from the rules in force (lib/academy/ticket.ts).
+        tasks: [{ id: "calc", text: "Try the calculator in this part.", spot: '[data-testid="receipt-result"]' }],
         check: {
           id: "m4-photo",
           question: "You lost the paper receipt but have a photo of it. Is that enough?",
@@ -353,7 +467,23 @@ export const MISSIONS: Mission[] = [
           "**Expenses** shows where it stands: **Registered**, **Paper receipt received**, **Checked**, **Paid**.",
         ],
         shot: "expenses",
-        tasks: [{ id: "find-general", text: "Open Expenses. Find where you'd register something that isn't for an event, and where your payout details go.", href: "/me/reimbursements" }],
+        tasks: [
+          {
+            id: "find-general",
+            text: "Open Expenses.",
+            href: "/me/reimbursements",
+            spot: '[data-testid="general-receipt-open"]',
+            ask: {
+              kind: "choice",
+              question: "You bought pens for the office. Where do you register the receipt?",
+              choices: [
+                { text: "On an event's Hand-in page", feedback: "That's for what you buy for an event. Pens for the office belong to none." },
+                { text: "Under Expense not for an event", correct: true, feedback: "Right. Your payout details go further down on the same page." },
+                { text: "I send Finance a photo", feedback: "Finance needs the paper receipt, and you register it here yourself." },
+              ],
+            },
+          },
+        ],
         check: {
           id: "follow-turn",
           question: "You registered a receipt three weeks ago and it still says Registered. What's missing?",
@@ -376,7 +506,7 @@ export const MISSIONS: Mission[] = [
     title: "Make MESA Better",
     objective: "Know how to thank people, and how to tell us what to improve.",
     minutes: 3,
-    badge: { name: "Community builder", emoji: "💜", meaning: "You know how to thank people and help improve the app." },
+    emoji: "💜",
     parts: [
       {
         id: "sugar",
@@ -387,7 +517,22 @@ export const MISSIONS: Mission[] = [
           "It can be public or private, and signed or anonymous. The line below your choice says who will see it.",
         ],
         shot: "sugar-new",
-        tasks: [{ id: "look", text: "Open Sugar and press Thank someone. Switch between public and private: who would see it? Then cancel.", href: "/sugar" }],
+        tasks: [
+          {
+            id: "look",
+            text: "Open Sugar, press Thank someone and switch to private. Then close the form again.",
+            href: "/sugar",
+            ask: {
+              kind: "choice",
+              question: "Who sees a private note?",
+              choices: [
+                { text: "Everyone on the board", feedback: "That's a public note." },
+                { text: "Only the person or team you thank", correct: true, feedback: "Right. The line below your choice always says who sees it." },
+                { text: "You and the Events team", feedback: "No team reads along. Look at the line below your choice." },
+              ],
+            },
+          },
+        ],
         forReal: { text: "Someone comes to mind? Send them a note.", href: "/sugar/new" },
         check: {
           id: "m5-anon",
@@ -407,7 +552,22 @@ export const MISSIONS: Mission[] = [
           "**Feedback** in the header opens a short form, on every page.",
           "Pick **Idea or wish** or **Something's not working**, and say what you tried. It goes to IT with the page you were on.",
         ],
-        tasks: [{ id: "fb", text: "Find the Feedback button. It's at the top of this page too." }],
+        tasks: [
+          {
+            id: "fb",
+            text: "Press Feedback at the top of this page. Then close the form again.",
+            spot: '[data-testid="app-feedback-button"]',
+            ask: {
+              kind: "choice",
+              question: "What does it ask you first?",
+              choices: [
+                { text: "Whether it's an idea or something isn't working", correct: true, feedback: "Right. Then you say it in your own words." },
+                { text: "Which team should fix it", feedback: "You don't need to know that. It always goes to IT." },
+                { text: "How urgent it is", feedback: "It doesn't ask that. Have another look at the top of the form." },
+              ],
+            },
+          },
+        ],
         check: {
           id: "m5-where",
           question: "You'd like MESA to show events on a map. Where does that go?",
@@ -437,7 +597,7 @@ export function partItems(m: Mission, partId: string): string[] {
   return [...p.tasks.map((t) => `${m.id}:${p.id}:${t.id}`), `${m.id}:${p.check.id}`];
 }
 
-/** Everything that counts for a mission's badge. */
+/** Everything that counts for a mission. */
 export function missionItems(m: Mission): string[] {
   return m.parts.flatMap((p) => partItems(m, p.id));
 }

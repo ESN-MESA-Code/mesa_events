@@ -10,9 +10,9 @@ import type { Mission, MissionId } from "./types";
 export interface MissionProgress {
   itemsDone: number;
   itemsTotal: number;
-  /** Everything ticked and answered right now. */
+  /** Everything done and answered right now. */
   allDone: boolean;
-  /** The badge is earned. It stays earned when the mission changes later. */
+  /** The mission is finished. It stays finished when it changes later. */
   complete: boolean;
   started: boolean;
 }
@@ -31,7 +31,7 @@ export function nextPart(state: AcademyState, m: Mission) {
   return m.parts.find((p) => partItems(m, p.id).some((id) => !done.has(id)));
 }
 
-/** Kept among the ticks once the big picture was opened. It belongs to no mission. */
+/** Kept in `done` once the big picture was opened. It belongs to no mission. */
 export const BIG_PICTURE = "big-picture";
 
 export function overall(state: AcademyState) {
@@ -52,7 +52,7 @@ export function overall(state: AcademyState) {
   };
 }
 
-/** The badges now earned, added to the ones kept. */
+/** The missions finished now, added to the ones kept. */
 function withEarned(next: AcademyState): AcademyState {
   const kept = next.earned ?? [];
   const now = MISSIONS.filter((m) => !kept.includes(m.id) && missionProgress(next, m).allDone).map((m) => m.id);
@@ -62,7 +62,7 @@ function withEarned(next: AcademyState): AcademyState {
 export function useAcademyProgress() {
   // The server renders the empty state; the browser's progress follows on hydration.
   const state = useSyncExternalStore(subscribe, read, () => EMPTY);
-  // Ticks made in the mission bar can earn a badge too: store it, so it stays.
+  // What is done in the guide can finish a mission too: store it, so it stays.
   useEffect(() => {
     const cur = read();
     const next = withEarned(cur);
@@ -77,7 +77,7 @@ export function useAcademyProgress() {
     const cur = read();
     if (cur.last !== mission) write({ ...cur, last: mission });
   }, []);
-  /** Open a part's task in MESA: the mission bar (components/academy/MissionBar.tsx) comes along. */
+  /** Start a part's tasks and question in the guide (components/academy/MissionBar.tsx). */
   const start = useCallback((doing: Doing) => write({ ...read(), doing }), []);
   const reset = useCallback(() => write(EMPTY), []);
   return { state, set, visit, start, reset, has: (id: string) => state.done.includes(id) };

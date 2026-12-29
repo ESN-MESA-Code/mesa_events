@@ -13,6 +13,42 @@ import { MISSIONS } from "./missions";
 import { PHASES } from "./bigPicture";
 import type { MissionId } from "./types";
 
+/** A situation from real life: the room says what it would do, then the answer comes up. */
+export interface Case {
+  title: string;
+  situation: string;
+  question: string;
+  answer: string;
+}
+
+/** In the order of an event's life, and only what the room has just learned. About a minute each. */
+export const CASES: Case[] = [
+  {
+    title: "A free evening",
+    situation: "The volunteer form is closed, but you'd have time to help this week.",
+    question: "Where in MESA do you see who still needs someone?",
+    answer: "On Home, under Help wanted. Claim the open slot and confirm: the OC is told, and you're added to the event's Chat space.",
+  },
+  {
+    title: "Your plans change",
+    situation: "You're a helper on Thursday, and you've just been given a work shift.",
+    question: "What do you do, and what do you leave out?",
+    answer: "Drop out on the event's page, as early as you can, and help find someone in the Chat space. A reason is optional. Nothing about your health.",
+  },
+  {
+    title: "Tickets on a trip",
+    situation: "You're on a weekend trip and the group wants to see a museum. The tickets aren't in the trip's approved budget.",
+    question: "What do you do before you buy them?",
+    answer: "Ask Finance first. Only what's in the approved budget can be bought without asking. And keep the paper receipt.",
+  },
+  {
+    title: "Still no money",
+    situation: "A teammate registered a receipt three weeks ago. Their Expenses page still says Registered.",
+    question: "What's missing?",
+    answer: "The paper receipt. Finance can only check it once they have it. Then it's paid with the next monthly payout.",
+  },
+];
+
 export interface Stage {
   key: string;
   title: string;
@@ -30,7 +66,7 @@ export interface Stage {
   hints?: string[];
   /** What the facilitator does as a demo team member (staging's demo sign-in), MESA's real buttons. */
   play?: { as: "Events team" | "Finance team" | "OC (organiser)"; steps: string[] };
-  /** Steps inside the stage: the big picture's phases, revealed one by one. */
+  /** Steps inside the stage: the big picture's phases, or each case and its answer. */
   steps?: number;
 }
 
@@ -51,7 +87,7 @@ export const STAGES: Stage[] = [
   {
     key: "brief",
     title: "Mission briefing",
-    minutes: 3,
+    minutes: 2,
     screen: {
       headline: "Your mission. Your team. Your MESA.",
       lines: ["Five missions. The tasks are on this screen – you stay in MESA.", "Everyone on their own phone: your form, your event, your receipt.", "No race. Stuck? Hand up – or open the mission in MESA Academy."],
@@ -81,7 +117,7 @@ export const STAGES: Stage[] = [
   {
     key: "m1",
     title: "Mission 01 – Your Basecamp",
-    minutes: 4,
+    minutes: 3,
     mission: "basecamp",
     screen: { headline: "Your Basecamp", lines: ["Home answers one question: what's next for me?"] },
     tasks: ["Home: what's waiting in Your priorities?", "My events: which event is yours – and what's your role?", "Name the two places MESA's news reaches you."],
@@ -110,15 +146,14 @@ export const STAGES: Stage[] = [
   {
     key: "m3",
     title: "Mission 03 – Teamwork Makes MESA Work",
-    minutes: 5,
+    minutes: 4,
     mission: "teamwork",
     screen: { headline: "Teamwork Makes MESA Work", lines: ["You're the OC of an event. Meet your team – and get it ready."] },
-    tasks: ["My events: open your practice event. Team: who helps?", "Description: start it and write the introduction. What do the checks still miss?", "Status: what's done before, on the day, after?", "Find Drop out – don't press it."],
+    tasks: ["My events: open your practice event. Team: who helps?", "Description: start it and write the introduction. What do the checks still miss?", "Status: what's done before, on the day, after?"],
     say: [
       "First I confirm the roster – now everyone sees it. Check My events: were you placed? Your practice event is there too.",
       "Open your practice event: you're the OC, two helpers are on it. In real life the Chat space is where you talk.",
       "The description comes first: you write it, Comms approves the text, Finance the price – then MESA posts it. Two minutes: start yours.",
-      "Find where you'd drop out – and why the reason matters. Don't press it.",
     ],
     hints: ["Not placed from the form? That happens in real months too – your practice event is yours either way.", "The description saves as you type; nobody has to finish it today.", "The Chat welcome messages: Admin → Demo outbox on the practice site."],
     play: { as: "Events team", steps: ["“Confirm roster” → Confirm roster.", "Show one event's team on the big screen."] },
@@ -186,12 +221,26 @@ export const STAGES: Stage[] = [
   {
     key: "m5",
     title: "Mission 05 – Make MESA Better",
-    minutes: 3,
+    minutes: 2,
     mission: "community",
     screen: { headline: "Make MESA Better", lines: ["Say thank you – and what should be better."] },
-    tasks: ["Sugar → thank someone in this room – say what they did.", "Where do wishes for the app go – and where ideas for events?"],
+    tasks: ["Sugar → thank someone in this room – say what they did.", "Find the Feedback button: that's where wishes for the app go."],
     say: ["The event is over and paid for. Now the two things that make the next one better: a thank-you, and feedback.", "A sugar note to someone in this room – specific, not “thanks for everything”. Then it starts again, with the next idea."],
     hints: ["Everyone with a practice account is in the To field, with “(practice)” after the name.", "App wishes go to the Feedback button, not to Ideas."],
+  },
+  {
+    key: "cases",
+    title: "What would you do?",
+    minutes: 4,
+    screen: { headline: "What would you do?", lines: ["Four situations that really happen. Talk to your neighbour, then say it out loud."] },
+    tasks: [],
+    say: [
+      "Now without my help: four situations from real life, about a minute each.",
+      "Read the situation out, give them 20 seconds with their neighbour, take one or two answers. Then → shows the answer.",
+      "Short on time? Take the first two and jump to the debrief.",
+    ],
+    hints: ["Nobody answers? Ask them to look for it in MESA: it's all in there."],
+    steps: CASES.length * 2,
   },
   {
     key: "debrief",
@@ -226,7 +275,7 @@ export interface Position {
   step: number;
 }
 
-/** The next (dir 1) or previous (-1) position; the big picture's phases are steps of their stage. Null at either end. */
+/** The next (dir 1) or previous (-1) position; a stage's steps come first. Null at either end. */
 export function move(at: Position, dir: 1 | -1): Position | null {
   const s = stageAt(at.stage);
   if (s.steps && at.step + dir >= 0 && at.step + dir < s.steps) return { stage: at.stage, step: at.step + dir };
@@ -235,3 +284,6 @@ export function move(at: Position, dir: 1 | -1): Position | null {
   const t = STAGES[next];
   return { stage: next, step: dir === -1 && t.steps ? t.steps - 1 : 0 };
 }
+
+/** Which case a step of the cases stage is on, and whether its answer is out. */
+export const caseAt = (step: number) => ({ index: Math.floor(step / 2), case: CASES[Math.min(CASES.length - 1, Math.floor(step / 2))], answered: step % 2 === 1 });

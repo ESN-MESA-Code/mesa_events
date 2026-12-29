@@ -9,8 +9,7 @@ import { PageHeader } from "@/components/ui";
 export const metadata: Metadata = { title: "Mission cards – MESA Academy" };
 
 // Operation MESA's five mission cards: readable on a phone, printable (two to
-// an A4 page). The boxes are for ticking with a pen or a finger – they are
-// not the Academy's saved progress. A card is its mission's tasks and questions
+// an A4 page). A card is its mission's tasks and questions
 // (lib/academy/missions.ts), so there is nothing of its own to keep up to date.
 export default function CardsPage() {
   return (
@@ -24,7 +23,7 @@ export default function CardsPage() {
           <li key={m.id} id={`card-${m.id}`} className={`print-avoid scroll-mt-20 overflow-hidden rounded-3xl border-2 border-esn bg-white shadow-card print:mb-6 print:shadow-none ${i % 2 === 0 && i > 0 ? "print-break" : ""}`} data-testid={`mission-card-print-${m.id}`}>
             <div className="flex items-center gap-3 bg-esn px-5 py-3 text-white">
               <span className="text-3xl" aria-hidden="true">
-                {m.badge.emoji}
+                {m.emoji}
               </span>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#F7B567]">Mission {m.number}</p>
@@ -37,11 +36,10 @@ export default function CardsPage() {
               {m.parts.some((p) => p.tasks.length > 0) && (
                 <>
                   <h3 className="mt-3 text-sm font-bold text-esn">Have a look in MESA</h3>
-                  <ul className="mt-2 space-y-2">
+                  <ul className="mt-2 list-disc space-y-2 pl-5 text-[15px] text-gray-800">
                     {m.parts.flatMap((p) => p.tasks).map((t) => (
-                      <li key={t.id} className="flex items-start gap-3 text-[15px] text-gray-800">
-                        <input type="checkbox" aria-label={`Done: ${t.text}`} className="mt-0.5 h-5 w-5 shrink-0 accent-esn" />
-                        {t.text}
+                      <li key={t.id}>
+                        {t.text} {t.ask?.question}
                       </li>
                     ))}
                   </ul>
@@ -53,14 +51,7 @@ export default function CardsPage() {
                   <li key={p.id}>{p.check.question}</li>
                 ))}
               </ul>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-gray-300 pt-3 text-sm text-gray-600">
-                <span>Name: ____________________</span>
-                <span className="flex items-center gap-2">
-                  Mission complete
-                  <span className="inline-block h-6 w-6 rounded-md border-2 border-esn" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-gray-500" data-no-print>
+              <p className="mt-4 text-xs text-gray-500" data-no-print>
                 The answers are in the mission:{" "}
                 <Link href={`/academy/${m.id}`} className="text-esn underline">
                   Mission {m.number} in the Academy
