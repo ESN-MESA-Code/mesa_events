@@ -1,4 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
+import { sendAlert } from "@/lib/alerts";
+import { databaseAwake } from "@/lib/databaseAwake";
 import type { Database } from "@/types/database";
 
 // Supabase pauses a project on its free plan after about a week with too few
@@ -8,12 +10,18 @@ import type { Database } from "@/types/database";
 // question that anybody may ask, without an account.
 //
 // Open to all like /login, and tells nothing but whether the database answers.
-// 503 when it does not: a project already paused is restored by hand (docs/DEPLOY.md).
+// When it does not: 503 and an alert to IT's Chat space (production only). A
+// paused project is restored by hand (docs/DEPLOY.md).
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const supabase = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { error } = await supabase.rpc("feature_enabled", { feature: "appreciation" }).abortSignal(AbortSignal.timeout(20_000));
-  if (error) console.error("The database does not answer:", error.message);
-  return Response.json({ ok: !error }, { status: error ? 503 : 200, headers: { "Cache-Control": "no-store" } });
+  const ok = await databaseAwake({
+    ask: async () => {
+      const { error } = await supabase.rpc("feature_enabled", { feature: "appreciation" }).abortSignal(AbortSignal.timeout(15_000));
+      return error ? error.message || "no answer" : null;
+    },
+    alert: sendAlert,
+  });
+  return Response.json({ ok }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
 }
