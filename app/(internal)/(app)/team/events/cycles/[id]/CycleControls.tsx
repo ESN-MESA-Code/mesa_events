@@ -67,13 +67,27 @@ export function FormControls({
   );
 }
 
-/** Roster page: run (or re-run) the allocation, confirm the roster. */
-export function AllocationControls({ cycleId, month, status }: { cycleId: string; month: string; status: CycleStatus }) {
+/** Roster page: run (or re-run) the allocation, confirm the roster. The messages take a line of their own in the row they are in. */
+export function AllocationControls({
+  cycleId,
+  month,
+  status,
+  nobody = [],
+  short = 0,
+}: {
+  cycleId: string;
+  month: string;
+  status: CycleStatus;
+  /** The events without anybody: confirming drops them. */
+  nobody?: string[];
+  /** How many others miss an OC or helpers. */
+  short?: number;
+}) {
   const { run, pending, error, confirm } = useAction();
   const [summary, setSummary] = useState<string | null>(null);
   if (status !== "form_closed" && status !== "allocated") return null;
   return (
-    <div className="space-y-3">
+    <>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant={status === "form_closed" ? "default" : "outline"}
@@ -114,7 +128,13 @@ export function AllocationControls({ cycleId, month, status }: { cycleId: string
             variant="success"
             confirm={{
               title: `Confirm the roster for ${month}?`,
-              body: "Events without anybody are dropped, Chat spaces are created and everyone sees the roster. Changes afterwards are announced in the Chat spaces.",
+              body: [
+                nobody.length > 0 && `Nobody is on ${nobody.join(", ")}: ${nobody.length === 1 ? "it is" : "they are"} dropped.`,
+                short > 0 && `${plural(short, "event")} still ${short === 1 ? "misses" : "miss"} people: the OC decides whether ${short === 1 ? "it runs" : "they run"}, and members can take the open places.`,
+                "Chat spaces are created and everyone sees the roster. Changes afterwards are announced in the Chat spaces.",
+              ]
+                .filter(Boolean)
+                .join("\n\n"),
               confirmLabel: "Confirm roster",
             }}
             done="Roster confirmed – Chat spaces are being created."
@@ -123,9 +143,17 @@ export function AllocationControls({ cycleId, month, status }: { cycleId: string
           </ActionButton>
         )}
       </div>
-      {summary && <Alert tone="success">Allocation done: {summary}</Alert>}
-      {error && <Alert tone="error">{error}</Alert>}
-    </div>
+      {summary && (
+        <Alert tone="success" className="basis-full">
+          Allocation done: {summary}
+        </Alert>
+      )}
+      {error && (
+        <Alert tone="error" className="basis-full">
+          {error}
+        </Alert>
+      )}
+    </>
   );
 }
 

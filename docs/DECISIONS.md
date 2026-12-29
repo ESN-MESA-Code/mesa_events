@@ -2824,3 +2824,24 @@ The workspace drive is sorted by what an event is, not by when it was: `Weekend 
 - **`public.leaderboard()` is dropped:** without a page since 2026-12-13, but every member could still ask the API
   for everybody's counts. The redirects of old addresses (`/leaderboard`, `/team/reliability`,
   `/team/internal/activity`, `/team/comms/esn-activities`) go too.
+
+## 2026-12-29 – Roster page: rows instead of cards, a person's month in colour and pattern
+
+- **Built around the Events team's order of work:** what is missing, who can take it, what does this person already
+  have, confirm. Events are rows (day, title, OC, helpers); amber is only ever a place that is free. "Staffed", the
+  meter, the counts per role and the wish under every name are gone: the free places say all of it.
+- **A free place opens the list of who can take it**, where the volunteers are (`candidates()` in
+  `lib/rosterBoard.ts`): who asked for the role, keenest first, then whoever has least; at the end who is on another
+  event then or at their limit. They can still be placed, as before; only the blacklist rules someone out.
+- **A picked person colours the month** (`standing()`): filled with a tick = on it, dashed with a star = asked for it,
+  hatched with a warning = on another event at that time, flat = the rest. Never by colour alone. The strip of days on
+  top says the same for the whole month and jumps to the event.
+- **"Double-booked" means at the same time**, by the allocation's rule (`timesOverlap()`). Two events on one day that
+  do not overlap are a note while placing someone, no longer red.
+- **Cancelled, dropped and past events need nobody**: they no longer count under "Needs people".
+- **Changes show at once.** Before the confirmation they are saved at once, with Undo in the message; Undo also gives
+  the OC who made room their role back. What comes back by Undo counts as placed by the Events team
+  (`source = 'manual'`). On a confirmed roster the change waits 10 s as before, now visible on the event.
+- **The confirm dialog names the events that will be dropped** and how many still miss people.
+- Rarely needed things (one more than asked for, non-crucial) are in the row's menu. On phones the volunteers are a
+  sheet. The page keeps the app's width.

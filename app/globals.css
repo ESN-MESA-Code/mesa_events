@@ -106,6 +106,12 @@ body {
   }
 }
 
+/* The roster: an event at the same time as another of the person looked at. A pattern, so it does not rest on colour alone. */
+.roster-hatch {
+  background-color: #fef2f2;
+  background-image: repeating-linear-gradient(135deg, rgb(220 38 38 / 0.2) 0 2px, transparent 2px 7px);
+}
+
 /* ── Legal texts rendered from legal/*.md ──────────────────────────────── */
 .legal-prose {
   @apply text-sm text-gray-700 leading-relaxed space-y-4;

@@ -107,26 +107,28 @@ test("a month from idea to paid reimbursement", async ({ page, context, baseURL,
     await expect(quizCard).toContainText("Vera Volunteer");
     await expect(quizCard).toContainText("Hugo Helper");
     await expect(page.getByTestId(`roster-${hike}`)).toContainText("Victor Volunteer");
-    // Move Hugo from the quiz to the hike: drag and drop (the "Move to…" menu is gone).
-    // A tall window: both cards in view, away from the edges where dnd-kit scrolls the page.
+    // Move Hugo from the quiz to the hike: drag and drop.
+    // A tall window: both events in view, away from the edges where dnd-kit scrolls the page.
     await page.setViewportSize({ width: 1280, height: 1600 });
     await drag(page, quizCard.getByText("Hugo Helper"), page.getByLabel(`${hike} helpers`));
     await expect(page.getByTestId(`roster-${hike}`)).toContainText("Hugo Helper");
-    await expect(quizCard).toContainText("Short of helpers");
+    await expect(quizCard).toContainText("1 helper missing");
     await page.setViewportSize({ width: 1280, height: 720 });
 
     // Someone who did not answer the form, found by name among all members (2026-12-26).
     await expect(page.getByTestId("pool-others")).not.toContainText("Valentin Vice");
     await page.getByLabel("Filter volunteers").fill("valentin");
     await page.getByTestId("pool-others").getByRole("button", { name: /Valentin Vice/ }).click();
-    await quizCard.getByRole("button", { name: /Add Valentin Vice here/ }).first().click();
-    await expect(quizCard).toContainText("Added by the Events team");
+    await quizCard.getByRole("button", { name: /Add Valentin Vice as Helper/ }).click();
+    await expect(quizCard).toHaveAttribute("data-standing", "on");
+    await expect(page.getByTestId("toasts")).toContainText("Valentin Vice added");
     await page.getByLabel("Filter volunteers").fill("");
     await quizCard.getByRole("button", { name: /Remove.*Valentin Vice/ }).click();
     await expect(quizCard.getByRole("button", { name: /Remove.*Valentin Vice/ })).toHaveCount(0);
+    await expect(page.getByTestId("toasts")).toContainText("Valentin Vice removed");
     // Still picked for the next slot until put down.
     await page.keyboard.press("Escape");
-    await expect(quizCard).not.toContainText("Valentin Vice");
+    await expect(page.getByTestId("picking")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Confirm roster" }).click();
     await answerConfirm(page);
