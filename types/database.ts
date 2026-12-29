@@ -2570,6 +2570,9 @@ isOneToOne: false
 "set_pretix_ready":
 { Args: { "event": string,"link"?: string,"ready": boolean }; Returns: undefined
                            },
+"settle_event_series":
+{ Args: { "apart"?: boolean,"earlier"?: (string)[],"event": string,"new_category": string,"new_name": string }; Returns: string
+                           },
 "sign_in":
 { Args: { "attendee_key"?: string,"esn_card"?: boolean,"event": string,"exchange_program"?: string,"first_name": string,"kiosk"?: boolean,"last_name": string,"nationality"?: string,"notice_version": string,"terms_version": string,"university"?: string }; Returns: undefined
                            },
@@ -2581,9 +2584,6 @@ isOneToOne: false
                            },
 "signins_open_at":
 { Args: { "event_date": string }; Returns: string
-                           },
-"settle_event_series":
-{ Args: { "apart"?: boolean,"earlier"?: string[],"event": string,"new_category": string,"new_name": string }; Returns: string
                            },
 "staging_upsert_demo_user":
 { Args: { "user_email": string,"user_id": string,"user_name": string,"user_password": string }; Returns: undefined
