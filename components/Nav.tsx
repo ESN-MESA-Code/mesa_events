@@ -7,7 +7,7 @@
 // the team pages as their own group. With the appreciation features on, Sugar
 // (heart, unread badge) takes Ideas' tab; Ideas stays in the Menu (2026-12-13).
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { HoverLink } from "@/components/HoverLink";
 import { usePathname } from "next/navigation";
 import { CalendarDays, ChevronDown, Heart, House, Lightbulb, Menu, Ticket, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -52,7 +52,7 @@ const BAR_IDLE = "text-white/75 hover:bg-white/[0.08] hover:text-white";
 function BarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(pathname, item.href);
   return (
-    <Link
+    <HoverLink
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
@@ -62,7 +62,7 @@ function BarLink({ item, pathname }: { item: NavItem; pathname: string }) {
     >
       {item.label}
       {item.badge && <Badge text={item.badge} label={item.badgeLabel} />}
-    </Link>
+    </HoverLink>
   );
 }
 
@@ -94,13 +94,13 @@ function TeamMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
             const current = isActive(pathname, item.href);
             return (
               <li key={item.href}>
-                <Link
+                <HoverLink
                   href={item.href}
                   aria-current={current ? "page" : undefined}
                   className={cn("block rounded-lg px-3 py-2 transition-colors hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-none", current && "bg-esn/[0.06] font-semibold text-esn")}
                 >
                   {item.label}
-                </Link>
+                </HoverLink>
               </li>
             );
           })}
@@ -141,14 +141,14 @@ export function bottomTabs(nav: Navigation): Tab[] {
 function SheetLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const active = isActive(pathname, item.href);
   return (
-    <Link
+    <HoverLink
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn("flex min-h-11 items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors", active ? "bg-esn/[0.07] font-semibold text-esn" : "text-gray-800 hover:bg-gray-50")}
     >
       {item.label}
       {item.badge && <Badge text={item.badge} label={item.badgeLabel} />}
-    </Link>
+    </HoverLink>
   );
 }
 
@@ -199,7 +199,7 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
           const active = !open && isActive(pathname, href);
           const item = badgeOf(href);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined} className={cn(tab, "relative", active ? "text-esn" : "text-gray-600")}>
+            <HoverLink key={href} href={href} aria-current={active ? "page" : undefined} className={cn(tab, "relative", active ? "text-esn" : "text-gray-600")}>
               {/* The current tab's icon sits on a tinted pill, so it is not told by colour alone. */}
               <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-esn/[0.09]")}>
                 <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.4 : 2} aria-hidden="true" />
@@ -213,7 +213,7 @@ export function BottomTabs({ nav }: { nav: Navigation }) {
                   <span className="sr-only">({item.badgeLabel ?? "needs your answer"})</span>
                 </>
               )}
-            </Link>
+            </HoverLink>
           );
         })}
         <button

@@ -7,7 +7,7 @@
 // carry a step's status – the cycle pages are its steps, so the tabs are the
 // stepper too (round 2026-11-03).
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { HoverLink } from "@/components/HoverLink";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +62,7 @@ export function TabBar({ label, tabs, testId, inset = false }: { label: string; 
   const grouped = tabs.some((t) => t.group);
   const item = (t: Tab) => (
     <li key={t.href} className="shrink-0" aria-current={t.step?.state === "current" ? "step" : undefined} data-state={t.step?.state} data-late={t.step?.late || undefined}>
-      <Link
+      <HoverLink
         href={t.href}
         aria-current={t.active ? "page" : undefined}
         className={cn(
@@ -85,7 +85,7 @@ export function TabBar({ label, tabs, testId, inset = false }: { label: string; 
           {t.note && <span className="h-2 w-2 rounded-full bg-esn-orange" title={t.note} aria-label={t.note} />}
         </span>
         {t.step?.due && <span className={cn("text-[11px] font-normal", t.step.state === "current" ? (t.step.late ? "text-red-700" : "text-gray-700") : "text-gray-500")}>{t.step.due}</span>}
-      </Link>
+      </HoverLink>
     </li>
   );
 

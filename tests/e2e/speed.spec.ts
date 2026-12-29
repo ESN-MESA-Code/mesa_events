@@ -31,3 +31,43 @@ test("the previous events come after the page, only for signed-in members, and a
   expect(res.status()).toBe(200);
   expect(res.headers()["cache-control"]).toBe("private, no-store");
 });
+
+test("resting on a menu link loads its page ahead; passing over it does not, and nothing is marked as done", async ({ as }) => {
+  const page = await as(USERS.member);
+  // The whole page, asked for ahead: Next.js' own small prefetches carry a header of their own.
+  const whole: string[] = [];
+  const actions: string[] = [];
+  let answered = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.headers()["next-action"]) actions.push(r.url());
+    if (r.headers()["rsc"] && !r.headers()["next-router-prefetch"]) whole.push(new URL(r.url()).pathname);
+  });
+  // Next.js may close the connection itself once it has the page: both count as answered (the body cannot be read then).
+  const done = (r: import("@playwright/test").Request) => {
+    if (r.headers()["rsc"] && !r.headers()["next-router-prefetch"] && new URL(r.url()).pathname === "/me") answered++;
+  };
+  page.on("requestfinished", done);
+  page.on("requestfailed", done);
+  await page.goto("/calendar");
+  await page.waitForLoadState("networkidle");
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My events" });
+
+  // In and out within one task of the browser: no machine is too slow for that.
+  await link.evaluate((el) => {
+    const at = (type: string) => new PointerEvent(type, { bubbles: true, pointerType: "mouse", relatedTarget: document.body });
+    el.dispatchEvent(at("pointerover"));
+    el.dispatchEvent(at("pointerout"));
+  });
+  await page.waitForTimeout(300);
+  expect(whole).toEqual([]);
+
+  await link.hover();
+  await expect.poll(() => answered).toBe(1);
+  expect(whole).toEqual(["/me"]);
+  expect(actions).toEqual([]);
+  // From here on the server gives nothing: the click shows the page that is already there.
+  await page.route("**/me?**", (route) => route.abort());
+  await link.click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My events");
+});

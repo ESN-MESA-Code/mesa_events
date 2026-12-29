@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import Nav, { BottomTabs } from "@/components/Nav";
+import { HoverLink } from "@/components/HoverLink";
 import { PageFrame } from "@/components/PageFrame";
 import { BrandMark } from "@/components/BrandMark";
 import { createSessionClient, getViewer } from "@/lib/supabase/session";
@@ -52,9 +52,9 @@ export default async function AppLayout({ children, modal }: { children: React.R
           Slimmer since 2026-12-20: a smaller mark without "Events", so it no longer outweighs the navigation. */}
       <header className="bg-esn text-white shadow-sm">
         <div className="max-w-6xl mx-auto px-4 h-12 flex items-center gap-4 xl:gap-6">
-          <Link href="/" className="flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label="ESN MESA Events – home">
+          <HoverLink href="/" className="flex shrink-0 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white" aria-label="ESN MESA Events – home">
             <BrandMark size="sm" />
-          </Link>
+          </HoverLink>
           <Nav nav={nav} />
           {/* No Google profile picture: loading it would show Google the member's IP address. */}
           <div className="ml-auto flex shrink-0 items-center gap-2">
