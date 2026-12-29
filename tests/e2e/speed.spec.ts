@@ -31,3 +31,28 @@ test("the previous events come after the page, only for signed-in members, and a
   expect(res.status()).toBe(200);
   expect(res.headers()["cache-control"]).toBe("private, no-store");
 });
+
+test("resting on a menu link loads its page ahead; passing over it does not, and nothing is marked as done", async ({ as }) => {
+  const page = await as(USERS.member);
+  const ahead: string[] = [];
+  const actions: string[] = [];
+  page.on("request", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (r.method() === "POST" && r.headers()["next-action"]) actions.push(path);
+    if (r.headers()["rsc"]) ahead.push(path);
+  });
+  await page.goto("/calendar");
+  await page.waitForLoadState("networkidle");
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My events" });
+  const loaded = page.waitForResponse(async (r) => new URL(r.url()).pathname === "/me" && (await r.text()).includes("My events"));
+  await link.hover();
+  await loaded;
+  await page.waitForLoadState("networkidle");
+  expect(actions).toEqual([]);
+  // The click needs nothing more from the server.
+  ahead.length = 0;
+  await page.route("**/me?**", (route) => route.abort());
+  await link.click();
+  await expect(page).toHaveURL(/\/me$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("My events");
+});

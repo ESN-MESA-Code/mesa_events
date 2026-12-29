@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
       // Actions only carry form data (photos go straight to Drive).
       bodySizeLimit: "1mb",
     },
+    // A page loaded ahead (components/HoverLink.tsx) is shown for 30 seconds at most – the least Next.js allows, its default is 5 minutes.
+    staleTimes: { static: 30 },
   },
   // Academy pages that were merged into others (2026-12-29): old links and bookmarks still arrive.
   async redirects() {

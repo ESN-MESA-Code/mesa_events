@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TZDate } from "@date-fns/tz";
@@ -91,11 +92,14 @@ function stepIcon(step: Pick<NextStep, "tab" | "anchor">): LucideIcon {
 // next events; Coming up in MESA beside them; the team queues for team
 // members in their own band below. Everything about the member's own events
 // is on My events; the cycle dates are on the Calendar.
+//
+// Everything is asked for at once (2026-12-29): only what needs another
+// answer waits for it. The teams' queues take longest and follow on their own.
 export default async function HomePage() {
   const viewer = (await getViewer())!;
   const supabase = await createSessionClient();
   const now = nowMs();
-  const appreciation = await appreciationEnabled();
+  const appreciationOn = appreciationEnabled();
   const isEvents = hasRole(viewer.roles, "events");
   const isComms = hasRole(viewer.roles, "comms");
   const isFinance = hasRole(viewer.roles, "finance");
@@ -104,13 +108,54 @@ export default async function HomePage() {
   const board = isBoard(viewer.roles);
   // A newbie's way to membership this semester (round 2026-12-19).
   const semester = semesterFor(berlinDate(new Date(now).toISOString()));
-  const membership = viewer.roles.includes("newbie") ? await loadMyMembership(supabase, semester.key) : null;
+  const isPlanner = isInternalPlanner(viewer.roles);
+  const isAdmin = hasRole(viewer.roles, "admin");
+  const hasTeam = isEvents || isComms || isFinance || isExec || isPlanner || isAdmin;
 
-  const [forms, events, duties, { data: slots }, { data: claims }, { count: everAssigned }, { data: payout }, { data: asked }, dutySlots] = await Promise.all([
+  // `.then` sends the question now, not when somebody waits for the answer.
+  const slotsAsked = supabase.rpc("open_slots").then((r) => r.data ?? []);
+  const eventsAsked = loadMyEvents(supabase, viewer.id, now, { since: now - 45 * DAY });
+  // The teams' queues, loaded once: the overview's figure and the team cards.
+  const queuesAsked: Promise<TeamQueue[]> = Promise.all([
+    isEvents || board ? loadEventsQueue(slotsAsked) : null,
+    isComms || board ? loadCommsQueue() : null,
+    isFinance || board ? loadFinanceQueue() : null,
+    isPlanner || board ? loadInternalQueue() : null,
+    isExec ? loadEsnQueue() : null,
+    isAdmin ? loadAdminQueue() : null,
+  ]).then((all) => all.filter((q): q is TeamQueue => !!q && queueTotal(q) > 0));
+  // An error shows where the queues are drawn; until then nobody waits for them.
+  queuesAsked.catch(() => {});
+
+  const [
+    appreciation,
+    membership,
+    forms,
+    events,
+    duties,
+    slots,
+    slotEvents,
+    { data: claims },
+    { count: everAssigned },
+    { data: payout },
+    { data: asked },
+    dutySlots,
+    allCalls,
+    { sugarUnread, lastSugar, newestNote },
+    notesWaiting,
+    comingUp,
+  ] = await Promise.all([
+    appreciationOn,
+    viewer.roles.includes("newbie") ? loadMyMembership(supabase, semester.key) : null,
     volunteerForms(viewer.id),
-    loadMyEvents(supabase, viewer.id, now, { since: now - 45 * DAY }),
+    eventsAsked,
     loadMyDuties(supabase, viewer.id, now),
-    supabase.rpc("open_slots"),
+    slotsAsked,
+    slotsAsked.then(async (open) =>
+      open.length
+        ? ((await supabase.from("events").select("id, title, starts_at, location, event_categories(name, emoji, family)").in("id", open.map((s) => s.event_id)).order("starts_at")).data ?? [])
+        : []
+    ),
     supabase
       .from("reimbursements")
       .select("id, status, payout_method, event_id, events(id, title), receipts(vendor, amount_cents)")
@@ -122,27 +167,15 @@ export default async function HomePage() {
     supabase.from("idea_partners").select("role, event_ideas(id, title, status, profiles:proposer_id(full_name))").eq("profile_id", viewer.id).eq("status", "invited"),
     // Office hours and Stammtisch with a slot open, for Help wanted (round 2026-12-20).
     loadDutySlots(supabase, now),
+    // Weekend trips and big events looking for people (round 2026-12-20).
+    loadCallsForMe(supabase, viewer.id, now).catch(() => []),
+    appreciationOn.then((on) => (on ? loadHomeSugar(viewer.id) : { sugarUnread: { unread: 0, pending: 0 }, lastSugar: undefined, newestNote: null })),
+    // Participants' thank-yous waiting for the OC's OK (appreciation M2; the database counts only what the viewer may decide).
+    Promise.all([appreciationOn, eventsAsked]).then(([on, mine]) =>
+      on ? loadParticipantNotesWaiting(supabase, mine.filter((a) => a.event.status !== "dropped").map((a) => a.event.id)).catch(() => []) : []
+    ),
+    ComingUpCard({ viewerId: viewer.id, now }),
   ]);
-  // Latest sugar and the unread pill (appreciation M1).
-  const [sugarUnread, lastSugar] = appreciation
-    ? await Promise.all([
-        loadSugarUnread(supabase).catch(() => ({ unread: 0, pending: 0 })),
-        // Unknown (an error): no reminder rather than a wrong one.
-        loadLastSugarSent(supabase).catch(() => undefined),
-      ])
-    : [{ unread: 0, pending: 0 }, undefined];
-  // The newest note on the viewer's own board, quoted in the greeting row while something is unread (round 2026-12-20: no pill).
-  const newestNote =
-    appreciation && sugarUnread.unread > 0
-      ? await loadSugarTeams(supabase)
-          .then((teams) => {
-            // The viewer's own board and their teams' boards (unread counts both), both tabs.
-            const boards: BoardRef[] = [{ kind: "member", id: viewer.id }, ...teams.filter((t) => t.mine).map((t) => ({ kind: "team" as const, id: t.team }))];
-            return Promise.all(boards.flatMap((b) => (["public", "private"] as const).map((tab) => loadSugarBoard(supabase, b, tab, null, 1).catch(() => ({ notes: [] as SugarNote[] })))));
-          })
-          .then((pages) => pages.flatMap((pg) => pg.notes).filter((n) => !n.is_mine).sort((x, y) => (x.created_at < y.created_at ? 1 : -1))[0] ?? null)
-          .catch(() => null)
-      : null;
   const pending = appreciation && !sugarUnread.unread ? unreadPill(0, sugarUnread.pending) : null;
   // Ideas still open (or accepted, before the roster) where someone named the member as partner.
   const partnerRequests = (asked ?? [])
@@ -157,8 +190,6 @@ export default async function HomePage() {
     now
   );
   const neededIds = new Set(needed.map((a) => a.event.id));
-  // Participants' thank-yous waiting for the OC's OK (appreciation M2; the database counts only what the viewer may decide).
-  const notesWaiting = appreciation ? await loadParticipantNotesWaiting(supabase, mine.map((a) => a.event.id)).catch(() => []) : [];
   // Duties at office hours and Stammtisch: on duty now, or a cash box to sign off (round 2026-11-03 (2)).
   const neededDuties = duties.filter((d) => needsYou(dutyTimed(d.duty), d.step, now));
 
@@ -171,13 +202,10 @@ export default async function HomePage() {
 
   const myIds = new Set(mine.map((a) => a.event.id));
   // Weekend trips and big events looking for people (round 2026-12-20): an invitation is a to-do, an open call is help wanted.
-  const calls = answerable(await loadCallsForMe(supabase, viewer.id, now).catch(() => []), now);
+  const calls = answerable(allCalls, now);
   const invitedCalls = calls.filter((c) => c.invited);
   const openCalls = calls.filter((c) => !c.invited);
-  const claimable = (slots ?? []).filter((s) => !myIds.has(s.event_id));
-  const { data: slotEvents } = claimable.length
-    ? await supabase.from("events").select("id, title, starts_at, location, event_categories(name, emoji, family)").in("id", claimable.map((s) => s.event_id)).order("starts_at")
-    : { data: [] };
+  const claimable = slots.filter((s) => !myIds.has(s.event_id));
   const slotOf = new Map(claimable.map((s) => [s.event_id, s]));
   // Duties the viewer can take now (a newbie only helps); the same rules as Volunteer → Duties.
   const isNewbie = viewer.roles.includes("newbie");
@@ -186,7 +214,7 @@ export default async function HomePage() {
     .filter(({ can }) => can.takeOc || can.takeHelper);
   // Help wanted: the first ESN event slots and duties, by date, so the duties are not pushed off by the events.
   const helpWanted = [
-    ...(slotEvents ?? []).slice(0, OPEN_SLOTS).map((e) => {
+    ...slotEvents.filter((e) => slotOf.has(e.id)).slice(0, OPEN_SLOTS).map((e) => {
       const s = slotOf.get(e.id);
       const cat = e.event_categories as unknown as { name: string; emoji: string; family: string } | null;
       return {
@@ -256,9 +284,6 @@ export default async function HomePage() {
   const live = liveEvents.length + liveDuties.length;
   // "Pass some sugar on": after a while without a note, or when nothing else is to do. An invitation, so it is not counted.
   const reminder = lastSugar === undefined ? null : sugarReminder(lastSugar, todo, now);
-  const isPlanner = isInternalPlanner(viewer.roles);
-  const isAdmin = hasRole(viewer.roles, "admin");
-  const hasTeam = isEvents || isComms || isFinance || isExec || isPlanner || isAdmin;
 
   // The priorities' rows (capped at 3 + "See all").
   const todoRows: React.ReactNode[] = [
@@ -386,20 +411,6 @@ export default async function HomePage() {
   const sugarRow = reminder && <TodoRow key="sugar" testId="home-sugar-reminder" href="/sugar/new" icon={Heart} title="Pass some sugar on" detail={reminder} now={now} variant="soft" />;
   if (sugarRow && todo > 0) todoRows.push(sugarRow);
 
-  // The teams' queues, loaded once: the overview's figure and the team cards.
-  const queues = hasTeam
-    ? (
-        await Promise.all([
-          isEvents || board ? loadEventsQueue() : null,
-          isComms || board ? loadCommsQueue() : null,
-          isFinance || board ? loadFinanceQueue() : null,
-          isPlanner || board ? loadInternalQueue() : null,
-          isExec ? loadEsnQueue() : null,
-          isAdmin ? loadAdminQueue() : null,
-        ])
-      ).filter((q): q is TeamQueue => !!q && queueTotal(q) > 0)
-    : [];
-  const teamWaiting = queues.reduce((n, q) => n + queueTotal(q), 0);
   const openSlots = claimable.length + openDuties.length;
   const upcomingMine = myItems(mine, duties).filter((x) => Date.parse(itemTimed(x).starts_at) > now).length;
   const firstName = viewer.name.split(" ")[0];
@@ -499,14 +510,9 @@ export default async function HomePage() {
           href={claimable.length || !openDuties.length ? "#help-wanted" : "/volunteer/duties"}
         />
         {hasTeam ? (
-          <StatCard
-            label="Waiting in your teams"
-            value={teamWaiting}
-            hint={teamWaiting ? queues.map((q) => q.title).join(" · ") : "Nothing waiting"}
-            icon={UsersRound}
-            tone={teamWaiting ? "magenta" : "green"}
-            href={queues[0]?.href ?? "#coming-up-title"}
-          />
+          <Suspense fallback={<StatCard label="Waiting in your teams" value={<span aria-hidden="true">…</span>} hint="Counting" icon={UsersRound} tone="green" href="#coming-up-title" />}>
+            <TeamsStat asked={queuesAsked} />
+          </Suspense>
         ) : (
           <StatCard
             label="Your upcoming events"
@@ -562,20 +568,13 @@ export default async function HomePage() {
         </div>
 
         <div className="min-w-0 space-y-6">
-          {queues.length > 0 && (
-            <section aria-labelledby="teams-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card" data-testid="home-teams">
-              <div className="px-5 pb-3 pt-5 sm:px-6">
-                <SectionHeader id="teams-title" title="Waiting in your teams" />
-              </div>
-              <div className="divide-y divide-gray-100 border-t border-gray-100">
-                {queues.map((q) => (
-                  <TeamCard key={q.key} queue={q} />
-                ))}
-              </div>
-            </section>
+          {hasTeam && (
+            <Suspense fallback={<div className="h-40 rounded-2xl bg-gray-200/80 motion-safe:animate-pulse" role="status" aria-label="Loading your teams" />}>
+              <TeamsCard asked={queuesAsked} />
+            </Suspense>
           )}
           <aside className="min-w-0">
-            <ComingUpCard viewerId={viewer.id} now={now} />
+            {comingUp}
           </aside>
         </div>
       </div>
@@ -583,11 +582,65 @@ export default async function HomePage() {
   );
 }
 
-async function loadEventsQueue(): Promise<TeamQueue> {
+/** The overview's figure for the team pages: everything waiting there. */
+async function TeamsStat({ asked }: { asked: Promise<TeamQueue[]> }) {
+  const queues = await asked;
+  const waiting = queues.reduce((n, q) => n + queueTotal(q), 0);
+  return (
+    <StatCard
+      label="Waiting in your teams"
+      value={waiting}
+      hint={waiting ? queues.map((q) => q.title).join(" · ") : "Nothing waiting"}
+      icon={UsersRound}
+      tone={waiting ? "magenta" : "green"}
+      href={queues[0]?.href ?? "#coming-up-title"}
+    />
+  );
+}
+
+/** The queues of the viewer's teams; nothing when none has something waiting. */
+async function TeamsCard({ asked }: { asked: Promise<TeamQueue[]> }) {
+  const queues = await asked;
+  if (!queues.length) return null;
+  return (
+    <section aria-labelledby="teams-title" className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-card" data-testid="home-teams">
+      <div className="px-5 pb-3 pt-5 sm:px-6">
+        <SectionHeader id="teams-title" title="Waiting in your teams" />
+      </div>
+      <div className="divide-y divide-gray-100 border-t border-gray-100">
+        {queues.map((q) => (
+          <TeamCard key={q.key} queue={q} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Latest sugar and the unread pill (appreciation M1); the newest note on the viewer's own boards, quoted in the greeting row while something is unread. */
+async function loadHomeSugar(viewerId: string) {
   const supabase = await createSessionClient();
-  const [{ data: cycles }, { data: slots }, days] = await Promise.all([
+  const [sugarUnread, lastSugar] = await Promise.all([
+    loadSugarUnread(supabase).catch(() => ({ unread: 0, pending: 0 })),
+    // Unknown (an error): no reminder rather than a wrong one.
+    loadLastSugarSent(supabase).catch(() => undefined),
+  ]);
+  if (!sugarUnread.unread) return { sugarUnread, lastSugar, newestNote: null };
+  const newestNote = await loadSugarTeams(supabase)
+    .then((teams) => {
+      // The viewer's own board and their teams' boards (unread counts both), both tabs.
+      const boards: BoardRef[] = [{ kind: "member", id: viewerId }, ...teams.filter((t) => t.mine).map((t) => ({ kind: "team" as const, id: t.team }))];
+      return Promise.all(boards.flatMap((b) => (["public", "private"] as const).map((tab) => loadSugarBoard(supabase, b, tab, null, 1).catch(() => ({ notes: [] as SugarNote[] })))));
+    })
+    .then((pages) => pages.flatMap((pg) => pg.notes).filter((n) => !n.is_mine).sort((x, y) => (x.created_at < y.created_at ? 1 : -1))[0] ?? null)
+    .catch(() => null);
+  return { sugarUnread, lastSugar, newestNote };
+}
+
+async function loadEventsQueue(slotsAsked: PromiseLike<unknown[]>): Promise<TeamQueue> {
+  const supabase = await createSessionClient();
+  const [{ data: cycles }, slots, days] = await Promise.all([
     supabase.from("planning_cycles").select("id, month, status, form_closes_at, description_deadline, dates_set_at").order("month"),
-    supabase.rpc("open_slots"),
+    slotsAsked,
     loadTimelineDays(supabase),
   ]);
   // Done cycles drop out (review 2026-10-29 A4); only last month to two months ahead count (usability review #11).
@@ -615,7 +668,7 @@ async function loadEventsQueue(): Promise<TeamQueue> {
         tone: "red" as QueueTone,
         href: `/team/events/cycles/${c.id}`,
       })),
-      { label: "Upcoming events short of people", value: (slots ?? []).length, tone: "amber", href: "/team/events" },
+      { label: "Upcoming events short of people", value: slots.length, tone: "amber", href: "/team/events" },
     ],
   };
 }
