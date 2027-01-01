@@ -100,7 +100,9 @@ jobs:
 
       - name: Deploy
         if: steps.settings.outputs.ready == 'true'
-        run: npx -y vercel@69.7.0 deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+        # One archive instead of every file on its own: the free plan takes 5,000 uploads a day, which a
+        # day with ten deploys used up (2026-12-29). https://vercel.com/docs/cli/deploy#archive
+        run: npx -y vercel@69.7.0 deploy --prebuilt --archive=tgz --prod --token="$VERCEL_TOKEN"
 
       - name: The site answers
         if: steps.settings.outputs.ready == 'true'

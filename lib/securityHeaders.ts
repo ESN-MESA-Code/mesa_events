@@ -9,9 +9,10 @@
 // /api/calendar: the calendar subscription (iCal), with a personal feed token instead of a session.
 // /staging: the staging demo sign-in (behind its access code; 404 elsewhere).
 // /feedback, /api/feedback: participant feedback (no accounts; the browser's attendee key).
+// /api/awake: says only whether the database answers; Vercel's timer opens it (vercel.json).
 const PUBLIC_PATHS = [
   "/login", "/auth", "/event", "/impressum", "/privacy", "/datenschutz", "/terms", "/api/jobs", "/api/esn", "/api/calendar", "/robots.txt", "/staging",
-  "/feedback", "/api/feedback",
+  "/feedback", "/api/feedback", "/api/awake",
 ];
 
 export function isPublicPath(pathname: string): boolean {

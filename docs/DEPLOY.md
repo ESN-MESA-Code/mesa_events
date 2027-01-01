@@ -10,6 +10,14 @@ feature branch ──PR, CI──▶ main ──CI green──▶ staging       
 - **`main` is what comes next.** Every push to `main` runs CI (`.github/workflows/ci.yml`); when
   every job is green, `deploy-staging` migrates the staging database and deploys the app to the
   staging Vercel project.
+- **"Too many requests … api-upload-free"** in the Deploy step: the day's 5,000 uploads of Vercel's
+  free plan are used up, for staging and production together. The site stays as it is; run the failed
+  job again a day later. Deploys go up as one archive since 2026-12-29, so this should not come back.
+- **The database is kept awake** (since 2026-12-29): Supabase pauses a free project after about a week
+  with too few requests. Vercel's timer (`crons` in `vercel.json`) opens `/api/awake` four times a day, for
+  production and staging; it asks the database one question. Does production's not
+  answer twice in a row, IT gets an alert in Chat (`ALERT_CHAT_WEBHOOK_URL`). Is a project paused all the same (Supabase
+  writes to its owner a week before), restore it in the Supabase dashboard. Paid projects are never paused.
 - **The same code is not tested twice** (since 2026-12-29). After a merge the job `already-tested`
   (`scripts/ci-already-tested.mjs`) compares the code on `main` with the code that passed in the pull
   request. Is it the same, the checks are skipped and staging is deployed at once. Was something else

@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": { "deploymentEnabled": false },
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "crons": [
+    { "path": "/api/awake", "schedule": "0 3 * * *" },
+    { "path": "/api/awake", "schedule": "0 9 * * *" },
+    { "path": "/api/awake", "schedule": "0 15 * * *" },
+    { "path": "/api/awake", "schedule": "0 21 * * *" }
+  ]
 }
